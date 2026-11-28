@@ -44,10 +44,10 @@ pub use graph_data::{
 use kept::{ContentStore, Drawn};
 
 use graph_data::{
-    COLUMN_LIMIT, ContentData, EdgeColumns, EdgeRefusal, ID_LIMIT, LABEL_LIMIT, NodeColumns,
-    NodeRefusal, ROW_LIMIT, RegionColumns, SEGMENT_LIMIT, TEXT_LIMIT, add_edge_to, add_node_to,
-    edge_refused_of, height_of, load_of, malformed, numbered, refused_of, slot, unshaped,
-    update_edge_in, update_node_in,
+    COLUMN_LIMIT, ContentData, EdgeColumns, EdgeRefusal, ID_LIMIT, LABEL_LIMIT, Naming,
+    NodeColumns, NodeRefusal, ROW_LIMIT, RegionColumns, SEGMENT_LIMIT, TEXT_LIMIT, add_edge_to,
+    add_node_to, edge_refused_of, height_of, load_of, malformed, numbered, refused_of, slot,
+    unshaped, update_edge_in, update_node_in, within_world,
 };
 
 /// A number the shell computed that an export cannot take: the shell's own mistake, never one of
@@ -65,6 +65,10 @@ pub enum NumberError {
     /// A font of `setFont` whose role names none, or whose metrics do not pair up or are not
     /// finite numbers from 0 to 1,024.
     InvalidFont,
+    /// A font of `setFont` that would lay the node or region in `slot` out past the world's
+    /// limit, `field` naming the axis passed, `width` or `height` (ARCH-one-workspace-per-example,
+    /// *World*).
+    FontBeyondWorld { slot: u32, field: String },
 }
 
 /// The refusal of `translate`'s delta, under the name it had before `NumberError` held it. A slot
@@ -920,7 +924,10 @@ impl Engine {
     /// that of every other character, `fallback`, and its line height, all in world units. Every
     /// layout from then on uses it; the shell hands each over once, before the first load
     /// (REN-node-content-and-hits). A role that names none, or metrics that do not pair up or are
-    /// not finite numbers from 0 to 1,024, are refused with a `NumberError`, and nothing changes.
+    /// not finite numbers from 0 to 1,024, are refused with a `NumberError` `invalidFont`; a font
+    /// that would lay a node or a region out past the world's limit with one `fontBeyondWorld`,
+    /// naming its slot and the axis passed (ARCH-one-workspace-per-example, *World*). A refused
+    /// font changes nothing.
     #[wasm_bindgen(js_name = setFont)]
     pub fn set_font(
         &mut self,
@@ -934,9 +941,18 @@ impl Engine {
         let role = graph_data::role_of(role).ok_or(NumberError::InvalidFont)?;
         let font = Font::new(codes, advances, fallback, line_height)
             .map_err(|_| NumberError::InvalidFont)?;
+        let fonts = self.fonts.clone();
         self.fonts.set(role, font);
-        self.lay_out_heights();
-        Ok(())
+        match self.laid_out_heights() {
+            Ok(graph) => {
+                self.graph = graph;
+                Ok(())
+            }
+            Err(refusal) => {
+                self.fonts = fonts;
+                Err(refusal.into())
+            }
+        }
     }
 
     /// Checks the node `addNode` hands over as a load checks a node, its strings of content
@@ -1577,22 +1593,52 @@ impl Engine {
         Ok(self.visible.mesh.detail.into())
     }
 
-    /// Hands the engine every node's content as it lays out in the fonts as they are now, from
-    /// which it gives the node its height, its edges and its place in the index moved along where
-    /// it changed, and lays its regions out below its content (REN-node-content-and-hits).
-    fn lay_out_heights(&mut self) {
-        let slots = graph_data::numbered(self.graph.sizes().len() / 2);
+    /// A copy of the graph in which every node, no region, is given its content as it lays out in
+    /// the fonts as they are now, in slot order, as `set_content` gives it: its height, its edges
+    /// and its place in the index moved along where it changed, and its regions laid out below its
+    /// content (REN-node-content-and-hits). Before each node is given its content, the boxes that
+    /// gives are held to the world's limit (`Graph::laid_out`, `within_world`): its own, a border
+    /// node's where it rides (`Graph::border_laid`), its regions', and those of the nodes it moves
+    /// and the border nodes they carry. A box past it refuses the hand-over as
+    /// `fontBeyondWorld`, naming the box's slot and the axis passed, and the graph is left as it
+    /// was (ARCH-one-workspace-per-example, *World*; the human's decision of 2026-11-28). Each
+    /// node is checked on the copy as the nodes before it laid it out, so that a node a region
+    /// moves is held where it then lies.
+    fn laid_out_heights(&self) -> Result<Graph, NumberError> {
+        let mut graph = self.graph.clone();
+        let slots = graph_data::numbered(graph.sizes().len() / 2);
         for slot in 0..slots {
             // A region takes its box from the node it divides (ARCH-regions-are-container-slots).
-            if !self.graph.holds_node(slot) || self.graph.is_region(slot) {
+            if !graph.holds_node(slot) || graph.is_region(slot) {
                 continue;
             }
             let (content, node) = self.content.of(slot);
             let laid = graph_data::content_of(content.laid(node, &self.fonts));
-            self.graph.set_content(slot, laid).unwrap_or_else(|_| {
+            let layout = graph
+                .laid_out(slot, (laid, graph.given_height(slot)), None)
+                .unwrap_or_else(|_| unreachable!("a node, as checked above no region"));
+            let own = match graph.place_of(slot) {
+                Some(place) => {
+                    graph.border_laid(place.on, (place.side, place.offset), layout.node.1)
+                }
+                None => layout.node,
+            };
+            let regions = graph.regions_of(slot).into_iter().zip(layout.regions);
+            let boxes = [(slot, own)].into_iter().chain(regions).chain(layout.moved);
+            for (at_slot, (at, size)) in boxes {
+                within_world("", at, size, Naming::Axis).map_err(|problem| match problem {
+                    GraphDataProblem::BeyondWorld { field, .. } => NumberError::FontBeyondWorld {
+                        slot: at_slot,
+                        field,
+                    },
+                    _ => unreachable!("within_world refuses as beyondWorld alone"),
+                })?;
+            }
+            graph.set_content(slot, laid).unwrap_or_else(|_| {
                 unreachable!("a node, as checked above no region, takes content")
             });
         }
+        Ok(graph)
     }
 
     /// Lays out the content of the nodes the last query found, at the near and the middle level,
@@ -3349,6 +3395,248 @@ pub(crate) mod tests {
         let title = RoleCode::Title as u8;
         assert_eq!(engine.set_font(title, &[], &[], 7.0, 18.0), Ok(()));
         assert_eq!(engine.graph.sizes(), loaded);
+    }
+
+    /// An engine with the fonts of every role at line height `line`, loaded with a rectangle of
+    /// one title at the origin, 100 wide and as high as the world's limit, divided down into a
+    /// region of three whose needs sum to 2^42 - 500, a region of 2^95 and 2^71, whose sum is a
+    /// midpoint of `f32`, and a last region of 30. Below a top of 1,044, a line height of 1,024,
+    /// the last region's start rounds up to 2^95 + 2^72 and its far side to the limit; below a
+    /// top of 64, a line height of 0, it rounds to 2^95, and its height up to 2^120, past the
+    /// limit by 2^95. The load's result is returned beside the engine.
+    fn engine_with_a_font_at_the_limit(line: f64) -> (Engine, Result<u32, GraphDataProblem>) {
+        use graph_data::tests::{added, load_into, titled};
+        use graph_data::{Divide, Line};
+        let region = |id: &str, size: f64, divide: Option<Divide>, of: Option<u32>| RegionInput {
+            id: id.to_owned().into(),
+            name: None.into(),
+            size: size.into(),
+            line: Line::Solid.into(),
+            divide: divide.into(),
+            of: of.into(),
+        };
+        let [two_17, two_41, two_71, two_95, two_120] =
+            [17, 41, 71, 95, 120].map(|e| 2_f64.powi(e));
+        let node = added(0.0, 0.0, |n| {
+            n.width = 100.0.into();
+            n.height = Some(two_120).into();
+            n.content = titled("t");
+            n.divide = Some(Divide::Down).into();
+            n.regions = Some(vec![
+                region("r0", 30.0, Some(Divide::Down), None),
+                region("r0a", two_41, None, Some(0)),
+                region("r0b", two_41 - two_17, None, Some(0)),
+                region("r0c", two_17 - 500.0, None, Some(0)),
+                region("r1", 30.0, Some(Divide::Down), None),
+                region("r1a", two_95, None, Some(4)),
+                region("r1b", two_71, None, Some(4)),
+                region("r2", 30.0, None, None),
+            ])
+            .into();
+        });
+        let mut engine = Engine::new();
+        for role in [RoleCode::Title, RoleCode::Body, RoleCode::Caption] {
+            engine.set_font(role as u8, &[], &[], line, line).unwrap();
+        }
+        let nodes = graph_data::OwnedColumns::of([Some(&node)]);
+        let none = graph_data::OwnedEdgeColumns::of([]);
+        let loaded = load_into(&mut engine, &nodes, &none);
+        (engine, loaded)
+    }
+
+    #[test]
+    fn a_font_that_would_push_a_region_past_the_world_s_limit_is_refused_and_nothing_changes() {
+        // Verifies: ARCH-one-workspace-per-example, ARCH-regions-are-container-slots
+        // Verifies: REN-node-content-and-hits
+        use comb_engine::geometry::WORLD_LIMIT;
+        // The same data loaded at a line height of 0 is refused as past the limit.
+        assert!(matches!(
+            engine_with_a_font_at_the_limit(0.0).1,
+            Err(GraphDataProblem::BeyondWorld { .. })
+        ));
+        let (mut engine, loaded) = engine_with_a_font_at_the_limit(1024.0);
+        assert_eq!(loaded, Ok(9));
+        let r2 = engine.graph.regions_of(0)[7];
+        let far = |engine: &Engine| {
+            let at = f64::from(engine.graph.positions()[r2 as usize * 2 + 1]);
+            at + f64::from(engine.graph.sizes()[r2 as usize * 2 + 1])
+        };
+        assert!(far(&engine) <= WORLD_LIMIT);
+        let fonts = engine.fonts.clone();
+        let boxes = (
+            engine.graph.positions().to_vec(),
+            engine.graph.sizes().to_vec(),
+        );
+        // A line height of 0 handed over for the title, which the node's content is of, is
+        // refused, naming the last region and the axis it would pass the limit on.
+        let refused = engine.set_font(RoleCode::Title as u8, &[], &[], 0.0, 0.0);
+        assert_eq!(
+            refused,
+            Err(CallRefusal::Number(NumberError::FontBeyondWorld {
+                slot: r2,
+                field: "height".into(),
+            })),
+            "the last region's far side at {:e}, the limit {WORLD_LIMIT:e}",
+            far(&engine)
+        );
+        assert_eq!(engine.fonts, fonts);
+        let now = (
+            engine.graph.positions().to_vec(),
+            engine.graph.sizes().to_vec(),
+        );
+        assert_eq!(now, boxes);
+        assert_eq!(engine.graph.regions_of(0).len(), 8);
+    }
+
+    /// An engine with the fonts of every role at line height `line`, loaded with `nodes` and a
+    /// rectangle `act` of one title at the origin, 100 wide and 2^119 high, after them where
+    /// `act_last` holds, else before them. `act` is divided down into a region of three parts whose
+    /// needs sum to 2^57 - 512, a region of 2^110 and 2^86, whose sum is a midpoint of `f32`, a
+    /// region `r2` of 30, and a last one of 30. Below a top of 64, a line height of 0, `r2` starts
+    /// at 2^110; below a top of 1,044, a line height of 1,024, the sum passes half a step of `f64`
+    /// at 2^110 and rounds up, then up again to `f32`, so that `r2` starts at 2^110 + 2^87 and
+    /// what it holds moves down by 2^87. The load's result is returned beside the engine.
+    fn engine_with_a_region_moved_by_a_font(
+        line: f64,
+        nodes: &[&NodeInput],
+        act_last: bool,
+    ) -> (Engine, Result<u32, GraphDataProblem>) {
+        use graph_data::tests::{added, load_into, titled};
+        use graph_data::{Divide, Line};
+        let region = |id: &str, size: f64, divide: Option<Divide>, of: Option<u32>| RegionInput {
+            id: id.to_owned().into(),
+            name: None.into(),
+            size: size.into(),
+            line: Line::Solid.into(),
+            divide: divide.into(),
+            of: of.into(),
+        };
+        let [two_9, two_32, two_56, two_86, two_110, two_119] =
+            [9, 32, 56, 86, 110, 119].map(|e| 2_f64.powi(e));
+        let act = added(0.0, 0.0, |n| {
+            n.id = "act".to_owned().into();
+            n.width = 100.0.into();
+            n.height = Some(two_119).into();
+            n.content = titled("t");
+            n.divide = Some(Divide::Down).into();
+            n.regions = Some(vec![
+                region("r0", 30.0, Some(Divide::Down), None),
+                region("r0a", two_56, None, Some(0)),
+                region("r0b", two_56 - two_32, None, Some(0)),
+                region("r0c", two_32 - two_9, None, Some(0)),
+                region("r1", 30.0, Some(Divide::Down), None),
+                region("r1a", two_110, None, Some(4)),
+                region("r1b", two_86, None, Some(4)),
+                region("r2", 30.0, None, None),
+                region("r3", 30.0, None, None),
+            ])
+            .into();
+        });
+        let mut engine = Engine::new();
+        for role in [RoleCode::Title, RoleCode::Body, RoleCode::Caption] {
+            engine.set_font(role as u8, &[], &[], line, line).unwrap();
+        }
+        let mut all: Vec<&NodeInput> = nodes.to_vec();
+        if act_last {
+            all.push(&act);
+        } else {
+            all.insert(0, &act);
+        }
+        let columns = graph_data::OwnedColumns::of(all.into_iter().map(Some));
+        let none = graph_data::OwnedEdgeColumns::of([]);
+        let loaded = load_into(&mut engine, &columns, &none);
+        (engine, loaded)
+    }
+
+    /// Hands a line height of 1,024 over for the title to `engine` and asserts it refused as
+    /// `fontBeyondWorld`, naming `slot` and `height`, with the fonts, every box, and the regions
+    /// of the divided node in `act` as they were.
+    fn refused_naming(mut engine: Engine, slot: u32, act: u32) {
+        let fonts = engine.fonts.clone();
+        let boxes = |engine: &Engine| {
+            (
+                engine.graph.positions().to_vec(),
+                engine.graph.sizes().to_vec(),
+            )
+        };
+        let before = boxes(&engine);
+        let regions = engine.graph.regions_of(act);
+        assert_eq!(regions.len(), 9);
+        assert_eq!(
+            engine.set_font(RoleCode::Title as u8, &[], &[], 1024.0, 1024.0),
+            Err(CallRefusal::Number(NumberError::FontBeyondWorld {
+                slot,
+                field: "height".into(),
+            }))
+        );
+        assert_eq!(engine.fonts, fonts);
+        assert_eq!(boxes(&engine), before);
+        assert_eq!(engine.graph.regions_of(act), regions);
+    }
+
+    #[test]
+    fn a_font_whose_region_moves_a_node_it_holds_past_the_world_s_limit_is_refused() {
+        // Verifies: ARCH-one-workspace-per-example, ARCH-regions-are-container-slots
+        // Verifies: REN-node-content-and-hits
+        use comb_engine::geometry::WORLD_LIMIT;
+        use graph_data::tests::added;
+        // `in`, 2^120 - 2^110 high, at the top of `r2`: its far side on the limit at a line height
+        // of 0, past it by 2^87 once a line height of 1,024 moves `r2` down. Refused whether the
+        // node that moves it lies before or after it in slot order.
+        let held = added(0.0, 0.0, |n| {
+            n.id = "in".to_owned().into();
+            n.height = Some(WORLD_LIMIT - 2_f64.powi(110)).into();
+            n.container = Some("r2".to_owned()).into();
+        });
+        for act_last in [false, true] {
+            let (engine, loaded) = engine_with_a_region_moved_by_a_font(0.0, &[&held], act_last);
+            assert_eq!(loaded, Ok(11));
+            let (slot, act) = if act_last { (0, 1) } else { (1, 0) };
+            let i = slot as usize * 2 + 1;
+            let far = f64::from(engine.graph.positions()[i]) + f64::from(engine.graph.sizes()[i]);
+            assert_eq!(far, WORLD_LIMIT);
+            refused_naming(engine, slot, act);
+        }
+    }
+
+    #[test]
+    fn a_font_whose_region_moves_a_node_whose_border_node_then_passes_the_limit_is_refused() {
+        // Verifies: ARCH-one-workspace-per-example, ARCH-border-nodes-ride-sides
+        // Verifies: REN-node-content-and-hits
+        use comb_engine::geometry::WORLD_LIMIT;
+        use graph_data::tests::added;
+        // `on`, at the top of `r2`, 2^119 - 2^110 + 2^95 high, its bottom side at 2^119 + 2^95,
+        // which a move of 2^87 keeps within the limit; `p`, 2^120 - 2^96 high, rides the middle
+        // of that side: its top at 2^96 and its far side on the limit, past it by 2^87 once `on`
+        // moves. Refused, naming `p`, whether `act`, which moves `on`, lies before or after them
+        // in slot order: after them, it is the boxes of what `act` moves that refuse it.
+        let [two_95, two_96, two_110, two_119] = [95, 96, 110, 119].map(|e| 2_f64.powi(e));
+        let on = added(0.0, 0.0, |n| {
+            n.id = "on".to_owned().into();
+            n.height = Some(two_119 - two_110 + two_95).into();
+            n.container = Some("r2".to_owned()).into();
+        });
+        let pin = added(0.0, 0.0, |n| {
+            n.id = "p".to_owned().into();
+            n.x = graph_data::Field(Some(None));
+            n.y = graph_data::Field(Some(None));
+            n.width = 10.0.into();
+            n.height = Some(WORLD_LIMIT - two_96).into();
+            n.attached_to = Some("on".to_owned()).into();
+            n.side = Some(Side::Bottom).into();
+            n.offset = Some(0.5).into();
+        });
+        for act_last in [false, true] {
+            let (engine, loaded) =
+                engine_with_a_region_moved_by_a_font(0.0, &[&on, &pin], act_last);
+            assert_eq!(loaded, Ok(12));
+            let (p, act) = if act_last { (1, 2) } else { (2, 0) };
+            assert!(engine.graph.is_border(p));
+            let i = p as usize * 2 + 1;
+            let far = f64::from(engine.graph.positions()[i]) + f64::from(engine.graph.sizes()[i]);
+            assert_eq!(far, WORLD_LIMIT);
+            refused_naming(engine, p, act);
+        }
     }
 
     #[test]

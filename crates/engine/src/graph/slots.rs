@@ -5,7 +5,7 @@
 use super::{TooManySlots, slot};
 
 /// The slots of a kind: those a load numbered and those additions appended, free ones among them.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(super) struct Slots {
     /// How many slots there are, free ones included.
     count: u32,

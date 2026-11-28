@@ -243,8 +243,9 @@ pub fn slot(index: usize) -> Result<u32, TooManySlots> {
     u32::try_from(index).map_err(|_| TooManySlots)
 }
 
-/// The loaded graph and its spatial index.
-#[derive(Debug, Default)]
+/// The loaded graph and its spatial index. A font hand-over lays a copy out, which replaces the
+/// graph only where every box it lays out lies within the world's limit.
+#[derive(Clone, Debug, Default)]
 pub struct Graph {
     positions: Vec<f32>,
     sizes: Vec<f32>,

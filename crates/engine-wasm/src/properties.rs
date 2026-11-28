@@ -50,7 +50,7 @@ use super::{
     NodePatch, add_edge_to, add_node_to, graph_of, load_of, numbered, patch_of, unshaped,
     update_edge_in,
 };
-use crate::{CallRefusal, Engine};
+use crate::{CallRefusal, Engine, NumberError};
 
 /// How many random batches one run feeds the bridge: the ticket's floor, which runs in seconds.
 const CASES: u32 = 10_000;
@@ -905,13 +905,16 @@ fn shape_name(node: &Value) -> &str {
     }
 }
 
+/// Whether `node` is of a filled node shape, which holds no content (REN-node-shapes-cover-uml).
+fn filled(node: &Value) -> bool {
+    ["circle", "ringed-circle", "bar", "crossed-circle", "cross"].contains(&shape_name(node))
+}
+
 /// Whether `node` holds no content in a filled node shape, which holds none
 /// (REN-node-shapes-cover-uml).
 fn shape_ok(node: &Value) -> bool {
-    let filled =
-        ["circle", "ringed-circle", "bar", "crossed-circle", "cross"].contains(&shape_name(node));
     let rows = fields_of(node).and_then(|fields| get(fields, "content"));
-    !(filled && matches!(rows, Some(Value::List(rows)) if !rows.is_empty()))
+    !(filled(node) && matches!(rows, Some(Value::List(rows)) if !rows.is_empty()))
 }
 
 /// Whether the far side of `node`, its content well formed, lies within the world's limit: its
@@ -4661,7 +4664,8 @@ fn boxes_of(engine: &Engine) -> (Vec<f32>, Vec<f32>, u32) {
 }
 
 /// The cases the property below rests on: loads, patches, and additions near the world's limit,
-/// accepted and refused as beyond it.
+/// accepted and refused as beyond it, and the fonts handed over after a load and accepted. The
+/// generated data reaches no font refused as beyond it; a test of `set_font` in `lib.rs` does.
 #[derive(Default)]
 struct NearCases {
     loaded: Cell<u32>,
@@ -4670,6 +4674,7 @@ struct NearCases {
     patch_beyond: Cell<u32>,
     added: Cell<u32>,
     add_beyond: Cell<u32>,
+    fonts: Cell<u32>,
 }
 
 /// What the property below does to a load near the world's limit: the node it patches and the
@@ -4707,8 +4712,68 @@ fn near_case(
     );
     prop_assert!(laid_as_given(&engine, &nested), "a load cut a node");
     prop_assert!(borders_uncut(&engine), "a load cut a border node");
+    near_fonts(&nested, cases)?;
     near_patch(&mut engine, &nested, edit, cases)?;
     near_add(&mut engine, &nested, picks, edit, cases)
+}
+
+/// `nested`, near the world's limit, each node of a node shape that holds content of one title,
+/// loaded, and the fonts then handed over one role after another at line heights of `MAX_METRIC`
+/// and of 0 (REN-node-content-and-hits; ARCH-one-workspace-per-example, *World*): an accepted
+/// font leaves every node, its regions and border nodes among them, within the limit and uncut,
+/// each node at its world position or its position relative to what it lies in as the font before
+/// left it, and each border node where it rides; a font refused as `fontBeyondWorld` leaves the
+/// fonts and every box as they were. A load the limit refuses hands nothing over. A smoke test:
+/// the generated data reaches no font the limit refuses, so that it would pass without the check
+/// of `setFont`; the tests of `set_font` in `lib.rs` reach the refusal.
+fn near_fonts(nested: &Nested, cases: &NearCases) -> Result<(), TestCaseError> {
+    let mut titled_nested = nested.clone();
+    for node in &mut titled_nested.nodes {
+        if filled(node) {
+            continue;
+        }
+        let Value::Object(fields) = node else {
+            continue;
+        };
+        for (name, value) in fields.iter_mut() {
+            if name == "content" {
+                *value = titled("t");
+            }
+        }
+    }
+    let mut engine = Engine::new();
+    let (nodes, edges) = columns_of(&titled_nested.nodes, &titled_nested.edges);
+    match load_into(&mut engine, &nodes, &edges) {
+        Ok(_) => {}
+        Err(GraphDataProblem::BeyondWorld { .. }) => return Ok(()),
+        Err(problem) => panic!("titled data refused but as beyond the world: {problem:?}"),
+    }
+    let roles = [RoleCode::Title, RoleCode::Body, RoleCode::Caption].map(|role| role as u8);
+    for line in [MAX_METRIC, 0.0] {
+        for role in roles {
+            let before = (boxes_of(&engine), engine.fonts.clone());
+            let places = placed(&engine, nested);
+            match engine.set_font(role, &[], &[], line, line) {
+                Ok(()) => {
+                    prop_assert!(
+                        every_node_within(&engine),
+                        "a font left a node past the world"
+                    );
+                    prop_assert!(moved_uncut(&engine, nested, &places), "a font cut a node");
+                    prop_assert!(borders_uncut(&engine), "a font cut a border node");
+                    cases.fonts.set(cases.fonts.get() + 1);
+                }
+                Err(CallRefusal::Number(NumberError::FontBeyondWorld { .. })) => {
+                    prop_assert!(
+                        (boxes_of(&engine), engine.fonts.clone()) == before,
+                        "a refused font changed the graph"
+                    );
+                }
+                Err(refusal) => panic!("a font refused but as beyond the world: {refusal:?}"),
+            }
+        }
+    }
+    Ok(())
 }
 
 /// A divided node of `nested`, loaded into `engine`, by the pick of `edit`, patched with content
@@ -4851,6 +4916,7 @@ fn near_add(
 #[test]
 fn divided_nodes_near_the_world_s_limit_leave_every_node_within_it_after_every_accepted_call() {
     // Verifies: ARCH-one-workspace-per-example, ARCH-regions-are-container-slots, Q-7
+    // Verifies: REN-node-content-and-hits
     let cases = NearCases::default();
     let mut config = ProptestConfig::with_cases(2_000);
     config.source_file = Some(file!());
@@ -4886,6 +4952,7 @@ fn divided_nodes_near_the_world_s_limit_leave_every_node_within_it_after_every_a
         ("patch beyond", &cases.patch_beyond, 20),
         ("added", &cases.added, 100),
         ("add beyond", &cases.add_beyond, 20),
+        ("fonts", &cases.fonts, 2_000),
     ];
     for (clause, count, floor) in floors {
         assert!(count.get() >= floor, "{clause}: {}", count.get());

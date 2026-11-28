@@ -318,8 +318,13 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   `height_of_node`),
   refusing a height that is not finite or not above 0 as `f32` holds it, and keeps whether each node
   is resizable, which the sizes buffer
-  holds beside the positions buffer, and a font handed over later lays every node out anew; one
-  function, `within_world`, holds every box a load, `addNode`, and `updateNode` would lay out to
+  holds beside the positions buffer, and a font handed over later lays every node out anew, on a
+  copy of the graph (`Graph` is `Clone` for it alone) that replaces it only where every box it
+  lays out, each node's checked by `laid_out` before its `set_content` as the nodes before it
+  laid it out, lies within the world's limit, a font refused otherwise as the `NumberError`
+  `fontBeyondWorld`, naming the slot and the axis, the fonts set back; one
+  function, `within_world`, holds every box a load, `addNode`, `updateNode`, and `setFont` would
+  lay out to
   the world's limit before anything changes, a region's among them, whose far side `f32` may round
   past its node's: a load each node's box as given and as its divided node grows it, then every
   box `laid_out_load` computes before it divides any node, and each border node's where it would
@@ -411,7 +416,8 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   line, and `NumberError` of a number the shell computed that an export cannot take, whose kind
   names it: `nonFinitePoint` of `hit`, `moveLabel`, `place`, `slide`, `containerAt`, and
   `resizeNode`, `invalidPixel` of `query`, `meshAt`, and `hit`,
-  `invalidFont` of `setFont`, and `nonFiniteDelta` of `translate`, which `TranslateError` names,
+  `invalidFont` and `fontBeyondWorld` of `setFont`, and `nonFiniteDelta` of `translate`, which
+  `TranslateError` names,
   never a `GraphDataProblem`
   ([API-shell-mistake-refused-as-shells](adr/API-shell-mistake-refused-as-shells.md)). The shell
   guards each such number before it calls the export. It checks the screen pixel of a query and of a

@@ -343,8 +343,10 @@ export interface Bridge {
   bandThickness(): number;
   /** Hands over the metrics of the font the texts of `role` are drawn with, for every layout
    *  from then on (REN-node-content-and-hits). Throws a `NumberError` `invalidFont` for metrics the
-   *  engine cannot
-   *  take. */
+   *  engine cannot take, and one `fontBeyondWorld`, naming the slot and the axis, for a font that
+   *  would lay a node or a region of the graph out past the world's limit
+   *  (ARCH-one-workspace-per-example, *World*); a refused font changes nothing. `createComb` hands
+   *  each font over before any graph exists, which no font can push past the limit. */
   setFont(role: TextRole, font: FontMetrics): void;
   /** The most UTF-16 code units of a text of content or a label text the bridge accepts. */
   textLimit(): number;

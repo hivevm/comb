@@ -37,7 +37,7 @@ enum Place {
 
 /// A grid of square cells, each holding the items whose bounds meet it. Every grid has at least
 /// one column and one row, so that every bounds and every query falls into a cell.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Grid {
     extent: Rect,
     origin_x: f64,

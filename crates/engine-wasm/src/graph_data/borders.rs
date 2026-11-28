@@ -453,4 +453,97 @@ mod tests {
             assert_eq!(added.map(drop), invalid("x"));
         }
     }
+
+    #[test]
+    fn the_boxes_laid_out_computes_are_those_set_content_lays_out() {
+        // Verifies: ARCH-one-workspace-per-example, ARCH-border-nodes-ride-sides
+        // Verifies: ARCH-regions-are-container-slots
+        // A container holding a node, a divided node holding a node in its second region and a
+        // divided node in its first, each ridden by a border node on its bottom, the node in the
+        // second region too, and the nested divided node holding a node in its region: given
+        // content 200 high, each node's box, its regions', and those of the nodes `laid_out` says
+        // it moves, the border nodes they carry among them, are those `set_content` then lays
+        // out, and every other node keeps its box.
+        let region = |id: &str| RegionInput {
+            id: id.to_owned().into(),
+            name: None.into(),
+            size: 40.0.into(),
+            line: super::super::Line::Solid.into(),
+            divide: None.into(),
+            of: None.into(),
+        };
+        let mut engine = crate::Engine::new();
+        let mut held = batch(&[("box", 10.0, 20.0)], &[]).nodes.remove(0);
+        held.width = 200.0.into();
+        held.is_container = Some(true).into();
+        let container = engine.add(&held, (None, None)).unwrap();
+        let inner = batch(&[("in", 5.0, 70.0)], &[]).nodes.remove(0);
+        engine.add(&inner, (Some(container), None)).unwrap();
+        engine
+            .add(&pin("p", "box", Side::Bottom, 0.5), (None, Some(container)))
+            .unwrap();
+        let mut act = batch(&[("act", 400.0, 20.0)], &[]).nodes.remove(0);
+        act.divide = Some(Divide::Down).into();
+        act.regions = Some(vec![region("r0"), region("r1")]).into();
+        let divided = engine.add(&act, (None, None)).unwrap();
+        let [r0, r1] = [0, 1].map(|k| engine.graph.regions_of(divided)[k]);
+        let in2 = engine
+            .add(
+                &batch(&[("in2", 3.0, 4.0)], &[]).nodes.remove(0),
+                (Some(r1), None),
+            )
+            .unwrap();
+        engine
+            .add(&pin("q", "act", Side::Bottom, 0.5), (None, Some(divided)))
+            .unwrap();
+        let q2 = engine
+            .add(&pin("q2", "in2", Side::Bottom, 0.5), (None, Some(in2)))
+            .unwrap();
+        let mut nest = batch(&[("nest", 2.0, 3.0)], &[]).nodes.remove(0);
+        nest.divide = Some(Divide::Across).into();
+        nest.regions = Some(vec![region("n0"), region("n1")]).into();
+        let nested = engine.add(&nest, (Some(r0), None)).unwrap();
+        let n1 = engine.graph.regions_of(nested)[1];
+        let in3 = engine
+            .add(
+                &batch(&[("in3", 1.0, 2.0)], &[]).nodes.remove(0),
+                (Some(n1), None),
+            )
+            .unwrap();
+        let box_of = |engine: &crate::Engine, slot: u32| {
+            let i = slot as usize * 2;
+            let graph = &engine.graph;
+            (
+                [graph.positions()[i], graph.positions()[i + 1]],
+                [graph.sizes()[i], graph.sizes()[i + 1]],
+            )
+        };
+        for slot in [container, divided, nested] {
+            let count = (engine.graph.positions().len() / 2) as u32;
+            let before: Vec<_> = (0..count).map(|s| box_of(&engine, s)).collect();
+            let layout = engine
+                .graph
+                .laid_out(slot, (Some(200.0), None), None)
+                .unwrap();
+            assert!(!layout.moved.is_empty());
+            if slot == divided {
+                // What its regions hold moves, at every depth, with the border node it carries.
+                let moved: Vec<u32> = layout.moved.iter().map(|&(moved, _)| moved).collect();
+                for held in [in2, nested, n1, in3, q2] {
+                    assert!(moved.contains(&held), "{held} in {moved:?}");
+                }
+            }
+            engine.graph.set_content(slot, Some(200.0)).unwrap();
+            let mut expected = before;
+            expected[slot as usize] = layout.node;
+            for (&region, &laid) in engine.graph.regions_of(slot).iter().zip(&layout.regions) {
+                expected[region as usize] = laid;
+            }
+            for &(moved, laid) in &layout.moved {
+                expected[moved as usize] = laid;
+            }
+            let now: Vec<_> = (0..count).map(|s| box_of(&engine, s)).collect();
+            assert_eq!(now, expected, "the node in slot {slot}");
+        }
+    }
 }
