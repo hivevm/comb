@@ -155,8 +155,14 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   ellipse's by Eberly's bisection), the side a border node rides to a point of the outline, which a
   notch's points take from the left (`NodeShape::side_of`), and the dashes of a dashed outline,
   laid along the outline as drawn, flattened within a sixteenth of a world unit, clockwise from
-  its point nearest the box's top left corner, and cut to a query's rectangle (`dashes`), all in
-  the node's own coordinates. `graph` keeps
+  its point nearest the box's top left corner, and cut to a query's rectangle (`dashes`), and the
+  parts the shell draws of each node shape (`parts`), each a primitive and how it is painted: a
+  content node shape's outline and the lines inside it, a note's fold and a frame's tab cut by
+  `FRAME_CUT`, the filled ones' fills, the rings, the crosses, and an actor's and an hourglass's
+  strokes, so that every radius, the ring's width, the fold, the depth, and the drawings'
+  proportions live here alone
+  ([API-bridge-hands-node-shape-parts](adr/API-bridge-hands-node-shape-parts.md)), all in the
+  node's own coordinates. `graph` keeps
   the loaded graph, node positions and sizes per slot, a node shape and an outline per node slot,
   a solid rectangle by default, by which `node_at` hits a node within its outline and its edges'
   ends on the outline lie,
@@ -405,8 +411,12 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   slot of the node it rides beside its container, a container `api`'s map does not hold as
   `NO_SLOT`, `updateNode` sets a border node's `side` and `offset`, `borderOf` names where one sits,
   and `slide` drags one to the point of the outline nearest the pointer; a load, `addNode`, and
-  `updateNode` take a node's `outline` and a content row's separator byte, and `innerOf` names the
-  inner rectangle a node's content lies in, a frame's tab; `setLabelSize` takes the measure of a
+  `updateNode` take a node's `outline` and a content row's separator byte, `innerOf` names the
+  inner rectangle a node's content lies in, a frame's tab, for inspection, and `shapeOf` hands
+  back the parts of a node's node shape at its size as the generated `ShapePart` list, a frame's
+  tab laid out as `innerOf` lays it out
+  ([API-bridge-hands-node-shape-parts](adr/API-bridge-hands-node-shape-parts.md));
+  `setLabelSize` takes the measure of a
   label's pill, `labelPoint` names where a label lies, and `moveLabel` places a dragged label, each
   by its edge's slot and its place in the edge's list, one dragged beyond the world's limit
   stopping there, refuses a point that is not finite as `hit` does, and returns its path parameter
@@ -415,7 +425,8 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   of their own: `SlotError` of a slot that holds nothing, which `translate`, `place`, the removals,
   `edgesAt`, `setLabelSize`, `moveLabel`, `content`, `updateNode`, `addEdge`, `updateEdge`,
   `containerAt`, `moveInto` (wrapped in `MoveIntoRefusal`), `resizeNode`, `meshAt`,
-  `slide`, and `innerOf` throw alike, `LineRefusal` of `moveLine`'s slot that holds no node or no
+  `slide`, `innerOf`, and `shapeOf` throw alike, `LineRefusal` of `moveLine`'s slot that holds no
+  node or no
   line, and `NumberError` of a number the shell computed that an export cannot take, whose kind
   names it: `nonFinitePoint` of `hit`, `moveLabel`, `place`, `slide`, `containerAt`, and
   `resizeNode`, `invalidPixel` of `query`, `meshAt`, and `hit`,
@@ -585,13 +596,14 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   how much of its index buffer the syncs marked for upload until PixiJS next draws it, a hidden
   mesh, which it does not draw, included, so that a later sync and a hide in between keep that mark,
   since WebGL uploads by the range marked last. A node view draws its node shape (`drawShape`, in
-  the pooled `Graphics` that drew a node's box, the content node shapes white and bordered, their
-  outline left out or stroked in the dash segments the query laid where it is not solid and the node
-  unselected, a note's fold and a frame's tab inside, the tab as `innerOf` hands it over once the
-  frame's views no longer read the engine's buffers, the filled ones near-black, a crossed circle
-  and a cross as lines, an actor's and an hourglass's drawing stroked near-black above their
-  unbordered content, as high as the top of the inner rectangle `innerOf` hands over as it hands a
-  tab over, every polygon's stroke closed, as the Canvas 2D fallback leaves one open that is not
+  the pooled `Graphics` that drew a node's box) from the parts `shapeOf` hands over, which the
+  scene asks for each view bound, drawn, or resized anew once the views no longer read the
+  engine's buffers in the frame (`drawShapes`), and holds no number of a node shape: a content
+  node shape's outline white and bordered, left out or stroked in the dash segments the query laid
+  where it is not solid and the node unselected, the lines inside it in the border, the fills and
+  the strokes near-black, a stroke in the width the part names, the colours, the border's width,
+  and a selected node's outline the shell's, every polygon's stroke closed, as the Canvas 2D
+  fallback leaves one open that is not
   told to close, inspection reading its primitives back), the lines of its separators in another
   `Graphics` and its content ([REN-node-content-and-hits](adr/REN-node-content-and-hits.md)): each
   text a pooled `BitmapText` of its role's style where the query placed it, cut where the engine cut

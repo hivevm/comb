@@ -27,7 +27,7 @@ use comb_engine::graph::{
     AttachError, Axis, CANVAS, Graph, Handle, Level, LineError, MeshAt, MoveError, MoveIntoError,
     PositionError, SlotError as GraphSlotError, Target, Visible,
 };
-use comb_engine::shape::Outline;
+use comb_engine::shape::{Outline, Paint, Part as DrawnPart, Primitive};
 use comb_engine::stroke::{Detail, Mesh};
 use serde::{Deserialize, Serialize};
 use tsify::{Ts, Tsify};
@@ -514,6 +514,130 @@ impl From<ResizeHandle> for Handle {
     }
 }
 
+/// The parts the shell draws of a node's node shape, in the node's own coordinates, which
+/// `shapeOf` hands back (API-bridge-hands-node-shape-parts): each a primitive and how it is
+/// painted.
+#[derive(Tsify, Serialize, Debug, PartialEq)]
+pub struct NodeShapeParts(pub Vec<ShapePart>);
+
+/// A part of a node shape's drawing: a content node shape's outline, which the shell fills and
+/// borders or dashes; a line inside it, which the shell strokes in the border where it draws the
+/// outline; a primitive filled in the near-black of a node's texts; or one stroked in it, `width`
+/// wide.
+#[derive(Tsify, Serialize, Debug, PartialEq)]
+#[serde(tag = "paint", rename_all = "camelCase")]
+pub enum ShapePart {
+    Outline {
+        primitive: ShapePrimitive,
+    },
+    Inside {
+        primitive: ShapePrimitive,
+    },
+    Fill {
+        primitive: ShapePrimitive,
+    },
+    Stroke {
+        primitive: ShapePrimitive,
+        width: f64,
+    },
+}
+
+/// A primitive of a node shape's drawing, which the shell draws as the PixiJS primitive of its
+/// kind: an ellipse and a circle about their centre `(x, y)`, a polygon of the points `x0, y0, x1,
+/// y1, …`, closed or an open line.
+#[derive(Tsify, Serialize, Debug, PartialEq)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ShapePrimitive {
+    RoundedRectangle {
+        x: f64,
+        y: f64,
+        width: f64,
+        height: f64,
+        radius: f64,
+    },
+    Rectangle {
+        x: f64,
+        y: f64,
+        width: f64,
+        height: f64,
+    },
+    Ellipse {
+        x: f64,
+        y: f64,
+        half_width: f64,
+        half_height: f64,
+    },
+    Circle {
+        x: f64,
+        y: f64,
+        radius: f64,
+    },
+    Polygon {
+        points: Vec<f64>,
+        closed: bool,
+    },
+}
+
+impl From<Primitive> for ShapePrimitive {
+    fn from(primitive: Primitive) -> Self {
+        match primitive {
+            Primitive::RoundedRectangle {
+                x,
+                y,
+                width,
+                height,
+                radius,
+            } => Self::RoundedRectangle {
+                x,
+                y,
+                width,
+                height,
+                radius,
+            },
+            Primitive::Rectangle {
+                x,
+                y,
+                width,
+                height,
+            } => Self::Rectangle {
+                x,
+                y,
+                width,
+                height,
+            },
+            Primitive::Ellipse {
+                x,
+                y,
+                half_width,
+                half_height,
+            } => Self::Ellipse {
+                x,
+                y,
+                half_width,
+                half_height,
+            },
+            Primitive::Circle { x, y, radius } => Self::Circle { x, y, radius },
+            Primitive::Polygon { points, closed } => Self::Polygon { points, closed },
+        }
+    }
+}
+
+impl From<DrawnPart> for ShapePart {
+    fn from(DrawnPart { paint, primitive }: DrawnPart) -> Self {
+        let primitive = primitive.into();
+        match paint {
+            Paint::Outline => Self::Outline { primitive },
+            Paint::Inside => Self::Inside { primitive },
+            Paint::Fill => Self::Fill { primitive },
+            Paint::Stroke(width) => Self::Stroke { primitive, width },
+        }
+    }
+}
+
 /// A rectangle in world coordinates, as a query asks for it.
 #[derive(Tsify, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -917,6 +1041,16 @@ impl Engine {
         let frame = (self.graph.shape(slot), size);
         let inner = content.inner(node, frame, &self.fonts, &mut cells, &mut rows);
         Ok(vec![inner.x, inner.y, inner.width, inner.height])
+    }
+
+    /// The parts the shell draws of the node shape of the node in `slot`, at the size the engine
+    /// holds, in the node's own coordinates: for each view the shell draws anew
+    /// (API-bridge-hands-node-shape-parts). A slot that holds no node throws a `SlotError`.
+    #[wasm_bindgen(js_name = shapeOf)]
+    pub fn shape_of(&mut self, slot: u32) -> Result<Ts<NodeShapeParts>, CallRefusal> {
+        trap::spring();
+        let parts = self.parts_of(slot)?;
+        Ts::from_rust(&parts).map_err(|_| malformed("the parts could not be handed back").into())
     }
 
     /// Hands over the metrics of the font the shell draws the texts of the role `role`, a
@@ -1683,6 +1817,23 @@ impl Engine {
 }
 
 impl Engine {
+    /// The parts of the node shape of the node in `slot`, as `shapeOf` hands them back, a frame's
+    /// tab laid out as `innerOf` lays it out.
+    fn parts_of(&self, slot: u32) -> Result<NodeShapeParts, CallRefusal> {
+        if !self.graph.holds_node(slot) {
+            return Err(CallRefusal::Slot(SlotError::NoNode { slot }));
+        }
+        let at = slot as usize * 2;
+        let [width, height] = [0, 1].map(|axis| f64::from(self.graph.sizes()[at + axis]));
+        let shape = self.graph.shape(slot);
+        let (content, node) = self.content.of(slot);
+        let (mut cells, mut rows) = (Vec::new(), Vec::new());
+        let tab = content.tab(node, shape, &self.fonts, &mut cells, &mut rows);
+        let mut parts = Vec::new();
+        shape.parts(width, height, tab, &mut parts);
+        Ok(NodeShapeParts(parts.into_iter().map(Into::into).collect()))
+    }
+
     /// Lays the dashes of the dashed outlines of the nodes the last query found, at the near and
     /// the middle level, within `rect`, the query's rectangle, into the buffers of dashes, each
     /// node's in the order the shell binds them; at the far level, which draws no outline, the
@@ -2244,6 +2395,17 @@ pub(crate) mod tests {
     };
 
     #[test]
+    fn the_parts_of_a_freed_node_slot_are_refused_as_those_of_one_beyond_the_graph() {
+        // Verifies: ARCH-engine-edits-nested-graph, API-bridge-hands-node-shape-parts
+        let (engine, _) = freed();
+        for slot in [2, 3, 4, 5, 99] {
+            let refused = CallRefusal::Slot(SlotError::NoNode { slot });
+            assert_eq!(engine.parts_of(slot), Err(refused));
+        }
+        assert_eq!(engine.parts_of(0).map(|parts| parts.0.len()), Ok(1));
+    }
+
+    #[test]
     fn a_freed_node_slot_is_refused_or_answered_for_by_every_other_export_as_one_beyond_the_graph()
     {
         // Verifies: ARCH-engine-edits-nested-graph
@@ -2457,7 +2619,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_pentagon_a_notch_a_note_and_a_frame_lay_their_content_out_in_their_inner_rectangle() {
-        // Verifies: REN-node-shapes-cover-uml
+        // Verifies: REN-node-shapes-cover-uml, API-bridge-hands-node-shape-parts
         use graph_data::tests::{a_and, content, load_into, text};
         // Node `b` at (300, 0), 220 wide, of one title "Send" of 4 glyphs of 7: 64 high, its
         // title at the padding of 12 and 10 inside its inner rectangle. A frame 300 wide and 200
@@ -2483,6 +2645,35 @@ pub(crate) mod tests {
             let height = if frame { 200.0 } else { 64.0 };
             assert_eq!(engine.graph.sizes()[3], height, "{shape:?}");
             assert_eq!(engine.inner_of(1), Ok(inner.to_vec()), "{shape:?}");
+            // The parts the shell draws: a frame's tab as `innerOf` lays it out, its lower right
+            // corner cut by 8; the others' outline at their size
+            // (API-bridge-hands-node-shape-parts).
+            let parts = engine.parts_of(1).unwrap().0;
+            let [_, _, w, h] = inner;
+            let tab = vec![0.0, h, w - 8.0, h, w, h - 8.0, w, 0.0];
+            let outline = |parts: &[ShapePart]| match &parts[0] {
+                ShapePart::Outline {
+                    primitive: ShapePrimitive::Polygon { points, .. },
+                } => points.iter().fold(0.0_f64, |m, &v| m.max(v)),
+                ShapePart::Outline {
+                    primitive: ShapePrimitive::Rectangle { width, .. },
+                } => *width,
+                other => panic!("{shape:?}: {other:?}"),
+            };
+            assert_eq!(
+                outline(&parts),
+                if frame { 300.0 } else { 220.0 },
+                "{shape:?}"
+            );
+            if frame {
+                let inside = ShapePart::Inside {
+                    primitive: ShapePrimitive::Polygon {
+                        points: tab,
+                        closed: false,
+                    },
+                };
+                assert_eq!(parts[1..], [inside], "{shape:?}");
+            }
             near(&mut engine, [-10.0, -10.0, 700.0, 300.0]);
             let [x, y, width, _] = inner.map(|v| v as f32);
             assert_eq!(
@@ -2494,6 +2685,10 @@ pub(crate) mod tests {
         let mut engine = fonted();
         assert_eq!(
             engine.inner_of(0),
+            Err(CallRefusal::Slot(SlotError::NoNode { slot: 0 }))
+        );
+        assert_eq!(
+            engine.parts_of(0),
             Err(CallRefusal::Slot(SlotError::NoNode { slot: 0 }))
         );
     }

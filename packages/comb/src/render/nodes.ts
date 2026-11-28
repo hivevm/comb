@@ -27,6 +27,8 @@ import {
   type NodeShape,
   type Outline,
   type Placed,
+  type ShapePart,
+  type ShapePrimitive,
   type TextRole,
 } from "../bridge";
 import type { GraphView, NodeView, RegionView } from "../store";
@@ -39,24 +41,8 @@ export const SELECTED_STROKE = 0x3b82f6;
 const TEXT_COLOR = 0x1f2430;
 const CAPTION_COLOR = 0x6b7280;
 const LINK_COLOR = 0x2563eb;
-/** The radius of a rectangle's corners, the shell's alone: the engine hits a rectangle as its
- *  bounding rectangle, its corners included (REN-node-shapes-cover-uml). */
-const RECTANGLE_RADIUS = 6;
-/** The radius of a rounded rectangle's corners, the engine's `ROUNDED_RADIUS`, which it hits them
- *  by. */
-const ROUNDED_RADIUS = 10;
-/** The width of a ringed circle's ring. */
-const RING_WIDTH = 2;
-/** How far a note's corner is folded down, the engine's `NOTE_FOLD`, at most a quarter of its
- *  width and of its height, as the engine's `fold` holds it. */
-const NOTE_FOLD = 12;
-/** How far the lower right corner of a frame's tab is cut, which the shell alone draws. */
-const FRAME_CUT = 8;
 /** The colour of a node shape the engine fills, the near-black of a node's texts. */
 const FILLED_COLOR = TEXT_COLOR;
-/** How many times as high as wide the drawing of an actor and of an hourglass is, which the shell
- *  draws it in; the engine gives its height as the top of the inner rectangle below it. */
-const PROPORTIONS: Partial<Record<NodeShape, number>> = { actor: 2, hourglass: 1.5 };
 /** The colour of the rest of a progress bar, past its segments. */
 const TRACK_COLOR = 0xe5e7eb;
 /** The radius of a progress bar's ends, at most half its height and half its length. */
@@ -402,228 +388,103 @@ class ElementPool {
   readonly sprites: Sprite[] = [];
 }
 
-/** A rectangle relative to a node. */
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** How a view draws a node's outline: `outline` as the node has it, `"solid"` where left out, the
- *  dash segments the engine laid of a dashed one, and the inner rectangle once the engine handed
- *  it over, a frame's tab and the content below an actor's or an hourglass's drawing
- *  (REN-node-shapes-cover-uml). */
+/** How a view draws a node's outline: `outline` as the node has it, `"solid"` where left out, and
+ *  the dash segments the engine laid of a dashed one (REN-node-shapes-cover-uml). */
 interface OutlineDrawing {
   outline: Outline;
   dashes: readonly (readonly number[])[];
-  inner: Box | null;
 }
 
-/** Draws the node shape `shape` of a node `width` × `height` into `box`, its outline in the node's
- *  rectangle at its origin (REN-node-shapes-cover-uml): a content node shape white with the
- *  border of a node, blue and wider while it is selected, whatever its outline; unselected, its
- *  outline left out where `"none"` and drawn in the engine's dashes where dashed; a note's fold and
- *  a frame's tab inside it where its outline is drawn; a filled one in the near-black of a node's
- *  texts, the ringed circle as a filled circle of half the radius inside an unfilled ring, the
- *  crossed circle as an unfilled ring crossed by an X and the cross as an X alone, and outlined in
- *  blue while it is selected; and an actor's and an hourglass's drawing at the top of the node in
- *  that near-black, unfilled, their content below without a fill or a border, their bounding
- *  rectangle outlined in blue while it is selected. */
+/** The node shapes whose selection is outlined by a circle about them, and those whose drawing
+ *  stands at the top of the node, its content below. */
+const ROUND: ReadonlySet<NodeShape> = new Set(["circle", "ringed-circle", "crossed-circle"]);
+const CAPTIONED: ReadonlySet<NodeShape> = new Set(["actor", "hourglass"]);
+
+/** Draws the node shape `shape` of a node `width` × `height` into `box` from `parts`, as the
+ *  engine handed them over (REN-node-shapes-cover-uml, API-bridge-hands-node-shape-parts): a
+ *  content node shape's outline white with the border of a node, blue and wider while it is
+ *  selected, whatever its outline; unselected, its outline left out where `"none"` and drawn in
+ *  the engine's dashes where dashed; the lines inside it, a note's fold and a frame's tab, in the
+ *  border where its outline is drawn; what the engine fills and strokes in the near-black of a
+ *  node's texts, a stroke in the width it names; and, of a node shape without an outline while it
+ *  is selected, a blue circle about a round one, a blue rectangle about its node for an actor and
+ *  an hourglass, and one 2 beyond its node for the others. */
 function drawShape(
   box: Graphics,
   shape: NodeShape,
-  size: readonly [number, number],
+  [width, height]: readonly [number, number],
   selected: boolean,
   drawing: OutlineDrawing,
+  parts: readonly ShapePart[],
 ): void {
   box.clear();
-  const outlined = OUTLINES[shape];
-  if (outlined) drawOutlined(box, shape, outlined, size, selected, drawing);
-  else if (PROPORTIONS[shape] !== undefined) drawCaptioned(box, shape, size, selected, drawing);
-  else drawFilled(box, shape, size, selected);
-}
-
-/** Draws the captioned node shape `shape`, `width` × `height`, into `box`, as `drawShape` says: an
- *  actor's head, body, two arms, and two legs, and an hourglass's two triangles meeting at their
- *  points, each stroked with the border's width within the drawing's box, as high as the top of the
- *  inner rectangle the engine handed over and of the node shape's proportion, centred; nothing of
- *  it until the engine has handed the inner rectangle over, or where the drawing has no height. */
-function drawCaptioned(
-  box: Graphics,
-  shape: NodeShape,
-  [width, height]: readonly [number, number],
-  selected: boolean,
-  { inner }: OutlineDrawing,
-): void {
-  const proportion = PROPORTIONS[shape]!;
-  // Held to the node's width, which a resize changes before the engine hands the next one over.
-  const h = Math.min(inner?.y ?? 0, Math.max(width, 0) * proportion);
-  if (h > 0) drawFigure(box, shape, width, [h / proportion, h]);
-  if (selected) box.rect(0, 0, width, height).stroke({ color: SELECTED_STROKE, width: 2 });
-}
-
-/** Draws the figure of the captioned node shape `shape` into `box`, `w` × `h`, centred at the top
- *  of a node `width` wide, as `drawCaptioned` says. */
-function drawFigure(
-  box: Graphics,
-  shape: NodeShape,
-  width: number,
-  [w, h]: readonly [number, number],
-): void {
-  const x = (width - w) / 2;
-  const middle = x + w / 2;
-  const ink = { color: FILLED_COLOR, width: 1 };
-  if (shape === "actor") {
-    // A head a quarter of the drawing high, the body to 0.65 of it, the arms across at 0.35.
-    const head = h / 8;
-    box.circle(middle, head, head).stroke(ink);
-    box
-      .moveTo(middle, 2 * head)
-      .lineTo(middle, 0.65 * h)
-      .stroke(ink);
-    box
-      .moveTo(x, 0.35 * h)
-      .lineTo(x + w, 0.35 * h)
-      .stroke(ink);
-    box
-      .moveTo(x, h)
-      .lineTo(middle, 0.65 * h)
-      .lineTo(x + w, h)
-      .stroke(ink);
-  } else {
-    box.poly([x, 0, x + w, 0, middle, h / 2], true).stroke(ink);
-    box.poly([x, h, x + w, h, middle, h / 2], true).stroke(ink);
-  }
-}
-
-/** Draws the content node shape `shape`, of `outlined`, `width` × `height`, into `box`, as
- *  `drawShape` says. */
-function drawOutlined(
-  box: Graphics,
-  shape: NodeShape,
-  outlined: (box: Graphics, width: number, height: number) => Graphics,
-  [width, height]: readonly [number, number],
-  selected: boolean,
-  drawing: OutlineDrawing,
-): void {
   const border = { color: selected ? SELECTED_STROKE : NODE_STROKE, width: selected ? 2 : 1 };
-  const { outline, dashes } = drawing;
-  outlined(box, width, height).fill({ color: NODE_FILL });
-  if (selected || outline === "solid") outlined(box, width, height).stroke(border);
+  for (const part of parts) drawPart(box, part, selected, drawing, border);
+  if (!selected || parts.some(({ paint }) => paint === "outline")) return;
+  const selection = { color: SELECTED_STROKE, width: 2 };
+  if (ROUND.has(shape)) box.circle(width / 2, height / 2, width / 2 + 2).stroke(selection);
+  else if (CAPTIONED.has(shape)) box.rect(0, 0, width, height).stroke(selection);
+  else box.rect(-2, -2, width + 4, height + 4).stroke(selection);
+}
+
+/** Draws `part` of a node shape into `box`, as `drawShape` says, the outline and the lines inside
+ *  it in `border`. */
+function drawPart(
+  box: Graphics,
+  part: ShapePart,
+  selected: boolean,
+  { outline, dashes }: OutlineDrawing,
+  border: { color: number; width: number },
+): void {
+  const { primitive } = part;
+  if (part.paint === "fill") traced(box, primitive).fill({ color: FILLED_COLOR });
+  else if (part.paint === "stroke")
+    traced(box, primitive).stroke({ color: FILLED_COLOR, width: part.width });
+  else if (part.paint === "inside") {
+    if (outline !== "none" || selected) traced(box, primitive).stroke(border);
+  } else drawOutline(box, primitive, selected, outline, dashes, border);
+}
+
+/** Draws the outline `primitive` of a content node shape into `box`, as `drawShape` says. */
+function drawOutline(
+  box: Graphics,
+  primitive: ShapePrimitive,
+  selected: boolean,
+  outline: Outline,
+  dashes: OutlineDrawing["dashes"],
+  border: { color: number; width: number },
+): void {
+  traced(box, primitive).fill({ color: NODE_FILL });
+  if (selected || outline === "solid") traced(box, primitive).stroke(border);
   else if (outline !== "none" && dashes.length > 0) {
     for (const [x0, y0, x1, y1] of dashes) box.moveTo(x0!, y0!).lineTo(x1!, y1!);
     box.stroke(border);
   }
-  if (outline !== "none" || selected) drawInside(box, shape, [width, height], drawing, border);
 }
 
-/** Draws the filled node shape `shape`, `width` × `height`, into `box`, as `drawShape` says. */
-function drawFilled(
-  box: Graphics,
-  shape: NodeShape,
-  [width, height]: readonly [number, number],
-  selected: boolean,
-): void {
-  const [cx, cy] = [width / 2, height / 2];
-  if (shape === "bar") {
-    box.rect(0, 0, width, height).fill({ color: FILLED_COLOR });
-    if (selected)
-      box.rect(-2, -2, width + 4, height + 4).stroke({ color: SELECTED_STROKE, width: 2 });
-    return;
-  }
-  const ink = { color: FILLED_COLOR, width: 1 };
-  if (shape === "cross") {
-    box.moveTo(0, 0).lineTo(width, height).stroke(ink);
-    box.moveTo(width, 0).lineTo(0, height).stroke(ink);
-    if (selected)
-      box.rect(-2, -2, width + 4, height + 4).stroke({ color: SELECTED_STROKE, width: 2 });
-    return;
-  }
-  if (shape === "crossed-circle") {
-    // The ring within the node, and the X between its diagonal points.
-    const ring = Math.max(cx - ink.width / 2, 0);
-    const d = ring * Math.SQRT1_2;
-    box.circle(cx, cy, ring).stroke(ink);
-    box
-      .moveTo(cx - d, cy - d)
-      .lineTo(cx + d, cy + d)
-      .stroke(ink);
-    box
-      .moveTo(cx + d, cy - d)
-      .lineTo(cx - d, cy + d)
-      .stroke(ink);
-    if (selected) box.circle(cx, cy, cx + 2).stroke({ color: SELECTED_STROKE, width: 2 });
-    return;
-  }
-  if (shape === "ringed-circle") {
-    const ring = Math.max(cx - RING_WIDTH / 2, 0);
-    box.circle(cx, cy, ring).stroke({ color: FILLED_COLOR, width: RING_WIDTH });
-  }
-  box.circle(cx, cy, shape === "circle" ? cx : cx / 2).fill({ color: FILLED_COLOR });
-  if (selected) box.circle(cx, cy, cx + 2).stroke({ color: SELECTED_STROKE, width: 2 });
-}
-
-/** Draws what a note and a frame draw inside their outline into `box`, in `border`: a note's
- *  folded corner as a triangle, and a frame's tab's lower edge and its cut corner, once the engine
- *  handed the tab over, at most as wide as the frame. */
-function drawInside(
-  box: Graphics,
-  shape: NodeShape,
-  [width, height]: readonly [number, number],
-  { inner: tab }: OutlineDrawing,
-  border: { color: number; width: number },
-): void {
-  if (shape === "note") {
-    const c = foldOf(width, height);
-    if (c > 0)
-      box
-        .moveTo(width - c, 0)
-        .lineTo(width - c, c)
-        .lineTo(width, c)
-        .stroke(border);
-  } else if (shape === "frame" && tab) {
-    const [w, h] = [Math.min(tab.width, width), Math.min(tab.height, height)];
-    const cut = Math.min(FRAME_CUT, w, h);
-    box
-      .moveTo(0, h)
-      .lineTo(w - cut, h)
-      .lineTo(w, h - cut)
-      .lineTo(w, 0)
-      .stroke(border);
+/** Adds `primitive` to the path of `box` as the PixiJS primitive of its kind, an open polygon as
+ *  a line from point to point, and returns `box` to fill or stroke it. */
+function traced(box: Graphics, primitive: ShapePrimitive): Graphics {
+  switch (primitive.kind) {
+    case "roundedRectangle": {
+      const { x, y, width, height, radius } = primitive;
+      return box.roundRect(x, y, width, height, radius);
+    }
+    case "rectangle":
+      return box.rect(primitive.x, primitive.y, primitive.width, primitive.height);
+    case "ellipse":
+      return box.ellipse(primitive.x, primitive.y, primitive.halfWidth, primitive.halfHeight);
+    case "circle":
+      return box.circle(primitive.x, primitive.y, primitive.radius);
+    case "polygon": {
+      const { points, closed } = primitive;
+      if (closed) return box.poly(points, true);
+      box.moveTo(points[0]!, points[1]!);
+      for (let i = 2; i + 1 < points.length; i += 2) box.lineTo(points[i]!, points[i + 1]!);
+      return box;
+    }
   }
 }
-
-/** How deep a pentagon's point and a notch reach into a node `width` × `height`: half its height,
- *  at most a quarter of its width, as the engine's `depth` holds it. */
-const depthOf = (width: number, height: number) => Math.max(Math.min(height / 2, width / 4), 0);
-
-/** How far a note `width` × `height` is folded, as the engine's `fold` holds it. */
-const foldOf = (width: number, height: number) =>
-  Math.max(Math.min(NOTE_FOLD, width / 4, height / 4), 0);
-
-/** The outline of each content node shape in a node `width` × `height`, which `drawShape` fills
- *  and borders as a node. */
-const OUTLINES: Partial<
-  Record<NodeShape, (box: Graphics, width: number, height: number) => Graphics>
-> = {
-  rectangle: (box, width, height) => box.roundRect(0, 0, width, height, RECTANGLE_RADIUS),
-  "rounded-rectangle": (box, width, height) => box.roundRect(0, 0, width, height, ROUNDED_RADIUS),
-  ellipse: (box, width, height) => box.ellipse(width / 2, height / 2, width / 2, height / 2),
-  diamond: (box, width, height) =>
-    box.poly([width / 2, 0, width, height / 2, width / 2, height, 0, height / 2], true),
-  pentagon: (box, width, height) => {
-    const d = depthOf(width, height);
-    return box.poly([0, 0, width - d, 0, width, height / 2, width - d, height, 0, height], true);
-  },
-  "notched-rectangle": (box, width, height) =>
-    box.poly([0, 0, width, 0, width, height, 0, height, depthOf(width, height), height / 2], true),
-  note: (box, width, height) => {
-    const c = foldOf(width, height);
-    return box.poly([0, 0, width - c, 0, width, c, width, height, 0, height], true);
-  },
-  frame: (box, width, height) => box.rect(0, 0, width, height),
-};
 
 /** A part of a node shape a view drew, as its `Graphics` holds it: the kind of the primitive,
  *  its bounds in its node, its fill's or its stroke's colour, and a rounded rectangle's corner
@@ -692,10 +553,10 @@ export class NodeGraphic extends Container {
   /** The dash segments of the node's dashed outline as the engine laid them, each
    *  `[x0, y0, x1, y1]` relative to its node, which inspection reports. */
   private dashes: number[][] = [];
-  /** The inner rectangle of a frame, an actor, or an hourglass as the engine handed it over, none
-   *  until it has, and whether the view waits for it (REN-node-shapes-cover-uml). */
-  private inner: Box | null = null;
-  private needsInner = false;
+  /** The parts of the node's node shape as the engine handed them over, none until it has, and
+   *  whether the view waits for them (API-bridge-hands-node-shape-parts). */
+  private parts: ShapePart[] | null = null;
+  private needsParts = false;
   /** The pills of the node's badges, drawn together. */
   private readonly pills = new Graphics();
   /** The pieces of the node's progress bars, drawn together. */
@@ -841,9 +702,9 @@ export class NodeGraphic extends Container {
     const { node } = this.drawn;
     const shape = node?.shape ?? "rectangle";
     const drawn = { shape, outline, outlined: node?.outline ?? "solid" };
-    if (PROPORTIONS[shape] === undefined) return drawn;
+    if (!CAPTIONED.has(shape)) return drawn;
     const parts = outline.filter(({ color }) => color === FILLED_COLOR);
-    // A drawing of no height, or one still waiting for the inner rectangle, has no box.
+    // A drawing of no height, or one still waiting for its parts, has no box.
     if (parts.length === 0) return drawn;
     const [left, top] = [Math.min(...parts.map((p) => p.x)), Math.min(...parts.map((p) => p.y))];
     const right = Math.max(...parts.map((p) => p.x + p.width));
@@ -879,9 +740,9 @@ export class NodeGraphic extends Container {
     )
       return;
     const elements = end - start;
-    // A frame, an actor, and an hourglass ask for their inner rectangle anew whenever they are
-    // drawn anew, so that none outlives the content or the fonts it was laid out in.
-    this.inner = null;
+    // A view asks for its node shape's parts anew whenever it is drawn anew, so that none
+    // outlives the size, the content, or the fonts they were laid out at.
+    this.parts = null;
     this.drawn = { node, width, height, selected, elements, icons: icons.version };
     this.dashes = dashes;
     this.size = { width, height };
@@ -902,23 +763,27 @@ export class NodeGraphic extends Container {
     this.size = { width, height };
     // A binding after the release draws the whole view anew.
     this.drawn = { ...this.drawn, width: -1, height: -1 };
+    this.parts = null;
     this.drawBox(node, width, height, selected);
   }
 
   /** Draws the node shape of `node`, `width` × `height`, or where it is a region its line and its
-   *  band in place of one; a frame, an actor, and an hourglass wait for their inner rectangle where
-   *  the engine has not handed it over. */
+   *  band in place of one; a node waits for its node shape's parts where the engine has not handed
+   *  them over, drawing none of it until then. */
   private drawBox(node: Readonly<NodeView>, width: number, height: number, selected: boolean) {
     this.lines.clear();
     if (!node.region) {
       this.region = null;
       if (this.bandText) this.bandText.visible = false;
       const shape = node.shape ?? "rectangle";
-      const asks = shape === "frame" || PROPORTIONS[shape] !== undefined;
-      this.needsInner = asks && this.inner === null;
-      const { dashes, inner } = this;
-      const drawing = { outline: node.outline ?? "solid", dashes, inner };
-      drawShape(this.box, shape, [width, height], selected, drawing);
+      const { dashes, parts } = this;
+      this.needsParts = parts === null;
+      if (!parts) {
+        this.box.clear();
+        return;
+      }
+      const drawing = { outline: node.outline ?? "solid", dashes };
+      drawShape(this.box, shape, [width, height], selected, drawing, parts);
       return;
     }
     this.box.clear();
@@ -994,14 +859,13 @@ export class NodeGraphic extends Container {
     region.band.name = name;
   }
 
-  /** Draws the node shape of the frame, the actor, or the hourglass the view draws with its inner
-   *  rectangle as `innerOf` hands it over, where the view waits for it; the layer calls it once it
-   *  no longer reads the views of the engine's buffers. */
-  drawInner(innerOf: (slot: number) => Box): void {
+  /** Draws the node shape of the view's node from its parts as `shapeOf` hands them over, where
+   *  the view waits for them; the layer calls it once it no longer reads the views of the engine's
+   *  buffers (API-bridge-hands-node-shape-parts). */
+  drawParts(shapeOf: (slot: number) => ShapePart[]): void {
     const { node, selected } = this.drawn;
-    if (!this.needsInner || !node) return;
-    const { x, y, width, height } = innerOf(this.slot);
-    this.inner = { x, y, width, height };
+    if (!this.needsParts || !node) return;
+    this.parts = shapeOf(this.slot);
     this.drawBox(node, this.size.width, this.size.height, selected);
   }
 
@@ -1020,8 +884,8 @@ export class NodeGraphic extends Container {
     this.showTexts([]);
     this.rules.clear();
     this.dashes = [];
-    this.inner = null;
-    this.needsInner = false;
+    this.parts = null;
+    this.needsParts = false;
     this.lines.clear();
     this.region = null;
     if (this.bandText) this.bandText.visible = false;
@@ -1197,10 +1061,10 @@ export class NodesContainer extends Container {
     for (const view of this.children as NodeGraphic[]) view.nameBand();
   }
 
-  /** Has each view of a frame, an actor, or an hourglass draw its node shape with its inner
-   *  rectangle as `innerOf` hands it over, where it waits for it; called once no view of the
-   *  engine's buffers is read any more in the frame (REN-node-shapes-cover-uml). */
-  drawInners(innerOf: (slot: number) => Box): void {
-    for (const view of this.children as NodeGraphic[]) view.drawInner(innerOf);
+  /** Has each view draw its node shape from its parts as `shapeOf` hands them over, where it waits
+   *  for them; called once no view of the engine's buffers is read any more in the frame
+   *  (API-bridge-hands-node-shape-parts). */
+  drawShapes(shapeOf: (slot: number) => ShapePart[]): void {
+    for (const view of this.children as NodeGraphic[]) view.drawParts(shapeOf);
   }
 }

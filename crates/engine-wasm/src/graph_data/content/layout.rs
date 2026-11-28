@@ -94,6 +94,21 @@ impl ContentData {
         cells: &mut Vec<Cell<'a>>,
         rows: &mut Vec<u32>,
     ) -> Inner {
+        let tab = self.tab(node, shape, fonts, cells, rows);
+        shape.inner(f64::from(width), f64::from(height), tab)
+    }
+
+    /// The natural size of the content of the node at `node` as a frame's tab takes it, in
+    /// `fonts`, for a node of node shape `shape` a frame, and nil for another; `cells` and `rows`
+    /// as `inner` fills them.
+    pub(crate) fn tab<'a>(
+        &'a self,
+        node: usize,
+        shape: NodeShape,
+        fonts: &Fonts,
+        cells: &mut Vec<Cell<'a>>,
+        rows: &mut Vec<u32>,
+    ) -> [f64; 2] {
         cells.clear();
         rows.clear();
         // A slot of a graph built without content, as only the tests build one, holds none.
@@ -120,12 +135,11 @@ impl ContentData {
                 }
             }
         }
-        let tab = if shape == NodeShape::Frame {
+        if shape == NodeShape::Frame {
             layout::natural(cells, rows, fonts)
         } else {
             [0.0; 2]
-        };
-        shape.inner(f64::from(width), f64::from(height), tab)
+        }
     }
 
     /// Lays out the content of the node at `node`, of the node shape and size of `frame`, in

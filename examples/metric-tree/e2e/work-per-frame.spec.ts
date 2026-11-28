@@ -124,6 +124,36 @@ test("a pan across queries at the near level takes every view from the warm pool
   expect(done(warm, await work(page)).viewsCreated).toBe(0);
 });
 
+test("a pan within the query asks the engine for no node shape's parts, and one across queries for the views it binds anew alone", async ({
+  page,
+}) => {
+  // Verifies: API-bridge-hands-node-shape-parts
+  test.setTimeout(60_000);
+  await open(page, "?copies=100");
+  const { cullingMargin } = await sceneNumbers(page);
+  const start = await centred(page, 1);
+  await setViewport(page, start);
+  const calls = () => page.evaluate(() => window.bridgeCalls("shapeOf"));
+  // Within the margin the last query reached: no view is drawn anew, and none asks.
+  const within = await calls();
+  await pan(page, start, 60);
+  expect(await page.evaluate(() => window.inspect().level)).toBe("near");
+  expect((await calls()) - within).toBe(0);
+  // Across queries: a query asks at most once for each view it shows, each bound anew or drawn
+  // anew where its content's dashes or elements changed, never once a frame for every view.
+  await setViewport(page, start);
+  const before = await page.evaluate(() => window.inspect());
+  const across = await calls();
+  const frames = 40;
+  await pan(page, start, frames, cullingMargin / 2);
+  const after = await page.evaluate(() => window.inspect());
+  const asked = (await calls()) - across;
+  const shown = Math.max(before.nodes.length, after.nodes.length);
+  expect(asked).toBeGreaterThan(0);
+  expect(asked).toBeLessThanOrEqual((after.queries - before.queries) * shown);
+  expect(asked).toBeLessThan(frames * shown);
+});
+
 test("a drag at the far level keeps its query, and uploads and reallocates none of its mesh", async ({
   page,
 }) => {

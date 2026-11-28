@@ -280,11 +280,11 @@ export class Scene {
     // Last, once no view of the engine's buffers is read any more: the names of the regions
     // drawn, as the engine cuts them to their bands (ARCH-regions-are-container-slots).
     this.containerNodes.nameBands();
-    // And the tabs of the frames drawn and the drawings of the actors and the hourglasses, as the
-    // engine lays them out (REN-node-shapes-cover-uml).
-    const innerOf = (slot: number) => bridge.innerOf(slot);
-    this.containerNodes.drawInners(innerOf);
-    this.nodes.drawInners(innerOf);
+    // And the node shapes of the views drawn anew, from the parts the engine hands over
+    // (API-bridge-hands-node-shape-parts).
+    const shapeOf = (slot: number) => bridge.shapeOf(slot);
+    this.containerNodes.drawShapes(shapeOf);
+    this.nodes.drawShapes(shapeOf);
     // In f64 here, so that the world's transform on the GPU holds no far coordinate.
     const at = toScreen(state.viewport, this.origin.x, this.origin.y);
     this.world.position.set(at.x, at.y);

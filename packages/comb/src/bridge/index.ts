@@ -44,6 +44,8 @@ import init, {
   type NumberError,
   type Outline,
   type ResizeHandle,
+  type ShapePart,
+  type ShapePrimitive,
   type Side,
   type SlotError,
   type TextRole,
@@ -66,6 +68,8 @@ export type {
   NumberError,
   Outline,
   ResizeHandle,
+  ShapePart,
+  ShapePrimitive,
   SlotError,
   TextRole,
 };
@@ -435,9 +439,14 @@ export interface Bridge {
    *  Throws a `SlotError` where `slot` holds no node. */
   content(slot: number): NodeContent;
   /** The inner rectangle of the node in `slot` that its content is laid out in, relative to its
-   *  top-left corner, a frame's tab (REN-node-shapes-cover-uml): for a frame's drawing and for
-   *  inspection. Throws a `SlotError` where `slot` holds no node. */
+   *  top-left corner, a frame's tab (REN-node-shapes-cover-uml): for inspection. Throws a
+   *  `SlotError` where `slot` holds no node. */
   innerOf(slot: number): { x: number; y: number; width: number; height: number };
+  /** The parts the shell draws of the node shape of the node in `slot`, at the size the engine
+   *  holds, relative to its top-left corner (API-bridge-hands-node-shape-parts): for each view
+   *  drawn anew, asked once no view of the engine's buffers is read any more in the frame. Throws
+   *  a `SlotError` where `slot` holds no node. */
+  shapeOf(slot: number): ShapePart[];
   /** Fresh views on the positions buffer and on the sizes buffer, `width, height` per slot, the
    *  height each node's content lays out to (REN-node-content-and-hits), both read after the same
    *  call. Do not
@@ -909,11 +918,13 @@ function borderCalls(engine: Engine): Pick<Bridge, "borderOf" | "slide"> {
   };
 }
 
-/** The calls that build a node's content and its inner rectangle when asked
- *  (REN-node-content-and-hits, REN-node-shapes-cover-uml). */
-function contentCalls(engine: Engine): Pick<Bridge, "content" | "innerOf"> {
+/** The calls that build a node's content, its inner rectangle, and its node shape's parts when
+ *  asked (REN-node-content-and-hits, REN-node-shapes-cover-uml,
+ *  API-bridge-hands-node-shape-parts). */
+function contentCalls(engine: Engine): Pick<Bridge, "content" | "innerOf" | "shapeOf"> {
   return {
     content: (slot) => engine.content(slot),
+    shapeOf: (slot) => engine.shapeOf(slot),
     innerOf(slot) {
       const [x, y, width, height] = engine.innerOf(slot);
       return { x: x!, y: y!, width: width!, height: height! };
