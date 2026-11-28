@@ -4518,8 +4518,11 @@ fn every_node_within(engine: &Engine) -> bool {
 /// layout rounds them: a node's place is the sum of its container's and its relative position,
 /// rounded once to `f32` (half a step), and that relative position is the difference of two `f32`
 /// world positions, each rounded once from its sum (half a step each), so that the two agree within
-/// one and a half steps of the largest of them; a step at `scale` is at most `scale` × 2^-23. A
-/// node a layout cut at the world's limit lies far from where its layout puts it.
+/// one and a half steps of the largest of them, the half left for its data's position, rounded to
+/// `f32` once; a step at `scale` is at most `scale` × 2^-23. `scale` takes in where each of those
+/// roundings happens: a load rounds the two world positions where it first sums them, a region at
+/// the corner of the node it divides (`load_world`), before the regions move. A node a layout cut
+/// at the world's limit lies far from where its layout puts it.
 fn near_alike(a: f64, b: f64, scale: f64) -> bool {
     (a - b).abs() <= scale * 2_f64.powi(-22) + 1e-3
 }
@@ -4558,11 +4561,41 @@ fn laid_as_given(engine: &Engine, nested: &Nested) -> bool {
             return true;
         }
         let (at, origin) = at_and_origin(engine, i as u32);
+        let first = load_world(engine, nested, i as u32);
+        let container = engine.graph.container(i as u32);
+        let first_origin = if container == comb_engine::graph::CANVAS {
+            [0.0; 2]
+        } else {
+            load_world(engine, nested, container)
+        };
         [x, y].into_iter().zip(0..).all(|(given, k)| {
-            let scale = at[k].abs().max(origin[k].abs()).max(given.abs());
+            let scale = [at[k], origin[k], given, first[k], first_origin[k]]
+                .into_iter()
+                .fold(0.0_f64, |m, v| m.max(v.abs()));
             near_alike(at[k] - origin[k], given, scale)
         })
     })
+}
+
+/// The world position a load first gives the node in `slot` of `engine`, of the data `nested`:
+/// the sum of the positions its data and those of its containers give, up to the canvas, each
+/// region at the corner of the node it divides, before a division lays its regions out
+/// (`world_of` in `graph_data/load.rs`).
+fn load_world(engine: &Engine, nested: &Nested, slot: u32) -> [f64; 2] {
+    let graph = &engine.graph;
+    let mut world = [0.0; 2];
+    let mut at = slot;
+    while at != comb_engine::graph::CANVAS {
+        if let Some(fields) = nested.nodes.get(at as usize).and_then(fields_of) {
+            for (k, name) in ["x", "y"].into_iter().enumerate() {
+                if let Some(Value::Number(v)) = get(fields, name) {
+                    world[k] += v;
+                }
+            }
+        }
+        at = graph.container(at);
+    }
+    world
 }
 
 /// Whether each border node `engine` holds lies where it rides, uncut: where `border_laid` puts
