@@ -183,9 +183,10 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   move into a container or out of one only the edges at what moves whose nodes then nest
   otherwise, where the outline or one centre lets the nesting decide the path; `hit`, `labels`, and
   `query`; `resize`, the eight resize handles, whether each node is resizable and the height its
-  data gives, which `hit`'s `handle_at` reads to find a handle of the selected node within 6
-  screen pixels at the near and middle level, each node's content, its rows and padding, which
-  `set_content` puts and from which the engine gives the node its height (`NodeShape::height`) and
+  data gives, which `hit_at` reads to find a handle of the selected node within 6 screen pixels at
+  the near and middle level before every other target, in the one call the export `hit` makes,
+  each node's content, its rows and padding, which `set_content` puts and from which the engine
+  gives the node its height (`NodeShape::height`) and
   lays its regions out below its top (`top`), and the resize of a node from the box it had at the
   press by a drag of a handle, never smaller than 8 a side, than the height the node shape needs at
   the new width for the content the engine holds, an actor's and an hourglass's drawing among it,
@@ -226,8 +227,9 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   past where it stands where a node overhangs its region, and `refit` fits the regions inside them,
   the one at the moved side of each division or all across it, keeping what they hold where it lies
   in the world, as a resize of the divided node does; `line_at` finds the line within 4 screen
-  pixels at the near and middle level, the innermost, which `hit_at` names before a connector, a
-  region hit is named as the node it divides, and `container_at` passes over a divided node or
+  pixels at the near and middle level, the innermost, which `hit_at` names after a handle and
+  before a connector, a region hit is named as the node it divides, and `container_at` passes over
+  a divided node or
   region to its regions; each walk over regions is a loop over `regions_of`, the deepest first where
   a region needs its own
   ([ARCH-regions-are-container-slots](adr/ARCH-regions-are-container-slots.md)); `borders`, the

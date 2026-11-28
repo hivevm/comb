@@ -335,7 +335,7 @@ mod tests {
         assert_eq!(found(&mut graph).1, vec![0, 1, 2]);
         let at = Point::new(197.0, 40.0);
         assert_eq!(
-            graph.hit_at(at, 1.0, Level::Far, false),
+            graph.hit_at(at, 1.0, Level::Far, false, None),
             Some(Target::Node(2))
         );
         // A node added after both lies above them; the pin of a node added later follows it.
@@ -357,7 +357,7 @@ mod tests {
         assert_eq!(containers, vec![container]);
         assert_eq!(nodes.last(), Some(&on_container));
         assert_eq!(
-            graph.hit_at(Point::new(-450.0, -400.0), 1.0, Level::Far, false),
+            graph.hit_at(Point::new(-450.0, -400.0), 1.0, Level::Far, false, None),
             Some(Target::Node(on_container))
         );
     }
@@ -412,7 +412,7 @@ mod tests {
         assert_eq!(found(&mut graph).1, vec![0, 1, second, 2]);
         for (_, at) in pins {
             assert_eq!(
-                graph.hit_at(at, 1.0, Level::Near, false),
+                graph.hit_at(at, 1.0, Level::Near, false, None),
                 Some(Target::Node(2))
             );
         }
@@ -424,13 +424,13 @@ mod tests {
         assert_eq!(found(&mut graph), (vec![container], vec![2, 0, 1, second]));
         for (pin, at) in pins {
             assert_eq!(
-                graph.hit_at(at, 1.0, Level::Near, false),
+                graph.hit_at(at, 1.0, Level::Near, false, None),
                 Some(Target::Node(pin))
             );
         }
         let beside = Point::new(170.0, 50.0);
         assert_eq!(
-            graph.hit_at(beside, 1.0, Level::Near, false),
+            graph.hit_at(beside, 1.0, Level::Near, false, None),
             Some(Target::Node(0))
         );
     }

@@ -771,7 +771,7 @@ fn in_random_trees_of_containers_world_positions_are_sums_and_queries_and_hits_m
             let container = order.iter().rev().find(|&&s| bounds(s).contains(p));
             let expected = node.or(container.copied()).map(Target::Node);
             assert_eq!(
-                graph.hit_at(p, 1.0, Level::Middle, false),
+                graph.hit_at(p, 1.0, Level::Middle, false, None),
                 expected,
                 "seed {seed}, hit at {p:?}"
             );
@@ -1039,7 +1039,7 @@ impl NestedModel {
             hits += usize::from(top.is_some());
             // A node that is no container is hit before any edge or container.
             if let Some(slot) = top.filter(|&s| !self.nodes[s as usize].unwrap().is_container) {
-                let hit = graph.hit_at(p, 1.0, Level::Middle, false);
+                let hit = graph.hit_at(p, 1.0, Level::Middle, false, None);
                 assert_eq!(hit, Some(Target::Node(slot)), "hit at {p:?}");
             }
         }
@@ -1172,7 +1172,8 @@ fn a_container_loaded_after_the_nodes_it_overlaps_is_hit_below_them_and_below_th
         style: EdgeStyle::unstyled(),
     };
     let mut graph = Graph::nested(positions, sizes, vec![edge], nesting).unwrap();
-    let hit = |graph: &mut Graph, x, y| graph.hit_at(Point::new(x, y), 1.0, Level::Near, false);
+    let hit =
+        |graph: &mut Graph, x, y| graph.hit_at(Point::new(x, y), 1.0, Level::Near, false, None);
     assert_eq!(hit(&mut graph, 150.0, 240.0), Some(Target::Node(0)));
     // On the edge from (210, 245) to (400, 245), over the container.
     assert_eq!(hit(&mut graph, 300.0, 245.0), Some(Target::Edge(0)));
@@ -3106,7 +3107,7 @@ impl Combined {
                 continue;
             };
             let item = self.item(top);
-            let hit = self.graph.hit_at(p, 1.0, Level::Far, false);
+            let hit = self.graph.hit_at(p, 1.0, Level::Far, false, None);
             if item.holds() {
                 // Below every node that is no container lies an edge, the one in the highest slot,
                 // then the container, a region named as the node it divides.

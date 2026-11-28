@@ -1898,7 +1898,7 @@ mod tests {
         // Verifies: ARCH-regions-are-container-slots
         let (mut graph, r, node) = activity();
         let hit = |graph: &mut Graph, x: f64, y: f64, level: Level| {
-            graph.hit_at(Point::new(x, y), 1.0, level, false)
+            graph.hit_at(Point::new(x, y), 1.0, level, false, None)
         };
         assert_eq!(
             hit(&mut graph, 200.0, 284.0, Level::Near),
@@ -2185,7 +2185,7 @@ mod tests {
             .copied()
             .find(|&s| !graph.is_container(s))
             .or_else(|| holding.iter().copied().find(|&s| !graph.is_region(s)));
-        let hit = graph.hit_at(point, 1.0, Level::Far, false);
+        let hit = graph.hit_at(point, 1.0, Level::Far, false, None);
         assert_eq!(hit, expected.map(Target::Node), "{point:?}");
         counts.hits += u32::from(expected.is_some());
         // At the near level a line within reach comes first, the innermost of them.
@@ -2198,7 +2198,7 @@ mod tests {
             .filter(|(_, _, line)| near_line(line, point))
             .map(|&(slot, depth, _)| (depth, slot))
             .collect();
-        match graph.hit_at(point, 1.0, Level::Near, false) {
+        match graph.hit_at(point, 1.0, Level::Near, false, None) {
             Some(Target::Line(slot)) => {
                 let deepest = on.iter().map(|&(depth, _)| depth).max();
                 assert!(on.contains(&(deepest.unwrap(), slot)), "{point:?}");

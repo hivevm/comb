@@ -234,7 +234,7 @@ mod tests {
         assert!(!out.mesh.indices.is_empty());
         // A press on the turn hits the edge, at a pixel whose reach falls short of the path.
         assert_eq!(
-            graph.hit_at(turn, 0.25, Level::Near, false),
+            graph.hit_at(turn, 0.25, Level::Near, false, None),
             Some(super::super::Target::Edge(0))
         );
     }
@@ -255,7 +255,7 @@ mod tests {
                 assert_eq!(out.mesh.detail, Detail::Complete, "{level:?} {rect:?}");
             }
             for connectors in [false, true] {
-                let target = graph.hit_at(Point::new(10.0, 10.0), 1.0, level, connectors);
+                let target = graph.hit_at(Point::new(10.0, 10.0), 1.0, level, connectors, None);
                 assert_eq!(target, None, "{level:?}");
             }
         }
@@ -643,7 +643,7 @@ mod tests {
         assert_eq!(out.origin, Point::new(far, far));
         assert!(!out.edges.is_empty());
         // A press anywhere still answers.
-        graph.hit_at(Point::new(1e300, 1e300), 1e300, Level::Near, true);
+        graph.hit_at(Point::new(1e300, 1e300), 1e300, Level::Near, true, None);
     }
 
     /// Whether `p` is a point `f32` holds.

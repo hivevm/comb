@@ -1543,17 +1543,7 @@ impl Engine {
         trap::spring();
         let point = checked_point(x, y)?;
         let pixel = checked_pixel(pixel)?;
-        let handle = selected.and_then(|slot| {
-            let handle = self.graph.handle_at(point, pixel, level.into(), slot)?;
-            Some(Hit::Handle {
-                slot,
-                handle: handle.into(),
-            })
-        });
-        let hit = match handle {
-            Some(hit) => hit,
-            None => self.hit_below(point, pixel, level, connectors),
-        };
+        let hit = self.hit_of(point, pixel, level, connectors, selected);
         Ts::from_rust(&hit).map_err(|_| malformed("the hit could not be handed back").into())
     }
 }
@@ -1608,9 +1598,24 @@ impl Engine {
         Ok(())
     }
 
-    /// What a press at `point` hits below the resize handles, as `hit` names it.
-    fn hit_below(&mut self, point: Point, pixel: f64, level: DetailLevel, connectors: bool) -> Hit {
-        match self.graph.hit_at(point, pixel, level.into(), connectors) {
+    /// What a press at `point` hits, a resize handle of the node in `selected` first, as `hit`
+    /// names it, from one call of the engine's hit test (REN-node-content-and-hits).
+    fn hit_of(
+        &mut self,
+        point: Point,
+        pixel: f64,
+        level: DetailLevel,
+        connectors: bool,
+        selected: Option<u32>,
+    ) -> Hit {
+        match self
+            .graph
+            .hit_at(point, pixel, level.into(), connectors, selected)
+        {
+            Some(Target::Handle(slot, handle)) => Hit::Handle {
+                slot,
+                handle: handle.into(),
+            },
             Some(Target::Connector(slot, side)) => Hit::Connector {
                 slot,
                 side: side.into(),
@@ -2436,10 +2441,10 @@ pub(crate) mod tests {
             let refused = EdgeRefusal::Slot(GraphSlotError::NoNode { slot });
             assert_eq!(added, Err(refused));
             // No resize handle of a freed node, and a press where it lay finds what lies there.
-            let corner = Point::new(600.0, 0.0);
-            assert_eq!(engine.graph.handle_at(corner, 1.0, Level::Near, slot), None);
-            let pressed = engine.hit_below(Point::new(605.0, 30.0), 1.0, DetailLevel::Near, false);
-            assert_eq!(pressed, Hit::None);
+            for at in [Point::new(600.0, 0.0), Point::new(605.0, 30.0)] {
+                let pressed = engine.hit_of(at, 1.0, DetailLevel::Near, false, Some(slot));
+                assert_eq!(pressed, Hit::None, "{at:?}");
+            }
         }
     }
 
@@ -2971,7 +2976,7 @@ pub(crate) mod tests {
         let hit = |engine: &mut Engine, x, y| {
             engine
                 .graph
-                .hit_at(Point::new(x, y), 1.0, Level::Near, false)
+                .hit_at(Point::new(x, y), 1.0, Level::Near, false, None)
         };
         // Below `a`'s bottom, nothing; at the same height in `b`, `b`.
         assert_eq!(hit(&mut engine, 50.0, 90.0), None);
@@ -3561,7 +3566,7 @@ pub(crate) mod tests {
         assert_eq!(ends, [100.0, 40.0, 300.0, 40.0]);
         let hit = engine
             .graph
-            .hit_at(Point::new(350.0, 75.0), 1.0, Level::Near, false);
+            .hit_at(Point::new(350.0, 75.0), 1.0, Level::Near, false, None);
         assert_eq!(hit, Some(Target::Node(1)));
     }
 
