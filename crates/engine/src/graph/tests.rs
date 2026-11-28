@@ -3287,3 +3287,505 @@ fn a_divided_actor_widened_grows_by_only_what_its_first_region_lacks_of_its_leas
     assert_eq!(graph.node_bounds(0).max_y, 282.0);
     assert_eq!(graph.given_height(0), Some(182.0));
 }
+
+/// A division of a node in a load: the node's slot, its direction, its parts, their slots, and
+/// whether its data marks the node a container.
+struct LoadDivision {
+    slot: u32,
+    axis: Axis,
+    parts: Vec<Part>,
+    slots: Vec<u32>,
+    marked: bool,
+}
+
+/// What a load hands the engine, at random, as `crates/engine-wasm` hands it over: a tree of
+/// nodes and containers at world positions, nodes divided into regions, each region a slot after
+/// the nodes at its node's top left corner, nodes in the regions, border nodes, node shapes,
+/// content, and edges, many on the outline, some on an edge.
+struct RandomLoad {
+    positions: Vec<f32>,
+    sizes: Vec<f32>,
+    edges: Vec<EdgeSpec>,
+    nesting: Nesting,
+    shapes: Vec<(u32, NodeShape)>,
+    contents: Vec<(u32, f64)>,
+    divisions: Vec<LoadDivision>,
+    /// Per border node: its slot, the node it rides, its side, and its offset.
+    borders: Vec<(u32, u32, Side, f64)>,
+}
+
+impl RandomLoad {
+    fn new(rng: &mut Lcg) -> Self {
+        let count = 4 + rng.below(10) as usize;
+        let (nesting, relative, sizes) = random_tree(rng, count);
+        let (positions, _) = summed(&nesting.containers, &relative);
+        let mut load = Self {
+            positions,
+            sizes,
+            edges: Vec::new(),
+            nesting,
+            shapes: Vec::new(),
+            contents: Vec::new(),
+            divisions: Vec::new(),
+            borders: Vec::new(),
+        };
+        let leaves: Vec<u32> = (0..count as u32)
+            .filter(|&s| !load.nesting.containers.contains(&s))
+            .collect();
+        let mut leaf_regions = Vec::new();
+        for node in leaves {
+            if rng.next() < 0.4 {
+                leaf_regions.extend(load.divide(rng, node));
+            }
+        }
+        // Nodes in the regions, each at its region's corner and a little in.
+        for _ in 0..rng.below(4).min(leaf_regions.len() as u32) {
+            let region = leaf_regions[rng.below(leaf_regions.len()) as usize];
+            let r = region as usize * 2;
+            let at = [0, 1].map(|axis| load.positions[r + axis] + rng.range(0.0, 30.0) as f32);
+            load.push((region, false), at, [rng.range(10.0, 40.0) as f32; 2]);
+        }
+        let carriers = load.no_regions();
+        for _ in 0..rng.below(4) {
+            let on = carriers[rng.below(carriers.len()) as usize];
+            let side = [Side::Top, Side::Right, Side::Bottom, Side::Left][rng.below(4) as usize];
+            let slot = load.push((CANVAS, false), [0.0; 2], [10.0; 2]);
+            load.borders.push((slot, on, side, rng.range(-30.0, 30.0)));
+        }
+        load.add_edges(rng);
+        for slot in 0..count as u32 {
+            if rng.next() < 0.3 {
+                let shape = NodeShape::ALL[rng.below(NodeShape::ALL.len()) as usize];
+                load.shapes.push((slot, shape));
+            }
+            if rng.next() < 0.3 {
+                load.contents.push((slot, rng.range(0.0, 60.0)));
+            }
+        }
+        load
+    }
+
+    /// Appends a node, its container and whether it is one, at `at` of `size`; returns its slot.
+    fn push(
+        &mut self,
+        (container, is_container): (u32, bool),
+        at: [f32; 2],
+        size: [f32; 2],
+    ) -> u32 {
+        self.nesting.containers.push(container);
+        self.nesting.is_container.push(is_container);
+        self.positions.extend(at);
+        self.sizes.extend(size);
+        super::containers::slot32(self.nesting.containers.len() - 1)
+    }
+
+    /// Divides the node in `node` at random into up to three regions, each divided again now and
+    /// then, one level deep, as `Combined::divide_node` does; returns the regions that hold no
+    /// region.
+    fn divide(&mut self, rng: &mut Lcg, node: u32) -> Vec<u32> {
+        let axis = [Axis::Across, Axis::Down][rng.below(2) as usize];
+        let marked = self.nesting.is_container[node as usize];
+        self.nesting.is_container[node as usize] = true;
+        let at = [0, 1].map(|axis| self.positions[node as usize * 2 + axis]);
+        let extent = |axis: Axis, size: f32| {
+            if axis == Axis::Across {
+                [size, 0.0]
+            } else {
+                [0.0, size]
+            }
+        };
+        let (mut parts, mut slots, mut leaves) = (Vec::new(), Vec::new(), Vec::new());
+        for _ in 0..1 + rng.below(3) {
+            let index = parts.len();
+            let inner =
+                (rng.next() < 0.4).then(|| [Axis::Across, Axis::Down][rng.below(2) as usize]);
+            let size = rng.range(20.0, 160.0) as f32;
+            let named = rng.next() < 0.4;
+            parts.push(Part {
+                size,
+                named,
+                divide: inner,
+                of: None,
+                keeps: None,
+            });
+            let region = self.push((node, true), at, extent(axis, size));
+            slots.push(region);
+            let Some(inner) = inner else {
+                leaves.push(region);
+                continue;
+            };
+            for _ in 0..1 + rng.below(2) {
+                let size = rng.range(20.0, 120.0) as f32;
+                let named = rng.next() < 0.4;
+                parts.push(Part {
+                    size,
+                    named,
+                    divide: None,
+                    of: Some(index),
+                    keeps: None,
+                });
+                let leaf = self.push((region, true), at, extent(inner, size));
+                slots.push(leaf);
+                leaves.push(leaf);
+            }
+        }
+        self.divisions.push(LoadDivision {
+            slot: node,
+            axis,
+            parts,
+            slots,
+            marked,
+        });
+        leaves
+    }
+
+    /// The slots of the nodes that are no region.
+    fn no_regions(&self) -> Vec<u32> {
+        let regions: Vec<u32> = self
+            .divisions
+            .iter()
+            .flat_map(|d| d.slots.clone())
+            .collect();
+        (0..self.nesting.containers.len() as u32)
+            .filter(|s| !regions.contains(s))
+            .collect()
+    }
+
+    /// Edges between nodes that are no region, two in five on the outline at both ends, now and
+    /// then from a node to itself or from an edge whose ends lie on nodes.
+    fn add_edges(&mut self, rng: &mut Lcg) {
+        let ends = self.no_regions();
+        let pick = |rng: &mut Lcg| End::Node(ends[rng.below(ends.len()) as usize]);
+        for _ in 0..6 + rng.below(14) {
+            let on_nodes: Vec<u32> = (0..self.edges.len() as u32)
+                .filter(|&e| {
+                    let spec = &self.edges[e as usize];
+                    spec.source.edge().is_none() && spec.target.edge().is_none()
+                })
+                .collect();
+            let source = if !on_nodes.is_empty() && rng.next() < 0.15 {
+                let slot = on_nodes[rng.below(on_nodes.len()) as usize];
+                End::Edge {
+                    slot,
+                    t: rng.next(),
+                }
+            } else {
+                pick(rng)
+            };
+            let target = match source {
+                End::Node(_) if rng.next() < 0.1 => source,
+                _ => pick(rng),
+            };
+            let sides = if rng.next() < 0.4 {
+                Sides {
+                    source: Dock::Outline,
+                    target: Dock::Outline,
+                }
+            } else {
+                random_sides(rng)
+            };
+            let (labels, style) = (random_labels(rng), random_style(rng));
+            self.edges.push(EdgeSpec {
+                sides,
+                source,
+                target,
+                labels,
+                style,
+            });
+        }
+    }
+
+    /// What `crates/engine-wasm` does to the graph once it is built, in its order: node shapes,
+    /// content, the divisions, each after what it lies in, and last the border nodes.
+    fn build(&self, graph: &mut Graph) -> Result<(), GraphError> {
+        for &(slot, shape) in &self.shapes {
+            graph.set_shape(slot, shape).unwrap();
+        }
+        for &(slot, content) in &self.contents {
+            graph.set_content(slot, Some(content)).unwrap();
+        }
+        let divided: Vec<(u32, Axis, &[Part], &[u32])> = self
+            .divisions
+            .iter()
+            .map(|d| (d.slot, d.axis, d.parts.as_slice(), d.slots.as_slice()))
+            .collect();
+        let (_, order) = graph.laid_out_load(&divided).unwrap();
+        for k in order {
+            let d = &self.divisions[k];
+            let built = RegionSlots::Built {
+                slots: &d.slots,
+                marked: d.marked,
+            };
+            graph.divide(d.slot, Some(d.axis), &d.parts, built).unwrap();
+        }
+        for &(slot, on, side, offset) in &self.borders {
+            graph.attach(slot, on, side, offset).unwrap();
+        }
+        Ok(())
+    }
+
+    /// The graph a load builds of it.
+    fn load(&self) -> Graph {
+        Graph::loaded(
+            self.positions.clone(),
+            self.sizes.clone(),
+            self.edges.clone(),
+            self.nesting.clone(),
+            |graph| self.build(graph),
+        )
+        .unwrap()
+    }
+
+    /// The graph a load built of it before a load placed each edge once: every edge placed by
+    /// `Graph::new`, the edges at a held node between two nodes on the outline or of one centre
+    /// placed anew once nested, and every edit after that placing the edges it changed.
+    fn load_as_before(&self) -> Graph {
+        let mut graph = Graph::new(
+            self.positions.clone(),
+            self.sizes.clone(),
+            self.edges.clone(),
+        )
+        .unwrap();
+        graph.nest(self.nesting.clone());
+        let mut again: Vec<u32> = (0..graph.node_slots.count())
+            .filter(|&node| graph.container(node) != CANVAS)
+            .flat_map(|node| graph.incident[node as usize].clone())
+            .filter(|&e| {
+                let spec = &graph.edges[e as usize];
+                let (End::Node(s), End::Node(t)) = (spec.source, spec.target) else {
+                    return false;
+                };
+                let outline =
+                    spec.sides.source == Dock::Outline && spec.sides.target == Dock::Outline;
+                s != t
+                    && (outline || centre(&graph.node_bounds(s)) == centre(&graph.node_bounds(t)))
+            })
+            .collect();
+        again.sort_unstable();
+        again.dedup();
+        for edge in again {
+            graph.place_edge(edge);
+        }
+        self.build(&mut graph).unwrap();
+        graph
+    }
+}
+
+#[test]
+fn a_random_nested_and_divided_load_places_each_edge_once_and_places_it_as_before() {
+    // Verifies: ARCH-engine-edits-nested-graph, API-edges-dock-nodes-or-edges
+    // Per clause, the cases it rests on: loads with a division, with a node in a region, with a
+    // border node, with an edge between a container and a node it holds, and with an edge on an
+    // edge.
+    let mut rng = Lcg(0x0005_EED5);
+    let (mut divided, mut in_region, mut bordered, mut inward, mut anchored) = (0, 0, 0, 0, 0);
+    for case in 0..300 {
+        let load = RandomLoad::new(&mut rng);
+        let graph = load.load();
+        let before = load.load_as_before();
+        let edges = graph.edge_slots.count();
+        assert_eq!(graph.placements.get(), edges, "case {case}");
+        for e in 0..edges as usize {
+            assert_eq!(graph.paths[e], before.paths[e], "case {case}: edge {e}");
+            assert_eq!(graph.bounds[e], before.bounds[e], "case {case}: edge {e}");
+            assert_eq!(graph.labels[e], before.labels[e], "case {case}: edge {e}");
+        }
+        divided += u32::from(!load.divisions.is_empty());
+        let regions: Vec<u32> = load
+            .divisions
+            .iter()
+            .flat_map(|d| d.slots.clone())
+            .collect();
+        let nesting = &load.nesting;
+        in_region += u32::from(
+            (0..nesting.containers.len())
+                .any(|s| !nesting.is_container[s] && regions.contains(&nesting.containers[s])),
+        );
+        bordered += u32::from(!load.borders.is_empty());
+        anchored += u32::from(load.edges.iter().any(|e| e.source.edge().is_some()));
+        inward += u32::from((0..edges).any(|e| model_nested(&graph, e) == Some(true)));
+    }
+    assert!(
+        divided >= 100 && in_region >= 30 && bordered >= 100 && inward >= 50 && anchored >= 100,
+        "{divided} divided, {in_region} in a region, {bordered} bordered, {inward} inward, \
+         {anchored} anchored"
+    );
+}
+
+#[test]
+fn a_move_into_a_container_places_anew_only_the_edges_whose_nesting_decides_their_path() {
+    // Verifies: ARCH-engine-edits-nested-graph, API-edges-dock-nodes-or-edges
+    // A container, a node `a` moving into it, a sibling `b`, both on the canvas: of the edges at
+    // `a`, only the one to the container changes how it nests, and the edge on it follows; the
+    // edge to `b` on the outline, between two nodes neither of which holds the other before or
+    // after, stays as it lay.
+    let outline = Sides {
+        source: Dock::Outline,
+        target: Dock::Outline,
+    };
+    let edge = |source, target, sides| EdgeSpec {
+        sides,
+        source,
+        target,
+        labels: Vec::new(),
+        style: EdgeStyle::unstyled(),
+    };
+    let mut graph = Graph::nested(
+        vec![0.0, 0.0, 100.0, 100.0, 600.0, 100.0],
+        vec![400.0, 400.0, 50.0, 20.0, 50.0, 20.0],
+        vec![
+            edge(End::Node(0), End::Node(1), outline),
+            edge(End::Node(1), End::Node(2), outline),
+            edge(End::Node(1), End::Node(2), Sides::default()),
+            edge(
+                End::Edge { slot: 0, t: 0.5 },
+                End::Node(2),
+                Sides::default(),
+            ),
+        ],
+        Nesting {
+            containers: vec![CANVAS; 3],
+            is_container: vec![true, false, false],
+        },
+    )
+    .unwrap();
+    let before = graph.placements.get();
+    graph.move_into(1, 0).unwrap();
+    assert_eq!(graph.placements.get() - before, 2);
+    for e in 0..4 {
+        assert_eq!(graph.paths[e as usize], graph.placement(e).0, "edge {e}");
+    }
+}
+
+/// A random tree of containers by `random_tree`, with edges between its nodes, three in five on
+/// the outline at both ends, now and then from an edge.
+fn random_tree_with_edges(rng: &mut Lcg) -> Graph {
+    let count = 4 + rng.below(12) as usize;
+    let (nesting, relative, sizes) = random_tree(rng, count);
+    let (positions, _) = summed(&nesting.containers, &relative);
+    let mut edges: Vec<EdgeSpec> = Vec::new();
+    for _ in 0..rng.below(20) {
+        let on = rng.below(edges.len().max(1));
+        let source = match edges.get(on as usize) {
+            Some(spec) if spec.source.edge().is_none() && rng.next() < 0.15 => End::Edge {
+                slot: on,
+                t: rng.next(),
+            },
+            _ => End::Node(rng.below(count)),
+        };
+        let sides = if rng.next() < 0.6 {
+            Sides {
+                source: Dock::Outline,
+                target: Dock::Outline,
+            }
+        } else {
+            random_sides(rng)
+        };
+        edges.push(EdgeSpec {
+            sides,
+            source,
+            target: End::Node(rng.below(count)),
+            labels: Vec::new(),
+            style: EdgeStyle::unstyled(),
+        });
+    }
+    Graph::nested(positions, sizes, edges, nesting).unwrap()
+}
+
+#[test]
+fn random_moves_into_containers_place_anew_exactly_the_edges_whose_nesting_changed() {
+    // Verifies: ARCH-engine-edits-nested-graph, API-edges-dock-nodes-or-edges
+    // Per clause, the cases it rests on: edges a move placed anew, and edges whose path the
+    // nesting decides that a move at their node left as they lay. The model: an edge at a moved
+    // node whose path the nesting decides, one of whose nodes held the other before the move and
+    // not after, or after and not before, is placed anew with the edges on it.
+    let mut rng = Lcg(0x0000_1A1D);
+    let (mut placed, mut kept) = (0, 0);
+    for _ in 0..200 {
+        let mut graph = random_tree_with_edges(&mut rng);
+        let count = graph.nodes_in_use();
+        for _ in 0..10 {
+            let slot = rng.below(count as usize);
+            let takers: Vec<u32> = (0..count)
+                .filter(|&c| graph.is_container(c) && !graph.lies_in(c, slot))
+                .chain([CANVAS])
+                .collect();
+            let into = takers[rng.below(takers.len()) as usize];
+            if into == graph.container(slot) {
+                continue;
+            }
+            let mut at: Vec<u32> = (graph.with_held(&[slot]).unwrap().iter())
+                .flat_map(|&n| graph.incident[n as usize].clone())
+                .collect();
+            at.sort_unstable();
+            at.dedup();
+            let was: Vec<Option<bool>> = at.iter().map(|&e| model_nested(&graph, e)).collect();
+            let before = graph.placements.get();
+            graph.move_into(slot, into).unwrap();
+            let mut expected = 0;
+            for (&e, was) in at.iter().zip(was).filter(|(_, was)| was.is_some()) {
+                if model_nested(&graph, e) == was {
+                    kept += 1;
+                } else {
+                    expected += 1 + graph.anchored[e as usize].len() as u32;
+                    placed += 1;
+                }
+            }
+            assert_eq!(graph.placements.get() - before, expected);
+            for e in 0..graph.edge_slots.count() {
+                assert_eq!(graph.paths[e as usize], graph.placement(e).0, "edge {e}");
+            }
+        }
+    }
+    assert!(placed >= 200 && kept >= 200, "{placed} placed, {kept} kept");
+}
+
+/// Whether one node of the edge in `slot` lies in the other, from the inputs of `path_of`'s
+/// rule, none for an edge whose path the nesting does not decide: an edge on an edge, a loop,
+/// and one neither on the outline at both ends nor between nodes of one centre.
+fn model_nested(graph: &Graph, slot: u32) -> Option<bool> {
+    let spec = &graph.edges[slot as usize];
+    let (End::Node(s), End::Node(t)) = (spec.source, spec.target) else {
+        return None;
+    };
+    let outline = spec.sides.source == Dock::Outline && spec.sides.target == Dock::Outline;
+    let decides =
+        s != t && (outline || centre(&graph.node_bounds(s)) == centre(&graph.node_bounds(t)));
+    decides.then(|| graph.lies_in(s, t) || graph.lies_in(t, s))
+}
+
+#[test]
+fn a_load_whose_build_moves_a_node_far_ends_with_an_index_the_rule_would_not_build_again() {
+    // Verifies: ARCH-engine-edits-nested-graph
+    // 100 nodes in a row and 40 edges from node 0 to the others; the load's build moves node 0
+    // far up and to the left, beyond the extent its index was built for, so its 40 edges, more
+    // than the rule's threshold of 16, lie beyond that extent once they are placed, and within
+    // the extent of the nodes where they lie now. The load ends by asking the rule.
+    let nodes = 100;
+    let positions = (0..nodes).flat_map(|i| [i as f32 * 60.0, 0.0]).collect();
+    let edges = (1..=40)
+        .map(|target| EdgeSpec {
+            sides: Sides::default(),
+            source: End::Node(0),
+            target: End::Node(target),
+            labels: Vec::new(),
+            style: EdgeStyle::unstyled(),
+        })
+        .collect();
+    let graph = Graph::loaded(
+        positions,
+        vec![50.0; nodes as usize * 2],
+        edges,
+        Nesting::on_canvas(nodes as usize),
+        |graph| {
+            graph.place(0, -1e6, -1e6).unwrap();
+            Ok::<(), GraphError>(())
+        },
+    )
+    .unwrap();
+    let mut asked = graph.clone();
+    let builds = asked.builds;
+    asked.keep_index();
+    assert_eq!(asked.builds, builds);
+    assert_eq!(graph.edge_grid.beyond_extent(), 0);
+}

@@ -3,6 +3,7 @@
 
 use comb_engine::content::Fonts;
 use std::collections::HashSet;
+use std::mem::take;
 
 use comb_engine::graph::{
     AddNodeError, Axis, CANVAS, Graph, NestError, Nesting, Part, RegionSlots,
@@ -102,7 +103,33 @@ pub(crate) fn load_of(
     let spans = text_spans(content.texts, content.text_bounds)?;
     let name_spans = text_spans(content.names, content.name_bounds)?;
     let edges = edges_of(&batch, &nodes.slots)?;
-    let mut graph = Graph::nested(nodes.positions, nodes.sizes, edges, nesting)?;
+    // Each edge is placed once, after the nesting, the node shapes, the content, the divisions,
+    // and the border nodes give the nodes their boxes (ARCH-engine-edits-nested-graph).
+    let (positions, sizes) = (take(&mut nodes.positions), take(&mut nodes.sizes));
+    let graph = Graph::loaded::<GraphDataProblem>(positions, sizes, edges, nesting, |graph| {
+        given_sizing_and_looks(graph, &nodes);
+        divide_loaded(graph, (&batch, columns), &trees, &nodes.contents)?;
+        // Last, once the boxes of the nodes they ride are what the load gives them.
+        for (slot, on, border) in borders {
+            let i = slot as usize * 2;
+            let size = [graph.sizes()[i], graph.sizes()[i + 1]];
+            border_within(graph, batch.nodes[slot as usize].id, (on, &border), size)?;
+            attached(graph, slot, on, &border)?;
+        }
+        Ok(())
+    })?;
+    Ok(Loaded {
+        graph,
+        spans,
+        name_spans,
+        units: nodes.units,
+        names: region_names(&trees, &columns.regions),
+    })
+}
+
+/// Gives each node of a load just built the sizing, the node shape, and the outline its data
+/// gives, where they are not the defaults.
+fn given_sizing_and_looks(graph: &mut Graph, nodes: &Nodes) {
     for (slot, (&given, &resizable)) in (0..).zip(nodes.given.iter().zip(&nodes.resizable)) {
         if given.is_some() || resizable {
             graph
@@ -124,21 +151,6 @@ pub(crate) fn load_of(
                 .unwrap_or_else(|_| unreachable!("a slot of a node just built refuses no outline"));
         }
     }
-    divide_loaded(&mut graph, (&batch, columns), &trees, &nodes.contents)?;
-    // Last, once the boxes of the nodes they ride are what the load gives them.
-    for (slot, on, border) in borders {
-        let i = slot as usize * 2;
-        let size = [graph.sizes()[i], graph.sizes()[i + 1]];
-        border_within(&graph, batch.nodes[slot as usize].id, (on, &border), size)?;
-        attached(&mut graph, slot, on, &border)?;
-    }
-    Ok(Loaded {
-        graph,
-        spans,
-        name_spans,
-        units: nodes.units,
-        names: region_names(&trees, &columns.regions),
-    })
 }
 
 /// The border nodes of a load, checked in slot order, each with the slot of the node it rides

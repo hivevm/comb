@@ -319,10 +319,22 @@ impl Graph {
         (path, bounds, labels)
     }
 
-    /// Computes the path, bounds, and label points of every edge, as a load does, once, before
-    /// the index is built from them: the edges whose ends lie on nodes first, then those that end
-    /// on one of them. Every later edit places the edges it changes itself.
-    pub(super) fn place_edges(&mut self) {
+    /// Ends a load: places each edge once (`place_edges`), from the boxes the load left its nodes,
+    /// takes it into the edge grid, which held none while the load built the graph, and asks the
+    /// rule that builds the index again, as an edit asks it once it has placed its edges. Every
+    /// later edit places the edges it changes itself.
+    pub(super) fn placed(&mut self) {
+        self.unplaced = false;
+        self.place_edges();
+        for slot in 0..self.edge_slots.count() {
+            self.reindex_edge(slot);
+        }
+        self.keep_index();
+    }
+
+    /// Computes the path, bounds, and label points of every edge, once: the edges whose ends lie on
+    /// nodes first, then those that end on one of them.
+    fn place_edges(&mut self) {
         let count = self.edge_slots.count();
         let on_nodes = |graph: &Self, e: u32| graph.anchors(e).next().is_none();
         (self.paths, self.bounds, self.labels) = (
@@ -351,32 +363,44 @@ impl Graph {
         }
     }
 
-    /// Whether the nesting of the nodes of the edge in `slot` may decide its path (`path_of`): it
-    /// runs between two nodes that both dock on the outline or that share a centre.
-    fn nesting_places(&self, slot: u32) -> bool {
+    /// Whether one node of the edge in `slot` lies in the other, where that may decide its path
+    /// (`path_of`): it runs between two nodes that both dock on the outline or that share a
+    /// centre. None for an edge whose path no nesting decides.
+    fn nested_ends(&self, slot: u32) -> Option<bool> {
         let spec = &self.edges[slot as usize];
-        if let (End::Node(source), End::Node(target)) = (spec.source, spec.target) {
-            let outline = spec.sides.source == Dock::Outline && spec.sides.target == Dock::Outline;
-            source != target
-                && (outline
-                    || centre(&self.node_bounds(source)) == centre(&self.node_bounds(target)))
-        } else {
-            false
-        }
+        let (End::Node(source), End::Node(target)) = (spec.source, spec.target) else {
+            return None;
+        };
+        let outline = spec.sides.source == Dock::Outline && spec.sides.target == Dock::Outline;
+        let decides = source != target
+            && (outline || centre(&self.node_bounds(source)) == centre(&self.node_bounds(target)));
+        decides.then(|| self.lies_in(source, target) || self.lies_in(target, source))
     }
 
-    /// Places again the edges at the nodes in `nodes` whose path the nesting of their nodes may
-    /// decide, once one of them has moved into a container or out of one (`path_of`).
-    pub(super) fn place_nested_at(&mut self, nodes: &[u32]) {
+    /// The edges at the nodes in `nodes` whose path the nesting of their nodes may decide, each
+    /// with whether one of its nodes lies in the other now (`nested_ends`): what `place_nested`
+    /// compares with once the nodes have moved into a container or out of one.
+    pub(super) fn nested_at(&self, nodes: &[u32]) -> Vec<(u32, bool)> {
         let mut edges: Vec<u32> = nodes
             .iter()
             .flat_map(|&node| self.incident[node as usize].iter().copied())
-            .filter(|&e| self.nesting_places(e))
             .collect();
         edges.sort_unstable();
         edges.dedup();
-        for edge in edges {
-            self.place_edge(edge);
+        edges
+            .into_iter()
+            .filter_map(|e| self.nested_ends(e).map(|nested| (e, nested)))
+            .collect()
+    }
+
+    /// Places again those of the edges `nested_at` gave whose nodes now nest otherwise, one in
+    /// the other or no longer, the only edges whose path a move into a container or out of one
+    /// changes, as it keeps every world position (`path_of`).
+    pub(super) fn place_nested(&mut self, before: &[(u32, bool)]) {
+        for &(edge, nested) in before {
+            if self.nested_ends(edge) != Some(nested) {
+                self.place_edge(edge);
+            }
         }
     }
 
@@ -384,6 +408,10 @@ impl Graph {
     /// them, and puts it into the edge grid there; and so of every edge that ends on it, whose
     /// ends follow its path (API-edges-dock-nodes-or-edges, *An end on an edge*).
     pub(super) fn place_edge(&mut self, slot: u32) {
+        // A load places each edge once, at its end (`placed`).
+        if self.unplaced {
+            return;
+        }
         self.place_one(slot);
         if let Some(anchored) = self.anchored.get_mut(slot as usize) {
             let anchored = std::mem::take(anchored);

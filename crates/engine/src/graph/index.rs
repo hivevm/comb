@@ -54,9 +54,9 @@ impl Graph {
 
     /// Rebuilds both grids from the current positions of the slots in use and the edges as they
     /// are placed: free slots count for nothing, neither in the extent nor in the cell side, and
-    /// stay out of the grids (ARCH-engine-edits-nested-graph). It places no edge: a load places
-    /// every edge before the first build, and every edit after it places the edges it changes
-    /// before it asks for one.
+    /// stay out of the grids (ARCH-engine-edits-nested-graph). It places no edge: a load takes
+    /// each edge into the grid once it has placed them all (`placed`), and every edit after it
+    /// places the edges it changes before it asks for one.
     pub(super) fn index(&mut self) {
         #[cfg(test)]
         {
@@ -81,6 +81,10 @@ impl Graph {
         }
         let edge_slots = self.edge_slots.count();
         self.edge_grid = Grid::new(extent, cell, edge_slots as usize);
+        // A load that has placed no edge yet takes each into the grid once it places them.
+        if self.unplaced {
+            return;
+        }
         for slot in 0..edge_slots {
             if self.holds_edge(slot) {
                 self.reindex_edge(slot);

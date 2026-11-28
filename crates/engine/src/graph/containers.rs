@@ -356,6 +356,10 @@ impl Graph {
                 return Err(MoveIntoError::InItself { slot: container });
             }
         }
+        // A move keeps every world position: of the edges at what moves, only those whose path
+        // the nesting of their nodes decides may change (API-edges-dock-nodes-or-edges).
+        let moved = self.with_held(&[slot])?;
+        let nested = self.nested_at(&moved);
         let rank = self.take_rank();
         self.next_rank += 1;
         let i = slot as usize;
@@ -374,9 +378,8 @@ impl Graph {
             self.order_containers();
         }
         // An edge between a container and a node it holds runs inside the container, and one
-        // between two nodes no longer nested does not (API-edges-dock-nodes-or-edges).
-        let moved = self.with_held(&[slot])?;
-        self.place_nested_at(&moved);
+        // between two nodes no longer nested does not.
+        self.place_nested(&nested);
         Ok(())
     }
 

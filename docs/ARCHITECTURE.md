@@ -171,7 +171,11 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   call names hold one, and `nodes` with the moves of the positions buffer; `index`, the grids and
   the one function that holds the rule that builds them again, called after every addition and move,
   a removal building nothing, and a rebuild building the grids from the edges as they are placed: a
-  load places every edge once, and each edit places the edges it changes; `hit`, `labels`, and
+  load (`Graph::loaded`) nests the nodes and runs the load's edits, node shapes, content,
+  divisions, and border nodes, with no edge placed and none in the edge grid, then places each
+  edge once from the boxes they left and asks the rule; each edit places the edges it changes, a
+  move into a container or out of one only the edges at what moves whose nodes then nest
+  otherwise, where the outline or one centre lets the nesting decide the path; `hit`, `labels`, and
   `query`; `resize`, the eight resize handles, whether each node is resizable and the height its
   data gives, which `hit`'s `handle_at` reads to find a handle of the selected node within 6
   screen pixels at the near and middle level, each node's content, its rows and padding, which
