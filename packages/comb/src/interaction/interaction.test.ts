@@ -881,27 +881,4 @@ describe("the drag signal of the moving layer is one module's", () => {
       .map(({ name }) => name);
     expect(signalling).toEqual(["drag.ts"]);
   });
-
-  test("no gesture imports another gesture's module", () => {
-    // Verifies: REN-moving-layer-moves-content
-    // A gesture is a module that builds a `Gesture`, the dispatcher in `index.ts` aside.
-    const gestures = new Set(
-      modules
-        .filter(({ name, source }) => {
-          const built = /import [^;]*\bGesture\b[^;]* from "\.\/gesture(?:\.[jt]s)?";/.test(source);
-          return name !== "index.ts" && built;
-        })
-        .map(({ name }) => name),
-    );
-    expect(gestures.size).toBeGreaterThan(1);
-    const crossing = modules
-      .filter(({ name }) => gestures.has(name))
-      .flatMap(({ name, source }) =>
-        [...source.matchAll(/ from "\.\/([\w-]+)(?:\.[jt]s)?";/g)]
-          .map((found) => `${found[1]}.ts`)
-          .filter((imported) => gestures.has(imported))
-          .map((imported) => `${name} imports ${imported}`),
-      );
-    expect(crossing).toEqual([]);
-  });
 });

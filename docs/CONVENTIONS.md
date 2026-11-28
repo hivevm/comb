@@ -338,3 +338,9 @@ skimmed. The design revision drops what prevented nothing
   checks is held to the same cases. A case expects a key, a rule identifier and a reason word that
   the message ends in, such as `[docs/adr-index:twice]`, and the data of the finding, never its
   wording, so that rewording a message breaks no port.
+- **A boundary between modules is a row of one reader.** Which module must not import which is a
+  row of rule 6 of `scripts/check-structure.sh`: a set of files, the modules they must not import,
+  and the names they may import of them. A test does not read imports for a boundary with a
+  pattern of its own: each such pattern sees a different set of the forms an import is written in.
+  A set names its files by globs, so a new file falls into it; a helper beside them is taken out by
+  name.

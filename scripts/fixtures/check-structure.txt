@@ -1,0 +1,120 @@
+# Cases of the rule structure/boundary of scripts/check-structure.sh, its rule 6, read by
+# scripts/test-check-structure.sh. The cases of the rules 1 to 5 stay inline there: their findings
+# carry no key yet.
+#
+# One case per line, four fields separated by ' | ':
+#
+#   <pass or fail> | <what the output holds, or -> | <name> | <tree>
+#
+# A run exits 0 for pass and 1 for fail. The second field is '<key>', then ' @ <subject>' for each
+# datum the line names: the importing file and its line, the module it imports, and the row of the
+# boundary. A line of the output ends in '[<key>]', the rule and a reason word, and holds each
+# subject, in that order and with no ASCII letter, digit, hyphen, or underscore beside it; the rest
+# of its wording is free.
+#
+# A line that starts with '#' is a comment, not a case. The subjects are looked for in the part of
+# the line before its key, so that none holds by the key alone. A field may start with '!': it then
+# holds where no line that ends in '[<key>]' holds the subjects in their order.
+#
+# The tree is a list of steps separated by '; ', or '-' for none, applied in order to the baseline
+# tree of the self-test, which passes the check. Of it, these files bear on the boundaries, each
+# line of a file shown here as one line of the file:
+#
+#   packages/comb/src/render/scene.ts             import type { GraphView } from "../store";
+#   packages/comb/src/render/edges.ts             import { Mesh } from "pixi.js";
+#   packages/comb/src/interaction/gesture.ts      export interface Gesture {}
+#   packages/comb/src/interaction/drag.ts         export function drag() {}
+#   packages/comb/src/interaction/pan.ts          import type { Gesture } from "./gesture";
+#                                                 import { drag } from "./drag";
+#   packages/comb/src/interaction/node-drag.ts    import type { Gesture } from "./gesture";
+#   packages/comb/src/interaction/index.ts        import { pan } from "./pan";
+#                                                 import { nodeDrag } from "./node-drag";
+#   examples/uml/src/shared.ts                    export const NODE_WIDTH = 1;
+#   examples/uml/src/activity.ts                  import { NODE_WIDTH } from "./shared";
+#   examples/uml/src/class-diagram.ts             import { NODE_WIDTH } from "./shared";
+#                                                 export const CLASS_DIAGRAM = {};
+#   examples/uml/src/state-diagram.ts             import { nodesOf } from "./activity";
+#   examples/uml/src/diagram.ts                   import { NODE_WIDTH } from "./shared";
+#   examples/uml/src/sidebar.ts                   import { NODE_WIDTH } from "./shared";
+#   examples/uml/src/main.ts                      import { CLASS_DIAGRAM } from "./class-diagram";
+#                                                 import { STATE_DIAGRAM } from "./state-diagram";
+#
+# The steps:
+#
+#   add <path> <text>     the text appended to the file as one or more lines, each '\n' in it a
+#                         line break; the text is all of the step after the path and the one space
+#                         that follows it
+#   write <path> <text>   the file written with the text alone, read as for add
+#   rm <path>             the file removed
+#
+# The rows the cases hold the check to are those of the check itself: render, gestures, diagrams,
+# diagrams-shared, generic, and main.
+
+# The baseline: a gesture importing a helper, the dispatcher importing each gesture, a diagram
+# importing what diagrams share and a family, main.ts importing each diagram's descriptor.
+pass | - | the baseline keeps every boundary | -
+
+# The gestures: every form of an import a gesture may write of another gesture's module.
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:3 @ packages/comb/src/interaction/node-drag.ts @ gestures | a gesture importing another gesture's names | add packages/comb/src/interaction/pan.ts import { nodeDrag } from "./node-drag";
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:3 @ packages/comb/src/interaction/node-drag.ts @ gestures | a namespace import | add packages/comb/src/interaction/pan.ts import * as other from "./node-drag";
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:3 @ packages/comb/src/interaction/node-drag.ts @ gestures | a default import | add packages/comb/src/interaction/pan.ts import other from "./node-drag";
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:3 @ packages/comb/src/interaction/node-drag.ts @ gestures | an import for its side effects | add packages/comb/src/interaction/pan.ts import "./node-drag";
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:3 @ packages/comb/src/interaction/node-drag.ts @ gestures | a type-only import | add packages/comb/src/interaction/pan.ts import type { NodeDrag } from "./node-drag";
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:3 @ packages/comb/src/interaction/node-drag.ts @ gestures | an import with a .js extension | add packages/comb/src/interaction/pan.ts import { nodeDrag } from "./node-drag.js";
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:3 @ packages/comb/src/interaction/node-drag.ts @ gestures | an import with a .ts extension | add packages/comb/src/interaction/pan.ts import { nodeDrag } from "./node-drag.ts";
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:3 @ packages/comb/src/interaction/node-drag.ts @ gestures | an import in single quotes | add packages/comb/src/interaction/pan.ts import { nodeDrag } from './node-drag';
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:3 @ packages/comb/src/interaction/node-drag.ts @ gestures | a dynamic import | add packages/comb/src/interaction/pan.ts const other = await import("./node-drag");
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:3 @ packages/comb/src/interaction/node-drag.ts @ gestures | a dynamic import in backticks | add packages/comb/src/interaction/pan.ts const other = await import(`./node-drag`);
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:3 @ packages/comb/src/interaction/node-drag.ts @ gestures | a dynamic import with a comment before its path | add packages/comb/src/interaction/pan.ts const other = await import(/* @vite-ignore */ "./node-drag");
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:3 @ packages/comb/src/interaction/node-drag.ts @ gestures | a require | add packages/comb/src/interaction/pan.ts const other = require("./node-drag");
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:3 @ packages/comb/src/interaction/node-drag.ts @ gestures | a re-export of names | add packages/comb/src/interaction/pan.ts export { nodeDrag } from "./node-drag";
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:3 @ packages/comb/src/interaction/node-drag.ts @ gestures | a re-export of everything | add packages/comb/src/interaction/pan.ts export * from "./node-drag";
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:3 @ packages/comb/src/interaction/node-drag.ts @ gestures | a re-export as a namespace | add packages/comb/src/interaction/pan.ts export * as other from "./node-drag";
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:5 @ packages/comb/src/interaction/node-drag.ts @ gestures | an import over several lines | add packages/comb/src/interaction/pan.ts import {\n  nodeDrag,\n} from "./node-drag";
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:4 @ packages/comb/src/interaction/node-drag.ts @ gestures | an import whose path stands on the line after its from | add packages/comb/src/interaction/pan.ts import { nodeDrag } from\n  "./node-drag";
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:3 @ packages/comb/src/interaction/node-drag.ts @ gestures | an allowed import does not hide a forbidden one on its line | add packages/comb/src/interaction/pan.ts import { drag } from "./drag";import { nodeDrag } from "./node-drag";
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:3 @ packages/comb/src/interaction/snap.ts @ gestures | a new helper is a gesture until the row names it | write packages/comb/src/interaction/snap.ts export const SNAP = 4;; add packages/comb/src/interaction/pan.ts import { SNAP } from "./snap";
+fail | structure/boundary:imports @ packages/comb/src/interaction/node-drag.ts:2 @ packages/comb/src/interaction/pan.ts @ gestures | the other gesture importing the first | add packages/comb/src/interaction/node-drag.ts import { pan } from "./pan";
+fail | structure/boundary:imports @ packages/comb/src/interaction/pan.ts:3 @ packages/comb/src/interaction/node-drag.ts @ gestures | a string holding an import is read as one, by the path in its inner quotes | add packages/comb/src/interaction/pan.ts const hint = 'from "./node-drag"';
+pass | - | a gesture importing the helpers, itself, and modules outside interaction/ | add packages/comb/src/interaction/pan.ts import { untilLost } from "./guard";\nimport { regionPlaces } from "./regions";\nimport { attachDeletion } from "./delete";\nimport { SLOP } from "./gesture.ts";\nimport { attachInteraction } from ".";\nimport "./pan";\nimport { createGraphStore } from "../store";\nimport { Mesh } from "pixi.js";
+pass | - | the test of a gesture importing gestures | write packages/comb/src/interaction/pan.test.ts import { pan } from "./pan";\nimport { nodeDrag } from "./node-drag";
+
+# The render layer and interaction/.
+fail | structure/boundary:imports @ packages/comb/src/render/scene.ts:2 @ packages/comb/src/interaction/viewport @ render | the render layer importing from interaction/ | add packages/comb/src/render/scene.ts import { levelAt } from "../interaction/viewport";
+fail | structure/boundary:imports @ packages/comb/src/render/scene.ts:2 @ packages/comb/src/interaction @ render | the render layer re-exporting interaction | add packages/comb/src/render/scene.ts export { attachInteraction } from "../interaction";
+fail | structure/boundary:imports @ packages/comb/src/render/layers/nodes.ts:1 @ packages/comb/src/interaction/pan.ts @ render | a file in a directory of the render layer importing a gesture | write packages/comb/src/render/layers/nodes.ts import { pan } from "../../interaction/pan.js";
+pass | - | the store's viewport, a package path, and a string naming interaction pass | add packages/comb/src/render/scene.ts import { levelAt } from "../store/viewport";\nimport "pixi.js/interaction";\nconst interaction = "../interaction";
+
+# The diagrams of the UML example.
+fail | structure/boundary:imports @ examples/uml/src/class-diagram.ts:3 @ examples/uml/src/state-diagram.ts @ diagrams | a diagram importing another diagram's module with a .js extension | add examples/uml/src/class-diagram.ts import { x } from "./state-diagram.js";
+fail | structure/boundary:imports @ examples/uml/src/state-diagram.ts:4 @ examples/uml/src/class-diagram.ts @ diagrams | a diagram re-exporting another over several lines in single quotes | add examples/uml/src/state-diagram.ts export {\n  CLASS_DIAGRAM,\n} from './class-diagram';
+fail | structure/boundary:imports @ examples/uml/src/class-diagram.ts:3 @ examples/uml/src/use-case-diagram @ diagrams | a diagram importing a diagram the tree lacks, dynamically | add examples/uml/src/class-diagram.ts const other = await import("./use-case-diagram");
+pass | - | a diagram importing the generic modules, a family, and itself | add examples/uml/src/class-diagram.ts import { element } from "./element";\nimport { diagram } from "./diagram";\nimport { nodesOf } from "./activity";\nimport "./class-diagram";
+pass | - | a diagram's test importing other diagrams | write examples/uml/src/class-diagram.test.ts import { CLASS_DIAGRAM } from "./class-diagram";\nimport { STATE_DIAGRAM } from "./state-diagram";
+fail | structure/boundary:imports @ examples/uml/src/shared.ts:2 @ examples/uml/src/class-diagram.ts @ diagrams-shared | shared.ts importing a diagram's module | add examples/uml/src/shared.ts import { CLASS_DIAGRAM } from "./class-diagram";
+fail | structure/boundary:imports @ examples/uml/src/activity.ts:2 @ examples/uml/src/state-diagram.ts @ diagrams-shared | activity.ts importing a diagram's module as a namespace | add examples/uml/src/activity.ts import * as state from "./state-diagram.ts";
+fail | structure/boundary:imports @ examples/uml/src/diagram.ts:2 @ examples/uml/src/activity.ts @ generic | diagram.ts importing a family's module | add examples/uml/src/diagram.ts import { nodesOf } from "./activity";
+fail | structure/boundary:imports @ examples/uml/src/sidebar.ts:2 @ examples/uml/src/class-diagram.ts @ generic | sidebar.ts importing a diagram's descriptor | add examples/uml/src/sidebar.ts import { CLASS_DIAGRAM } from "./class-diagram";
+fail | structure/boundary:imports @ examples/uml/src/main.ts:3 @ examples/uml/src/class-diagram.ts @ main | main.ts importing a name of a diagram's module that is no descriptor | add examples/uml/src/main.ts import { CLASSIFIERS } from "./class-diagram";
+fail | structure/boundary:imports @ examples/uml/src/main.ts:3 @ examples/uml/src/class-diagram.ts @ main | main.ts importing a descriptor beside another name | add examples/uml/src/main.ts import { CLASS_DIAGRAM, CLASSIFIERS } from "./class-diagram.js";
+fail | structure/boundary:imports @ examples/uml/src/main.ts:6 @ examples/uml/src/class-diagram.ts @ main | main.ts importing over several lines, another name on a line of its own | add examples/uml/src/main.ts import {\n  CLASS_DIAGRAM,\n  CLASSIFIERS,\n} from "./class-diagram";
+fail | structure/boundary:imports @ examples/uml/src/main.ts:3 @ examples/uml/src/activity.ts @ main | main.ts importing a name of a family's module | add examples/uml/src/main.ts import { nodesOf } from "./activity";
+fail | structure/boundary:imports @ examples/uml/src/main.ts:3 @ examples/uml/src/class-diagram.ts @ main | main.ts importing a diagram's module as a namespace | add examples/uml/src/main.ts import * as diagram from "./class-diagram";
+fail | structure/boundary:imports @ examples/uml/src/main.ts:3 @ examples/uml/src/class-diagram.ts @ main | main.ts importing a diagram's module by default | add examples/uml/src/main.ts import diagram from "./class-diagram";
+fail | structure/boundary:imports @ examples/uml/src/main.ts:3 @ examples/uml/src/class-diagram.ts @ main | main.ts importing a default beside a descriptor | add examples/uml/src/main.ts import diagram, { CLASS_DIAGRAM } from "./class-diagram";
+fail | structure/boundary:imports @ examples/uml/src/main.ts:3 @ examples/uml/src/class-diagram.ts @ main | main.ts importing a diagram's module for its side effects | add examples/uml/src/main.ts import "./class-diagram";
+fail | structure/boundary:imports @ examples/uml/src/main.ts:3 @ examples/uml/src/class-diagram.ts @ main | main.ts importing a diagram's module dynamically | add examples/uml/src/main.ts const diagram = await import("./class-diagram");
+fail | structure/boundary:imports @ examples/uml/src/main.ts:3 @ examples/uml/src/class-diagram.ts @ main | main.ts re-exporting all of a diagram's module | add examples/uml/src/main.ts export * from "./class-diagram";
+fail | structure/boundary:imports @ examples/uml/src/main.ts:6 @ examples/uml/src/class-diagram.ts @ main | main.ts importing another name after a block comment over several lines | add examples/uml/src/main.ts import {\n  CLASS_DIAGRAM\n  /* x */, CLASSIFIERS,\n} from "./class-diagram";
+fail | structure/boundary:imports @ examples/uml/src/main.ts:7 @ examples/uml/src/class-diagram.ts @ main | main.ts importing another name after a line comment | add examples/uml/src/main.ts import {\n  CLASS_DIAGRAM\n  // x\n  , CLASSIFIERS,\n} from "./class-diagram";
+fail | structure/boundary:imports @ examples/uml/src/main.ts:5 @ examples/uml/src/class-diagram.ts @ main | main.ts importing another name, a comment naming an import of a descriptor | add examples/uml/src/main.ts import {\n  CLASSIFIERS, // as import { CLASS_DIAGRAM\n} from "./class-diagram";
+fail | structure/boundary:imports @ examples/uml/src/main.ts:6 @ examples/uml/src/class-diagram.ts @ main | main.ts importing another name, a line comment holding the start of a block comment | add examples/uml/src/main.ts import {\n  CLASS_DIAGRAM, // matches src/*\n  CLASSIFIERS /* the list */\n} from "./class-diagram";
+pass | - | main.ts importing a descriptor with no space before from, and with a comment after import | add examples/uml/src/main.ts import { CLASS_DIAGRAM }from "./class-diagram";\nimport /* c */ { STATE_DIAGRAM } from "./state-diagram";
+pass | - | main.ts importing descriptors over several lines, by type, renamed, and re-exported | add examples/uml/src/main.ts import {\n  type CLASS_DIAGRAM as Shape,\n  ACTIVITY_DIAGRAM,\n} from "./activity";\nexport { CLASS_DIAGRAM } from "./class-diagram.ts";\nimport type { STATE_DIAGRAM } from './state-diagram';\nimport { NODE_WIDTH } from "./shared";
+
+# A row whose files match none fails, naming the row.
+fail | structure/boundary:unread @ gestures @ packages/comb/src/interaction/* | no gesture left | rm packages/comb/src/interaction/pan.ts; rm packages/comb/src/interaction/node-drag.ts
+fail | structure/boundary:unread @ render @ packages/comb/src/render/* | no render layer | rm packages/comb/src/render/scene.ts; rm packages/comb/src/render/edges.ts
+fail | structure/boundary:unread @ generic @ examples/uml/src/sidebar | one of the files a row names missing | rm examples/uml/src/sidebar.ts
+fail | structure/boundary:unread @ main @ examples/uml/src/main | the row with names missing its file | rm examples/uml/src/main.ts
+fail | structure/boundary:unread @ diagrams @ examples/uml/src/*-diagram | no diagram left | rm examples/uml/src/class-diagram.ts; rm examples/uml/src/state-diagram.ts; write examples/uml/src/main.ts export {};

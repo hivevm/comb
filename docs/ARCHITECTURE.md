@@ -489,7 +489,9 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   its engine call of each move and what its release records; the first move signals as dragged the
   slots `removalOf` names, a node's content and border nodes among them, and `takenOf` says what
   takes a gesture's node. `regions.ts` holds the places of a divided node's regions, which a resize
-  and a line's drag compare at the release; no gesture imports another gesture's module;
+  and a line's drag compare at the release; no gesture imports another gesture's module, which a
+  row of `scripts/check-structure.sh` holds, every module here but `index.ts`, `gesture.ts`,
+  `guard.ts`, `drag.ts`, `regions.ts`, and `delete.ts` counted a gesture;
   `pan.ts` selects an edge on press and pans once the pointer has moved beyond the same slop, or
   clears the selection on the empty canvas and pans; `index.ts` zooms around the pointer and sets
   the cursor over what a press would hit;
@@ -897,9 +899,8 @@ the inputs the test gave the graph and reads nothing of it; Bun tests beside the
 `*.test.ts`, the bridge's against the built WebAssembly module, the lint's rules for Comb's library
 sources in `packages/comb/src/lint.test.ts`, and those of `bench/compare.ts`, `bench/chromium.ts`,
 `bench/options.ts`, and `bench/fitted.ts` beside them, the UML example's beside its modules
-(`examples/uml/src/*.test.ts`), `modules.test.ts` holding that no diagram imports another and that
-the diagram, the sidebar, and the host application import of the diagrams their descriptors alone,
-with
+(`examples/uml/src/*.test.ts`), `modules.test.ts` holding that the sources export only what another
+source or a test imports, with
 `bench/content.test.ts` of the content the benchmark names as loaded and `bench/workflow.test.ts`
 of the Benchmark workflow's gate, its comparison steps run with a stand-in for `bun`; browser
 tests under `examples/*/e2e`, a file for the golden path and one for each concern they verify,
@@ -1055,10 +1056,17 @@ imports past the library's entries and its engine file or imports another exampl
 (ARCH-one-workspace-per-example, API-host-hands-comb-engine), and when the render layer names
 PixiJS's `Text`, `HTMLText`, or `SplitText` or the edges layer a `Graphics`
 (REN-virtualized-nested-scene), and when its Canvas 2D fallback names `Graphics` outside its imports
-and its one field (REN-webgl2-or-canvas-fallback); it also fails a render file that imports from
-interaction by a relative path, a boundary no ADR decides, which the check holds as its own rule and
-this overview describes. `scripts/check-overview.sh` fails, naming each, where this overview holds
-no code span of its own for a method or property of the `Comb` interface, an option of
+and its one field (REN-webgl2-or-canvas-fallback). Its rule 6 holds the boundaries between modules
+as rows of a table, each a set of files and the modules they must not import, read by one reader of
+imports that knows every form of an import and a re-export, over one line or several: a render file
+imports nothing from interaction, a boundary no ADR decides, which the check holds as its own rule
+and this overview describes; no gesture imports another gesture's module
+(REN-moving-layer-moves-content); and no diagram of the UML example imports another's, what the
+diagrams share and the generic modules import none, and `main.ts` takes a diagram's descriptor
+alone of a diagram's or a family's module (G-12). A row whose files match none fails, naming the
+row; a finding ends in `[structure/boundary:imports]` or `[structure/boundary:unread]`.
+`scripts/check-overview.sh` fails, naming each, where this overview holds no code span of its own
+for a method or property of the `Comb` interface, an option of
 `CombOptions`, or a function or constant `comb/testing` exports (NUC-documents-are-fixed), and where
 it reads no names from one of those sources. `scripts/check-comment-width.sh` fails, naming the file
 and the line, on a comment line of a `.rs` or `.ts` file git lists that is wider than 100 columns,
