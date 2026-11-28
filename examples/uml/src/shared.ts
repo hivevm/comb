@@ -1,13 +1,13 @@
 // What more than one diagram of the UML example (G-12) uses, so that no diagram's file imports
-// another's, nor this module any diagram's: a diagram as data, the descriptor of a diagram, the
-// kinds of node, which the rules of connection import, the classifier a node of the class or the
-// package diagram shows, the state a node of the state diagram shows and the transition an edge of
-// it carries, the activity node a node of the activity diagram shows and the flow an edge of it
-// carries, the use case diagram's node, the classifier's content, the layout by rows of the class
-// and the package diagram, and the place of a node with the node of a name beside a border node,
-// which the state and the activity diagram share. A classifier keeps its kind, set when it is
-// created, from the diagram's data or the palette; its stereotype is text it shows and tells
-// nothing of its kind.
+// another's, nor this module any diagram's: a diagram as data, the descriptor of a diagram and of a
+// family of node, the family of the classifiers, the kinds of node, which the rules of connection
+// import, the classifier a node of the class or the package diagram shows, the state a node of the
+// state diagram shows and the transition an edge of it carries, the activity node a node of the
+// activity diagram shows and the flow an edge of it carries, the use case diagram's node, the
+// classifier's content, the layout by rows of the class and the package diagram, and the place of a
+// node with the node of a name beside a border node, which the state and the activity diagram
+// share. A classifier keeps its kind, set when it is created, from the diagram's data or the
+// palette; its stereotype is text it shows and tells nothing of its kind.
 import type {
   BorderNodeData,
   Comb,
@@ -18,12 +18,13 @@ import type {
   NodeContent,
   NodeData,
   Outline,
+  RegionData,
   Side,
 } from "comb";
 import type { RelationshipKind } from "./relationships";
 
 /** The kinds of classifier: those of the class diagram, and the package of the package diagram. */
-export const CLASSIFIER_KINDS = ["class", "interface", "abstract-class", "package"] as const;
+const CLASSIFIER_KINDS = ["class", "interface", "abstract-class", "package"] as const;
 type ClassifierKind = (typeof CLASSIFIER_KINDS)[number];
 
 /** The kinds of node of the state diagram (G-20): its states, a state list, which stands for
@@ -139,16 +140,31 @@ export interface Transition {
   effect?: string;
 }
 
-/** A diagram as graph data, with the classifier, the state, the activity node, or the use case
- *  diagram's node of each node,
- *  the kind of each edge, the trigger, guard, and effect of each transition, and the guard and
- *  weight of each flow, by their identifiers. */
+/** The label a flow shows: its guard in brackets and its weight in braces, each where it has one;
+ *  none where it has neither. */
+export function flowLabelOf({ guard, weight }: Flow): string | null {
+  const text = [guard && `[${guard}]`, weight && `{weight=${weight}}`].filter(Boolean).join(" ");
+  return text === "" ? null : text;
+}
+
+/** The label a transition shows: its trigger, its guard in brackets, and its effect after a slash,
+ *  each where it has one; none where it has none of them. */
+export function transitionLabelOf({ trigger, guard, effect }: Transition): string | null {
+  const text = [trigger, guard && `[${guard}]`, effect && `/ ${effect}`].filter(Boolean).join(" ");
+  return text === "" ? null : text;
+}
+
+/** The record of a node of a kind, as its node shows it: a classifier, a state, an activity node,
+ *  or a node of the use case diagram. The kinds of the families are apart, so a record's kind names
+ *  its family. */
+export type NodeRecord = Classifier | State | ActivityNode | UseCaseNode;
+
+/** A diagram as graph data, with the record of each node of a kind, the kind of each edge, the
+ *  trigger, guard, and effect of each transition, and the guard and weight of each flow, by their
+ *  identifiers. */
 export interface DiagramData {
   graph: GraphData;
-  classifiers: Map<string, Classifier>;
-  states: Map<string, State>;
-  activities: Map<string, ActivityNode>;
-  useCases: Map<string, UseCaseNode>;
+  nodes: Map<string, NodeRecord>;
   kinds: Map<string, RelationshipKind>;
   transitions: Map<string, Transition>;
   flows: Map<string, Flow>;
@@ -193,6 +209,60 @@ export type EdgeForm =
  *  partition it is dropped onto, or that the frame it is dropped onto takes beside its others. */
 export const PARTITION = "partition";
 
+/** Why the example refuses a drop or a connection, in the user's words. */
+export type Refused = { refusal: string };
+
+/** What a drop of the palette adds: the nodes Comb adds, and the records the diagram keeps of
+ *  them. */
+export type Drop = { nodes: NodeData[]; records: NodeRecord[] };
+
+/** What makes a family of node what it is, in one place, as a diagram's descriptor names it: its
+ *  kinds; the record of a kind the palette drops; the content of a record's own node; the nodes of
+ *  a record at a place, its own and those beside it; the nodes that go with a record and with no
+ *  other; the kinds that ride a border, each with the kinds of node it may ride; the kinds whose
+ *  dropped node lands on the canvas, not in the container under it; a drop of a kind that adds
+ *  more than one record; and the icons its content names, each with its drawing. The diagram, the
+ *  sidebar, and the host application read it instead of branching on a family. The human settled
+ *  its shape on 2026-11-28 for ticket 01 of the revision of 2026-11-20. */
+export interface NodeFamily<R extends NodeRecord = NodeRecord> {
+  kinds: readonly R["kind"][];
+  create(id: string, kind: R["kind"]): R;
+  contentOf(record: R): NodeContent;
+  /** The nodes of `record` at `place`, its own first: a border node with those beside it on the
+   *  same side, as a point's name, a pin's `{stream}`, or an expansion node's outer rectangles,
+   *  each placed beside the node of its name as it stands among `standing`, where it does. */
+  nodesOf(record: R, place: Place, heightOf: Comb["heightOf"], standing?: Standing): NodeData[];
+  /** The node beside `record` that shows its name or value, none where its own node shows it. */
+  nameOf?(record: R): { id: string; content: NodeContent } | undefined;
+  /** The nodes that go with `record` and with no other, none where it has none. */
+  companionsOf?(record: R): string[];
+  /** What of `record` the diagram holds once its nodes beside it stand as `stands` says, after an
+   *  edit Comb took in part: `record` where left out. */
+  held?(record: R, stands: (id: string) => boolean): R;
+  borders: Partial<Record<R["kind"], readonly NodeKind[]>>;
+  outside?: readonly R["kind"][];
+  /** The drop of a kind that adds more than one record, at the place on a border it lands on,
+   *  none where no node under it may carry it, or why it is refused. */
+  dropped?: Partial<
+    Record<
+      R["kind"],
+      (id: string, place: Place | undefined, heightOf: Comb["heightOf"]) => Drop | Refused
+    >
+  >;
+  icons?: Readonly<Record<string, () => HTMLCanvasElement>>;
+}
+
+/** What the palette's partition does in a diagram: the kind of node whose regions are its
+ *  partitions, why a partition dropped off every frame is refused and one dropped on a partition
+ *  `name` that holds elements, and the regions of `frame` once the partition `id` lands on
+ *  `onto`, `width` wide. */
+interface Partitioning {
+  frame: NodeKind;
+  off: string;
+  holdsElements: (name: string) => string;
+  regionsOf: (frame: NodeData, onto: string, id: string, width: number) => RegionData[];
+}
+
 /** A kind the descriptor of a diagram names: its name in the palette, and the form the sidebar
  *  edits a node of it in; `palette: false` where the palette does not drop it, as the notation
  *  diagram's frame, which the sidebar edits. The partition, which is no node, has no form. */
@@ -200,21 +270,24 @@ export type PaletteEntry =
   | { kind: NodeKind; name: string; form: NodeForm; palette?: false }
   | { kind: typeof PARTITION; name: string };
 
-/** What makes a diagram of the example what it is, in one place: its identifier and its name in
- *  the choice of diagram, how it is built, what its count names, the kinds of node the palette
- *  drops or the sidebar edits, each with its name there and the form the sidebar edits it in, and
- *  the partition where the palette drops one, the kind a connection
- *  adds and how it docks, the form the sidebar edits an edge in, what the sidebar's headings call
- *  a selected node and edge, whether the legend of the kinds of relationship tells its edges
- *  apart, and the labels the legend names for a kind whose edges carry others than its own. The
- *  host application, the diagram, and the sidebar read it instead of branching on a
- *  kind. */
+/** What makes a diagram of the example what it is, in one place: its identifier and its name in the
+ *  choice of diagram, how it is built, what its count names, the family of its nodes, the kinds of
+ *  node the palette drops or the sidebar edits, each with its name there and the form the sidebar
+ *  edits it in, the partition where the palette drops one and what it does, the kind a connection
+ *  adds and how it docks, the form the sidebar edits an edge in, what the sidebar's headings call a
+ *  selected node and edge, whether the legend of the kinds of relationship tells its edges apart,
+ *  and the labels the legend names for a kind whose edges carry others than its own. The host
+ *  application, the diagram, and the sidebar read it instead of branching on a kind or a family. */
 export interface DiagramDescriptor {
   id: string;
   name: string;
   build: (heightOf: Comb["heightOf"]) => DiagramData;
   nouns: readonly [string, string];
+  /** The family of the diagram's nodes of a kind. */
+  family: NodeFamily;
   nodes: readonly PaletteEntry[];
+  /** What the palette's partition does, where the palette drops one. */
+  partition?: Partitioning;
   connected: RelationshipKind;
   /** The kind a connection adds between nodes of kinds that add another than `connected`, none
    *  where it adds `connected`. */
@@ -286,7 +359,7 @@ export function shownMembers({
 
 /** The content of `classifier`'s node: its stereotype as a caption where it has one, its name as
  *  the title, and each member it shows as a body text, one row each. */
-export function contentOf(classifier: Classifier): NodeContent {
+function contentOf(classifier: Classifier): NodeContent {
   const { stereotype, name } = classifier;
   return [
     ...(stereotype ? [[{ kind: "text", role: "caption", text: stereotype } as const]] : []),
@@ -294,6 +367,30 @@ export function contentOf(classifier: Classifier): NodeContent {
     ...shownMembers(classifier).map((text) => [{ kind: "text", role: "body", text } as const]),
   ];
 }
+
+/** The node of `classifier` centred on `place`, as wide as every classifier and as high as
+ *  `heightOf` gives its content. */
+function classifierNodeOf(
+  classifier: Classifier,
+  place: Place,
+  heightOf: Comb["heightOf"],
+): NodeData[] {
+  if ("attachedTo" in place) return [];
+  const content = contentOf(classifier);
+  const y = place.y - heightOf(content, NODE_WIDTH) / 2;
+  return [{ id: classifier.id, x: place.x - NODE_WIDTH / 2, y, width: NODE_WIDTH, content }];
+}
+
+/** The family of the classifiers, which the class and the package diagram show: a classifier
+ *  dropped lands on the canvas, centred on the drop, and rides no border. */
+export const CLASSIFIER_FAMILY: NodeFamily<Classifier> = {
+  kinds: CLASSIFIER_KINDS,
+  create: (id, kind) => newClassifier(id, kind),
+  contentOf,
+  nodesOf: classifierNodeOf,
+  borders: {},
+  outside: CLASSIFIER_KINDS,
+};
 
 /** The nodes of `classifiers` laid out in `rows` from top to bottom, each by its column from the
  *  left: a node's top lies on its row's, and a row starts below the highest node of the row
@@ -325,6 +422,9 @@ export type Place =
   | { x: number; y: number; container?: string }
   | { attachedTo: string; side: Side; offset: number; length?: number };
 
+/** The nodes that stand in the diagram, by identifier, none for one that does not. */
+export type Standing = (id: string) => NodeData | undefined;
+
 /** The identifier of the node that shows the name of the border node `id`, a point or a pin. */
 export const nameNodeId = (id: string) => `${id}-name`;
 
@@ -336,14 +436,16 @@ export const nameContentOf = (name: string | undefined): NodeContent =>
   name ? [[{ kind: "text", role: "body", text: name }]] : [];
 
 /** The node `own` on the side of the node it rides, `place`, and the node `id` of its name `name`
- *  beside it on the same side, as `nameOffsetOf` places it, without an outline; a value pin's
- *  value stands beside it so, as a node of another identifier. */
+ *  beside it on the same side, as `nameOffsetOf` places it, or where it stands among `standing`
+ *  as wide as `name` makes it, without an outline; a value pin's value stands beside it so, as a
+ *  node of another identifier. */
 export function namedBorderNodes(
   own: Omit<BorderNodeData, "attachedTo" | "side" | "offset">,
   place: Extract<Place, { attachedTo: string }>,
   name: string | undefined,
   heightOf: Comb["heightOf"],
   id = nameNodeId(own.id),
+  standing?: Standing,
 ): BorderNodeData[] {
   const content = nameContentOf(name);
   const named = nameWidth(name ?? "");
@@ -356,13 +458,15 @@ export function namedBorderNodes(
     ...at,
     offset: nameOffsetOf({ ...place, width: own.width }, named, heightOf(content, named)),
   };
+  const stood = standing?.(id);
+  if (stood?.width === named && stood.offset !== undefined) label.offset = stood.offset;
   return [{ ...own, ...at }, label];
 }
 
 /** The offset of the node of a name, `width` × `height`, beside the border node `point` on its
  *  side, whose length it has where bounded: 4 past the point's end where the side leaves room for
  *  the name there, else 4 before its start. */
-export function nameOffsetOf(
+function nameOffsetOf(
   point: { side: Side; offset: number; width: number; length?: number },
   width: number,
   height: number,

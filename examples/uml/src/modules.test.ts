@@ -33,6 +33,30 @@ for (const shared of ["shared", "activity"])
     expect(importsOf(`${shared}.ts`).filter((name) => DIAGRAMS.includes(name))).toEqual([]);
   });
 
+/** The files that describe a family of node beside a diagram, shared by more than one. */
+const FAMILIES = ["activity"];
+
+for (const generic of ["diagram", "sidebar"])
+  test(`${generic}.ts imports no diagram's file and no family's file`, () => {
+    const described = [...DIAGRAMS, ...FAMILIES];
+    expect(importsOf(`${generic}.ts`).filter((name) => described.includes(name))).toEqual([]);
+  });
+
+test("main.ts imports nothing but a diagram's descriptor from a diagram's or a family's file", () => {
+  const described = [...DIAGRAMS, ...FAMILIES].map((name) => `${name}.ts:`);
+  const imported = namedImportsOf(join(SRC, "main.ts")).filter((qualified) =>
+    described.some((file) => qualified.startsWith(file)),
+  );
+  expect(imported.filter((qualified) => !/:[A-Z_]+_DIAGRAM$/.test(qualified))).toEqual([]);
+  // A namespace or a default import, which the names above leave out, takes the whole file.
+  const unnamed = codeOf("main.ts").match(/\bimport\s+(?!(?:type\s+)?\{)[^;]*?from\s+"\.\/[^"]+"/g);
+  expect(
+    (unnamed ?? []).filter((each) =>
+      described.some((file) => each.endsWith(`"./${file.slice(0, -4)}"`)),
+    ),
+  ).toEqual([]);
+});
+
 test("the lookup of an element of the page is written once", () => {
   const defining = readdirSync(SRC)
     .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
@@ -178,8 +202,12 @@ function namedImportsOf(path: string): string[] {
 /** The exports only tests import, each a seam the tests reach the example by, with why. */
 const SEAMS: Record<string, string> = {
   "activity.ts:ACTIVITY_SHAPES": "a test matches each activity node's shape with the glossary's",
+  "activity.ts:nodesOf": "tests place an activity node of a size without a diagram",
+  "activity.ts:droppedParameterSet": "a test drops a parameter set without a page",
+  "use-case-diagram.ts:USE_CASE_SHAPES": "a test matches each use case node's shape",
   "shared.ts:NODE_KINDS": "a test of the rules runs over every pair of kinds of node",
   "shared.ts:shownMembers": "a browser test reads which members a classifier shows",
+  "shared.ts:NODE_WIDTH": "browser tests drop and find a classifier by its width",
   "class-diagram.ts:CLASSIFIERS": "tests compare the class diagram drawn with the classes it holds",
   "class-diagram.ts:RELATIONSHIPS": "a browser test counts the relationships the diagram draws",
   "activity-diagram.ts:activityDiagram": "a test builds the diagram's data without a page",

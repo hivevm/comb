@@ -30,22 +30,15 @@ import {
 } from "./relationships";
 import {
   EXPANSION_MODES,
-  type ActivityNode,
-  type Classifier,
   type EdgeForm,
   type Flow,
   type NodeForm,
-  type State,
+  type NodeRecord,
   type Transition,
-  type UseCaseNode,
 } from "./shared";
 
 /** A field of the sidebar's forms whose edit Comb may refuse. */
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-
-/** A state, an activity node, or a node of the use case diagram, which the node form edits by the
- *  same parts. */
-type PartedNode = State | ActivityNode | UseCaseNode;
 
 /** `limit` as the sidebar writes a number, with a comma between thousands. */
 const count = (limit: number) => limit.toLocaleString("en");
@@ -84,9 +77,13 @@ const linesOf = (text: string) =>
     .map((line) => line.trim())
     .filter((line) => line !== "");
 
-/** The parts of a state or an activity node the node form edits beside its name, each by the
- *  identifier of its field: a line of text, a list of one item per line, or a checkbox. */
+/** The parts of a node's record the node form edits beside its name, whichever family it is of,
+ *  each by the identifier of its field: a line of text, a list of one item per line, or a
+ *  checkbox. */
 const NODE_PARTS = [
+  ["stereotype", "stereotype", "text"],
+  ["attributes", "attributes", "list"],
+  ["operations", "operations", "list"],
   ["entry", "entry", "text"],
   ["do-activity", "doActivity", "text"],
   ["exit", "exit", "text"],
@@ -127,13 +124,11 @@ const ENDS = ["source", "target"] as const;
 /** The text `field` holds, trimmed, none where it is empty. */
 const textIn = (field: Field) => field.value.trim() || undefined;
 
-/** A part as its field holds it: its text or its lines, none where the field is empty, or `true`
- *  where its checkbox is checked, none where it is not. */
+/** A part as its field holds it: its text, none where the field is empty; its lines, none where
+ *  it holds none; or `true` where its checkbox is checked, none where it is not. */
 function partOf(field: Field, type: "text" | "list" | "flag") {
   if (type === "flag") return (field as HTMLInputElement).checked || undefined;
-  if (type === "text") return textIn(field);
-  const lines = linesOf(field.value);
-  return lines.length > 0 ? lines : undefined;
+  return type === "text" ? textIn(field) : linesOf(field.value);
 }
 
 export class Sidebar {
@@ -141,9 +136,6 @@ export class Sidebar {
   private readonly edgeForm = element("edge-form");
   private readonly empty = element("empty");
   private readonly name = element<HTMLInputElement>("name");
-  private readonly stereotype = element<HTMLInputElement>("stereotype");
-  private readonly attributes = element<HTMLTextAreaElement>("attributes");
-  private readonly operations = element<HTMLTextAreaElement>("operations");
   private readonly kind = element<HTMLSelectElement>("kind");
   private readonly label = element<HTMLInputElement>("label");
   private readonly dependency = element<HTMLSelectElement>("dependency");
@@ -155,7 +147,7 @@ export class Sidebar {
     [this.clauses, "clauses"],
     [this.partitions, "partitions"],
   ] as const;
-  /** The field of each part of a state or an activity node, with the part it edits and how. */
+  /** The field of each part of a node's record, with the part it edits and how. */
   private readonly nodeParts = NODE_PARTS.map(([id, key, type]) => ({
     field: element<Field>(id),
     key,
@@ -178,7 +170,7 @@ export class Sidebar {
   private readonly edgeHeading = element("edge-heading");
   /** The wrapper of each field of the node form, by the field's identifier. */
   private readonly nodeWrappers = [
-    ...["name", "stereotype", "attributes", "operations", "clauses", "partitions"],
+    ...["name", "clauses", "partitions"],
     ...NODE_PARTS.map(([id]) => id),
   ].map((id) => [id, element(`${id}-field`)] as const);
   private readonly kindField = element("kind-field");
@@ -190,9 +182,6 @@ export class Sidebar {
    *  sends, but whose taken edit clears the marks of every field of the form, as any other does. */
   private readonly partFields: readonly Field[] = [
     this.name,
-    this.stereotype,
-    this.attributes,
-    this.operations,
     ...this.nodeParts.map(({ field }) => field),
   ];
   private readonly nodeFields: readonly Field[] = [
@@ -292,19 +281,14 @@ export class Sidebar {
     return entry && "form" in entry ? entry.form : "none";
   }
 
-  /** Fills the node form of `form` from the selected node's classifier, or from its state or its
-   *  activity node, which have no stereotype or members, showing the fields `form` shows. */
+  /** Fills the node form of `form` from the selected node's record, showing the fields `form`
+   *  shows. */
   private fillNode(form: Exclude<NodeForm, "none">): void {
-    const classifier = this.diagram.classifiers.get(this.node!);
-    const parted: PartedNode | undefined =
-      this.diagram.states.get(this.node!) ??
-      this.diagram.activities.get(this.node!) ??
-      this.diagram.useCases.get(this.node!);
+    const record = this.diagram.nodes.get(this.node!);
     for (const [id, wrapper] of this.nodeWrappers) wrapper.hidden = !SHOWN[form].includes(id);
     this.nodeHeading.textContent = `Selected ${this.diagram.descriptor.selected.node}`;
-    this.name.value = classifier?.name ?? parted?.name ?? "";
-    this.fillMembers(classifier);
-    this.fillParts(parted);
+    this.name.value = record?.name ?? "";
+    this.fillParts(record);
     this.fillRegionNames();
     this.clear(this.nodeFields);
   }
@@ -315,23 +299,15 @@ export class Sidebar {
     for (const [field] of this.regionNames) field.value = regions;
   }
 
-  /** Fills the field of each part of `node`, a state or an activity node, empty or unchecked for
-   *  a part it has not, or for none. */
-  private fillParts(node: PartedNode | undefined): void {
+  /** Fills the field of each part of `node`, a node's record, empty or unchecked for a part it has
+   *  not, or for none. */
+  private fillParts(node: NodeRecord | undefined): void {
     const parts = (node ?? {}) as Partial<Record<string, string | string[] | true>>;
     for (const { field, key, type } of this.nodeParts) {
       const value = parts[key] ?? "";
       if (type === "flag") (field as HTMLInputElement).checked = value === true;
       else field.value = Array.isArray(value) ? value.join("\n") : String(value);
     }
-  }
-
-  /** Fills the stereotype and the members of `classifier`, empty for none. */
-  private fillMembers(classifier: Classifier | undefined): void {
-    const { stereotype = "", attributes = [], operations = [] } = classifier ?? {};
-    this.stereotype.value = stereotype;
-    this.attributes.value = attributes.join("\n");
-    this.operations.value = operations.join("\n");
   }
 
   private fillEdge(kind: RelationshipKind, form: Exclude<EdgeForm, "none">): void {
@@ -423,11 +399,13 @@ export class Sidebar {
     return element(field.getAttribute("aria-describedby")!);
   }
 
-  /** The selected state or activity node, `node`, as the form of `form` holds it: its name, and a
-   *  state's behaviours, internal transitions, and deferred triggers, its state machine, its lines,
-   *  an expansion region's mode, or a value pin's value and whether a pin streams, where the form
-   *  shows them; a field left empty or unchecked leaves its part out. */
-  private editedOf<T extends PartedNode>(node: T, form: Exclude<NodeForm, "none">): T {
+  /** The selected node's record, `node`, as the form of `form` holds it: its name, and a
+   *  classifier's stereotype and members, a state's behaviours, internal transitions, and deferred
+   *  triggers, its state machine, its lines, an expansion region's mode, a use case's extension
+   *  points, or a value pin's value and whether a pin streams, where the form shows them; a field
+   *  of text left empty or a checkbox left unchecked leaves its part out, and its kind stays,
+   *  whatever a classifier's stereotype reads. */
+  private editedOf<T extends NodeRecord>(node: T, form: Exclude<NodeForm, "none">): T {
     const shown = SHOWN[form];
     const parts = this.nodeParts
       .filter(({ field }) => shown.includes(field.id))
@@ -441,29 +419,13 @@ export class Sidebar {
     ) as unknown as T;
   }
 
-  /** Replaces the selected classifier, state, activity node, or use case diagram's node with
-   *  what the form holds; the classifier keeps its kind whatever its stereotype reads; Comb's
-   *  refusal where it refused the content. */
+  /** Replaces the selected node's record with what the form holds; Comb's refusal where it
+   *  refused the content. */
   private editNode(): Refusal | undefined {
     const form = this.formOfNode();
-    if (form === "none") return undefined;
-    const state = this.diagram.states.get(this.node!);
-    if (state) return this.diagram.editState(state.id, this.editedOf(state, form));
-    const activity = this.diagram.activities.get(this.node!);
-    if (activity) return this.diagram.editActivity(activity.id, this.editedOf(activity, form));
-    const useCase = this.diagram.useCases.get(this.node!);
-    if (useCase) return this.diagram.editUseCase(useCase.id, this.editedOf(useCase, form));
-    const current = this.node === null ? undefined : this.diagram.classifiers.get(this.node);
-    if (!current) return undefined;
-    const stereotype = this.stereotype.value.trim();
-    return this.diagram.edit(current.id, {
-      id: current.id,
-      kind: current.kind,
-      ...(stereotype ? { stereotype } : {}),
-      name: this.name.value,
-      attributes: linesOf(this.attributes.value),
-      operations: linesOf(this.operations.value),
-    });
+    const record = this.node === null ? undefined : this.diagram.nodes.get(this.node);
+    if (form === "none" || !record) return undefined;
+    return this.diagram.editNode(record.id, this.editedOf(record, form));
   }
 
   /** Names the regions of the selected node, `noun`, as `field` holds them, one per line, depth

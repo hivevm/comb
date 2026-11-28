@@ -60,8 +60,9 @@ with the maintainer: the check is a protected part, and a boundary in it needs n
 - Conventions: *A check's cases are a table*, *A check fails on what it cannot read*, *A self-test
   asserts what it builds*.
 - docs/ARCHITECTURE.md, *Holding the shape*.
-- Related: docs/plan/revision-2026-11-20/01-a-uml-node-family-is-described-once.md, whose first
-  criterion this reader then decides as rows, where it lands first.
+- Related: ticket 01 of the revision of 2026-11-20, landed, whose first criterion stands in
+  `examples/uml/src/modules.test.ts` as the imports `diagram.ts`, `sidebar.ts`, and `main.ts` may
+  take of a diagram's or a family's file; this reader then decides it as rows.
 
 ## Blocked by
 

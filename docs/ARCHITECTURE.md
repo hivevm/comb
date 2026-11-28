@@ -715,14 +715,15 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   and effect, and a loop on Ready's left side, for which the example's Comb allows loops. Its legend
   hidden, it is edited as the others are: the palette drops each notation element, centred on the
   drop in the deepest container or region under it, which the diagram works out from its copy
-  (`Diagram.box`, `Diagram.deepestAt`), or a point on the nearest side of the node under it it may
-  ride, with its name; the sidebar edits each property the notation shows, a state's name and
-  behaviours, a submachine state's state machine, a comment's lines, the name of a point, a signal,
-  a state list, or the state machine, and a transition's trigger, guard, and effect, which its label
-  shows; a connection adds a transition docked on the outline at both ends, or a loop on the side it
-  left by, and from a comment its anchor; and Delete removes a point's name with its point and
-  refuses it alone. Chosen, the activity diagram (`src/activity-diagram.ts`) shows a load of Comb
-  from `createComb` to the first frame in the notation of UML 2.5.1 (G-20), inside the frame of its
+  (`Diagram.dropped`, `Diagram.box`, `Diagram.deepestAt`), or a point on the nearest side of the
+  node under it it may ride, with its name; the sidebar edits each property the notation shows, a
+  state's name and behaviours, a submachine state's state machine, a comment's lines, the name of a
+  point, a signal, a state list, or the state machine, and a transition's trigger, guard, and
+  effect, which its label shows; a connection adds a transition docked on the outline at both ends,
+  or a loop on the side it left by, and from a comment its anchor; and Delete removes a point's name
+  with its point and refuses it alone. Chosen, the activity diagram (`src/activity-diagram.ts`)
+  shows a load of Comb from `createComb` to the first frame in the notation of UML 2.5.1 (G-20),
+  inside the frame of its
   activity, which is divided across into the partitions of the host application, the shell, and the
   engine, named in their bands: actions and call behavior actions, a rake icon the example registers
   beside a call behavior action's name; send signal, accept event, and accept time event actions as
@@ -804,22 +805,37 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   and changed by no edit of its stereotype; and a state diagram's node's, a state or any other
   notation element of G-20's state diagram, with its state, beside the trigger, guard, and effect of
   each transition; and an activity diagram's node's, with its activity node, beside the guard and
-  weight of each flow; and a use case diagram's node's, with its node. What the diagrams share
-  stands in `src/shared.ts`, which imports no diagram's file and no diagram's file imports
-  another's: the diagram as data (`DiagramData`), the kinds of node, which the rules import, the
-  classifier, the state, the activity node, and the use case diagram's node, the classifier's
-  content (`contentOf`), the layout by rows (`laidOut`) of the class and the package diagram, and
-  the place of a border node with the node of its name beside it, which the state and the activity
-  diagram share; what the two activity diagrams share stands in `src/activity.ts`, which imports no
-  diagram's file either; the lookup of an element of the page stands in `src/element.ts`. Each
+  weight of each flow; and a use case diagram's node's, with its node. Each of these records is of
+  a family of node, the classifiers, the states, the activity nodes, or the use case diagram's
+  nodes, and each family is described in one place, the descriptor (`NodeFamily`) its file hands
+  its diagrams' descriptors, the classifiers' in `src/shared.ts` and the activity nodes' in
+  `src/activity.ts`: its kinds, the record of a kind the palette drops, the content of a record's
+  node, the nodes of a record at a place, its own and those beside it, the node beside it that
+  shows its name, the nodes that go with it alone, what of an edit the record holds where Comb took
+  it in part, the kinds that ride a border with the kinds each may ride, the kinds that land on the
+  canvas rather than in the container under the drop, the kinds whose drop adds more than one
+  record, and the icons its content names. What the diagrams share stands in `src/shared.ts`, which
+  imports no diagram's file and no diagram's file imports another's: the diagram as data
+  (`DiagramData`, one map of records by identifier), the kinds of node, which the rules import, the
+  classifier, the state, the activity node, and the use case diagram's node, the descriptors of a
+  diagram and of a family, the classifiers' family, the label texts of a transition and of a flow,
+  the layout by rows (`laidOut`) of the class and the package diagram, and the place of a border
+  node with the node of its name beside it, which the state and the activity diagram share; what the
+  two activity diagrams share stands in `src/activity.ts`, which imports no diagram's file either;
+  the lookup of an element of the page stands in `src/element.ts`. Each
   diagram is described in one place, the descriptor (`DiagramDescriptor`) its file exports: its
-  identifier and name in the choice of diagram, how it is built, its kinds of node with their names
-  in the palette and the form the sidebar edits each in, the kind a connection adds and how it
-  docks, the veto of a move into a container, the form the sidebar edits an edge in, the headings of
-  a selection, and whether the legend shows. The host application fills the choice of diagram and
-  the palette from the descriptors, and `src/diagram.ts` and `src/sidebar.ts` read the one of the
-  diagram shown instead of branching on a kind. `src/diagram.ts` keeps the example's copy of the
-  graph, the classifier or the state of each node, and the kind of each edge, each from a change
+  identifier and name in the choice of diagram, how it is built, the family of its nodes, its kinds
+  of node with their names in the palette and the form the sidebar edits each in, what its palette's
+  partition does, the kind a connection adds and how it docks, the veto of a move into a container,
+  the form the sidebar edits an edge in, the headings of a selection, and whether the legend shows.
+  The host application fills the choice of diagram and the palette from the descriptors, registers
+  the icons their families name, and imports nothing of a
+  diagram's file but its descriptor; `src/diagram.ts` and `src/sidebar.ts` read the one of the
+  diagram shown and its family instead of branching on a kind or a family, and import no diagram's
+  file and no family's: the diagram drops, edits (`Diagram.editNode`), and deletes a node of any
+  family by its descriptor alone, and the sidebar fills and edits every record by one list of
+  parts. `src/diagram.ts` keeps the example's copy of the graph, the record of each node, and the
+  kind of each edge, each from a change
   `onChange` tells or after Comb took the call that changes it, and `src/legend.ts` draws the
   legend. Its hooks stand under `window.uml`, so that it declares nothing on `window` the metric
   tree declares; Vite serves it on port 5176, the launch configuration **Example: UML** opens it,
@@ -881,7 +897,9 @@ the inputs the test gave the graph and reads nothing of it; Bun tests beside the
 `*.test.ts`, the bridge's against the built WebAssembly module, the lint's rules for Comb's library
 sources in `packages/comb/src/lint.test.ts`, and those of `bench/compare.ts`, `bench/chromium.ts`,
 `bench/options.ts`, and `bench/fitted.ts` beside them, the UML example's beside its modules
-(`examples/uml/src/*.test.ts`), `modules.test.ts` holding that no diagram imports another, with
+(`examples/uml/src/*.test.ts`), `modules.test.ts` holding that no diagram imports another and that
+the diagram, the sidebar, and the host application import of the diagrams their descriptors alone,
+with
 `bench/content.test.ts` of the content the benchmark names as loaded and `bench/workflow.test.ts`
 of the Benchmark workflow's gate, its comparison steps run with a stand-in for `bun`; browser
 tests under `examples/*/e2e`, a file for the golden path and one for each concern they verify,

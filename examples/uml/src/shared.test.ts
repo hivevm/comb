@@ -6,10 +6,13 @@
 import { expect, test } from "bun:test";
 import type { Comb } from "comb";
 import { nodesOf as activityNodesOf } from "./activity";
-import { nodesOf as stateNodesOf } from "./state-diagram";
+import { STATE_DIAGRAM } from "./state-diagram";
 
 /** A height for any content, as Comb's least height of a node. */
 const heightOf: Comb["heightOf"] = () => 64;
+
+/** The nodes of a state at a place, as the family of the diagram's descriptor gives them. */
+const stateNodesOf = STATE_DIAGRAM.family.nodesOf;
 
 const PLACE = { attachedTo: "owner", side: "left", offset: 30, length: 200 } as const;
 

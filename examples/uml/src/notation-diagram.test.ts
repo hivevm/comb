@@ -5,7 +5,7 @@
 // Verifies: G-20
 import { expect, test } from "bun:test";
 import type { Comb, RegionData } from "comb";
-import { companionsOf } from "./activity";
+import { ACTIVITY_EDITS } from "./activity";
 import { activityDiagram } from "./activity-diagram";
 import { notationDiagram } from "./notation-diagram";
 import type { DiagramData } from "./shared";
@@ -13,9 +13,13 @@ import type { DiagramData } from "./shared";
 /** A height for any content, as Comb's least height of a node. */
 const heightOf: Comb["heightOf"] = () => 64;
 
+/** The nodes that go with an activity node, as the family of the diagram's descriptor gives
+ *  them. */
+const companionsOf = ACTIVITY_EDITS.family.companionsOf!;
+
 /** Whether `data` holds a node of the kind `kind`. */
 const node = (kind: string) => (data: DiagramData) =>
-  [...data.activities.values()].some((each) => each.kind === kind);
+  [...data.nodes.values()].some((each) => each.kind === kind);
 
 /** Whether `data` holds an edge of the kind `kind`. */
 const edge = (kind: string) => (data: DiagramData) =>
@@ -26,7 +30,7 @@ function partitionsIn(data: DiagramData): { region: RegionData; depth: number }[
   const within = (regions: readonly RegionData[], depth: number): ReturnType<typeof partitionsIn> =>
     regions.flatMap((region) => [{ region, depth }, ...within(region.regions ?? [], depth + 1)]);
   return data.graph.nodes
-    .filter(({ id }) => data.activities.get(id)?.kind === "activity-frame")
+    .filter(({ id }) => data.nodes.get(id)?.kind === "activity-frame")
     .flatMap((frame) => (frame.attachedTo === undefined ? within(frame.regions ?? [], 0) : []));
 }
 
@@ -50,7 +54,10 @@ const G20: readonly [string, (data: DiagramData) => boolean][] = [
     (data) => node("input-parameter")(data) || node("output-parameter")(data),
   ],
   ["parameter set", node("parameter-set")],
-  ["streaming parameter", (data) => [...data.activities.values()].some((each) => each.stream)],
+  [
+    "streaming parameter",
+    (data) => [...data.nodes.values()].some((each) => "stream" in each && each.stream),
+  ],
   ["initial node", node("initial-node")],
   ["activity final node", node("activity-final")],
   ["flow final node", node("flow-final")],

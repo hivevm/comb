@@ -11,7 +11,13 @@
 // `comb-source.test.ts` holds the operations and attributes of `Comb` to the interface.
 import type { Comb, EdgeData, Side } from "comb";
 import { styleOf, type RelationshipKind } from "./relationships";
-import { laidOut, type Classifier, type DiagramData, type DiagramDescriptor } from "./shared";
+import {
+  CLASSIFIER_FAMILY,
+  laidOut,
+  type Classifier,
+  type DiagramData,
+  type DiagramDescriptor,
+} from "./shared";
 
 /** A relationship of the diagram, from `source` to `target`; the whole is the source of an
  *  aggregation or a composition, the specific the source of a generalization or a realization. */
@@ -294,10 +300,7 @@ function classDiagram(heightOf: Comb["heightOf"]): DiagramData {
   const edges = RELATIONSHIPS.map(edgeOf);
   return {
     graph: { nodes: CLASSIFIERS.map(({ id }) => byId.get(id)!), edges },
-    classifiers,
-    states: new Map(),
-    activities: new Map(),
-    useCases: new Map(),
+    nodes: classifiers,
     transitions: new Map(),
     flows: new Map(),
     kinds: new Map(RELATIONSHIPS.map((each, i) => [edges[i]!.id, each.kind])),
@@ -311,6 +314,7 @@ export const CLASS_DIAGRAM: DiagramDescriptor = {
   name: "Class diagram",
   build: classDiagram,
   nouns: ["classes and interfaces", "relationships"],
+  family: CLASSIFIER_FAMILY,
   nodes: [
     { kind: "class", name: "Class", form: "classifier" },
     { kind: "interface", name: "Interface", form: "classifier" },
