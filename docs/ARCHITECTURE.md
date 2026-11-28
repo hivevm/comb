@@ -631,11 +631,12 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   and an image Comb would fetch, cannot draw, that has not loaded, or whose pixels the page may not
   read, and copies the image into a canvas of its own (`api/icons.ts`), and `destroy`; `onChange`
   delivers each change the store records as a `GraphChange`
-  ([API-edits-report-division-moves](adr/API-edits-report-division-moves.md)), its positions
-  read from the engine's buffer, synchronously from one subscription to the store that tells a
-  change before the selection it cleared (`api/changes.ts`); `whenRendered` resolves once a change
-  is drawn, with one render per animation frame scheduled by `api/frames.ts`. `api/scenes.ts` is the
-  one way from a `Comb` to its scene and to the hit test its presses ask, for the testing entry.
+  ([API-edits-report-division-moves](adr/API-edits-report-division-moves.md)), a copy that holds
+  no object or array the store keeps, its positions read from the engine's buffer, synchronously
+  from one subscription to the store that tells a change before the selection it cleared
+  (`api/changes.ts`); `whenRendered` resolves once a change is drawn, with one render per
+  animation frame scheduled by `api/frames.ts`. `api/scenes.ts` is the one way from a `Comb` to
+  its scene and to the hit test its presses ask, for the testing entry.
 - **Testing entry** (`comb/testing`, `packages/comb/src/testing.ts`) — `inspect` returns what the
   scene draws, the world's layers in drawing order, each node with the layer it is drawn in, each
   node view's texts with where they lie and what of them is drawn, its icons'
