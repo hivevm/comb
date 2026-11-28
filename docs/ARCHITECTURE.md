@@ -237,11 +237,11 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   its node, at the node's rank, a container's border node among the other nodes
   ([ARCH-border-nodes-ride-sides](adr/ARCH-border-nodes-ride-sides.md)); each with its tests,
   `tests` with the graphs they build and the property tests of the
-  whole graph against a scan, and `budget`, the property test of the mesh budget. `add_node` takes
-  the free slot freed last, or a new one after the highest, and the next rank, and puts the node
-  into the grid in place; a load ranks node `i` as `i`; `add_edge` takes the edge slot freed last,
-  or a new one, and puts the edge into the lists of its ends, of a node or of the edge an end lies
-  on, and the grid in place, and `update_edge` restyles and re-places one; placing an edge
+  whole graph against a scan, and `budget`, the property test of the mesh budget. `add_node_in`
+  takes the free slot freed last, or a new one after the highest, and the next rank, and puts the
+  node into the grid in place; a load ranks node `i` as `i`; `add_edge` takes the edge slot freed
+  last, or a new one, and puts the edge into the lists of its ends, of a node or of the edge an end
+  lies on, and the grid in place, and `update_edge` restyles and re-places one; placing an edge
   re-places the edges that end on it, one level deep
   ([API-edges-dock-nodes-or-edges](adr/API-edges-dock-nodes-or-edges.md)); `remove_nodes` frees
   the node slots and those of the edges at them, `remove_edges` edge slots, each with the edges
@@ -303,8 +303,8 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   each edge's path and its bounds as of its last move, so that a query computes no bounds;
   `graph::slot` is the one conversion of a count to slots, which the bridge uses too. Only what the
   bridge uses is public; the rest is private to the crate, so that the `dead_code` lint finds what
-  only tests reach. The crate does not hold to it yet: several public functions are called by no
-  code of the bridge.
+  only tests reach: each public function and constant is called or named by code of the bridge,
+  its tests among it, and a test of `lib.rs` and one of `shape.rs` hold them to a list of those.
 - **Bridge** — `crates/engine-wasm` holds every WebAssembly export: `loadGraph` checks graph data
   and resolves edge ends to slots, takes each node's container as the slot `api` resolved and its
   mark as a container, refuses a node out of place (`invalidContainer`) once every node is checked

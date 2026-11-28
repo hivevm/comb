@@ -46,10 +46,9 @@ pub use nodes::PositionError;
 pub(crate) use query::origin_of;
 pub use query::{Level, MeshAt, Visible};
 pub use regions::{
-    Axis, BAND, DivideError, Divided, LEAST_REGION, Laid, Layout, LineError, Part, RegionSlots,
-    divided_layout,
+    Axis, BAND, DivideError, Divided, Laid, Layout, LineError, Part, RegionSlots, divided_layout,
 };
-pub use resize::{Handle, LEAST_SIDE, height_of_node, resized};
+pub use resize::{Handle, height_of_node};
 use slots::Slots;
 
 /// Where an end of an edge lies: on the node in a node slot, or on the edge in an edge slot at the
@@ -63,7 +62,7 @@ pub enum End {
 
 impl End {
     /// The node slot of an end on a node, or none.
-    pub const fn node(self) -> Option<u32> {
+    pub(crate) const fn node(self) -> Option<u32> {
         match self {
             Self::Node(slot) => Some(slot),
             Self::Edge { .. } => None,
@@ -407,8 +406,10 @@ impl Graph {
 
     /// `new`, its nodes nested by `nesting` (ARCH-engine-edits-nested-graph): `positions` are the
     /// world positions, which `Nesting::world` sums along each chain of containers. A nesting
-    /// that `Nesting::check` refuses, or of another count of nodes, refuses the graph.
-    pub fn nested(
+    /// that `Nesting::check` refuses, or of another count of nodes, refuses the graph. The tests
+    /// build their nested graphs with it; a load builds by `loaded`.
+    #[cfg(test)]
+    pub(crate) fn nested(
         positions: Vec<f32>,
         sizes: Vec<f32>,
         edges: Vec<EdgeSpec>,

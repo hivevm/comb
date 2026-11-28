@@ -202,7 +202,7 @@ impl Graph {
 
     /// The slots the container in `slot` holds directly, in the order they joined it, as a list
     /// of its own.
-    pub fn held_by(&self, slot: u32) -> Vec<u32> {
+    pub(crate) fn held_by(&self, slot: u32) -> Vec<u32> {
         self.held(slot).to_vec()
     }
 
@@ -210,7 +210,7 @@ impl Graph {
     /// followed by what it holds, depth first, in the order each joined its container; a node
     /// named after a container that holds it comes where that container's content lists it. A
     /// slot that holds no node refuses the call (ARCH-engine-edits-nested-graph).
-    pub fn with_held(&self, slots: &[u32]) -> Result<Vec<u32>, SlotError> {
+    pub(crate) fn with_held(&self, slots: &[u32]) -> Result<Vec<u32>, SlotError> {
         self.nodes_held(slots)?;
         let mut found = Vec::with_capacity(slots.len());
         let mut seen = HashSet::new();

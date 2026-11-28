@@ -11,33 +11,31 @@ use crate::geometry::Side;
 
 /// The radius of the corners of a rounded rectangle, which lies within the padding of content,
 /// so that a rounded rectangle lays its content out as a rectangle does.
-pub const ROUNDED_RADIUS: f64 = 10.0;
+pub(crate) const ROUNDED_RADIUS: f64 = 10.0;
 /// The radius of the corners of a rectangle as the shell draws them, which its dashes follow;
 /// the engine hits a rectangle as its bounding rectangle, its corners included.
-pub const RECTANGLE_RADIUS: f64 = 6.0;
+pub(crate) const RECTANGLE_RADIUS: f64 = 6.0;
 /// The height of a bar.
-pub const BAR_HEIGHT: f64 = 8.0;
+pub(crate) const BAR_HEIGHT: f64 = 8.0;
 /// How far a note's top right corner is folded down, at most its width and its height.
-pub const NOTE_FOLD: f64 = 12.0;
-/// How far the lower right corner of a frame's tab is cut, which the shell draws.
-pub const FRAME_CUT: f64 = 8.0;
+pub(crate) const NOTE_FOLD: f64 = 12.0;
 /// The most a captioned node shape's drawing is high, in world units (`NodeShape::drawing`).
-pub const DRAWING_LIMIT: f64 = 48.0;
+pub(crate) const DRAWING_LIMIT: f64 = 48.0;
 /// How far a dashed outline's flattened curves may lie from the curves, in world units: a
 /// quarter of a screen pixel at the largest scale of 4 a viewport takes, within Q-4.
-pub const OUTLINE_TOLERANCE: f64 = 1.0 / 16.0;
+pub(crate) const OUTLINE_TOLERANCE: f64 = 1.0 / 16.0;
 /// The most chords a curve of a dashed outline is flattened into: a full ellipse's, so that its
 /// work stays bounded however large its node. A chord then lies at most about 2.94e-7 of the
 /// ellipse's larger half axis off it: within `OUTLINE_TOLERANCE` up to some 4 × 10^5 world units
 /// across, and within Q-4's half pixel at the largest scale of 4, an eighth of a world unit, up to
 /// some 8.5 × 10^5; a larger ellipse's dashes stray further, which no criterion tests.
-pub const MAX_CURVE_STEPS: usize = 4096;
+pub(crate) const MAX_CURVE_STEPS: usize = 4096;
 /// The most dash segments a node's outline is laid in within a query's rectangle; a pattern that
 /// would need more there is laid solid. The bound is a count, not a size on screen: within a
 /// query of a viewport of up to some 4,000 pixels it lays solid only a pattern whose period is
 /// below about half a pixel, which no screen tells from a solid line, but a larger rectangle
 /// reaches it with a coarser pattern.
-pub const MAX_DASH_SEGMENTS: usize = 1 << 15;
+pub(crate) const MAX_DASH_SEGMENTS: usize = 1 << 15;
 
 /// A node's shape. The code of each is its place in `ALL`, the order the bridge hands it over in.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -1009,6 +1007,7 @@ fn rounded_distance(a: f64, b: f64, ux: f64, uy: f64) -> f64 {
 pub(crate) mod tests {
     // Verifies: REN-node-shapes-cover-uml
     use super::*;
+    use crate::tests::{Public, classify, module_of, shipped};
 
     /// Directions around the full turn, the axes and the diagonals among them.
     fn directions() -> impl Iterator<Item = (f64, f64)> {
@@ -1984,44 +1983,42 @@ pub(crate) mod tests {
         );
     }
 
-    /// The functions this source declares outside its tests, each with its visibility (`pub`,
-    /// `pub(crate)`, or empty for a private one) and its name, a method of `NodeShape` named
-    /// `NodeShape::name`: those at the top level, and those of a block `impl NodeShape`.
+    /// The functions and constants this source declares outside its tests (`shipped`, the
+    /// reader `lib.rs`'s tests share), each with its visibility (`pub`, `pub(crate)`, or empty for
+    /// a private one) and its name, a method or an associated constant as its type's
+    /// (`NodeShape::name`). A public declaration it does not read, such as a `static`, a `trait`,
+    /// or a re-export, and any module fail, naming the line, rather than drop out of the count;
+    /// public types are read and left out of it.
     fn declared() -> Vec<(&'static str, String)> {
-        let source = include_str!("shape.rs");
-        let code = source.split("\n#[cfg(test)]\n").next().unwrap();
-        let mut in_node_shape = false;
+        let mut owner = String::new();
         let mut found = Vec::new();
-        for line in code.lines() {
-            if line.starts_with("impl ") {
-                in_node_shape = line == "impl NodeShape {";
+        for line in shipped(include_str!("shape.rs")) {
+            if let Some(module) = module_of("shape/", line) {
+                panic!("shape.rs declares a module this test does not read: {module}");
+            }
+            if let Some(header) = line.strip_prefix("impl ") {
+                let ty = header.rsplit(" for ").next().unwrap();
+                owner = ty.split(['<', ' ', '{']).next().unwrap().to_owned();
                 continue;
             }
+            assert!(
+                !line.starts_with("impl<"),
+                "a generic impl this test does not read: {line:?}"
+            );
             if line == "}" {
-                in_node_shape = false;
+                owner.clear();
                 continue;
             }
             let (method, rest) = match line.strip_prefix("    ") {
-                Some(rest) if in_node_shape && !rest.starts_with(' ') => (true, rest),
+                Some(rest) if !owner.is_empty() && !rest.starts_with(' ') => (true, rest),
                 _ if line.starts_with(' ') => continue,
                 _ => (false, line),
             };
-            if rest.starts_with("//") || !rest.split_whitespace().any(|word| word == "fn") {
+            let Some((visibility, name)) = visible(rest, line) else {
                 continue;
-            }
-            // A declaration whose visibility or qualifiers it does not know fails, naming the
-            // line, rather than drop out of the count.
-            let (visibility, rest) = ["pub(crate) ", "pub "]
-                .into_iter()
-                .find_map(|v| rest.strip_prefix(v).map(|rest| (v.trim_end(), rest)))
-                .unwrap_or(("", rest));
-            let rest = rest.strip_prefix("const ").unwrap_or(rest);
-            let Some(rest) = rest.strip_prefix("fn ") else {
-                panic!("shape.rs declares a function in a form this test does not read: {line:?}");
             };
-            let name = rest.split(['(', '<']).next().unwrap();
             let name = if method {
-                format!("NodeShape::{name}")
+                format!("{owner}::{name}")
             } else {
                 name.to_owned()
             };
@@ -2030,16 +2027,53 @@ pub(crate) mod tests {
         found
     }
 
+    /// The visibility and the name of the function or the constant `rest`, the declaration of
+    /// `line` after its indentation, declares, or none for another item. A public one is read as
+    /// `lib.rs`'s tests read it (`classify`); a function of another visibility whose qualifiers
+    /// it does not know fails, naming the line.
+    fn visible<'a>(rest: &'a str, line: &str) -> Option<(&'static str, &'a str)> {
+        if let Some(rest) = rest.strip_prefix("pub ") {
+            return match classify(rest, line) {
+                Public::Item(name) => Some(("pub", name)),
+                Public::Type(_) => None,
+                Public::Use => {
+                    panic!("shape.rs re-exports, which this test does not read: {line:?}")
+                }
+            };
+        }
+        let (visibility, rest) = rest
+            .strip_prefix("pub(crate) ")
+            .map_or(("", rest), |rest| ("pub(crate)", rest));
+        let constant = rest
+            .strip_prefix("const ")
+            .and_then(|rest| rest.split_once(':'))
+            .map(|(name, _)| name)
+            .filter(|name| !name.contains(' '));
+        if let Some(name) = constant {
+            return Some((visibility, name));
+        }
+        if !rest.split_whitespace().any(|word| word == "fn") {
+            return None;
+        }
+        let rest = rest.strip_prefix("const ").unwrap_or(rest);
+        let Some(rest) = rest.strip_prefix("fn ") else {
+            panic!("shape.rs declares a function in a form this test does not read: {line:?}");
+        };
+        Some((visibility, rest.split(['(', '<']).next().unwrap()))
+    }
+
     #[test]
-    fn the_public_functions_of_shape_are_those_the_bridge_calls() {
+    fn the_public_functions_and_constants_of_shape_are_those_the_bridge_uses() {
         // Decides no ADR clause and no criterion: it guards the rule of docs/ARCHITECTURE.md,
         // *Engine*, that only what the bridge uses is public, which no ADR decides. The bridge
-        // crate calls these four; a change that makes it call another adds it here.
+        // crate calls these four functions and a test of it names `NodeShape::ALL`
+        // (graph_data/snapshot.rs); a change that makes it use another adds it here.
         let bridge = [
             "NodeShape::of_code",
             "NodeShape::holds_content",
             "NodeShape::inner",
             "NodeShape::dashes",
+            "NodeShape::ALL",
         ];
         let public: Vec<String> = declared()
             .into_iter()
@@ -2057,7 +2091,7 @@ pub(crate) mod tests {
             .collect();
         assert!(
             extra.is_empty() && missing.is_empty(),
-            "public but not called by the bridge: {extra:?}; called by the bridge but not public: {missing:?}"
+            "public but not used by the bridge: {extra:?}; used by the bridge but not public: {missing:?}"
         );
     }
 

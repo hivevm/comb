@@ -50,7 +50,7 @@ const RING_WIDTH = 2;
 /** How far a note's corner is folded down, the engine's `NOTE_FOLD`, at most a quarter of its
  *  width and of its height, as the engine's `fold` holds it. */
 const NOTE_FOLD = 12;
-/** How far the lower right corner of a frame's tab is cut, the engine's `FRAME_CUT`. */
+/** How far the lower right corner of a frame's tab is cut, which the shell alone draws. */
 const FRAME_CUT = 8;
 /** The colour of a node shape the engine fills, the near-black of a node's texts. */
 const FILLED_COLOR = TEXT_COLOR;

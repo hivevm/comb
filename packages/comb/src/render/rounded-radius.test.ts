@@ -15,7 +15,7 @@ test("a rounded rectangle's corners are drawn by the radius the engine hits them
   // Verifies: REN-node-shapes-cover-uml
   const engine = constant(
     "../../../../crates/engine/src/shape.rs",
-    /pub const ROUNDED_RADIUS: f64 = ([0-9.]+);/,
+    /const ROUNDED_RADIUS: f64 = ([0-9.]+);/,
   );
   const shell = constant("./nodes.ts", /const ROUNDED_RADIUS = ([0-9.]+);/);
   expect({ shell }).toEqual({ shell: engine });

@@ -70,7 +70,7 @@ impl Graph {
     }
 
     /// The border nodes attached to the node in `slot`, in the order they were attached.
-    pub fn borders(&self, slot: u32) -> &[u32] {
+    pub(crate) fn borders(&self, slot: u32) -> &[u32] {
         self.borders.get(slot as usize).map_or(&[], Vec::as_slice)
     }
 

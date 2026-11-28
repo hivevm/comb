@@ -45,8 +45,9 @@ impl Graph {
     }
 
     /// Adds the node at `(x, y)` of size `(width, height)` on the canvas and returns its slot, as
-    /// `add_node_in` adds one.
-    pub fn add_node(
+    /// `add_node_in` adds one. The tests add their nodes with it; the bridge adds by `add_node_in`.
+    #[cfg(test)]
+    pub(crate) fn add_node(
         &mut self,
         x: f32,
         y: f32,

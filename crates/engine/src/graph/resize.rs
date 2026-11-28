@@ -11,7 +11,7 @@ use crate::geometry::{Rect, WORLD_LIMIT};
 use crate::shape::{BAR_HEIGHT, NodeShape};
 
 /// The least extent of a side a resize leaves, the height of a bar.
-pub const LEAST_SIDE: f64 = BAR_HEIGHT;
+pub(crate) const LEAST_SIDE: f64 = BAR_HEIGHT;
 
 /// A resize handle of a selected node: a corner or the middle of a side.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,7 +28,7 @@ pub enum Handle {
 
 impl Handle {
     /// Every handle, clockwise from the top left corner.
-    pub const ALL: [Self; 8] = [
+    pub(crate) const ALL: [Self; 8] = [
         Self::TopLeft,
         Self::Top,
         Self::TopRight,
@@ -41,7 +41,7 @@ impl Handle {
 
     /// The sides it pulls on each axis: -1 the left or the top, 1 the right or the bottom, and 0
     /// neither.
-    pub const fn pulls(self) -> [i8; 2] {
+    pub(crate) const fn pulls(self) -> [i8; 2] {
         match self {
             Self::TopLeft => [-1, -1],
             Self::Top => [0, -1],
@@ -79,7 +79,7 @@ impl Handle {
 /// circle, a crossed circle, and a cross stay as high as wide, by the greater of the two pulls; a
 /// corner keeps the opposite corner where it stands, a side the opposite side, and the other
 /// extent grows about the node's centre line. Every side stays within the world's limit.
-pub fn resized(
+pub(crate) fn resized(
     shape: NodeShape,
     handle: Handle,
     from: &Rect,

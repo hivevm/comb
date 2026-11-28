@@ -2201,10 +2201,16 @@ pub(crate) mod tests {
         };
         assert_eq!(graph.add_edge(labelled), Ok(2));
         assert_eq!(graph.set_label_size(2, 0, 20.0, 10.0), Ok(()));
-        assert_eq!(graph.add_node(0.0, 0.0, 10.0, 10.0), Ok(3));
+        assert_eq!(
+            graph.add_node_in(CANVAS, false, [0.0, 0.0, 10.0, 10.0]),
+            Ok(3)
+        );
         assert_eq!(graph.attach(3, 2, BoxSide::Right, 10.0), Ok(10.0));
         graph.set_sizing(2, None, true).unwrap();
-        assert_eq!(graph.add_node(0.0, 400.0, 300.0, 200.0), Ok(4));
+        assert_eq!(
+            graph.add_node_in(CANVAS, false, [0.0, 400.0, 300.0, 200.0]),
+            Ok(4)
+        );
         let part = comb_engine::graph::Part {
             size: 100.0,
             ..comb_engine::graph::Part::default()

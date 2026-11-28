@@ -11,7 +11,7 @@ use crate::geometry::{Point, Rect};
 use crate::shape::{BAR_HEIGHT, NodeShape};
 
 /// The least extent of a region along the direction of its division, the height of a bar.
-pub const LEAST_REGION: f64 = BAR_HEIGHT;
+pub(crate) const LEAST_REGION: f64 = BAR_HEIGHT;
 
 /// The thickness of the band a region's name stands in, in world units: at the top of a region
 /// side by side with others, at the left of one above or below others.
@@ -430,7 +430,7 @@ impl Graph {
 
     /// The node a region in `slot` divides at its outermost, through every region it lies in; the
     /// slot itself where it is no region.
-    pub fn divided_node(&self, slot: u32) -> u32 {
+    pub(crate) fn divided_node(&self, slot: u32) -> u32 {
         let mut at = slot;
         while self.is_region(at) {
             let up = self.container(at);
@@ -735,7 +735,7 @@ impl Graph {
     /// The width the node in `slot` lays its content out at: of a divided node the width its data
     /// gives, or a resize left, from which `arrange` grows it; of any other its width; 0 for a
     /// slot past the list.
-    pub fn own_width(&self, slot: u32) -> f32 {
+    pub(crate) fn own_width(&self, slot: u32) -> f32 {
         let division = self.division(slot);
         if division.divide.is_some() {
             return division.width;

@@ -6,8 +6,9 @@ REN-node-shapes-cover-uml decides that the engine computes each node shape's out
 shell draws each node shape from the engine's numbers. The shell computes a part of them again in
 `packages/comb/src/render/nodes.ts`:
 
-- the constants `RECTANGLE_RADIUS`, `ROUNDED_RADIUS`, `RING_WIDTH`, `NOTE_FOLD`, and `FRAME_CUT`,
-  mirrored from `crates/engine/src/shape.rs`;
+- the constants `RECTANGLE_RADIUS`, `ROUNDED_RADIUS`, `RING_WIDTH`, and `NOTE_FOLD`, mirrored
+  from `crates/engine/src/shape.rs`, and `FRAME_CUT`, the cut of a frame's tab, which the shell
+  alone draws and the engine no longer holds;
 - `depthOf` and `foldOf`, whose doc comments say "as the engine's `depth`/`fold` holds it";
 - `PROPORTIONS` and the proportions of the actor's figure in `drawFigure`.
 

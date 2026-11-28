@@ -4,6 +4,7 @@
 //! nothing, and one property test that combines nesting, regions, border nodes, and edges on edges
 //! against a model.
 
+use super::regions::LEAST_REGION;
 use super::*;
 use crate::geometry::{Dock, Side, WORLD_LIMIT, centre, end_of, on_edge};
 use crate::stroke::Arrowhead;

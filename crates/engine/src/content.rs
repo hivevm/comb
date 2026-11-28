@@ -28,13 +28,13 @@ use crate::graph::Level;
 pub const PADDING_X: f64 = 12.0;
 
 /// The space above a node's first row, in world units.
-pub const PADDING_TOP: f64 = 10.0;
+pub(crate) const PADDING_TOP: f64 = 10.0;
 
 /// The space below a node's last row, in world units.
-pub const PADDING_BOTTOM: f64 = 10.0;
+pub(crate) const PADDING_BOTTOM: f64 = 10.0;
 
 /// The space between two columns of a row, in world units.
-pub const COLUMN_GAP: f64 = 8.0;
+pub(crate) const COLUMN_GAP: f64 = 8.0;
 
 /// The space between a badge's text and its pill's left and right sides, in world units: an edge
 /// label's pill's.
@@ -45,26 +45,26 @@ pub const BADGE_PADDING_X: f64 = 8.0;
 pub const BADGE_PADDING_Y: f64 = 3.0;
 
 /// The height of a progress bar's bar, in world units, at most its line's.
-pub const BAR_HEIGHT: f64 = 8.0;
+pub(crate) const BAR_HEIGHT: f64 = 8.0;
 
 /// The side of the square a metric's trend arrow fills, in world units: each arrow is the same
 /// triangle turned, its base one side of the square and its apex the middle of the opposite one.
-pub const ARROW_SIZE: f64 = 10.0;
+pub(crate) const ARROW_SIZE: f64 = 10.0;
 
 /// The space between a metric's value and its trend's arrow, in world units: the gap between
 /// columns, so that the value reads apart from its trend.
-pub const VALUE_GAP: f64 = COLUMN_GAP;
+pub(crate) const VALUE_GAP: f64 = COLUMN_GAP;
 
 /// The space between a metric's trend arrow and its trend's text, in world units: half the gap
 /// before the arrow, so that arrow and text read as one.
-pub const ARROW_GAP: f64 = 4.0;
+pub(crate) const ARROW_GAP: f64 = 4.0;
 
 /// The thickness of a separator's line, in world units.
-pub const SEPARATOR_LINE: f64 = 1.0;
+pub(crate) const SEPARATOR_LINE: f64 = 1.0;
 
 /// The least height of a node, whatever its rows: a node of one row of a title is as tall as the
 /// nodes of the host applications that gave a height before content replaced it.
-pub const MIN_HEIGHT: f64 = 64.0;
+pub(crate) const MIN_HEIGHT: f64 = 64.0;
 
 /// The largest glyph advance or line height a font may hand over, in world units: far beyond any
 /// font the shell draws with, and small enough that no layout of the rows a node may hold reaches
@@ -175,7 +175,7 @@ impl Font {
     }
 
     /// The height of a line of the font.
-    pub fn line_height(&self) -> f64 {
+    pub(crate) fn line_height(&self) -> f64 {
         f64::from(self.line_height)
     }
 }
@@ -253,7 +253,7 @@ pub enum Element<'a> {
 
 impl Element<'_> {
     /// The role whose font the element's text is drawn in.
-    pub const fn role(&self) -> Role {
+    pub(crate) const fn role(&self) -> Role {
         match *self {
             Self::Text { role, .. } => role,
             Self::Icon
@@ -368,7 +368,9 @@ fn node_height(rows: f64) -> f64 {
 
 /// The height of a node whose rows hold elements of the kinds of `rows`, each row's in its order,
 /// in `fonts`: the height `lay_out` returns for that content, whatever its texts and its width.
-pub fn height<R>(rows: impl IntoIterator<Item = R>, fonts: &Fonts) -> f64
+/// The tests hold `lay_out` to it; the bridge asks `padded` instead.
+#[cfg(test)]
+fn height<R>(rows: impl IntoIterator<Item = R>, fonts: &Fonts) -> f64
 where
     R: IntoIterator<Item = Kind>,
     R::IntoIter: Clone,
