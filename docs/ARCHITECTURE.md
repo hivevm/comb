@@ -205,9 +205,12 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   named region's band of 24 at its start, the node grown from the width its data gives and the
   height its content and its data give to what they need, undivided back to both, and the last
   region taking the rest, what each holds moved along. `division_needs` computes what a division
-  needs from its parts alone; `arrange` calls it, and so does `division_within`, which the bridge
-  asks before it divides whether the division keeps the node within the world's limit, as it asks
-  `height_within` of a node's height, neither changing the graph.
+  needs from its parts alone, and `laid_parts` lays the parts out into boxes from it; `arrange`
+  writes those boxes. Neither changing the graph, `laid_out` computes by the same two the boxes an
+  edit of a node would lay out, its own, its regions', those of the nodes its regions would move,
+  and those of the border nodes that ride any of them (`border_laid`), `divided_layout` those of a
+  division of a node that holds nothing yet, and `laid_out_load` those of a load's divisions, from
+  the canvas down, with the order in which to apply them; `height_of_node` gives a node's height.
   `move_line` moves the line after a region toward the pointer as far as `reach` lets the regions
   beside it shrink, never below 8, their bands, or the boxes of the nodes they hold, and never back
   past where it stands where a node overhangs its region, and `refit` fits the regions inside them,
@@ -311,12 +314,20 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   ([REN-node-shapes-cover-uml](adr/REN-node-shapes-cover-uml.md)), or as the height its
   data gives where that is more, and a node without content as high as that height or as wide
   (`NodeShape::height` of `shape`, [REN-node-shapes-cover-uml](adr/REN-node-shapes-cover-uml.md)),
-  which the engine computes from the content the bridge hands it (`set_content`) and checks
-  against the world's limit (`height_within`) before the bridge hands anything over,
+  which the engine computes from the content the bridge hands it (`set_content`,
+  `height_of_node`),
   refusing a height that is not finite or not above 0 as `f32` holds it, and keeps whether each node
   is resizable, which the sizes buffer
-  holds beside the positions buffer, and a font handed over later lays every node out anew; a node
-  whose far side, by that height, lies past the world's limit is refused; `updateNode` checks a
+  holds beside the positions buffer, and a font handed over later lays every node out anew; one
+  function, `within_world`, holds every box a load, `addNode`, and `updateNode` would lay out to
+  the world's limit before anything changes, a region's among them, whose far side `f32` may round
+  past its node's: a load each node's box as given and as its divided node grows it, then every
+  box `laid_out_load` computes before it divides any node, and each border node's where it would
+  ride, uncut (`border_laid`), before it rides; `addNode` the node's box and its regions', grown
+  by its division, and a border node's where it would ride; `updateNode` every box the engine's
+  `laid_out` computes, a border node's where it would ride at its new place, refused naming the
+  node patched and the axis passed; `updateNode`
+  checks a
   patch of a node's content, height, and whether it is resizable as a load checks them and gives
   the node the new content and its height, never less than its content, old or new, needs,
   `addNode` checks one node as a load would and returns the slot the engine chose for it, `heightOf`

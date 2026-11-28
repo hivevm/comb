@@ -2,24 +2,25 @@
 //! node checked as a load checks one and added to it.
 
 use comb_engine::content::Fonts;
-use comb_engine::geometry::WORLD_LIMIT;
 use std::collections::HashSet;
 
-use comb_engine::graph::{AddNodeError, Axis, CANVAS, Graph, NestError, Nesting, RegionSlots};
+use comb_engine::graph::{
+    AddNodeError, Axis, CANVAS, Graph, NestError, Nesting, Part, RegionSlots,
+};
 use comb_engine::shape::{NodeShape, Outline};
 
-use super::borders::{attached, check_border, check_target, target_of};
+use super::borders::{attached, border_within, check_border, check_target, target_of};
 use super::checks::{
-    Given, Holder, Nodes, check_attachment, check_container, checked_height, checked_node,
+    Given, Holder, Naming, Nodes, check_attachment, check_container, checked_height, checked_node,
     content_fits_shape, content_of, divided, edges_of, given_height, id_length, ids_of,
-    names_within, nodes_of,
+    names_within, nodes_of, within_world,
 };
 use super::item::{Batch, Border, given_of, node_of};
 #[cfg(test)]
 use super::snapshot::{EdgeCells, GraphBatch, OwnedColumns, OwnedEdgeColumns};
 use super::{
-    Checked, ContentData, EdgeColumns, GraphDataProblem, GraphList, NodeColumns, NodeInput,
-    check_graph_size, lengths, text_spans,
+    Checked, ContentData, EdgeColumns, GraphDataProblem, NodeColumns, NodeInput, check_graph_size,
+    lengths, text_spans,
 };
 use super::{
     Region, RegionColumns, check_regions, divide_of, division_problem, malformed, numbered,
@@ -96,7 +97,7 @@ pub(crate) fn load_of(
         let at = [nodes.positions[i * 2], nodes.positions[i * 2 + 1]];
         let size = [nodes.sizes[i * 2], nodes.sizes[i * 2 + 1]];
         let content = (nodes.shapes[i], nodes.contents[i]);
-        within_world_divided(node.id, *divide, [at, size], content, list)?;
+        within_world_divided(node.id, *divide, [at, size], content, (list, Naming::Own))?;
     }
     let spans = text_spans(content.texts, content.text_bounds)?;
     let name_spans = text_spans(content.names, content.name_bounds)?;
@@ -123,9 +124,12 @@ pub(crate) fn load_of(
                 .unwrap_or_else(|_| unreachable!("a slot of a node just built refuses no outline"));
         }
     }
-    divide_loaded(&mut graph, columns, &trees, &nodes.contents);
+    divide_loaded(&mut graph, (&batch, columns), &trees, &nodes.contents)?;
     // Last, once the boxes of the nodes they ride are what the load gives them.
     for (slot, on, border) in borders {
+        let i = slot as usize * 2;
+        let size = [graph.sizes()[i], graph.sizes()[i + 1]];
+        border_within(&graph, batch.nodes[slot as usize].id, (on, &border), size)?;
         attached(&mut graph, slot, on, &border)?;
     }
     Ok(Loaded {
@@ -287,13 +291,20 @@ fn check_containers(
 /// checked and the node's regions' top. Then divides each node `trees` divides into its regions,
 /// in the slots the load built for them after the nodes, each region `k` of `columns` in slot
 /// `count + k`, the regions below that top, a node its data does not mark a container one by its
-/// division alone (ARCH-regions-are-container-slots).
+/// division alone (ARCH-regions-are-container-slots). Before it divides any, it refuses as
+/// `beyondWorld` the first box past the world's limit of those the divisions would lay out, which
+/// the engine computes (`laid_out_load`), each node's in slot order but a border node's, which
+/// `load_of` checks before it rides, then each region's, naming its own field: a region moves what
+/// it holds, past what the load checked while the regions lay at their node's origin, and a layout
+/// would cut it at the limit (ARCH-one-workspace-per-example, *World*; the human's decision of
+/// 2026-11-28). It then divides in the order the engine computed those boxes in, so that the boxes
+/// are the ones it gives.
 fn divide_loaded(
     graph: &mut Graph,
-    columns: &NodeColumns,
+    (batch, columns): (&Batch, &NodeColumns),
     trees: &[(Option<Axis>, Vec<Region>)],
     contents: &[Option<f64>],
-) {
+) -> Result<(), GraphDataProblem> {
     for (slot, &content) in (0..).zip(contents) {
         if content.is_some() {
             graph.set_content(slot, content).unwrap_or_else(|_| {
@@ -311,20 +322,48 @@ fn divide_loaded(
         roots.push(root);
         slots[root].push(numbered(count + k));
     }
-    for (i, ((divide, regions), slots)) in trees.iter().zip(&slots).enumerate() {
-        if divide.is_none() || regions.is_empty() {
-            continue;
+    let parts: Vec<Vec<Part>> = trees
+        .iter()
+        .map(|(_, regions)| parts_of(regions, &[]))
+        .collect();
+    let divided: Vec<(u32, Axis, &[Part], &[u32])> = (0..count)
+        .filter_map(|i| {
+            let divide = divided(trees[i].0, &trees[i].1)?;
+            Some((
+                numbered(i),
+                divide,
+                parts[i].as_slice(),
+                slots[i].as_slice(),
+            ))
+        })
+        .collect();
+    // Slots of nodes and regions just built, each region in what it divides, which no division
+    // refuses.
+    let (boxes, order) = graph
+        .laid_out_load(&divided)
+        .unwrap_or_else(|_| unreachable!("a load's checked regions in slots just built"));
+    for (node, &(at, size)) in batch.nodes.iter().zip(&boxes) {
+        if node.border.is_none() {
+            within_world(node.id, at, size, Naming::Own)?;
         }
+    }
+    for ((_, regions), slots) in trees.iter().zip(&slots) {
+        for (region, &slot) in regions.iter().zip(slots) {
+            let (at, size) = boxes[slot as usize];
+            within_world(&region.id, at, size, Naming::Own)?;
+        }
+    }
+    for k in order {
+        let (slot, divide, parts, slots) = divided[k];
         let built = RegionSlots::Built {
             slots,
-            marked: columns.is_container[i] == 1,
+            marked: columns.is_container[slot as usize] == 1,
         };
-        // Slots of nodes and regions just built, each region in what it divides, within the
-        // world as `load_of` checked, which no division refuses.
         graph
-            .divide(numbered(i), *divide, &parts_of(regions, &[]), built)
+            .divide(slot, Some(divide), parts, built)
             .unwrap_or_else(|_| unreachable!("a load's checked regions in slots just built"));
     }
+    Ok(())
 }
 
 /// The world positions of the nodes of `batch` at `relative`, `x, y` per node, each relative to its
@@ -346,7 +385,7 @@ fn world_of(
     for (index, node) in batch.nodes.iter().enumerate() {
         let at = [world[index * 2], world[index * 2 + 1]];
         let size = [sizes[index * 2], sizes[index * 2 + 1]];
-        positions.extend(within_world(node.id, at, size)?);
+        positions.extend(world_position(node.id, at, size)?);
     }
     // A region at the top left corner of the node it divides, within the world as that node is;
     // `arrange` places it.
@@ -359,35 +398,17 @@ fn world_of(
 }
 
 /// The world position `at` of the node `id` of `size`, `width, height`, narrowed to `f32`, or its
-/// refusal as `beyondWorld` where it or its far side lies past the world's limit, its field the
-/// one of a node's own position: a sum past `f32` is infinite.
-fn within_world(id: &str, at: [f64; 2], size: [f32; 2]) -> Result<[f32; 2], GraphDataProblem> {
+/// refusal as `within_world` refuses its box, its field the one of a node's own: a sum past `f32`
+/// is infinite.
+fn world_position(id: &str, at: [f64; 2], size: [f32; 2]) -> Result<[f32; 2], GraphDataProblem> {
     #[expect(
         clippy::cast_possible_truncation,
         reason = "checked against the world's limit as f32 below, so that what f32 cannot hold is \
                   refused"
     )]
-    let [x, y] = at.map(|v| v as f32);
-    let [width, height] = size;
-    let beyond = [
-        ("x", x, 0.0),
-        ("y", y, 0.0),
-        ("width", x, width),
-        ("height", y, height),
-    ]
-    .into_iter()
-    .find(|&(_, at, size)| {
-        !at.is_finite() || (f64::from(at) + f64::from(size)).abs() > WORLD_LIMIT
-    });
-    if let Some((field, ..)) = beyond {
-        return Err(GraphDataProblem::BeyondWorld {
-            list: GraphList::Nodes,
-            id: id.to_owned(),
-            field: field.to_owned(),
-            limit: WORLD_LIMIT,
-        });
-    }
-    Ok([x, y])
+    let at = at.map(|v| v as f32);
+    within_world(id, at, size, Naming::Own)?;
+    Ok(at)
 }
 
 /// Checks the content of one node, as a load checks a node's, named `id`, of node shape `shape`
@@ -443,7 +464,7 @@ fn single_of(input: &NodeInput, fonts: &Fonts, held: u64) -> Result<Single, Grap
     let outline = node.outline;
     let shape = node.shape;
     let (content, laid) = checked_content(node.id, shape, content, fonts, held)?;
-    let height = checked_height(node.id, shape, [y, width], laid, given)?;
+    let height = checked_height(node.id, shape, ([x, y], width), laid, given)?;
     let mut taken = HashSet::from([node.id.to_owned()]);
     check_regions(node.id, 0, divide, &regions, &mut taken)?;
     // Its regions' names count against the budget of content beside its content.
@@ -520,7 +541,7 @@ pub(crate) fn add_node_to(
                 f64::from(at[0]) + f64::from(x),
                 f64::from(at[1]) + f64::from(y),
             ];
-            (slot, within_world(id, world, [width, height])?)
+            (slot, world_position(id, world, [width, height])?)
         }
     };
     within_world_divided(
@@ -528,8 +549,11 @@ pub(crate) fn add_node_to(
         divide,
         [[x, y], [width, height]],
         (shape, content_of(laid)),
-        &regions,
+        (&regions, Naming::Axis),
     )?;
+    if let (Some(on), Some(border)) = (ride, &border) {
+        border_within(graph, id, (on, border), [width, height])?;
+    }
     let slot = graph
         .add_node_in(container, is_container, [x, y, width, height])
         .map_err(|error| match error {
@@ -602,7 +626,7 @@ pub(crate) fn height_of(node: &NodeInput, fonts: &Fonts) -> Result<f32, GraphDat
     checked_height(
         node.id.0.as_deref().unwrap_or_default(),
         single.shape,
-        [single.y, single.width],
+        ([single.x, single.y], single.width),
         single.laid,
         None,
     )
@@ -1289,8 +1313,9 @@ mod nesting_tests {
         A_FLAG, A_MARKED_CONTAINER, A_NODE_OF_THE_GRAPH, AN_ID_OR_NONE, NOT_IN_ITSELF,
     };
     use super::super::tests::{batch, beyond, load_columns, load_into};
-    use super::super::{Field, NodeField, OwnedColumns, OwnedEdgeColumns};
+    use super::super::{Field, GraphList, NodeField, OwnedColumns, OwnedEdgeColumns};
     use super::*;
+    use comb_engine::geometry::WORLD_LIMIT;
 
     /// Container `c` at (100, 200), and nodes `a` and `b` at (10, 20) and (300, 20), nested by
     /// `containers` and `marks`, with an edge from `a` to `b`.

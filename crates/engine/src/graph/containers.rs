@@ -171,12 +171,13 @@ fn grow_to<T: Clone>(list: &mut Vec<T>, i: usize, fill: T) {
     }
 }
 
-/// The slot of a node of a nesting, whose nodes are numbered in a `u32` as every slot is.
+/// The slot of a node of a nesting or of the graph, whose nodes are numbered in a `u32` as every
+/// slot is.
 #[expect(
     clippy::cast_possible_truncation,
     reason = "a node of a nesting the graph numbers in u32 slots, whose count `slot` checked"
 )]
-fn slot32(index: usize) -> u32 {
+pub(super) fn slot32(index: usize) -> u32 {
     index as u32
 }
 

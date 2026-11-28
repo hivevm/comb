@@ -6,7 +6,7 @@
 use comb_engine::graph::{CANVAS, Graph};
 
 use super::GraphDataProblem;
-use super::checks::invalid_attachment;
+use super::checks::{Naming, invalid_attachment, within_world};
 use super::item::Border;
 use super::problem::malformed;
 
@@ -56,6 +56,22 @@ pub(super) fn attached(
     graph
         .attach(slot, on, border.side, border.offset)
         .map_err(|_| malformed("a border node rides a node the checks did not pass"))
+}
+
+/// Refuses as `beyondWorld`, naming the node `id` and the axis passed, a border node of `size`
+/// whose box on the node in `on` at the place `border` lies past the world's limit: the box the
+/// engine computes, uncut, before it attaches or places the border node, which it would cut at
+/// the limit (`Graph::border_laid`, ARCH-border-nodes-ride-sides; `within_world`,
+/// ARCH-one-workspace-per-example, *World*; the human's decision of 2026-11-28). A load, `addNode`,
+/// and `updateNode` ask it before a border node rides.
+pub(super) fn border_within(
+    graph: &Graph,
+    id: &str,
+    (on, border): (u32, &Border),
+    size: [f32; 2],
+) -> Result<(), GraphDataProblem> {
+    let (at, size) = graph.border_laid(on, (border.side, border.offset), size);
+    within_world(id, at, size, Naming::Axis)
 }
 
 /// The slot `attached` names for a load of `count` nodes: none for `CANVAS`, which names no node;
@@ -129,6 +145,170 @@ mod tests {
         let size = graph.sizes()[slot as usize * 2 + 1];
         assert_eq!(graph.positions()[2], 95.0);
         assert_eq!(graph.positions()[3] + size / 2.0, 50.0);
+    }
+
+    #[test]
+    fn a_border_node_past_the_world_where_it_rides_is_refused_by_a_load_add_node_and_update_node() {
+        // Verifies: ARCH-border-nodes-ride-sides, ARCH-one-workspace-per-example
+        use comb_engine::geometry::WORLD_LIMIT;
+        // `a`, its right side on the limit; `p`, 2^99 wide, centred on that side, half of it past
+        // the limit: refused, never cut (the human's decision of 2026-11-28).
+        let edge = 2_f64.powi(100);
+        let a = batch(&[("a", WORLD_LIMIT - edge, 0.0)], &[])
+            .nodes
+            .remove(0);
+        let a = NodeInput {
+            width: edge.into(),
+            ..a
+        };
+        let wide = |side: Side| NodeInput {
+            width: (edge / 2.0).into(),
+            ..pin("p", "a", side, 0.5)
+        };
+        let beyond = || GraphDataProblem::BeyondWorld {
+            list: GraphList::Nodes,
+            id: "p".into(),
+            field: "width".into(),
+            limit: WORLD_LIMIT,
+        };
+        let columns = OwnedColumns::of([Some(&a), Some(&wide(Side::Right))]);
+        assert_eq!(load_columns(&columns).err(), Some(beyond()));
+        let mut graph = load_columns(&OwnedColumns::of([Some(&a)])).unwrap();
+        assert_eq!(
+            add_node_to(
+                &mut graph,
+                &wide(Side::Right),
+                (None, Some(0)),
+                &Fonts::default(),
+                0
+            )
+            .err(),
+            Some(beyond())
+        );
+        assert_eq!(graph.nodes_in_use(), 1);
+        // On the left side it lies within; moved to the right side, it is refused, and stays.
+        let mut engine = crate::Engine::new();
+        engine.add(&a, (None, None)).unwrap();
+        let slot = engine.add(&wide(Side::Left), (None, Some(0))).unwrap();
+        let before = engine.graph.positions().to_vec();
+        let right = NodePatch(vec![(
+            "side".to_owned(),
+            PatchValue::Side(Side::Right.into()),
+        )]);
+        assert_eq!(
+            engine.update(slot, "p", &right),
+            Err(crate::CallRefusal::Data(beyond()))
+        );
+        assert_eq!(engine.graph.positions(), before);
+        assert_eq!(
+            engine.graph.place_of(slot).map(|place| place.side),
+            Some(comb_engine::geometry::Side::Left)
+        );
+    }
+
+    /// The refusal as `beyondWorld` of the node `a`, by `field`, as `updateNode` names it.
+    fn a_beyond(field: &str) -> crate::CallRefusal {
+        crate::CallRefusal::Data(GraphDataProblem::BeyondWorld {
+            list: GraphList::Nodes,
+            id: "a".into(),
+            field: field.into(),
+            limit: comb_engine::geometry::WORLD_LIMIT,
+        })
+    }
+
+    /// The positions and sizes `engine` keeps, to tell a call that changed nothing.
+    fn boxes(engine: &crate::Engine) -> (Vec<f32>, Vec<f32>) {
+        (
+            engine.graph.positions().to_vec(),
+            engine.graph.sizes().to_vec(),
+        )
+    }
+
+    #[test]
+    fn a_patch_growing_a_node_carries_its_border_node_past_the_world_and_is_refused() {
+        // Verifies: ARCH-border-nodes-ride-sides, ARCH-one-workspace-per-example
+        use comb_engine::geometry::WORLD_LIMIT;
+        let [e97, e98, e99, e100] = [97, 98, 99, 100].map(|e| 2_f64.powi(e));
+        // `a`, 2^98 high, its bottom 2^99 + 2^98 within the limit; `p`, a circle 2^99 wide,
+        // centred on that bottom. A height of 2^100 - 2^97 puts `a`'s bottom 2^97 within the
+        // limit and `p`'s half below it past: refused, naming the node patched (the human's
+        // decision of 2026-11-28).
+        let mut engine = crate::Engine::new();
+        let a = NodeInput {
+            height: e98.into(),
+            ..batch(&[("a", 0.0, WORLD_LIMIT - e100)], &[])
+                .nodes
+                .remove(0)
+        };
+        engine.add(&a, (None, None)).unwrap();
+        let p = NodeInput {
+            width: e99.into(),
+            shape: super::super::NodeShape::Circle.into(),
+            content: super::super::tests::content(&[]).into(),
+            ..pin("p", "a", Side::Bottom, 0.5)
+        };
+        engine.add(&p, (None, Some(0))).unwrap();
+        let before = boxes(&engine);
+        let taller = NodePatch(vec![(
+            "height".to_owned(),
+            PatchValue::Height((e100 - e97).into()),
+        )]);
+        assert_eq!(engine.update(0, "a", &taller), Err(a_beyond("height")));
+        assert_eq!(boxes(&engine), before);
+    }
+
+    #[test]
+    fn regions_moving_a_node_carry_its_border_node_past_the_world_and_are_refused() {
+        // Verifies: ARCH-border-nodes-ride-sides, ARCH-one-workspace-per-example
+        use comb_engine::geometry::WORLD_LIMIT;
+        let [e97, e99, e100] = [97, 99, 100].map(|e| 2_f64.powi(e));
+        // `act` across into `q1` and `q2`; `x`, 2^100 wide, at `q2`'s corner, `r`, a circle 2^99
+        // wide, centred on `x`'s right side. A first region of `L - 2^100 - 2^97` puts `x`'s right
+        // side 2^97 within the limit and `r`'s right half past it: refused.
+        let mut engine = crate::Engine::new();
+        let region = |id: &str, size: f64| RegionInput {
+            id: id.to_owned().into(),
+            name: None.into(),
+            size: size.into(),
+            line: super::super::Line::Solid.into(),
+            divide: None.into(),
+            of: None.into(),
+        };
+        let act = NodeInput {
+            divide: Some(Divide::Across).into(),
+            regions: Some(vec![region("q1", 100.0), region("q2", 100.0)]).into(),
+            ..batch(&[("a", 0.0, 0.0)], &[]).nodes.remove(0)
+        };
+        engine.add(&act, (None, None)).unwrap();
+        let q2 = engine.graph.regions_of(0)[1];
+        let x = NodeInput {
+            width: e100.into(),
+            ..batch(&[("x", 0.0, 0.0)], &[]).nodes.remove(0)
+        };
+        let x = engine.add(&x, (Some(q2), None)).unwrap();
+        let r = NodeInput {
+            width: e99.into(),
+            shape: super::super::NodeShape::Circle.into(),
+            content: super::super::tests::content(&[]).into(),
+            ..pin("r", "x", Side::Right, 0.5)
+        };
+        engine.add(&r, (None, Some(x))).unwrap();
+        let before = boxes(&engine);
+        let regions = NodePatch(vec![(
+            "regions".to_owned(),
+            PatchValue::Regions(
+                Some(vec![
+                    region("q0", WORLD_LIMIT - e100 - e97),
+                    region("q2", 100.0),
+                ])
+                .into(),
+            ),
+        )]);
+        assert_eq!(
+            engine.update_with(0, "a", &regions, &[u32::MAX, q2]),
+            Err(a_beyond("width"))
+        );
+        assert_eq!(boxes(&engine), before);
     }
 
     #[test]

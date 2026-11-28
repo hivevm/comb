@@ -46,10 +46,10 @@ pub use nodes::PositionError;
 pub(crate) use query::origin_of;
 pub use query::{Level, MeshAt, Visible};
 pub use regions::{
-    Axis, BAND, Beyond, DivideError, Divided, LEAST_REGION, LineError, Part, RegionSlots,
-    WithinError, division_within,
+    Axis, BAND, DivideError, Divided, LEAST_REGION, Laid, Layout, LineError, Part, RegionSlots,
+    divided_layout,
 };
-pub use resize::{Handle, LEAST_SIDE, height_within, resized};
+pub use resize::{Handle, LEAST_SIDE, height_of_node, resized};
 use slots::Slots;
 
 /// Where an end of an edge lies: on the node in a node slot, or on the edge in an edge slot at the

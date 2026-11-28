@@ -6,7 +6,7 @@
 //! the top its new width gives. Also what a node's data says of its size: the height it gives,
 //! whether the user may resize it, and its content, from which the engine computes its height.
 
-use super::{Beyond, CANVAS, DivideError, Graph, MoveError, PositionError, SlotError};
+use super::{CANVAS, DivideError, Graph, MoveError, PositionError, SlotError};
 use crate::geometry::{Rect, WORLD_LIMIT};
 use crate::shape::{BAR_HEIGHT, NodeShape};
 
@@ -163,25 +163,16 @@ pub fn resized(
 
 /// The height of a node of node shape `shape`, `width` wide, whose content is `content` as
 /// `Graph::set_content` takes it and whose data gives the height `given`, or none: the height the
-/// engine gives it (`NodeShape::height`), as it keeps it; or `Beyond::Height` where its far side,
-/// from `y`, lies past the world's limit (ARCH-one-workspace-per-example, *World*). It changes
-/// nothing, so that a caller asks it before it hands the engine a node or its content, and a
-/// refused edit changes nothing.
-pub fn height_within(
+/// engine gives it (`NodeShape::height`), as it keeps it. It changes nothing, so that a caller
+/// holds the node's box to the world's limit before it hands the engine a node or its content,
+/// and a refused edit changes nothing (ARCH-one-workspace-per-example, *World*).
+pub fn height_of_node(
     shape: NodeShape,
-    [y, width]: [f32; 2],
+    width: f32,
     content: Option<f64>,
     given: Option<f32>,
-) -> Result<f32, Beyond> {
-    let height = kept(shape.height(f64::from(width), content, given.map(f64::from)));
-    // `y` lies within the limit and the height is not negative, so only the far side past the
-    // positive limit is beyond. Compared as `height > limit - y`, which `f64` holds exactly where
-    // it matters: a height of hundreds of units past a `y` on the limit, which `y + height` would
-    // round back onto it.
-    if f64::from(height) > WORLD_LIMIT - f64::from(y) {
-        return Err(Beyond::Height);
-    }
-    Ok(height)
+) -> f32 {
+    kept(shape.height(f64::from(width), content, given.map(f64::from)))
 }
 
 /// `value`, a coordinate or an extent within the world's limit, as the `f32` the engine keeps.
@@ -248,8 +239,7 @@ impl Graph {
         }
         self.contents[i] = content;
         let width = self.own_width(slot);
-        let given = self.given_height(slot).map(f64::from);
-        let height = kept(self.shape(slot).height(f64::from(width), content, given));
+        let height = height_of_node(self.shape(slot), width, content, self.given_height(slot));
         if self.divided(slot).is_some() {
             // The height its regions grow it from, which `arrange` gives it.
             self.set_divided_size(slot, [width, height]);
@@ -547,59 +537,42 @@ mod tests {
     }
 
     #[test]
-    fn the_height_and_a_division_within_the_world_are_checked_without_a_graph() {
+    fn the_height_and_the_size_a_division_grows_a_node_to_are_computed_without_a_graph() {
         // Verifies: ARCH-regions-are-container-slots, REN-node-shapes-cover-uml
-        // A title's rows and padding of 38 under an actor 100 wide: 86 high, refused where its far
-        // side passes the limit, at the height or by its regions' growth, never at the width.
-        use super::super::{Axis, Beyond, Part, WithinError, division_within};
+        // A title's rows and padding of 38 under an actor 100 wide: 86 high, or as its data gives
+        // where that is more; its regions below that top grow it, never across, to their sum, past
+        // the world's limit too, which the bridge then refuses (ARCH-one-workspace-per-example).
+        use super::super::{Axis, Part, divided_layout};
         let actor = NodeShape::Actor;
-        let limit = WORLD_LIMIT as f32;
-        assert_eq!(
-            height_within(actor, [0.0, 100.0], Some(38.0), None),
-            Ok(86.0)
-        );
-        assert_eq!(
-            height_within(actor, [0.0, 100.0], Some(38.0), Some(90.0)),
-            Ok(90.0)
-        );
-        assert_eq!(
-            height_within(actor, [limit, 100.0], Some(38.0), None),
-            Err(Beyond::Height)
-        );
-        // Two regions one above the other below the top of 86, each a quarter of the limit, or
-        // each 0.6 of it, which grows the node past it; or a node whose far side across passes it.
+        assert_eq!(height_of_node(actor, 100.0, Some(38.0), None), 86.0);
+        assert_eq!(height_of_node(actor, 100.0, Some(38.0), Some(90.0)), 90.0);
         let parts = |size: f32| {
             [Part {
                 size,
                 ..Part::default()
             }; 2]
         };
-        let within = |size: f32, at: [f32; 2]| {
-            division_within(
+        let grown = |size: f32| {
+            divided_layout(
                 actor,
                 Some(38.0),
                 (Axis::Down, &parts(size)),
-                [at, [100.0, 86.0]],
+                [[0.0; 2], [100.0, 86.0]],
             )
+            .map(|layout| layout.node.1)
         };
-        assert_eq!(within(limit / 4.0, [0.0; 2]), Ok(()));
-        assert_eq!(
-            within(limit * 0.6, [0.0; 2]),
-            Err(WithinError::Beyond(Beyond::Height))
-        );
-        assert_eq!(
-            within(40.0, [limit, 0.0]),
-            Err(WithinError::Beyond(Beyond::Width))
-        );
+        let limit = WORLD_LIMIT as f32;
+        for size in [limit / 4.0, limit * 0.6] {
+            let height = (86.0 + 2.0 * f64::from(size)) as f32;
+            assert_eq!(grown(size), Ok([100.0, height]));
+        }
         let late = [Part {
             of: Some(1),
             ..Part::default()
         }];
         assert_eq!(
-            division_within(actor, None, (Axis::Down, &late), [[0.0; 2], [100.0, 48.0]]),
-            Err(WithinError::Divide(super::super::DivideError::Part {
-                index: 0
-            }))
+            divided_layout(actor, None, (Axis::Down, &late), [[0.0; 2], [100.0, 48.0]]),
+            Err(DivideError::Part { index: 0 })
         );
     }
 

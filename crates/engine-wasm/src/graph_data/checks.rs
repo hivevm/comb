@@ -9,7 +9,7 @@ use std::collections::HashMap;
 
 use comb_engine::content::Fonts;
 use comb_engine::geometry::WORLD_LIMIT;
-use comb_engine::graph::{Axis, Beyond, EdgeSpec, End, LabelPlacement, Which, height_within};
+use comb_engine::graph::{Axis, EdgeSpec, End, LabelPlacement, Which, height_of_node};
 use comb_engine::shape::{NodeShape, Outline};
 use comb_engine::stroke::{Arrowhead, EdgeStyle};
 
@@ -62,17 +62,7 @@ pub(super) fn checked_node(node: &Node) -> Result<([f32; 2], f32), GraphDataProb
         return Err(GraphDataProblem::InvalidSize { node: named() });
     }
     // Also its far side, `x + width`, which `f32` may hold where the sum turns infinite.
-    let beyond = [("x", x, 0.0), ("y", y, 0.0), ("width", x, width)]
-        .into_iter()
-        .find(|&(_, at, size)| (f64::from(at) + f64::from(size)).abs() > WORLD_LIMIT);
-    if let Some((field, ..)) = beyond {
-        return Err(GraphDataProblem::BeyondWorld {
-            list: GraphList::Nodes,
-            id: named(),
-            field: field.to_owned(),
-            limit: WORLD_LIMIT,
-        });
-    }
+    within_world(node.id, [x, y], [width, 0.0], Naming::Own)?;
     Ok(([x, y], width))
 }
 
@@ -104,34 +94,71 @@ pub(crate) fn content_of((laid, rows): (f64, usize)) -> Option<f64> {
     (rows > 0).then_some(laid)
 }
 
-/// The height of the node `id` at `y`, of node shape `shape` and `width` wide, whose content lays
-/// out to `laid` and whose data gives the height `given`, or none, as the engine gives it from the
-/// same content; refused as `beyondWorld`, naming the field `height`, where the engine finds its
-/// far side past the world's limit (`height_within`, REN-node-shapes-cover-uml, *Height*;
-/// ARCH-one-workspace-per-example), before the engine is handed the content, as the world's limit
-/// refuses a far side `x + width`. A load, `addNode`, `updateNode`, and `heightOf` check by it.
+/// The height of the node `id` at `at`, of node shape `shape` and `width` wide, whose content
+/// lays out to `laid` and whose data gives the height `given`, or none, as the engine gives it from
+/// the same content (`height_of_node`, REN-node-shapes-cover-uml, *Height*); its box refused as
+/// `within_world` refuses it, before the engine is handed the content. A load, `addNode`, and
+/// `heightOf` check by it.
 pub(crate) fn checked_height(
     id: &str,
     shape: NodeShape,
-    at: [f32; 2],
+    (at, width): ([f32; 2], f32),
     laid: (f64, usize),
     given: Option<f32>,
 ) -> Result<f32, GraphDataProblem> {
-    height_within(shape, at, content_of(laid), given).map_err(|side| beyond_world(id, side))
+    let height = height_of_node(shape, width, content_of(laid), given);
+    within_world(id, at, [width, height], Naming::Own)?;
+    Ok(height)
 }
 
-/// The refusal as `beyondWorld` of the node `id` whose far side `side` lies past the world's
-/// limit, naming the field `width` or `height`.
-pub(crate) fn beyond_world(id: &str, side: Beyond) -> GraphDataProblem {
-    GraphDataProblem::BeyondWorld {
-        list: GraphList::Nodes,
-        id: id.to_owned(),
-        field: match side {
-            Beyond::Width => "width",
-            Beyond::Height => "height",
-        }
-        .to_owned(),
-        limit: WORLD_LIMIT,
+/// How a refusal as `beyondWorld` names the side of a box past the world's limit: by the field of
+/// the node's own, `x`, `y`, `width`, or `height`; or by its axis alone, `width` or `height`, as
+/// `updateNode` names the node patched for a node its edit would move (the maintainer's decision
+/// of 2026-11-28).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Naming {
+    Own,
+    Axis,
+}
+
+/// Refuses as `beyondWorld`, naming the node `id`, a box at the world position `at` of `size`,
+/// `width, height`, as the engine keeps them, whose coordinate lies past the world's limit or is
+/// not finite, or whose far side, `x + width` or `y + height`, does, naming the first such field
+/// by `naming` (ARCH-one-workspace-per-example, *World*). The far side is compared as `size >
+/// limit - at`, which `f64` holds exactly where it matters: a size of hundreds of units past an
+/// `at` on the limit, which `at + size` would round back onto it; a size that is not a number is
+/// refused too. The one check of a node's box against the world's limit, which a load, `addNode`,
+/// and `updateNode` reach for every box they would lay out.
+pub(crate) fn within_world(
+    id: &str,
+    at: [f32; 2],
+    size: [f32; 2],
+    naming: Naming,
+) -> Result<(), GraphDataProblem> {
+    let at = at.map(f64::from);
+    let size = size.map(f64::from);
+    let placed = |axis: usize| at[axis].is_finite() && at[axis].abs() <= WORLD_LIMIT;
+    let reaches = |axis: usize| size[axis] <= WORLD_LIMIT - at[axis];
+    let field = [
+        ("x", 0, false),
+        ("y", 1, false),
+        ("width", 0, true),
+        ("height", 1, true),
+    ]
+    .into_iter()
+    .find(|&(_, axis, far)| if far { !reaches(axis) } else { !placed(axis) })
+    .map(|(own, axis, _)| match naming {
+        Naming::Own => own,
+        Naming::Axis => ["width", "height"][axis],
+    });
+    match field {
+        None => Ok(()),
+        Some(field) => Err(GraphDataProblem::BeyondWorld {
+            list: GraphList::Nodes,
+            id: id.to_owned(),
+            field: field.to_owned(),
+            limit: WORLD_LIMIT,
+        }),
     }
 }
 
@@ -338,7 +365,7 @@ pub(super) fn nodes_of<'a>(
         let height = checked_height(
             node.id,
             node.shape,
-            [position[1], width],
+            (position, width),
             (laid, rows),
             height_given,
         )?;
@@ -1392,9 +1419,10 @@ mod node_rules {
     #[test]
     fn the_bridge_crate_puts_neither_a_node_s_height_nor_its_regions_top_together() {
         // Verifies: ARCH-regions-are-container-slots, REN-node-content-and-hits
-        // The engine computes both from the content it holds, and checks the world's limit by
-        // them itself; the bridge crate hands it the content and asks it (the maintainer's
-        // decision of 2026-11-27). A node shape's value is `shape` wherever the bridge holds one.
+        // The engine computes both from the content it holds; the bridge crate hands it the
+        // content and asks it (the maintainer's decision of 2026-11-27), and holds the boxes the
+        // engine computes to the world's limit (the maintainer's decision of 2026-11-28). A node
+        // shape's value is `shape` wherever the bridge holds one.
         // The code is read, its comments left out; the names are put together here, so that this
         // test does not find itself.
         let names = [

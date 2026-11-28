@@ -6,13 +6,13 @@
 use std::collections::HashSet;
 use std::fmt;
 
-use comb_engine::graph::{Axis, DivideError, Part, WithinError, division_within};
+use comb_engine::graph::{Axis, DivideError, Part, divided_layout};
 use comb_engine::shape::NodeShape;
 use serde::de::{self, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
 use tsify::Tsify;
 
-use super::checks::{beyond_world, dash_of, divided, id_length};
+use super::checks::{Naming, dash_of, divided, id_length, within_world};
 use super::problem::{A_DIVIDE, A_REGION_LIST};
 use super::{Field, GraphDataProblem, GraphList, MAX_TEXT, Pair, utf16_length};
 
@@ -274,25 +274,36 @@ pub(crate) fn parts_of(regions: &[Region], kept: &[u32]) -> Vec<Part> {
 }
 
 /// Refuses as `beyondWorld` the division of the node `id` by `divide` into `regions` that would
-/// grow the node, at the world position `at` and `size` wide and high, of node shape `shape` and
-/// content `content`, past the world's limit, naming `width` or `height`, the first side whose far
-/// side would pass it, as the engine finds it (`division_within`, ARCH-one-workspace-per-example,
-/// *World*; ARCH-regions-are-container-slots, *Division*), before anything changes.
+/// lay out, for the node at the world position `at` and `size` wide and high, of node shape `shape`
+/// and content `content`, a box past the world's limit: the node's box, grown by its regions, named
+/// by its own field, then each region's, which `f32` may round past the node's, named as `naming`
+/// says: by the region's identifier and its own field, as a load names a box, or by the node's and
+/// the axis passed, as `addNode` names the node it hands over (`divided_layout`,
+/// ARCH-regions-are-container-slots, *Division*; `within_world`, ARCH-one-workspace-per-example,
+/// *World*; the human's decision of 2026-11-28). It changes nothing: the box of a node `addNode`
+/// adds, which holds nothing yet, and of each node a load divides, before its layout, which the
+/// load holds to the limit again from the boxes its divisions lay out.
 pub(crate) fn within_world_divided(
     id: &str,
     divide: Option<Axis>,
-    at_size: [[f32; 2]; 2],
+    [at, size]: [[f32; 2]; 2],
     (shape, content): (NodeShape, Option<f64>),
-    regions: &[Region],
+    (regions, naming): (&[Region], Naming),
 ) -> Result<(), GraphDataProblem> {
     let Some(divide) = divided(divide, regions) else {
         return Ok(());
     };
     let parts = parts_of(regions, &[]);
-    division_within(shape, content, (divide, &parts), at_size).map_err(|error| match error {
-        WithinError::Divide(error) => division_problem(error),
-        WithinError::Beyond(side) => beyond_world(id, side),
-    })
+    let layout =
+        divided_layout(shape, content, (divide, &parts), [at, size]).map_err(division_problem)?;
+    within_world(id, layout.node.0, layout.node.1, Naming::Own)?;
+    for (region, (at, size)) in regions.iter().zip(layout.regions) {
+        match naming {
+            Naming::Own => within_world(&region.id, at, size, Naming::Own)?,
+            Naming::Axis => within_world(id, at, size, Naming::Axis)?,
+        }
+    }
+    Ok(())
 }
 
 /// The problem of a division `addNode` or `updateNode` hands the engine: past the limit of node
@@ -1026,6 +1037,231 @@ mod tests {
             assert!(engine.add(&fits, (None, None)).is_ok(), "{x}");
             assert!(engine.graph.sizes().iter().all(|size| size.is_finite()));
         }
+    }
+
+    /// The far side of each node of `graph` lies within the world's limit, as the engine keeps it.
+    fn all_within(graph: &Graph) -> bool {
+        use comb_engine::geometry::WORLD_LIMIT;
+        (0..graph.positions().len() / 2).all(|i| {
+            let at = &graph.positions()[i * 2..];
+            let size = &graph.sizes()[i * 2..];
+            (0..2).all(|k| f64::from(size[k]) <= WORLD_LIMIT - f64::from(at[k]))
+        })
+    }
+
+    #[test]
+    fn a_load_whose_node_in_a_region_lies_past_the_world_once_laid_out_is_refused() {
+        // Verifies: ARCH-one-workspace-per-example, ARCH-regions-are-container-slots
+        use comb_engine::geometry::WORLD_LIMIT;
+        // `act` across into `count` regions of `size`; in the last, `in` at (-0.99, -0.99) of the
+        // limit relative to it, across into two of 0.98 of it. Checked while the regions lie at
+        // `act`'s origin, `in` lies within; once they are laid out, its far side lies past it.
+        let columns = |count: u32, size: f64| {
+            let act = added(0.0, 0.0, |n| {
+                n.id = "act".to_owned().into();
+                n.divide = Some(Divide::Across).into();
+                n.regions = Some(
+                    (1..=count)
+                        .map(|k| region(&format!("p{k}"), size, None, None, None))
+                        .collect(),
+                )
+                .into();
+            });
+            let inner = added(-0.99 * WORLD_LIMIT, -0.99 * WORLD_LIMIT, |n| {
+                n.id = "in".to_owned().into();
+                n.divide = Some(Divide::Across).into();
+                n.regions = Some(vec![
+                    region("q1", 0.98 * WORLD_LIMIT, None, None, None),
+                    region("q2", 0.98 * WORLD_LIMIT, None, None, None),
+                ])
+                .into();
+            });
+            // `in` lies in the last region, in the slot after the two nodes and the others.
+            OwnedColumns::of([Some(&act), Some(&inner)])
+                .nested(&[None, Some(count + 1)], &[false, false])
+        };
+        // The probe of the backlog: five regions of a fifth of the limit, the fifth at 0.8 of it,
+        // `in`'s far side at about 1.77 of it; the fifth's own far side rounds past the limit in
+        // `f32` already, which refuses it first.
+        let probe = load_columns(&columns(5, WORLD_LIMIT / 5.0)).err();
+        assert!(
+            matches!(probe, Some(GraphDataProblem::BeyondWorld { .. })),
+            "{probe:?}"
+        );
+        // Four of a quarter, which `f32` holds exactly: `in`'s far side at about 1.72 of the limit.
+        assert_eq!(
+            load_columns(&columns(4, WORLD_LIMIT / 4.0)).err(),
+            Some(GraphDataProblem::BeyondWorld {
+                list: GraphList::Nodes,
+                id: "in".into(),
+                field: "width".into(),
+                limit: WORLD_LIMIT,
+            })
+        );
+        // Regions of 30 put the last at 120 and `in`'s far side within; the load is taken, every
+        // node within the limit.
+        let graph = load_columns(&columns(5, 30.0)).unwrap();
+        assert!(all_within(&graph));
+    }
+
+    #[test]
+    fn a_load_whose_node_in_a_region_would_be_cut_at_the_world_s_limit_is_refused() {
+        // Verifies: ARCH-one-workspace-per-example, ARCH-regions-are-container-slots
+        use comb_engine::geometry::WORLD_LIMIT;
+        // `act` across into four regions of a quarter of the limit; in the fourth, at its corner,
+        // `in` half the limit wide. Laid out, the fourth lies at 0.75 of the limit and `in`'s far
+        // side at 1.25 of it: refused, never cut to the limit (the human's decision of
+        // 2026-11-28).
+        let act = added(0.0, 0.0, |n| {
+            n.id = "act".to_owned().into();
+            n.divide = Some(Divide::Across).into();
+            n.regions = Some(
+                (1..=4)
+                    .map(|k| region(&format!("p{k}"), WORLD_LIMIT / 4.0, None, None, None))
+                    .collect(),
+            )
+            .into();
+        });
+        let inner = added(0.0, 0.0, |n| {
+            n.id = "in".to_owned().into();
+            n.width = (WORLD_LIMIT / 2.0).into();
+        });
+        let columns =
+            OwnedColumns::of([Some(&act), Some(&inner)]).nested(&[None, Some(5)], &[false, false]);
+        assert_eq!(
+            load_columns(&columns).err(),
+            Some(GraphDataProblem::BeyondWorld {
+                list: GraphList::Nodes,
+                id: "in".into(),
+                field: "width".into(),
+                limit: WORLD_LIMIT,
+            })
+        );
+    }
+
+    #[test]
+    fn a_division_whose_region_rounds_past_the_world_is_refused_by_a_load_add_node_and_update_node()
+    {
+        // Verifies: ARCH-one-workspace-per-example, ARCH-regions-are-container-slots
+        use super::super::PatchValue;
+        use comb_engine::geometry::WORLD_LIMIT;
+        // A node whose far side lies within the limit, across into a first region and a last that
+        // takes the rest: the last region's left rounds down in `f32` and its width up, so that its
+        // far side lies 2^96 past the limit (the human's decision of 2026-11-28).
+        let [x, width, first] = [
+            -1.234_933_488_974_289e36,
+            2.564_161_484_759_204_8e36,
+            1.097_840_186_264_984_6e35,
+        ];
+        assert!(width <= WORLD_LIMIT - x);
+        let regions = || {
+            vec![
+                region("p1", first, None, None, None),
+                region("p2", 8.0, None, None, None),
+            ]
+        };
+        let act = added(x, 0.0, |n| {
+            n.id = "act".to_owned().into();
+            n.width = width.into();
+            n.divide = Some(Divide::Across).into();
+            n.regions = Some(regions()).into();
+        });
+        let beyond = |id: &str| GraphDataProblem::BeyondWorld {
+            list: GraphList::Nodes,
+            id: id.into(),
+            field: "width".into(),
+            limit: WORLD_LIMIT,
+        };
+        assert_eq!(
+            load_columns(&OwnedColumns::of([Some(&act)])).err(),
+            Some(beyond("p2"))
+        );
+        let mut engine = crate::Engine::new();
+        assert_eq!(engine.add(&act, (None, None)), Err(beyond("act")));
+        assert_eq!(engine.graph.nodes_in_use(), 0);
+        let plain = added(x, 0.0, |n| {
+            n.id = "act".to_owned().into();
+            n.width = width.into();
+        });
+        let slot = engine.add(&plain, (None, None)).unwrap();
+        let before = (
+            engine.graph.positions().to_vec(),
+            engine.graph.sizes().to_vec(),
+        );
+        let fields = vec![
+            ("divide", PatchValue::Divide(Some(Divide::Across).into())),
+            ("regions", PatchValue::Regions(Some(regions()).into())),
+        ];
+        assert_eq!(
+            engine.update_with(slot, "act", &patch(fields), &[]),
+            Err(crate::CallRefusal::Data(beyond("act")))
+        );
+        assert_eq!(
+            (
+                engine.graph.positions().to_vec(),
+                engine.graph.sizes().to_vec()
+            ),
+            before
+        );
+    }
+
+    #[test]
+    fn an_update_whose_kept_region_moves_its_content_past_the_world_is_refused() {
+        // Verifies: ARCH-one-workspace-per-example, ARCH-regions-are-container-slots
+        use super::super::PatchValue;
+        use comb_engine::geometry::WORLD_LIMIT;
+        let mut engine = crate::Engine::new();
+        let act = added(0.0, 0.0, |n| {
+            n.id = "act".to_owned().into();
+            n.divide = Some(Divide::Across).into();
+            n.regions = Some(vec![
+                region("p1", 100.0, None, None, None),
+                region("p2", 100.0, None, None, None),
+            ])
+            .into();
+        });
+        let slot = engine.add(&act, (None, None)).unwrap();
+        let p2 = engine.graph.regions_of(slot)[1];
+        let x = added(0.9 * WORLD_LIMIT, 0.0, |n| n.id = "x".to_owned().into());
+        engine.add(&x, (Some(p2), None)).unwrap();
+        assert!(all_within(&engine.graph));
+        let before = (
+            engine.graph.positions().to_vec(),
+            engine.graph.sizes().to_vec(),
+        );
+        // A first region of half the limit moves `p2`, which the patch keeps, and `x` in it, to
+        // about 1.4 of the limit: refused, naming the node patched and the axis passed.
+        let patched = |first: f64| {
+            let regions = vec![
+                region("q", first, None, None, None),
+                region("p2", 100.0, None, None, None),
+            ];
+            patch(vec![("regions", PatchValue::Regions(Some(regions).into()))])
+        };
+        assert_eq!(
+            engine.update_with(slot, "act", &patched(WORLD_LIMIT / 2.0), &[u32::MAX, p2]),
+            Err(crate::CallRefusal::Data(GraphDataProblem::BeyondWorld {
+                list: GraphList::Nodes,
+                id: "act".into(),
+                field: "width".into(),
+                limit: WORLD_LIMIT,
+            }))
+        );
+        assert_eq!(
+            (
+                engine.graph.positions().to_vec(),
+                engine.graph.sizes().to_vec()
+            ),
+            before
+        );
+        assert_eq!(engine.graph.regions_of(slot), [1, 2]);
+        // A first region of a twentieth of it moves `x` within the limit, which is taken.
+        assert!(
+            engine
+                .update_with(slot, "act", &patched(WORLD_LIMIT / 20.0), &[u32::MAX, p2])
+                .is_ok()
+        );
+        assert!(all_within(&engine.graph));
     }
 
     #[test]
