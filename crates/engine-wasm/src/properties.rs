@@ -3845,8 +3845,26 @@ type Outcome = Result<(Vec<Described>, u64), GraphDataProblem>;
 
 /// Whether `a` and `b`, two outcomes of a node as `described` and `at_index_zero` give them, are
 /// alike: refused alike, or accepted alike with each box within two units in the last place of an
-/// `f32` at its far corner, which a world position summed in `f32` or in `f64` may differ by, and
-/// a region's extent, taken between two such positions, with it.
+/// `f32` at its far corner, and a region's extent, taken between two such positions, with it.
+///
+/// The tolerance stays (the human's decision of 2026-11-29). A load sums a nested node's world
+/// position along its chain of containers in `f64`, from the relative positions the data gives,
+/// and rounds it once. The engine keeps rounded world positions alone: no relative position as the
+/// data gives it survives a load, since `Graph::relative` holds the difference of two rounded
+/// ones, and inside a region a load rounds twice, at the divided node's corner and once `arrange`
+/// lays the region out. So `addNode` adds the node's relative position to its container's rounded
+/// position. `c0` at x 36.97017357083728, `c1` in it at 30.714950300637238, and a node in `c1` at
+/// 39.63817071127154: `addNode` puts the node at 107.32329, a load at 107.323296.
+///
+/// The bound, at any depth: `addNode` starts from the container's position, which the load already
+/// rounded once from the same unrounded sum `S`, and rounds once more, so that it differs from the
+/// load by at most half a unit of `S` and a unit of the result; inside a region, where the load
+/// keeps `kept(S + r) - kept(S)` as the relative position `r`, by at most a unit of `S` and a unit
+/// of the result. Neither grows with the depth, since both start from the one rounded position of
+/// the container. A unit of `S` is no larger than a unit of the box's far corner where the places
+/// along the chain are not negative, as `nested_data` and `taken_node` draw them, so that two
+/// units at the far corner hold at depths 1, 2, 3, and more. A chain whose sum passes far beyond
+/// the node's own corner, by negative places, would need a unit of that sum instead.
 fn alike(a: &Outcome, b: &Outcome) -> bool {
     let (Ok((a, units)), Ok((b, other))) = (a, b) else {
         return a == b;
