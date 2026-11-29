@@ -25,7 +25,7 @@ import {
 import { clampScale, fitViewport, toWorld } from "../store/viewport";
 import { Scene } from "../render/scene";
 import { fontMetricsOf } from "../render/nodes";
-import { boxesOf } from "./boxes";
+import { boxesOf, type WorldBox } from "./boxes";
 import { contentClicksOf, listenersOf, type GraphChange } from "./changes";
 import { engineOf, type EngineSource } from "./engine";
 import { iconOf } from "./icons";
@@ -55,6 +55,7 @@ export { GraphDataError } from "./editors";
 export { EngineSourceError } from "./engine";
 export { IconError } from "./icons";
 export type { IconProblem } from "./icons";
+export type { WorldBox } from "./boxes";
 export type { GraphChange, RegionSize } from "./changes";
 export type { EngineSource, EngineSourceProblem } from "./engine";
 export type { GraphDataProblem } from "../bridge";
@@ -151,7 +152,7 @@ export interface Comb {
    *  which shares nothing with the graph. `undefined` where the graph holds no node and no region
    *  `id`, or `id` is no string, changing nothing. Throws an `EngineLostError` once the engine is
    *  lost (API-host-asks-world-box). */
-  boxOf(id: string): { x: number; y: number; width: number; height: number } | undefined;
+  boxOf(id: string): WorldBox | undefined;
   /** Adds `edge` between two nodes the graph holds, without a load, drawn with its colour, dash
    *  pattern, arrowhead, and label (G-11). Throws a `GraphDataError` where the graph holds an edge
    *  `edge.id` already (`duplicateEdge`) or no node at one of its ends (`missingNode`), where the

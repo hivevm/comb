@@ -274,11 +274,11 @@ of a node that is no border node, an `attachedTo` that names no node as `missing
 node dropped from the host application's palette, `comb.worldPointAt(event.clientX, event.clientY)`
 returns the world point under the drop; Comb handles no drag and drop itself, and `worldPointAt`
 throws a `RangeError` on a coordinate that is not finite. `comb.boxOf(id)` returns the world box
-`{ x, y, width, height }` of a node, a border node, or a region at any depth, its top-left corner in
-world coordinates and a region's with its name band, as Comb keeps it then, also inside an
-`onChange` listener; a new object at each call, and `undefined` for an identifier the graph does not
-hold (API-host-asks-world-box). `removeNodes(ids)` removes those nodes,
-everything they hold, and every edge at any of them, and `removeEdges(ids)` those edges, each
+`{ x, y, width, height }`, a `WorldBox` that `comb` exports, of a node, a border node, or a region
+at any depth, its top-left corner in world coordinates and a region's with its name band, as Comb
+keeps it then, also inside an `onChange` listener; a new object at each call, and `undefined` for
+an identifier the graph does not hold (API-host-asks-world-box). `removeNodes(ids)` removes those
+nodes, everything they hold, and every edge at any of them, and `removeEdges(ids)` those edges, each
 removal with every edge that ends on an edge it removes, without a load. `addEdge(edge)` adds an
 edge between two ends the graph holds, and `updateEdge(id, patch)` changes an edge's `color`,
 `dash`, `arrow`, `lightning`, `labels`, `sourceSide`, or `targetSide`, `null` clearing a dash or
