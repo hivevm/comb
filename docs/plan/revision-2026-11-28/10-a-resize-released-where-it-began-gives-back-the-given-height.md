@@ -17,19 +17,23 @@ revision-2026-11-28 found this.
 
 The fix needs two exports of the bridge crate (`crates/engine-wasm/src/lib.rs`):
 
-- `givenHeight(slot)`, the height the node is given, or none;
-- `giveHeight(slot, given)`, which gives it back without touching the box, and refuses a height
-  that is not a finite number from 0 to the world's limit as a new `NumberError` kind
-  `invalidHeight` (API-shell-mistake-refused-as-shells).
+- `givenHeight(slot)`, the height the node is given, or none, none for a slot that holds no node;
+- `giveHeight(slot, given)`, which gives it back without touching the box, throws a `SlotError`
+  for a slot that holds no node, and refuses a height that is not a finite number from 0 to the
+  world's limit as a new `NumberError` kind `invalidHeight` (API-shell-mistake-refused-as-shells).
 
 `packages/comb/src/bridge/index.ts` wraps both. `packages/comb/src/interaction/resize.ts` reads
 `givenHeight` at the press and calls `giveHeight` on a release on the same box.
 API-bridge-hands-node-shape-parts (accepted) says the bridge crate "exports these and no others",
 and that "every export added later joins *Exports* in a commit of ADRs first". The test
 `the_adr_names_every_export_of_the_bridge_crate_and_no_other` of `crates/engine-wasm/src/lib.rs`
-fails on any export that clause does not list. So a superseding ADR of
-API-bridge-hands-node-shape-parts, adding both exports and the kind, is proposed in an ADR-only
-commit and accepted by the human before the implementation.
+fails on any export that clause does not list. The human decided on 2026-11-29 that the fix goes
+through a superseding ADR: API-bridge-gives-height-back (proposed, commit 6fc34648) restates
+API-bridge-hands-node-shape-parts with both exports, the kind, and the gesture's give-back
+(*A node's given height*, *Exports*). The human accepts it before the implementation. The change
+that accepts it flips API-bridge-hands-node-shape-parts to superseded, moves its index row, and
+moves its citations to the successor (NUC-decisions-cite-tests §6), the export-list test's reading
+of the ADR file among them.
 
 A draft of the implementation lies in the main checkout at
 `.scratch/wip-a-no-op-resize-gives-back-height.patch`, from the branch of ticket 09, untracked and
@@ -68,18 +72,19 @@ and restore it where the box ends at `from`. Rejected:
 - [ ] Given the bridge, when `giveHeight` takes a height that is not finite or is negative, then
       it throws `{ kind: "invalidHeight" }` (the NumberError test of
       `packages/comb/src/bridge/bridge.test.ts`).
-- [ ] Given the superseding ADR accepted, when the export-list test runs, then it passes with both
-      exports named.
+- [ ] Given API-bridge-gives-height-back accepted, when the export-list test runs on its
+      *Exports*, then it passes with both exports named.
 
 ## Read first
 
 - Touches: `crates/engine-wasm/src/lib.rs`, `packages/comb/src/bridge/index.ts`,
   `packages/comb/src/interaction/resize.ts`, `packages/comb/src/api/changes.test.ts`,
   `packages/comb/src/bridge/bridge.test.ts`, `docs/ARCHITECTURE.md` (the bridge's exports and
-  `NumberError` kinds), `docs/adr/API-bridge-hands-node-shape-parts.md`
-- API-bridge-hands-node-shape-parts (*Exports*, *Enforcement*), API-shell-mistake-refused-as-shells
+  `NumberError` kinds), `docs/adr/API-bridge-hands-node-shape-parts.md`,
+  `docs/adr/API-bridge-gives-height-back.md`
+- API-bridge-gives-height-back (*A node's given height*, *Exports*, *Enforcement*),
+  API-shell-mistake-refused-as-shells
   (*Decision*), API-edits-report-division-moves (*Resizing*, *Delivery*), API-export-apply-change.
-- The propose-adr skill for the superseding ADR.
 
 ## Blocked by
 
@@ -87,5 +92,6 @@ and restore it where the box ends at `from`. Rejected:
 
 ## Mode
 
-with the human: the superseding ADR of API-bridge-hands-node-shape-parts is the human's to
-accept before the implementation, and the session stops after its ADR-only commit.
+with the human: API-bridge-gives-height-back, the superseding ADR of
+API-bridge-hands-node-shape-parts, is the human's to accept before the implementation. Its
+ADR-only commit has landed on the ticket branch; the implementation waits for the human's go.
