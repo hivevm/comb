@@ -3,7 +3,7 @@
 // is `true` shows eight resize handles in the overlay, and a drag of one resizes it, never smaller
 // than its content or the boxes of the nodes it holds, the content kept where it lies in the world
 // and told once in `nodeResized` (REN-node-shapes-cover-uml, REN-node-content-and-outline-hits,
-// API-edits-report-division-moves, REN-moving-layer-moves-content).
+// API-edits-report-division-moves, REN-moving-layer-uploads-each-change).
 import { expect, test, type Page } from "@playwright/test";
 import type { GraphData, NodeData } from "comb";
 import {
@@ -339,7 +339,7 @@ async function resizeFrames(page: Page, copies: number) {
 test("a resize at the middle level of 50,010 nodes queries in no frame before its release, and uploads per frame what it does at 15", async ({
   page,
 }) => {
-  // Verifies: REN-moving-layer-moves-content
+  // Verifies: REN-moving-layer-uploads-each-change
   test.setTimeout(180_000);
   const small = await resizeFrames(page, 1);
   const large = await resizeFrames(page, 3334);

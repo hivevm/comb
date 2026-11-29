@@ -59,7 +59,8 @@ const ATTRIBUTES = [
 
 /** A mesh an edges layer draws: a query's, which names the edges it found and where each one's
  *  indices start, or the moving layer's of a drag and of edits, which names its edges but not
- *  where their indices start, since nothing is hidden in it (REN-moving-layer-moves-content). */
+ *  where their indices start, since nothing is hidden in it
+ *  (REN-moving-layer-uploads-each-change). */
 export interface DrawnMesh {
   mesh: EdgeMesh;
   edges?: Uint32Array;
@@ -73,7 +74,7 @@ export interface EdgeLayer extends Container {
   /** Draws `drawn`, read before the engine's next call. */
   sync(drawn: DrawnMesh): void;
   /** Leaves the edges in `hidden` out of what the last sync drew
-   *  (REN-moving-layer-moves-content). */
+   *  (REN-moving-layer-uploads-each-change). */
   hide(hidden: ReadonlySet<number>): void;
   /** Whether the mesh the last sync drew names the edge in `slot`. */
   names(slot: number): boolean;

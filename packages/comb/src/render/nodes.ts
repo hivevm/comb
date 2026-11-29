@@ -756,7 +756,7 @@ export class NodeGraphic extends Container {
 
   /** Draws the view's node shape anew at `width` × `height`, its content left where the query
    *  placed it, as a resize redraws it frame by frame until its release queries anew
-   *  (REN-moving-layer-moves-content); nothing where it is drawn at that size already. */
+   *  (REN-moving-layer-uploads-each-change); nothing where it is drawn at that size already. */
   resized(width: number, height: number): void {
     const { node, selected } = this.drawn;
     if (!node || (this.size.width === width && this.size.height === height)) return;
@@ -1016,7 +1016,7 @@ export class NodesContainer extends Container {
 
   /** Moves the views bound to `slots`, the nodes a drag moves, to their places in `positions`,
    *  keeping their content and their place among the views, and draws the node shape of one a
-   *  resize changed anew at its size in `sizes` (REN-moving-layer-moves-content). */
+   *  resize changed anew at its size in `sizes` (REN-moving-layer-uploads-each-change). */
   place(slots: readonly number[], positions: Float32Array, sizes: Float32Array): void {
     for (const slot of slots) {
       const view = this.views.boundTo(slot);

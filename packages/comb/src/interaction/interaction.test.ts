@@ -87,7 +87,7 @@ function fakeBridge(
 
 describe("interaction", () => {
   test("a drag across many frames moves the node through the engine and keeps the graph", () => {
-    // Verifies: ARCH-graph-in-zustand-store, REN-moving-layer-moves-content
+    // Verifies: ARCH-graph-in-zustand-store, REN-moving-layer-uploads-each-change
     const store = createGraphStore();
     load(store, {
       nodes: [{ id: "a", x: 0, y: 0, width: 100, content: titled("A") }],
@@ -107,7 +107,7 @@ describe("interaction", () => {
       emit("globalpointermove", 10 + frame * 5, 10);
       const state = store.getState();
       // A move a kept query survives, the node's slot named as dragged
-      // (REN-moving-layer-moves-content).
+      // (REN-moving-layer-uploads-each-change).
       expect(state.movesVersion).toBe(movesVersion + frame);
       expect(state.positionsVersion).toBe(positionsVersion);
       expect(state.dragged).toEqual([0]);
@@ -875,7 +875,7 @@ const modules = readdirSync(new URL(".", import.meta.url))
 
 describe("the drag signal of the moving layer is one module's", () => {
   test("only the drag module calls the store's dragStarted, dragMoved, and dragEnded", () => {
-    // Verifies: REN-moving-layer-moves-content
+    // Verifies: REN-moving-layer-uploads-each-change
     const signalling = modules
       .filter(({ source }) => /\.(dragStarted|dragMoved|dragEnded)\(/.test(source))
       .map(({ name }) => name);

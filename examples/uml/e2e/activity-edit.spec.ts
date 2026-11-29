@@ -664,7 +664,7 @@ async function dragCounted(page: Page, id: string, from: [number, number], to: [
 test("a press on the handle of a node above others or of the frame resizes it, one on the line between two partitions moves it, neither querying before the release, and one on a flow over a partition selects the flow", async ({
   page,
 }) => {
-  // Verifies: REN-node-content-and-outline-hits, REN-moving-layer-moves-content, G-15, G-16
+  // Verifies: REN-node-content-and-outline-hits, REN-moving-layer-uploads-each-change, G-15, G-16
   await page.goto("/");
   await open(page);
   await chooseActivity(page);

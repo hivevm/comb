@@ -104,7 +104,7 @@ test("the edge mesh and the testing entry read no member of PixiJS's that is int
 });
 
 test("a mesh's ascending edge slots hold a slot by halving, at either end and in between", () => {
-  // Verifies: REN-moving-layer-moves-content
+  // Verifies: REN-moving-layer-uploads-each-change
   const slots = Uint32Array.from([2, 5, 9, 40]);
   expect([0, 2, 3, 5, 9, 39, 40, 41].map((slot) => holds(slots, slot))).toEqual([
     false,

@@ -5,7 +5,7 @@
 // in it, what it holds kept where it lies in the world (API-edits-report-division-moves), and of a
 // divided node the regions at the side it pulls changed (ARCH-regions-are-container-slots). The
 // node and what it holds are dragged as a drag's are, so that the moving layer redraws them and the
-// query is kept until the release (REN-moving-layer-moves-content). The release records once
+// query is kept until the release (REN-moving-layer-uploads-each-change). The release records once
 // where the resize left the node, unless it changed no box.
 import { boxAt, type Hit, type NodeBox } from "../bridge";
 import type { GraphState } from "../store";

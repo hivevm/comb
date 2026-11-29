@@ -732,7 +732,7 @@ pub struct RectInput {
 }
 
 /// One of the engine's two edge meshes, which `meshPtr` and `meshLen` read
-/// (REN-moving-layer-moves-content): the last query's, which `query` writes, or the moving
+/// (REN-moving-layer-uploads-each-change): the last query's, which `query` writes, or the moving
 /// layer's, of the edges at the nodes a drag moves and of those an edit at the far level added,
 /// which `meshAt` writes.
 #[wasm_bindgen]
@@ -848,7 +848,7 @@ pub struct Engine {
     dash_bounds: Vec<u32>,
     dashes: Vec<f32>,
     /// The edges at the nodes a drag moves and those an edit at the far level added, and their
-    /// mesh, which `meshAt` writes (REN-moving-layer-moves-content).
+    /// mesh, which `meshAt` writes (REN-moving-layer-uploads-each-change).
     moving_edges: Vec<u32>,
     moving: Mesh,
     /// The slots of the edges `drawnEdges` computed the ends of.
@@ -1528,7 +1528,7 @@ impl Engine {
     /// found, in `rect` at `level` where a screen pixel is `pixel` world units, relative to the
     /// last query's origin, within the mesh budget, and returns the mesh's detail: what a drag
     /// redraws of the nodes it moves and an edit of what it added, in the moving layer each frame
-    /// (REN-moving-layer-moves-content). The edges and their mesh are read through
+    /// (REN-moving-layer-uploads-each-change). The edges and their mesh are read through
     /// `movingEdges…`, `meshPtr`, and `meshLen`. A slot of `slots` that holds no node or of `also`
     /// that holds no edge throws a `SlotError`, and a pixel is checked as `query` checks it.
     #[wasm_bindgen(js_name = meshAt)]
@@ -1555,7 +1555,7 @@ impl Engine {
 
     /// Computes the ends of the edges the last query found and of those the last `meshAt` meshed,
     /// each once, in ascending slot order, read through the `drawnEdges…` and `edgeEnds…`
-    /// buffers: for inspection, not for drawing (REN-moving-layer-moves-content).
+    /// buffers: for inspection, not for drawing (REN-moving-layer-uploads-each-change).
     #[wasm_bindgen(js_name = drawnEdges)]
     pub fn drawn_edges(&mut self) {
         trap::spring();
@@ -2366,7 +2366,7 @@ impl Engine {
     }
 
     /// Where the buffer starts that `query` writes, per edge it found, in its order, the first of
-    /// its vertex indices into (REN-moving-layer-moves-content).
+    /// its vertex indices into (REN-moving-layer-uploads-each-change).
     #[wasm_bindgen(js_name = meshEdgeStartsPtr)]
     pub fn mesh_edge_starts_ptr(&self) -> *const u32 {
         self.visible.mesh.edge_starts.as_ptr()
@@ -2391,7 +2391,7 @@ impl Engine {
     }
 
     /// Where the buffer `buffer` of the edge mesh `of` starts: the last query's, which `query`
-    /// writes, or the moving layer's, which `meshAt` writes (REN-moving-layer-moves-content).
+    /// writes, or the moving layer's, which `meshAt` writes (REN-moving-layer-uploads-each-change).
     /// Fresh per read, since growing memory moves it (API-bridge-hands-node-shape-parts).
     #[wasm_bindgen(js_name = meshPtr)]
     pub fn mesh_ptr(&self, of: MeshOf, buffer: MeshBuffer) -> *const u8 {

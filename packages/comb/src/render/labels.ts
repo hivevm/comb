@@ -97,7 +97,7 @@ export class LabelsContainer extends Container {
 
   /** Moves the label views bound to the labels of the edges in `slots`, which a drag moves, to
    *  their points as the engine places them now, relative to `origin` (G-6,
-   *  REN-moving-layer-moves-content). */
+   *  REN-moving-layer-uploads-each-change). */
   follow(slots: Uint32Array, bridge: Bridge, origin: { x: number; y: number }): void {
     for (const slot of slots) {
       for (let index = 0; index < KEYS_PER_EDGE; index++) {

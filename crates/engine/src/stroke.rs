@@ -246,7 +246,7 @@ pub struct Mesh {
     pub detail: Detail,
     /// Per edge of the last build, in its order, the first of its vertex indices in `indices`,
     /// so that the shell can leave an edge out of a mesh it keeps
-    /// (REN-moving-layer-moves-content); none where the mesh holds no edge.
+    /// (REN-moving-layer-uploads-each-change); none where the mesh holds no edge.
     pub edge_starts: Vec<u32>,
     /// Per edge of the last build, whether its full mesh is its arrowhead alone.
     arrowheads: Vec<bool>,

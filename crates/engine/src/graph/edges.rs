@@ -66,7 +66,7 @@ impl Graph {
 
     /// `edges`, and the slots of the edges that end on any of them, each once, in ascending order:
     /// what a removal of those edges takes along, and what a move of their paths moves
-    /// (API-edges-dock-nodes-or-edges, *Ends*; REN-moving-layer-moves-content).
+    /// (API-edges-dock-nodes-or-edges, *Ends*; REN-moving-layer-uploads-each-change).
     pub(super) fn with_anchored(&self, mut edges: Vec<u32>) -> Vec<u32> {
         let count = edges.len();
         for i in 0..count {
@@ -606,7 +606,7 @@ mod tests {
 
     #[test]
     fn an_end_on_an_edge_lies_on_its_path_at_its_parameter_and_follows_it_as_its_nodes_move() {
-        // Verifies: API-edges-dock-nodes-or-edges, REN-moving-layer-moves-content, Q-4
+        // Verifies: API-edges-dock-nodes-or-edges, REN-moving-layer-uploads-each-change, Q-4
         // Loaded with the anchor before the extend, then after each move of a use case at either
         // end, backwards past the other and far from the origin, a change of node shape, of the
         // extend's sides and labels, and an anchor added onto the extend.
@@ -722,7 +722,7 @@ mod tests {
 
     #[test]
     fn a_drag_of_a_node_redraws_its_edges_and_the_edges_that_end_on_them() {
-        // Verifies: REN-moving-layer-moves-content, API-edges-dock-nodes-or-edges
+        // Verifies: REN-moving-layer-uploads-each-change, API-edges-dock-nodes-or-edges
         let mut graph = anchored_graph();
         // A drag of a use case at the extend's end redraws the extend and what ends on it.
         let at = crate::graph::MeshAt {

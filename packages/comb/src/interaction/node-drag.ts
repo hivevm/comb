@@ -1,7 +1,7 @@
 // The drag of a node (G-2): it waits until the pointer has moved beyond the slop from the press,
 // then moves the node in the engine by the pointer's moves, a container with everything it holds,
 // each a move a kept query survives, from the first naming the slots it moves as dragged
-// (REN-moving-layer-moves-content, ARCH-engine-edits-nested-graph). Released over a container
+// (REN-moving-layer-uploads-each-change, ARCH-engine-edits-nested-graph). Released over a container
 // other than its own, or outside every container while it lies in one, it hands the drop to the
 // host application's veto, which moves the node there or has the whole drag taken back; else it
 // records once, where it moved it, where the release left it (API-edits-report-division-moves).
