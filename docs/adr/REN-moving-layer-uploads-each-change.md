@@ -71,6 +71,10 @@ The human decided the two open choices of ticket 05 of backlog-2026-11-29 on 202
 - `gpuEdgeIndices` finds the mesh's GPU index buffer as the buffer bound to
   `ELEMENT_ARRAY_BUFFER` when the wrapped WebGL context of `work()` sees the mesh's index data
   uploaded, with no read of `_gpuData`.
+
+Later that day the human added a third decision, once the proposal showed that PixiJS 8.23.0
+passes the indices through `ELEMENT_ARRAY_BUFFER` at the first draw alone:
+
 - The wrap also takes the buffer bound to `COPY_WRITE_BUFFER` when the mesh's index data is
   uploaded through it, so that `work()` may be called at any time.
 
@@ -253,8 +257,10 @@ For the upload model and the testing entry:
   [REN-moving-layer-moves-content](REN-moving-layer-moves-content.md) stays: the particle upload of
   a removed node, the edge ranges and the move counter, the growth of the moving layer up to 256
   slots, and the comparison of about 100,000 slots.
-- Follow-ups: the `Verifies:` markers of REN-moving-layer-moves-content move to this ADR with the
-  implementation; `docs/ARCHITECTURE.md` drops "WebGL uploads by the range marked last"; whether
+- Follow-ups: the change that accepts this ADR moves the citations and the `Verifies:` markers of
+  REN-moving-layer-moves-content to it; until then only the text that states clauses 9 to 11
+  cites this ADR. `docs/ARCHITECTURE.md` drops "WebGL uploads by the range marked last" with the
+  implementation. Further: whether
   the near and the middle level take the edits' path once they need it; whether a label drag takes
   the drag's path.
 
