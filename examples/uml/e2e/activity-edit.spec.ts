@@ -6,7 +6,7 @@
 // and others that add a control or an object flow; a pin dragged around its action; a flow's guard
 // and weight the sidebar edits; the names of the frame's partitions; and a press on a resize
 // handle, on a line between two partitions, and on a flow over a partition
-// (REN-node-content-and-hits).
+// (REN-node-content-and-outline-hits).
 import { expect, test, type Page } from "@playwright/test";
 import type { GraphChange, NodeData } from "comb";
 import { clickWorld, drawnNode, open, pagePoint, setViewport } from "./shared";
@@ -664,7 +664,7 @@ async function dragCounted(page: Page, id: string, from: [number, number], to: [
 test("a press on the handle of a node above others or of the frame resizes it, one on the line between two partitions moves it, neither querying before the release, and one on a flow over a partition selects the flow", async ({
   page,
 }) => {
-  // Verifies: REN-node-content-and-hits, REN-moving-layer-moves-content, G-15, G-16
+  // Verifies: REN-node-content-and-outline-hits, REN-moving-layer-moves-content, G-15, G-16
   await page.goto("/");
   await open(page);
   await chooseActivity(page);

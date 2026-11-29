@@ -1,6 +1,6 @@
-//! The hit test (REN-node-content-and-hits): what a press at a point hits, a resize handle of the
-//! selected node before a line between regions, a connector before an edge label, a node that is
-//! no container, an edge, and a container (ARCH-engine-edits-nested-graph).
+//! The hit test (REN-node-content-and-outline-hits): what a press at a point hits, a resize handle
+//! of the selected node before a line between regions, a connector before an edge label, a node
+//! that is no container, an edge, and a container (ARCH-engine-edits-nested-graph).
 
 use super::regions::LINE_REACH;
 use super::{Graph, Handle, Level};
@@ -11,32 +11,33 @@ use crate::stroke::{Stroke, near_path};
 const SIDES: [Side; 4] = [Side::Top, Side::Right, Side::Bottom, Side::Left];
 
 /// How near a press has to come to an edge's path to hit it, in screen pixels
-/// (REN-node-content-and-hits).
+/// (REN-node-content-and-outline-hits).
 const EDGE_REACH: f64 = 4.0;
 
 /// How near a press has to come to a resize handle's middle to hit it, on each axis, in screen
-/// pixels (REN-node-content-and-hits).
+/// pixels (REN-node-content-and-outline-hits).
 const HANDLE_REACH: f64 = 6.0;
 
 /// How near a press has to come to a connector to hit it, in screen pixels
-/// (REN-node-content-and-hits).
+/// (REN-node-content-and-outline-hits).
 const CONNECTOR_REACH: f64 = 8.0;
 
-/// What a press hits (REN-node-content-and-hits): a resize handle by its node's slot, a line by
-/// the slot of the region before it, a connector by its node's slot and side, a label
+/// What a press hits (REN-node-content-and-outline-hits): a resize handle by its node's slot, a
+/// line by the slot of the region before it, a connector by its node's slot and side, a label
 /// by its edge's slot and its place in that edge's list of labels, a node, or an edge, by its
 /// slot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Target {
-    /// A resize handle of the selected node in a slot (REN-node-content-and-hits, *Resize handle*).
+    /// A resize handle of the selected node in a slot
+    /// (REN-node-content-and-outline-hits, *Resize handle*).
     Handle(u32, Handle),
     /// The connector of a side of the node in a slot (API-edges-dock-nodes-or-edges).
     Connector(u32, Side),
     /// The line after the region in a slot, between it and the next region
-    /// (REN-node-content-and-hits, *Line between regions*).
+    /// (REN-node-content-and-outline-hits, *Line between regions*).
     Line(u32),
     /// The label at a place of the list of labels of the edge in a slot
-    /// (REN-node-content-and-hits, API-edges-dock-nodes-or-edges).
+    /// (REN-node-content-and-outline-hits, API-edges-dock-nodes-or-edges).
     Label(u32, u32),
     Node(u32),
     Edge(u32),
@@ -57,8 +58,8 @@ impl Graph {
     /// no container whose outline holds it, the one of the highest rank; else an edge within
     /// `EDGE_REACH` screen pixels of its path as the stroke of `level` flattens it, the one in the
     /// highest slot; else a container whose outline holds it, the last in the order of containers;
-    /// else nothing (REN-node-content-and-hits, ARCH-engine-edits-nested-graph). A region hit is
-    /// named as the node it divides.
+    /// else nothing (REN-node-content-and-outline-hits, ARCH-engine-edits-nested-graph). A region
+    /// hit is named as the node it divides.
     /// A pixel beyond any zoom hits as the largest a query strokes for.
     pub fn hit_at(
         &mut self,
@@ -124,8 +125,8 @@ impl Graph {
     /// The resize handle of the selected node in `selected` within `HANDLE_REACH` screen pixels
     /// of `point` on each axis, the nearest of them, where a screen pixel is `pixel` world units;
     /// none at the far level, for a node that is not resizable, or for a slot that holds none
-    /// (REN-node-content-and-hits, *Resize handle*). A press there comes before every other hit
-    /// (`hit_at`).
+    /// (REN-node-content-and-outline-hits, *Resize handle*). A press there comes before every other
+    /// hit (`hit_at`).
     fn handle_at(&self, point: Point, pixel: f64, level: Level, selected: u32) -> Option<Handle> {
         if level == Level::Far || !self.holds_node(selected) || !self.is_resizable(selected) {
             return None;
@@ -145,7 +146,7 @@ impl Graph {
 
     /// The label whose measured pill holds `point`, of the edge in the highest slot, and of its
     /// labels the last in its list, as its edge slot and its place there
-    /// (REN-node-content-and-hits).
+    /// (REN-node-content-and-outline-hits).
     fn label_at(&mut self, point: Point) -> Option<(u32, u32)> {
         if self.widest_pill <= 0.0 {
             return None;
@@ -302,7 +303,7 @@ mod tests {
 
     #[test]
     fn a_resize_handle_of_the_selected_resizable_node_is_hit_near_and_middle_and_no_other() {
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         // A node at the origin, 100 × 8, the thinnest a resize leaves, and one beside it.
         let positions = vec![0.0, 0.0, 300.0, 0.0];
         let sizes = vec![100.0, 8.0, 100.0, 60.0];
@@ -341,7 +342,7 @@ mod tests {
     #[test]
     fn the_side_handles_of_a_taller_node_stand_at_its_sides_middles_and_a_slot_taken_again_has_none()
      {
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         let positions = vec![0.0, 0.0, 300.0, 0.0];
         let sizes = vec![100.0, 8.0, 100.0, 60.0];
         let mut graph = Graph::new(positions, sizes, Vec::new()).unwrap();
@@ -507,7 +508,7 @@ mod tests {
 
     #[test]
     fn a_hit_finds_a_node_before_an_edge_and_an_edge_only_near_its_flattened_path() {
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         for seed in 1..=4 {
             let mut rng = Lcg(seed);
             let (mut model, mut graph) = Model::random(&mut rng, 30, 40);
@@ -569,7 +570,7 @@ mod tests {
 
     #[test]
     fn a_hit_finds_a_connector_before_a_node_as_a_scan_finds_and_none_at_the_far_level() {
-        // Verifies: REN-node-content-and-hits, API-edges-dock-nodes-or-edges
+        // Verifies: REN-node-content-and-outline-hits, API-edges-dock-nodes-or-edges
         for seed in 1..=6 {
             let mut rng = Lcg(seed);
             let (mut model, mut graph) = Model::random(&mut rng, 40, 20);
@@ -771,7 +772,7 @@ mod tests {
 
     #[test]
     fn a_press_in_the_middle_half_of_a_thin_node_hits_the_node_at_the_near_and_middle_level() {
-        // Verifies: REN-node-content-and-hits, G-5
+        // Verifies: REN-node-content-and-outline-hits, G-5
         let (mut graph, nodes) = thin_nodes();
         for (slot, bounds) in nodes {
             let (width, height) = (bounds.max_x - bounds.min_x, bounds.max_y - bounds.min_y);
@@ -799,7 +800,7 @@ mod tests {
 
     #[test]
     fn each_connector_of_a_thin_node_is_hit_at_its_point_and_within_its_reach_outside_it() {
-        // Verifies: REN-node-content-and-hits, G-3
+        // Verifies: REN-node-content-and-outline-hits, G-3
         let (mut graph, nodes) = thin_nodes();
         let outward = |side: Side| match side {
             Side::Top => (0.0, -1.0),
@@ -847,7 +848,7 @@ mod tests {
 
     #[test]
     fn a_small_shaped_node_pressed_beside_its_outline_within_its_rectangle_hits_its_connector() {
-        // Verifies: REN-node-content-and-hits, REN-node-shapes-cover-uml
+        // Verifies: REN-node-content-and-outline-hits, REN-node-shapes-cover-uml
         // Verifies: REN-node-shapes-cover-uml
         // Nodes under 32 screen pixels whose outline leaves corners of their rectangle, alone, so
         // that a press beside the outline finds nothing below: there a connector reaches its 8
@@ -995,11 +996,11 @@ mod tests {
         }
     }
 
-    /// What a scan of every kind finds at `p`, in the order of REN-node-content-and-hits, from the
-    /// model alone: a connector where they are asked for, at the near and middle level; a measured
-    /// label at the near level; a node; and an edge, which the flattening's tolerance blurs, given
-    /// as the edge surely hit and the distance bounds of each, with what lies below the edges
-    /// where none is hit, a container.
+    /// What a scan of every kind finds at `p`, in the order of REN-node-content-and-outline-hits,
+    /// from the model alone: a connector where they are asked for, at the near and middle level; a
+    /// measured label at the near level; a node; and an edge, which the flattening's tolerance
+    /// blurs, given as the edge surely hit and the distance bounds of each, with what lies below
+    /// the edges where none is hit, a container.
     enum Scan {
         Exactly(Target),
         Edge {
@@ -1166,7 +1167,7 @@ mod tests {
 
     #[test]
     fn a_hit_finds_what_a_scan_of_every_kind_finds_in_the_order_connector_label_node_edge() {
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         // How often the scan found each kind, connector, label, node, and edge, so that none goes
         // untested.
         let mut found = [0; 4];
@@ -1212,7 +1213,7 @@ mod tests {
 
     #[test]
     fn a_hit_at_the_near_level_finds_a_measured_label_inside_its_pill_before_a_node() {
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         let mut rng = Lcg(9);
         let (mut model, mut graph) = Model::random(&mut rng, 30, 60);
         let measured: Vec<u32> = (0..60).filter(|e| e % 3 != 0).collect();
@@ -1320,7 +1321,7 @@ mod tests {
     }
 
     /// The resize handle of a node of `bounds` within `reach` of `p` on each axis, the nearest,
-    /// the first of `Handle::ALL` where two are as near (REN-node-content-and-hits, *Resize
+    /// the first of `Handle::ALL` where two are as near (REN-node-content-and-outline-hits, *Resize
     /// handle*): at the corners and the middles of the sides.
     fn handle_near(bounds: &Rect, p: Point, reach: f64) -> Option<Handle> {
         let (xs, ys) = (
@@ -1378,8 +1379,8 @@ mod tests {
             .map(|(side, _, _)| side)
     }
 
-    /// What a scan finds at `p` in the order of REN-node-content-and-hits on the model and the
-    /// divided nodes `divided`, which lie apart, the later drawn above: a line between regions
+    /// What a scan finds at `p` in the order of REN-node-content-and-outline-hits on the model and
+    /// the divided nodes `divided`, which lie apart, the later drawn above: a line between regions
     /// within `LINE_REACH` screen pixels, at the near and middle level, the region before it, of
     /// the lines there the last in the order of the containers, which puts the innermost last;
     /// else the scan of `scan`, a connector of a divided node below those of the nodes that are
@@ -1493,7 +1494,7 @@ mod tests {
 
     #[test]
     fn a_hit_finds_what_a_scan_finds_with_resize_handles_and_lines_between_regions_first() {
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         // How often each kind was found: handle, line, connector, label, node, edge, and the
         // divided node below the edges.
         let mut found = [0; 7];

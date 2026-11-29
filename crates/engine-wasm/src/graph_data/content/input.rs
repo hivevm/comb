@@ -135,7 +135,7 @@ impl ContentInput {
     }
 
     /// Ends a row, of the elements pushed since the row before, or a separator where
-    /// `separator`, which holds none (REN-node-content-and-hits, *Separator*).
+    /// `separator`, which holds none (REN-node-content-and-outline-hits, *Separator*).
     pub(crate) fn end_row(&mut self, separator: bool) {
         let data = &mut self.data;
         data.element_bounds.push(numbered(data.kinds.len()));
@@ -285,7 +285,7 @@ impl<'de> Visitor<'de> for RowsVisitor {
 }
 
 /// What a row of content was: a list of elements, the string `"separator"`, or neither
-/// (REN-node-content-and-hits, *Separator*).
+/// (REN-node-content-and-outline-hits, *Separator*).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RowRead {
     Elements,

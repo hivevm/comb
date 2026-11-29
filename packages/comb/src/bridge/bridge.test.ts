@@ -42,8 +42,8 @@ beforeAll(async () => {
 const titled = (title: string) => [
   [{ kind: "text" as const, role: "title" as const, text: title, weight: 1 }],
 ];
-/** A node of one title, 100 wide: 64 high, the least height of a node (REN-node-content-and-hits).
- */
+/** A node of one title, 100 wide: 64 high, the least height of a node
+ *  (REN-node-content-and-outline-hits). */
 const node = (id: string, x: number, y: number) => ({
   id,
   x,
@@ -670,7 +670,7 @@ describe("bridge actions", () => {
   });
 
   test("an action crosses with its identifier among the names and comes back as given", () => {
-    // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts
+    // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts
     const { snapshot } = snapshotted([node("a", 0, 0), withAction("\u{1F600}details")]);
     expect(snapshot.nodes.content.names).toEqual(["\u{1F600}details"]);
     expect([...snapshot.nodes.content.kinds]).toEqual([
@@ -685,7 +685,7 @@ describe("bridge actions", () => {
   });
 
   test("an action whose identifier is no string or too long is refused naming the node", () => {
-    // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts, Q-7
+    // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts, Q-7
     const at = { node: "b", row: 1, column: 0, field: "id" };
     const cases: [unknown, object][] = [
       [undefined, { kind: "invalidContentText", ...at }],
@@ -715,7 +715,7 @@ const withBadge = (text: unknown, color: unknown) => ({
 
 describe("bridge badges", () => {
   test("a badge crosses with its colour among the numbers, is drawn near on it, and comes back as given", () => {
-    // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts
+    // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts
     const { snapshot } = snapshotted([node("a", 0, 0), withBadge("Done", 0x22c55e)]);
     const c = snapshot.nodes.content;
     expect([...c.kinds]).toEqual([KindCode.Text, KindCode.Text, KindCode.Badge]);
@@ -752,7 +752,7 @@ describe("bridge badges", () => {
 
 describe("bridge badges refused", () => {
   test("a badge whose colour is no integer in 0 to 0xffffff, or whose text is malformed, is refused naming the node", () => {
-    // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts, Q-7
+    // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts, Q-7
     const at = { node: "b", row: 1, column: 0 };
     const color = { kind: "invalidContentColor", ...at };
     const cases: [unknown, unknown, object][] = [
@@ -796,7 +796,7 @@ const [GREEN, GREY] = [0x22c55e, 0x9ca3af];
 
 describe("bridge progress bars", () => {
   test("a progress bar crosses with its segments among the numbers, is drawn near as its segments and track, and comes back as given", () => {
-    // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts
+    // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts
     const segments = [
       { fraction: 0.3, color: GREEN },
       { fraction: 0.2, color: GREY },
@@ -847,7 +847,7 @@ describe("bridge progress bars", () => {
 
 describe("bridge progress bars refused", () => {
   test("a progress bar whose segments are refused is named with its node and the segment, through every export", () => {
-    // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts, Q-7
+    // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts, Q-7
     const at = { node: "b", row: 1, column: 0 };
     const segment = (fraction: unknown, color: unknown = GREEN) => ({ fraction, color });
     const shape = (expected: string) => ({
@@ -909,7 +909,7 @@ const withMetric = (trend: unknown, caption: unknown = "Revenue", value: unknown
 
 describe("bridge metrics", () => {
   test("a metric crosses with its direction and colour, is drawn near as its three texts and its arrow, and comes back as given", () => {
-    // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts
+    // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts
     const trend = { text: "+3%", direction: "up" as const, color: GREEN };
     const { snapshot } = snapshotted([node("a", 0, 0), withMetric(trend)]);
     const c = snapshot.nodes.content;
@@ -955,7 +955,7 @@ describe("bridge metrics", () => {
 
 describe("bridge icons", () => {
   test("an icon crosses as its name among the names, is placed near as its square with its name, and comes back as given", () => {
-    // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts
+    // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts
     const withIcon = {
       ...node("b", 300, 0),
       content: [[{ kind: "text", role: "title", text: "Bet" }], [{ kind: "icon", name: "bet" }]],
@@ -990,7 +990,7 @@ describe("bridge icons", () => {
 
 describe("bridge metrics refused", () => {
   test("a metric whose direction, texts, or colour are refused is named with its node and the field, through every export", () => {
-    // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts, Q-7
+    // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts, Q-7
     const at = { node: "b", row: 1, column: 0 };
     const trend = (fields: object) => ({ text: "+3%", direction: "up", color: GREEN, ...fields });
     const direction = { kind: "invalidDirection", ...at };
@@ -1280,7 +1280,7 @@ describe("bridge content that does not fit, and its layout", () => {
 
 describe("bridge layout of content", () => {
   test("a query lays the content out at the near and middle level, and a patch lays it out anew", () => {
-    // Verifies: REN-node-content-and-hits
+    // Verifies: REN-node-content-and-outline-hits
     bridge.setFont("title", { ...FONT, lineHeight: 18 });
     bridge.loadGraph(
       graph([node("a", 0, 0), { ...node("b", 300, 0), content: titled("abcdefghijklmnop") }]),

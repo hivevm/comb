@@ -1,5 +1,5 @@
-//! Node content as the host application's type describes it (REN-node-content-and-hits): what
-//! inspection and the changes Comb tells report, built from the content the engine keeps when
+//! Node content as the host application's type describes it (REN-node-content-and-outline-hits):
+//! what inspection and the changes Comb tells report, built from the content the engine keeps when
 //! asked.
 
 use comb_engine::content::{Direction, Element, Role};

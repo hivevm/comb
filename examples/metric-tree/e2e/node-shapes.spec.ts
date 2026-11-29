@@ -176,7 +176,7 @@ async function selected(page: Page, x: number, y: number): Promise<string | null
 test("each node shape is drawn at the near level in its outline, its content in its inner rectangle, as high as heightOf gives", async ({
   page,
 }) => {
-  // Verifies: G-13, REN-node-shapes-cover-uml, REN-node-content-and-hits
+  // Verifies: G-13, REN-node-shapes-cover-uml, REN-node-content-and-outline-hits
   await open(page);
   await loaded(page, shaped, { x: 20, y: 20, scale: 1 });
   const { level, nodes } = await drawnShapes(page);
@@ -274,7 +274,7 @@ test("a pentagon, a notched rectangle, a note, and a frame are drawn in their ou
 test("a crossed circle, a cross, an actor, and an hourglass are drawn at the near and the middle level as high as heightOf gives, an actor's and an hourglass's drawing above their content", async ({
   page,
 }) => {
-  // Verifies: G-18, REN-node-shapes-cover-uml, REN-node-content-and-hits
+  // Verifies: G-18, REN-node-shapes-cover-uml, REN-node-content-and-outline-hits
   await open(page);
   for (const scale of [1, 0.4]) {
     await loaded(page, SYMBOLS, { x: 40, y: 40, scale });
@@ -358,7 +358,7 @@ test("content in a crossed circle or a cross is refused as content in a filled n
 test("a crossed circle and a cross 12 wide without a height are drawn 12 by 12, a circle 12 wide as a junction, and an actor without content as high as its drawing", async ({
   page,
 }) => {
-  // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-hits
+  // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-outline-hits
   await open(page);
   const small: GraphData = {
     nodes: [

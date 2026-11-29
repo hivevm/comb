@@ -224,7 +224,7 @@ test("a viewport around 1e300 draws nothing infinite, loses no engine, and draws
 test("a pointer over a viewport beyond any finite world point hits nothing, and throws nothing", async ({
   page,
 }) => {
-  // Verifies: REN-node-content-and-hits, API-shell-mistake-refused-as-shells
+  // Verifies: REN-node-content-and-outline-hits, API-shell-mistake-refused-as-shells
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await open(page);

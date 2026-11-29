@@ -1,6 +1,7 @@
 //! The one check of node content (API-bridge-hands-node-shape-parts): a load's content columns and
-//! the content of a single node, checked by the rules of REN-node-content-and-hits in their order,
-//! the strings of all content counted against the budget, and the height each node lays out to.
+//! the content of a single node, checked by the rules of REN-node-content-and-outline-hits in their
+//! order, the strings of all content counted against the budget, and the height each node lays out
+//! to.
 
 use comb_engine::content::{self as layout, Fonts, Kind, Role};
 
@@ -33,7 +34,7 @@ pub struct ContentColumns<'a> {
     pub row_bounds: &'a [u32],
     pub element_bounds: &'a [u32],
     /// Per row, whether it is a separator, 1 or 0, which holds no element
-    /// (REN-node-content-and-hits, *Separator*).
+    /// (REN-node-content-and-outline-hits, *Separator*).
     pub separators: &'a [u8],
     pub kinds: &'a [u8],
     pub weights: &'a [f64],
@@ -291,7 +292,8 @@ impl ContentColumns<'_> {
 
     /// The height of the rows `rows` and their padding in `fonts`, before the least height of a
     /// node, which its node shape applies (`NodeShape::needed`), as the engine computes it from its
-    /// elements' kinds and roles (REN-node-content-and-hits); of content the bridge checked.
+    /// elements' kinds and roles (REN-node-content-and-outline-hits); of content the bridge
+    /// checked.
     pub(super) fn height(&self, rows: std::ops::Range<usize>, fonts: &Fonts) -> f64 {
         layout::padded(
             rows.map(|row| {
@@ -605,7 +607,7 @@ mod tests {
 
     #[test]
     fn an_action_whose_identifier_is_no_string_or_too_long_names_its_node() {
-        // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts, Q-7
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts, Q-7
         // A title and an action beside it, whose identifier is checked as a string of content is,
         // against the limit of a text, after the action's text; through a load and through
         // `addNode` alike.
@@ -657,7 +659,7 @@ mod tests {
 
     #[test]
     fn a_badge_whose_colour_is_no_rgb_or_whose_text_is_malformed_names_its_node() {
-        // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts, Q-7
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts, Q-7
         // A badge below a title, its text checked as a string of content is, then its colour, an
         // integer from 0 to 0xFFFFFF as an edge's; through a load and through `addNode` alike.
         let long = "d".repeat(MAX_TEXT + 1);
@@ -712,7 +714,7 @@ mod tests {
 
     #[test]
     fn a_progress_bar_whose_segments_are_refused_names_its_node_and_the_segment() {
-        // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts, Q-7
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts, Q-7
         // A progress bar below a title: its number of segments, then each segment's fraction and
         // colour in their order, then their sum; through a load and through `addNode` alike.
         let green = f64::from(0x22_c55e);
@@ -859,7 +861,7 @@ mod tests {
 
     #[test]
     fn a_metric_whose_direction_texts_or_colour_are_refused_names_its_node_and_the_field() {
-        // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts, Q-7
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts, Q-7
         // A metric below a title: its trend's direction, then its caption, its value, and its
         // trend's text, each a string of content, then its trend's colour, as a badge's; through
         // a load and through `addNode` alike.
@@ -899,7 +901,7 @@ mod tests {
 
     #[test]
     fn a_metric_of_each_direction_and_colours_and_texts_at_their_limits_is_accepted() {
-        // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts
         let held = "d".repeat(MAX_TEXT);
         let fine = [Some("Revenue"), Some("42"), Some("+3%")];
         for direction in [DirectionCode::Up, DirectionCode::Down, DirectionCode::Flat] {
@@ -1057,7 +1059,7 @@ mod tests {
 
     #[test]
     fn an_icon_whose_name_is_no_string_or_too_long_names_its_node() {
-        // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts, Q-7
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts, Q-7
         // A title and an icon beside it, whose name is checked as a string of content is, against
         // the limit of a text, as the field `name`; through a load and through `addNode` alike.
         let long = "d".repeat(MAX_TEXT + 1);
@@ -1173,7 +1175,7 @@ mod tests {
 
     #[test]
     fn rows_and_columns_past_their_limits_are_refused_naming_the_node() {
-        // Verifies: API-bridge-hands-node-shape-parts, REN-node-content-and-hits, Q-7
+        // Verifies: API-bridge-hands-node-shape-parts, REN-node-content-and-outline-hits, Q-7
         let title_row: &[Cell] = &[TITLE];
         assert_eq!(refused(&[title_row; MAX_ROWS]), None);
         let too_many = || GraphDataProblem::TooManyRows {
@@ -1199,7 +1201,7 @@ mod tests {
 
     #[test]
     fn every_content_refusal_crosses_as_columns_with_its_kind_and_names() {
-        // Verifies: API-bridge-hands-node-shape-parts, REN-node-content-and-hits, Q-7
+        // Verifies: API-bridge-hands-node-shape-parts, REN-node-content-and-outline-hits, Q-7
         let title_row: &[Cell] = &[TITLE];
         // An element of no kind, at row 1 and column 1.
         let (node, row, column) = at_b(1, 1);

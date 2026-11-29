@@ -149,7 +149,7 @@ interface ContentSink {
   /** The row is no list. */
   noRow(): void;
   /** The row is the string `"separator"`, a separator, which holds no element
-   *  (REN-node-content-and-hits, *Separator*). */
+   *  (REN-node-content-and-outline-hits, *Separator*). */
   separator(): void;
   /** Ends a row of no elements, or one whose last element was handed over without ending it. */
   endRow(): void;
@@ -562,7 +562,7 @@ function nodeOf(read: Reader, node: Fields) {
 /** Writes the node `node` into `columns`, read once by `read`, its content walked straight into
  *  its columns, and returns what the store keeps of it: its identifier, its node shape, and its
  *  container, its mark, whether it has a height, whether it is resizable, and its division where it
- *  has them, no copy of its size or its content (REN-node-content-and-hits,
+ *  has them, no copy of its size or its content (REN-node-content-and-outline-hits,
  *  API-edits-report-division-moves); and the views of its regions, which take the slots after the
  *  nodes. */
 function written(

@@ -467,7 +467,7 @@ struct Single {
 /// index 0: every field's type, its identifier's length, its place and width, its content, its
 /// strings counted against the budget on from `held`, laid out in `fonts`, and its far side by that
 /// height; the one sequence both crossings refuse by, so that their problems and their order stay
-/// one (REN-node-content-and-hits).
+/// one (REN-node-content-and-outline-hits).
 fn single_of(input: &NodeInput, fonts: &Fonts, held: u64) -> Result<Single, GraphDataProblem> {
     let (node, content, (divide, regions)) = node_of(0, input)?;
     id_length("nodes", 0, "id", node.id)?;
@@ -630,7 +630,7 @@ fn ridden(
 
 /// The height the content of `node` lays out to at its width in `fonts`, checked as `add_node_to`
 /// checks a node, its strings counted against the budget alone, and added to nothing: the node
-/// `heightOf` hands over, named `""` and at the origin (REN-node-content-and-hits).
+/// `heightOf` hands over, named `""` and at the origin (REN-node-content-and-outline-hits).
 pub(crate) fn height_of(node: &NodeInput, fonts: &Fonts) -> Result<f32, GraphDataProblem> {
     let single = single_of(node, fonts, 0)?;
     // As the engine gives it without a height of its data, which `heightOf` hands over none of:
@@ -777,7 +777,7 @@ mod tests {
 
     #[test]
     fn the_height_of_content_is_the_one_an_added_node_of_it_takes_whatever_its_texts_and_width() {
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         let shapes = [
             |text: &str| titled(text),
             |text: &str| badged(Some(text), 0x22_a5_5b.into()).into(),
@@ -802,7 +802,7 @@ mod tests {
 
     #[test]
     fn the_height_of_content_is_refused_as_an_added_node_of_it_naming_no_node() {
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         let unnamed = |change: fn(&mut NodeInput)| {
             let node = added(0.0, 0.0, |n| {
                 n.id = String::new().into();
@@ -1104,8 +1104,8 @@ mod tests {
 
     #[test]
     fn a_height_below_the_content_s_is_raised_a_greater_one_kept_and_content_s_asked_alone() {
-        // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-hits,
-        // Verifies: API-bridge-hands-node-shape-parts, REN-node-content-and-hits
+        // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-outline-hits,
+        // Verifies: API-bridge-hands-node-shape-parts, REN-node-content-and-outline-hits
         let given = |height: f64| move |n: &mut NodeInput| n.height = Some(height).into();
         // Of one title, 64 high: a height of 20 raised to it, one of 300 kept.
         for (height, drawn) in [(20.0, 64.0), (300.0, 300.0)] {
@@ -1215,7 +1215,7 @@ mod tests {
     #[test]
     fn a_crossed_circle_a_cross_an_actor_and_an_hourglass_are_as_high_as_their_node_shape_loaded_added_and_asked()
      {
-        // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-hits
+        // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-outline-hits
         use crate::NodeShape as S;
         let empty = || ContentInput::new().into();
         // A node 100 wide: a crossed circle and a cross without content as high as wide, an actor

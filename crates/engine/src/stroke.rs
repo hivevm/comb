@@ -752,7 +752,7 @@ fn split_at(points: &mut Vec<Point>, area: &Rect) -> bool {
 /// a zigzag where it is drawn as a `lightning` bolt: the parts
 /// of the path whose control points miss the square of side `2 · reach` around `p` are their
 /// chords, which lie in those control points' hull and so no nearer than `reach`
-/// (REN-node-content-and-hits). `scratch` holds the flattened points afterwards.
+/// (REN-node-content-and-outline-hits). `scratch` holds the flattened points afterwards.
 pub(crate) fn near_path(
     (path, lightning): (&EdgePath, bool),
     tolerance: f64,

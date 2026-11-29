@@ -223,7 +223,7 @@ impl Model {
     }
 
     /// The label whose measured pill holds `p`, of the edge in the highest slot and the last of
-    /// its labels, by testing every label (REN-node-content-and-hits).
+    /// its labels, by testing every label (REN-node-content-and-outline-hits).
     pub(super) fn label_at(&self, p: Point) -> Option<(u32, u32)> {
         self.edges()
             .flat_map(|e| (0..self.specs[e as usize].labels.len() as u32).map(move |i| (e, i)))
@@ -3024,9 +3024,9 @@ impl Combined {
 
 impl Combined {
     /// Which edge a press at `p` at the far level, a screen pixel one world unit, hits below
-    /// the nodes that are no container (REN-node-content-and-hits): of the edges whose path, as
-    /// the model computes it in `paths`, lies within the reach of 4 of `p`, the one in the highest
-    /// slot. The path is measured by 512 chords; within a unit of the reach either way, the
+    /// the nodes that are no container (REN-node-content-and-outline-hits): of the edges whose
+    /// path, as the model computes it in `paths`, lies within the reach of 4 of `p`, the one in the
+    /// highest slot. The path is measured by 512 chords; within a unit of the reach either way, the
     /// flattening of the stroke decides, and the case is unsure.
     fn edge_near(&self, p: Point, paths: &[Option<EdgePath>]) -> Near {
         const REACH: f64 = 4.0;
@@ -3153,8 +3153,8 @@ impl Combined {
 #[test]
 fn nested_graphs_with_regions_border_nodes_and_edges_on_edges_match_a_model_through_random_edits() {
     // Verifies: ARCH-engine-edits-nested-graph, ARCH-regions-are-container-slots,
-    // ARCH-border-nodes-ride-sides, API-edges-dock-nodes-or-edges, REN-node-content-and-hits
-    // Per clause, the cases it rests on: see `Mixed`.
+    // ARCH-border-nodes-ride-sides, API-edges-dock-nodes-or-edges,
+    // REN-node-content-and-outline-hits Per clause, the cases it rests on: see `Mixed`.
     let mut rng = Lcg(0x00C0_FFEE);
     let mut counts = Mixed::default();
     for _ in 0..30 {

@@ -267,7 +267,7 @@ const action = { row: 1, column: 0, kind: "action", action: "details" };
 
 describe("interaction tells a click on an element of a node's content", () => {
   test("a release within 4 pixels of the press on an element tells it and selects the node", () => {
-    // Verifies: REN-node-content-and-hits
+    // Verifies: REN-node-content-and-outline-hits
     const { store, emit, clicks, moves } = pressed(action);
     emit("pointerdown", 10, 10);
     emit("globalpointermove", 13, 12);
@@ -278,7 +278,7 @@ describe("interaction tells a click on an element of a node's content", () => {
   });
 
   test("a press that moves beyond 4 pixels drags the node from the press and tells no click", () => {
-    // Verifies: REN-node-content-and-hits, API-edits-report-division-moves
+    // Verifies: REN-node-content-and-outline-hits, API-edits-report-division-moves
     const { store, emit, clicks, moves } = pressed(action);
     const changes: unknown[] = [];
     store.subscribe((state, previous) => {
@@ -300,7 +300,7 @@ describe("interaction tells a click on an element of a node's content", () => {
   });
 
   test("a press beside every element selects the node and tells no click", () => {
-    // Verifies: REN-node-content-and-hits
+    // Verifies: REN-node-content-and-outline-hits
     const { store, emit, clicks } = pressed();
     emit("pointerdown", 10, 10);
     emit("pointerup", 10, 10);
@@ -311,7 +311,7 @@ describe("interaction tells a click on an element of a node's content", () => {
 
 describe("interaction tells a click where the pointer is released", () => {
   test("the click names the element under the release, asked anew, and none off it or off the node", () => {
-    // Verifies: REN-node-content-and-hits
+    // Verifies: REN-node-content-and-outline-hits
     // At x = 10 the action of `a`; at 11 its title; at 12 its padding; at 13 node `b`.
     const title = { row: 0, column: 0, kind: "text" };
     const under = (x: number) =>
@@ -330,7 +330,7 @@ describe("interaction tells a click where the pointer is released", () => {
   });
 
   test("a release outside the canvas or a cancelled pointer tells no click, and a cancel ends the drag", () => {
-    // Verifies: REN-node-content-and-hits, API-edits-report-division-moves
+    // Verifies: REN-node-content-and-outline-hits, API-edits-report-division-moves
     const { store, emit, clicks, moves } = pressed(action);
     const changes: unknown[] = [];
     store.subscribe((state, previous) => {
@@ -365,7 +365,7 @@ describe("interaction tells a click where the pointer is released", () => {
   });
 
   test("a press ended by a later press, its release never having come, tells no click", () => {
-    // Verifies: REN-node-content-and-hits
+    // Verifies: REN-node-content-and-outline-hits
     const { emit, clicks } = pressed(action);
     emit("pointerdown", 10, 10);
     emit("pointerdown", 10, 10);
@@ -377,7 +377,7 @@ describe("interaction tells a click where the pointer is released", () => {
 
 describe("interaction on an edge", () => {
   test("a press on an edge selects it, pans once the pointer moves beyond 4 pixels, and shows a pointer", () => {
-    // Verifies: REN-node-content-and-hits
+    // Verifies: REN-node-content-and-outline-hits
     const store = createGraphStore();
     load(store, {
       nodes: [
@@ -403,7 +403,7 @@ describe("interaction on an edge", () => {
   });
 
   test("the cursor over nothing is the default, and a press there pans", () => {
-    // Verifies: REN-node-content-and-hits
+    // Verifies: REN-node-content-and-outline-hits
     const store = createGraphStore();
     const { app, emit } = fakeApp();
     attached(app, store, fakeBridge({ kind: "none" }).bridge);
@@ -426,7 +426,7 @@ describe("the hit test", () => {
   for (const connects of [true, false]) {
     for (const [over, hit] of hits) {
       test(`over ${over}, ${connects ? "with" : "without"} connect, hitAt, the hover, and a press ask the engine alike`, () => {
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         const store = createGraphStore();
         load(store, {
           nodes: [

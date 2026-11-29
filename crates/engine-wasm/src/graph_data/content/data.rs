@@ -14,7 +14,7 @@ use super::{ContentColumns, GraphDataProblem, numbered, string_at};
 pub struct ContentData {
     pub(crate) row_bounds: Vec<u32>,
     pub(crate) element_bounds: Vec<u32>,
-    /// Per row, whether it is a separator, 1 or 0 (REN-node-content-and-hits, *Separator*).
+    /// Per row, whether it is a separator, 1 or 0 (REN-node-content-and-outline-hits, *Separator*).
     pub(crate) separators: Vec<u8>,
     pub(crate) kinds: Vec<u8>,
     pub(crate) weights: Vec<f64>,

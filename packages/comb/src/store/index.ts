@@ -9,7 +9,7 @@ export type { ContentElement, NodeContent, NodeShape, Outline, TextRole } from "
 
 /** What every node the host application hands over has: `shape` the node shape it is drawn and
  *  hit in, and `content` what it shows, rows of weighted columns, from which and its node shape
- *  Comb computes its height (REN-node-content-and-hits, REN-node-shapes-cover-uml). */
+ *  Comb computes its height (REN-node-content-and-outline-hits, REN-node-shapes-cover-uml). */
 interface NodeFields {
   id: string;
   width: number;
@@ -192,8 +192,8 @@ export interface EdgePatch {
  *  identifier of its container, its mark as a container, whether the host gave it a height, and
  *  whether it is resizable, each where the node has one (API-edits-report-division-moves). Its
  *  position, its size, and its content are the engine's, which every reader takes from the
- *  engine's buffers (ARCH-graph-in-zustand-store, REN-node-content-and-hits); a new object for
- *  every change of its content, so that a view tells the change by identity. */
+ *  engine's buffers (ARCH-graph-in-zustand-store, REN-node-content-and-outline-hits); a new object
+ *  for every change of its content, so that a view tells the change by identity. */
 export type NodeView = Pick<
   NodeData,
   "id" | "shape" | "outline" | "container" | "isContainer" | "resizable" | "divide" | "attachedTo"
@@ -269,8 +269,8 @@ export type KeptEdge = Omit<EdgeFields, "labels"> & {
   EdgeTarget;
 
 /** What `updateNode` may change of a node: its content, which it replaces whole
- *  (REN-node-content-and-hits), its height, a height below its content's raised to it, and whether
- *  the user may resize it (API-edits-report-division-moves). */
+ *  (REN-node-content-and-outline-hits), its height, a height below its content's raised to it, and
+ *  whether the user may resize it (API-edits-report-division-moves). */
 export interface NodePatch {
   content?: NodeContent;
   height?: number;

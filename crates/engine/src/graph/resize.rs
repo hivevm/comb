@@ -223,11 +223,11 @@ impl Graph {
 
     /// Gives the node in `slot` its content: its rows and padding, `content` high as in a
     /// rectangle before the least height of a node, or none for a node without rows
-    /// (REN-node-content-and-hits). The node then takes the height `NodeShape::height` gives at the
-    /// width it lays its content out at (`own_width`) and the height its data gives, its edges and
-    /// its place in the index moved along where it changed, and its regions are laid out anew
-    /// below its top (`top`). A slot that holds no node, or a region, which holds no content,
-    /// refuses the call, which then changes nothing.
+    /// (REN-node-content-and-outline-hits). The node then takes the height `NodeShape::height`
+    /// gives at the width it lays its content out at (`own_width`) and the height its data gives,
+    /// its edges and its place in the index moved along where it changed, and its regions are laid
+    /// out anew below its top (`top`). A slot that holds no node, or a region, which holds no
+    /// content, refuses the call, which then changes nothing.
     pub fn set_content(&mut self, slot: u32, content: Option<f64>) -> Result<(), DivideError> {
         self.nodes_held(&[slot])?;
         if self.is_region(slot) {

@@ -253,8 +253,8 @@ export class Scene {
       this.labels,
       this.connectors,
     );
-    // The engine answers every hit test (REN-node-content-and-hits); interaction listens on the
-    // stage alone. The world and its layers take no events, so that PixiJS's event system walks
+    // The engine answers every hit test (REN-node-content-and-outline-hits); interaction listens on
+    // the stage alone. The world and its layers take no events, so that PixiJS's event system walks
     // none of them, and hit-tests no edge mesh, on a pointer move.
     this.world.eventMode = "none";
     this.overlay.addChild(this.connection, this.handles);

@@ -262,7 +262,7 @@ pub struct Graph {
     resizable: Vec<bool>,
     /// The rows and padding of each node slot's content, laid out as in a rectangle before the
     /// least height of a node, or none for a node without rows; a slot past its end has none
-    /// (REN-node-content-and-hits). The node's height and its regions' top follow from it
+    /// (REN-node-content-and-outline-hits). The node's height and its regions' top follow from it
     /// (`NodeShape::height`, `NodeShape::top`).
     contents: Vec<Option<f64>>,
     edges: Vec<EdgeSpec>,
@@ -277,7 +277,7 @@ pub struct Graph {
     labels: Vec<Vec<Point>>,
     /// Half the width and half the height of each edge label's pill in world units, as the shell
     /// measured it, per edge slot in the order of its list; a label it has not measured is not hit
-    /// (REN-node-content-and-hits).
+    /// (REN-node-content-and-outline-hits).
     pills: Vec<Vec<Option<(f64, f64)>>>,
     /// The largest half extent of any pill measured, by which a hit looks for labels around it.
     widest_pill: f64,

@@ -105,7 +105,7 @@ test("a press where a container added after the nodes overlaps them hits the nod
   page,
 }) => {
   // Verifies: ARCH-engine-edits-nested-graph, REN-virtualized-nested-scene,
-  // Verifies: REN-node-content-and-hits, G-14
+  // Verifies: REN-node-content-and-outline-hits, G-14
   await open(page);
   await loaded(page, OVER);
   const middle = 100 + NODE_HEIGHT / 2;

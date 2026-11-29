@@ -2,8 +2,8 @@
 // delivers, read from the store and the engine's buffer as copies no listener can reach into
 // (API-edits-report-division-moves), and the listeners of `onChange` and `onSelectionChange`
 // told from one subscription; the listeners of `onContentClick`, told of each click on an
-// element (REN-node-content-and-hits); and `applyChange`, which applies a change to the host
-// application's copy of the graph (API-export-apply-change).
+// element (REN-node-content-and-outline-hits); and `applyChange`, which applies a change to the
+// host application's copy of the graph (API-export-apply-change).
 import { positionAt, type Bridge } from "../bridge";
 import type { ContentClick } from "../interaction";
 import {
@@ -225,7 +225,7 @@ interface PatchRead {
 export const NODE_PATCH_READS: {
   readonly [K in keyof Required<NodePatch>]: (read: PatchRead) => NodePatch[K];
 } = {
-  // The content the engine keeps, built for this delivery (REN-node-content-and-hits).
+  // The content the engine keeps, built for this delivery (REN-node-content-and-outline-hits).
   content: ({ bridge, slot }) => bridge.content(slot),
   // The height the node has, raised where the patch's was below its content's.
   height: ({ bridge, slot }) => heightAt(bridge, slot),
@@ -245,7 +245,7 @@ export const NODE_PATCH_READS: {
 
 /** The fields of a patch the height of a node follows: the engine lays the node out anew from its
  *  content, its division, and the height given, raising that height to what they need
- *  (REN-node-content-and-hits, *Layout*; ARCH-regions-are-container-slots, *Division*). */
+ *  (REN-node-content-and-outline-hits, *Layout*; ARCH-regions-are-container-slots, *Division*). */
 const HEIGHT_FOLLOWS: readonly (keyof NodePatch)[] = ["content", "divide", "regions", "height"];
 
 /** The change `nodeUpdated` as `onChange` delivers it: each field the patch changed, read where

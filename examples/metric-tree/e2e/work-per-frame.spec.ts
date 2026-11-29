@@ -167,8 +167,8 @@ test("a drag at the far level keeps its query, and uploads and reallocates none 
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   // Pressing selects the node, and a move past the slop of 4 pixels begins its drag
-  // (REN-node-content-and-hits), each of which renders once more before the frames counted: the
-  // first move hides the node's edges in the query's mesh and its particle, once a drag
+  // (REN-node-content-and-outline-hits), each of which renders once more before the frames counted:
+  // the first move hides the node's edges in the query's mesh and its particle, once a drag
   // (REN-moving-layer-moves-content).
   await page.evaluate(() => window.comb.whenRendered());
   const slop = 5;
@@ -358,8 +358,8 @@ test("a pointer moving across the edges and dragging a node hit-tests no layer o
   page,
 }) => {
   // Decides no ADR clause and no criterion: work a frame need not redo, pinned by a count
-  // (docs/CONVENTIONS.md); the engine answers every hit test (REN-node-content-and-hits), so
-  // PixiJS's test of the world is one nothing reads.
+  // (docs/CONVENTIONS.md); the engine answers every hit test (REN-node-content-and-outline-hits),
+  // so PixiJS's test of the world is one nothing reads.
   await countWorldHitTests(page);
   await open(page, "?copies=100");
   const { width, height } = await canvasSize(page);

@@ -1,12 +1,12 @@
 // The nodes layer at the near and the middle level (REN-virtualized-nested-scene): a pooled view
 // per node in view, its node shape (REN-node-shapes-cover-uml) and its content
-// (REN-node-content-and-hits), every text as `BitmapText`. The engine lays the content out and the
-// view draws each text where the engine placed it, cut where it was cut, an action's in the link
-// colour, a badge's on its pill, each progress bar as the segments and the track the engine cut its
-// bar into, and each metric as its caption, its value, and its trend's text and arrow, the last two
-// in the trend's colour, and each icon as a sprite of the texture the host application registered
-// under its name, fitted into its square. It draws what the query placed, which elements a level of
-// detail keeps being the engine's to decide.
+// (REN-node-content-and-outline-hits), every text as `BitmapText`. The engine lays the content out
+// and the view draws each text where the engine placed it, cut where it was cut, an action's in the
+// link colour, a badge's on its pill, each progress bar as the segments and the track the engine
+// cut its bar into, and each metric as its caption, its value, and its trend's text and arrow, the
+// last two in the trend's colour, and each icon as a sprite of the texture the host application
+// registered under its name, fitted into its square. It draws what the query placed, which elements
+// a level of detail keeps being the engine's to decide.
 import {
   BitmapFontManager,
   BitmapText,
@@ -82,7 +82,7 @@ function luminance(color: number): number {
 
 /** The colour of a badge's text on a pill of `color`: white or the near-black of the node's texts,
  *  whichever contrasts more with the pill by WCAG's ratio of relative luminances, white where
- *  both contrast alike, as on an edge label's pill (REN-node-content-and-hits). */
+ *  both contrast alike, as on an edge label's pill (REN-node-content-and-outline-hits). */
 export function badgeTextColor(color: number): number {
   const pill = luminance(color) + 0.05;
   const white = (luminance(0xffffff) + 0.05) / pill;
@@ -128,7 +128,7 @@ const WIDE = "漢字ＷＭ한글😀📈🚀🔥💡🎯🧭🌍";
 
 /** The metrics of the font `role`'s texts are drawn in, as the `BitmapText` of PixiJS lays a
  *  line out: each measured glyph's advance at the font's size, the widest for every other
- *  character, and the role's line height (REN-node-content-and-hits). */
+ *  character, and the role's line height (REN-node-content-and-outline-hits). */
 export function fontMetricsOf(role: TextRole): FontMetrics {
   const style = TEXT_STYLES[role];
   const font = BitmapFontManager.getFont(MEASURED + WIDE, new TextStyle(style));
@@ -284,7 +284,7 @@ function metricTexts(placed: Placed, i: number): DrawnText[] {
 }
 
 /** The lines of the separators among the elements `start` to `end` of `placed`, each the one piece
- *  the engine placed of it, 1 high across the inner rectangle (REN-node-content-and-hits,
+ *  the engine placed of it, 1 high across the inner rectangle (REN-node-content-and-outline-hits,
  *  *Separator*). */
 function rulesOf(placed: Placed, start: number, end: number): DrawnPill[] {
   const rules: DrawnPill[] = [];
@@ -548,7 +548,7 @@ function strokeLine(
 export class NodeGraphic extends Container {
   /** The node's node shape. */
   private readonly box = new Graphics();
-  /** The lines of the node's separators, drawn together (REN-node-content-and-hits). */
+  /** The lines of the node's separators, drawn together (REN-node-content-and-outline-hits). */
   private readonly rules = new Graphics();
   /** The dash segments of the node's dashed outline as the engine laid them, each
    *  `[x0, y0, x1, y1]` relative to its node, which inspection reports. */

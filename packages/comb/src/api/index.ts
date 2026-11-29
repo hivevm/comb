@@ -120,9 +120,9 @@ export interface Comb {
    *  `EngineLostError` once the engine is lost. */
   load(graph: GraphData): void;
   /** Replaces the content of the node `id` whole; the canvas shows it, the node as high as its
-   *  new rows (G-5, REN-node-content-and-hits). Throws a `GraphDataError` where the graph holds no
-   *  node `id`, or the patch holds a field other than `content` or content a load would refuse, and
-   *  changes nothing
+   *  new rows (G-5, REN-node-content-and-outline-hits). Throws a `GraphDataError` where the graph
+   *  holds no node `id`, or the patch holds a field other than `content` or content a load would
+   *  refuse, and changes nothing
    *  then (Q-7), and an `EngineLostError` once the engine is lost. */
   updateNode(id: string, patch: NodePatch): void;
   /** Adds `node` with its top-left corner at `x`, `y`, without a load; the canvas draws it above
@@ -142,7 +142,7 @@ export interface Comb {
    *  (REN-node-shapes-cover-uml). Throws a `GraphDataError` with the problem `addNode` gives the
    *  content, the width, or the node shape, its texts counted against the budget alone, as in an
    *  empty graph, naming the node `""` (Q-7), and an `EngineLostError` once the engine is lost
-   *  (REN-node-content-and-hits). */
+   *  (REN-node-content-and-outline-hits). */
   heightOf(content: NodeContent, width: number, shape?: NodeShape): number;
   /** The world box of the node, border node, or region `id`, at any depth, as the engine keeps it
    *  now: its top-left corner in world coordinates, never relative to a container, and its size in
@@ -201,7 +201,7 @@ export interface Comb {
    *  column, its kind, and for an action its identifier. An element is clicked only where it is
    *  drawn: at the near level every element, at the middle level the texts of role title, at the
    *  far level none; a press that moves further drags the node and clicks nothing. Returns the
-   *  unsubscribe function (REN-node-content-and-hits). */
+   *  unsubscribe function (REN-node-content-and-outline-hits). */
   onContentClick(listener: (click: ContentClick) => void): () => void;
   /** Registers `image`, an image the host application has loaded, an `ImageBitmap`, an
    *  `HTMLImageElement` that has loaded, or a canvas, as the icon `name`: Comb copies it at its
@@ -215,7 +215,7 @@ export interface Comb {
    *  never fetches (Q-6), is none of the three, has not loaded, or is of another origin whose
    *  pixels the page may not read; and registers nothing then. Needs no engine, so it keeps
    *  working once the engine is lost; after `destroy` it checks its arguments and keeps nothing
-   *  (REN-node-content-and-hits). */
+   *  (REN-node-content-and-outline-hits). */
   registerIcon(name: string, image: ImageBitmap | HTMLImageElement | HTMLCanvasElement): void;
   /** Calls `listener` once, with the `EngineLostError`, when the engine is lost for the page, and
    *  at once where it is lost already; returns the unsubscribe function. The page recovers only
@@ -338,7 +338,7 @@ export async function createComb(host: HTMLElement, options: CombOptions): Promi
   // refuse, and a trap of another Comb's on the page would refuse these calls.
   const limits = limitsOf(bridge);
   // The metrics of the fonts the texts are drawn with, once, before the first layout
-  // (REN-node-content-and-hits).
+  // (REN-node-content-and-outline-hits).
   for (const role of ["title", "body", "caption"] as const)
     bridge.setFont(role, fontMetricsOf(role));
   const app = await applicationOf(host, options);

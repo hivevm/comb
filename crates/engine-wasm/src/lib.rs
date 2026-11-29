@@ -368,7 +368,7 @@ pub fn check_content_budget(units: f64, node: &str) -> Result<(), GraphDataProbl
 
 /// The space between a badge's text and its pill's left and right sides, in world units: the
 /// engine's, by which the shell places the text on the pill the engine laid out
-/// (REN-node-content-and-hits).
+/// (REN-node-content-and-outline-hits).
 #[wasm_bindgen(js_name = badgePaddingX)]
 pub fn badge_padding_x() -> f64 {
     comb_engine::content::BADGE_PADDING_X
@@ -417,10 +417,10 @@ pub fn segment_limit() -> u32 {
     SEGMENT_LIMIT
 }
 
-/// What a press hits (REN-node-content-and-hits): a connector by the slot of its node and its side,
-/// a label by the slot of its edge, a node by its slot and the element of its content drawn there,
-/// where one is (REN-node-content-and-hits), an edge by its slot, or nothing; one generated value
-/// (API-bridge-hands-node-shape-parts).
+/// What a press hits (REN-node-content-and-outline-hits): a connector by the slot of its node and
+/// its side, a label by the slot of its edge, a node by its slot and the element of its content
+/// drawn there, where one is (REN-node-content-and-outline-hits), an edge by its slot, or nothing;
+/// one generated value (API-bridge-hands-node-shape-parts).
 #[derive(Tsify, Serialize, Debug, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Hit {
@@ -444,12 +444,12 @@ pub enum Hit {
         slot: u32,
     },
     /// The line after the region in `slot`, between it and the next region of a division in the
-    /// direction `divide` (REN-node-content-and-hits, *Line between regions*).
+    /// direction `divide` (REN-node-content-and-outline-hits, *Line between regions*).
     Line {
         slot: u32,
         divide: Divide,
     },
-    /// A resize handle of the selected node in `slot` (REN-node-content-and-hits).
+    /// A resize handle of the selected node in `slot` (REN-node-content-and-outline-hits).
     Handle {
         slot: u32,
         handle: ResizeHandle,
@@ -823,7 +823,7 @@ mod trap {
 }
 
 /// The engine's state as the shell sees it: the loaded graph, the content of its nodes and the
-/// fonts it is laid out in (REN-node-content-and-hits), and what the last query found.
+/// fonts it is laid out in (REN-node-content-and-outline-hits), and what the last query found.
 #[wasm_bindgen]
 #[derive(Default)]
 pub struct Engine {
@@ -832,7 +832,7 @@ pub struct Engine {
     ends: Vec<f32>,
     fonts: Fonts,
     /// The content of the nodes the graph holds and the code units of its strings
-    /// (REN-node-content-and-hits).
+    /// (REN-node-content-and-outline-hits).
     content: ContentStore,
     /// Of the nodes the last query found at the near or middle level, in its order, the
     /// boundaries of each one's elements in `placed`.
@@ -879,12 +879,12 @@ impl Engine {
     /// with per text whether it is a text, and the first value the shell refused by its type, the
     /// index of its node, the code of its `NodeField`, and for a shape of content its row and
     /// column, or none. Each node is as high as its content lays out to in the fonts `setFont`
-    /// handed over (REN-node-content-and-hits). Of the edges: the identifiers, sources, targets,
-    /// and label texts each as pieces with their boundaries, per label text whether it is a text;
-    /// whether a label, its background, and a dash are present, as bytes; the label's `t` and
-    /// offset, the background, the colour, and the dash and gap as `Float64Array`; the arrowhead
-    /// and the sides as the codes of `ArrowCode` and `SideCode`; and the first value the shell
-    /// refused by its type, the index of its edge and the code of its `EdgeField`, or none. A
+    /// handed over (REN-node-content-and-outline-hits). Of the edges: the identifiers, sources,
+    /// targets, and label texts each as pieces with their boundaries, per label text whether it is
+    /// a text; whether a label, its background, and a dash are present, as bytes; the label's `t`
+    /// and offset, the background, the colour, and the dash and gap as `Float64Array`; the
+    /// arrowhead and the sides as the codes of `ArrowCode` and `SideCode`; and the first value the
+    /// shell refused by its type, the index of its edge and the code of its `EdgeField`, or none. A
     /// refused load leaves the loaded graph as it was.
     #[wasm_bindgen(js_name = loadGraph)]
     #[expect(
@@ -1088,8 +1088,8 @@ impl Engine {
     /// The texts the last `query` placed, as the shell draws them, one after another, which the
     /// boundaries of `contentTextBounds…` cut: each text, or as much of it as fits followed by an
     /// ellipsis, and an icon's registered name whole, which the shell draws as the image
-    /// registered under it (REN-node-content-and-hits). One copy per query, of the texts of the
-    /// nodes it found alone.
+    /// registered under it (REN-node-content-and-outline-hits). One copy per query, of the texts of
+    /// the nodes it found alone.
     #[wasm_bindgen(js_name = contentTexts)]
     pub fn content_texts(&mut self) -> String {
         trap::spring();
@@ -1098,7 +1098,7 @@ impl Engine {
 
     /// The content of the node in `slot`, as the host application's type describes it: built when
     /// inspection or a change Comb tells asks for it, since the shell keeps none
-    /// (REN-node-content-and-hits). A slot that holds no node throws a `SlotError`.
+    /// (REN-node-content-and-outline-hits). A slot that holds no node throws a `SlotError`.
     pub fn content(&mut self, slot: u32) -> Result<Ts<NodeContent>, CallRefusal> {
         trap::spring();
         if !self.graph.holds_node(slot) {
@@ -1131,11 +1131,11 @@ impl Engine {
     /// `RoleCode`, with: the advance of the glyph of each code point of `codes` in `advances`,
     /// that of every other character, `fallback`, and its line height, all in world units. Every
     /// layout from then on uses it; the shell hands each over once, before the first load
-    /// (REN-node-content-and-hits). A role that names none, or metrics that do not pair up or are
-    /// not finite numbers from 0 to 1,024, are refused with a `NumberError` `invalidFont`; a font
-    /// that would lay a node or a region out past the world's limit with one `fontBeyondWorld`,
-    /// naming its slot and the axis passed (ARCH-one-workspace-per-example, *World*). A refused
-    /// font changes nothing.
+    /// (REN-node-content-and-outline-hits). A role that names none, or metrics that do not pair up
+    /// or are not finite numbers from 0 to 1,024, are refused with a `NumberError` `invalidFont`; a
+    /// font that would lay a node or a region out past the world's limit with one
+    /// `fontBeyondWorld`, naming its slot and the axis passed (ARCH-one-workspace-per-example,
+    /// *World*). A refused font changes nothing.
     #[wasm_bindgen(js_name = setFont)]
     pub fn set_font(
         &mut self,
@@ -1185,7 +1185,7 @@ impl Engine {
 
     /// The height, in world units, the content of the node `heightOf` hands over lays out to at
     /// its width in the fonts the shell handed over, checked as `addNode` checks a node, named
-    /// `""` and at the origin, and added to nothing (REN-node-content-and-hits).
+    /// `""` and at the origin, and added to nothing (REN-node-content-and-outline-hits).
     #[wasm_bindgen(js_name = heightOf)]
     pub fn height_of(&self, node: Ts<NodeInput>) -> Result<f64, GraphDataProblem> {
         trap::spring();
@@ -1194,11 +1194,12 @@ impl Engine {
     }
 
     /// Checks the patch `updateNode` hands over for the node `id` in `slot` and gives the node its
-    /// new content and the height it lays out to, its edges re-placed (REN-node-content-and-hits);
-    /// the store merges the patch. `kept` names per region of the patch, depth first, the slot of
-    /// the node's region of its identifier, which `api` resolved, or `u32::MAX`. It returns what
-    /// went with the regions left out, and an empty `Removal` for a patch that sets no regions. A
-    /// refused patch changes nothing; a slot that holds no node throws a `SlotError`.
+    /// new content and the height it lays out to, its edges re-placed
+    /// (REN-node-content-and-outline-hits); the store merges the patch. `kept` names per region of
+    /// the patch, depth first, the slot of the node's region of its identifier, which `api`
+    /// resolved, or `u32::MAX`. It returns what went with the regions left out, and an empty
+    /// `Removal` for a patch that sets no regions. A refused patch changes nothing; a slot that
+    /// holds no node throws a `SlotError`.
     #[wasm_bindgen(js_name = updateNode)]
     pub fn update_node(
         &mut self,
@@ -1248,8 +1249,8 @@ impl Engine {
 
     /// Records the half width and half height of the pill of the label at `label` of the list of
     /// labels of the edge in `slot`, in world units, as the shell draws it; a label it has not
-    /// measured is not hit (REN-node-content-and-hits). A slot that holds no edge with a label
-    /// there refuses it.
+    /// measured is not hit (REN-node-content-and-outline-hits). A slot that holds no edge with a
+    /// label there refuses it.
     #[wasm_bindgen(js_name = setLabelSize)]
     pub fn set_label_size(
         &mut self,
@@ -1585,11 +1586,11 @@ impl Engine {
     /// for them, at the near and middle level, a connector
     /// within 8 screen pixels, of the node drawn on top; else, at the near level, the label whose
     /// measured pill holds the point; else the node drawn on top there, else the edge drawn on top
-    /// within 4 screen pixels of its path, else nothing (REN-node-content-and-hits). Of a node, the
-    /// element of its content whose rectangle holds the point, of those drawn at `level`: at the
-    /// near level every element, at the middle level the texts of role title, at the far level none
-    /// (REN-node-content-and-hits). A pixel is checked as `query` checks it, and a point that is
-    /// not finite is refused, both with a `NumberError`.
+    /// within 4 screen pixels of its path, else nothing (REN-node-content-and-outline-hits). Of a
+    /// node, the element of its content whose rectangle holds the point, of those drawn at `level`:
+    /// at the near level every element, at the middle level the texts of role title, at the far
+    /// level none (REN-node-content-and-outline-hits). A pixel is checked as `query` checks it, and
+    /// a point that is not finite is refused, both with a `NumberError`.
     pub fn hit(
         &mut self,
         x: f64,
@@ -1661,7 +1662,7 @@ impl Engine {
     }
 
     /// What a press at `point` hits, a resize handle of the node in `selected` first, as `hit`
-    /// names it, from one call of the engine's hit test (REN-node-content-and-hits).
+    /// names it, from one call of the engine's hit test (REN-node-content-and-outline-hits).
     fn hit_of(
         &mut self,
         point: Point,
@@ -1753,7 +1754,7 @@ impl Engine {
 
     /// The element of the content of the node in `slot` whose rectangle holds `point`, of those
     /// drawn at `level`, by the rule the query places them by (`drawn_at`,
-    /// REN-node-content-and-hits).
+    /// REN-node-content-and-outline-hits).
     fn element_at(&self, slot: u32, point: Point, level: DetailLevel) -> Option<ElementHit> {
         // The far level draws no element (`drawn_at`): no node is laid out for nothing.
         if level == DetailLevel::Far {
@@ -1799,10 +1800,10 @@ impl Engine {
     /// A copy of the graph in which every node, no region, is given its content as it lays out in
     /// the fonts as they are now, in slot order, as `set_content` gives it: its height, its edges
     /// and its place in the index moved along where it changed, and its regions laid out below its
-    /// content (REN-node-content-and-hits). Before each node is given its content, the boxes that
-    /// gives are held to the world's limit (`Graph::laid_out`, `within_world`): its own, a border
-    /// node's where it rides (`Graph::border_laid`), its regions', and those of the nodes it moves
-    /// and the border nodes they carry. A box past it refuses the hand-over as
+    /// content (REN-node-content-and-outline-hits). Before each node is given its content, the
+    /// boxes that gives are held to the world's limit (`Graph::laid_out`, `within_world`): its own,
+    /// a border node's where it rides (`Graph::border_laid`), its regions', and those of the nodes
+    /// it moves and the border nodes they carry. A box past it refuses the hand-over as
     /// `fontBeyondWorld`, naming the box's slot and the axis passed, and the graph is left as it
     /// was (ARCH-one-workspace-per-example, *World*; the human's decision of 2026-11-28). Each
     /// node is checked on the copy as the nodes before it laid it out, so that a node a region
@@ -1847,8 +1848,8 @@ impl Engine {
     /// Lays out the content of the nodes the last query found, at the near and the middle level,
     /// and places into the buffers of placed elements those drawn at `level` (`drawn_at`): at the
     /// middle level the texts of role title alone, at the rectangles the near level gives them; at
-    /// the far level, which draws none, the buffers hold no node (REN-node-content-and-hits,
-    /// REN-virtualized-nested-scene).
+    /// the far level, which draws none, the buffers hold no node
+    /// (REN-node-content-and-outline-hits, REN-virtualized-nested-scene).
     fn lay_out_found(&mut self, level: DetailLevel) {
         self.content_bounds.clear();
         self.placed.clear();
@@ -2043,7 +2044,7 @@ impl Engine {
 
     /// Where the sizes buffer starts, which `loadGraph`, `addNode`, and `updateNode` write:
     /// `width, height` per node slot, the height the node's content lays out to
-    /// (REN-node-content-and-hits).
+    /// (REN-node-content-and-outline-hits).
     #[wasm_bindgen(js_name = sizesPtr)]
     pub fn sizes_ptr(&self) -> *const f32 {
         self.graph.sizes().as_ptr()
@@ -2113,7 +2114,7 @@ impl Engine {
     }
 
     /// Where the buffer starts that `query` writes, per placed element, the code of its
-    /// `KindCode` into, which says how the shell draws it (REN-node-content-and-hits).
+    /// `KindCode` into, which says how the shell draws it (REN-node-content-and-outline-hits).
     #[wasm_bindgen(js_name = contentKindsPtr)]
     pub fn content_kinds_ptr(&self) -> *const u8 {
         self.drawn.kinds.as_ptr()
@@ -2140,7 +2141,7 @@ impl Engine {
     }
 
     /// Where the buffer starts that `query` writes, per placed element, its colour as `0xRRGGBB`
-    /// into: a badge's pill's, 0 for an element of no colour (REN-node-content-and-hits).
+    /// into: a badge's pill's, 0 for an element of no colour (REN-node-content-and-outline-hits).
     #[wasm_bindgen(js_name = contentColorsPtr)]
     pub fn content_colors_ptr(&self) -> *const u32 {
         self.drawn.colors.as_ptr()
@@ -2155,7 +2156,7 @@ impl Engine {
     /// Where the buffer starts that `query` writes, per placed element, the boundaries of the
     /// pieces of its bar in `contentBars…` into: one more than there are placed elements, a
     /// progress bar's segments and then its track, and no piece of another kind
-    /// (REN-node-content-and-hits).
+    /// (REN-node-content-and-outline-hits).
     #[wasm_bindgen(js_name = contentBarBoundsPtr)]
     pub fn content_bar_bounds_ptr(&self) -> *const u32 {
         self.drawn.bar_bounds.as_ptr()
@@ -2195,7 +2196,7 @@ impl Engine {
 
     /// Where the buffer starts that `query` writes, per placed element, the boundaries of its parts
     /// in `contentParts…` into: one more than there are placed elements, a metric's caption, value,
-    /// and trend's text, and no part of another kind (REN-node-content-and-hits).
+    /// and trend's text, and no part of another kind (REN-node-content-and-outline-hits).
     #[wasm_bindgen(js_name = contentPartBoundsPtr)]
     pub fn content_part_bounds_ptr(&self) -> *const u32 {
         self.drawn.part_bounds.as_ptr()
@@ -2236,7 +2237,7 @@ impl Engine {
 
     /// Where the buffer starts that `query` writes, per placed element, the boundaries of its
     /// arrows in `contentArrows…` into: one more than there are placed elements, a metric's one
-    /// where its column holds it, and none of another kind (REN-node-content-and-hits).
+    /// where its column holds it, and none of another kind (REN-node-content-and-outline-hits).
     #[wasm_bindgen(js_name = contentArrowBoundsPtr)]
     pub fn content_arrow_bounds_ptr(&self) -> *const u32 {
         self.drawn.arrow_bounds.as_ptr()
@@ -3173,7 +3174,7 @@ pub(crate) mod tests {
 
     #[test]
     fn an_actor_and_an_hourglass_lay_their_content_out_below_their_drawing_and_resize_above_both() {
-        // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-hits
+        // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-outline-hits
         use graph_data::tests::{a_and, content, load_into, text};
         // Node `b` at (300, 0), 220 wide, of one title "Send": its drawing 48 high at its top,
         // its content below it to its width, the title and its padding, 38 high, the node 86, at
@@ -3237,7 +3238,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_separator_row_lays_out_as_a_line_across_the_inner_rectangle_between_its_rows() {
-        // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts
         use graph_data::tests::{a_and, load_into};
         // Node `b` at (300, 0), 100 wide: a title "Idle", a separator, and a body "entry".
         let mut rows = graph_data::ContentInput::new();
@@ -3400,7 +3401,7 @@ pub(crate) mod tests {
 
     #[test]
     fn nodes_of_different_content_are_as_high_as_their_rows_and_are_hit_and_joined_there() {
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         // Node `a`, 100 wide at (0, 0), holds one title; `b`, at (300, 0), five rows: a title and
         // four bodies, 10 + 18 + 4 * 16 + 10 = 102 high, and the edge from `a` enters it there.
         use graph_data::tests::{TITLE, b_of, load_into, text};
@@ -3493,7 +3494,7 @@ pub(crate) mod tests {
 
     #[test]
     fn actions_are_drawn_in_the_bodys_font_kept_as_given_and_a_patchs_hit_as_it_lays_out() {
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         use graph_data::tests::{action, named_content};
         let mut engine = with_actions();
         // The near level draws the actions as actions, in the body's font.
@@ -3526,7 +3527,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_point_in_a_node_hits_the_element_drawn_there_and_an_action_its_identifier() {
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         let engine = with_actions();
         let at = |slot, x, y, level| element(&engine, slot, x, y, level);
         let close = DetailLevel::Near;
@@ -3564,7 +3565,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_badge_is_drawn_on_its_colour_kept_as_given_and_hit_on_its_pill_alone() {
-        // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts
         // `b`, 100 wide at (300, 0), holds a title row and a badge "Done" on 0x22C55E below it:
         // its pill from (12, 28), the four glyphs of the body's 6 and 8 either side, 40 × 22.
         use graph_data::tests::{badged, load_into};
@@ -3604,7 +3605,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_progress_bar_is_drawn_as_its_segments_and_track_kept_as_given_and_hit_across_its_line() {
-        // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts
         // `b`, 100 wide at (300, 0), holds a title row and a progress bar of 0.3 green and 0.2
         // grey below it: its cell from (12, 28), 76 × 16, its bar 8 high from 32, the segments
         // 22.8 and 15.2 long from 12, and the track the remaining 38.
@@ -3666,7 +3667,7 @@ pub(crate) mod tests {
 
     #[test]
     fn an_icon_hands_the_shell_its_name_and_its_square_kept_as_given_and_hit_on_its_square() {
-        // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts
         // `b`, 100 wide at (300, 0), holds a title row and an icon named "bet" below it: its
         // square from (12, 28), the body's line of 16 on a side, in a column 76 wide.
         use graph_data::tests::{icon, load_into, named_content};
@@ -3739,7 +3740,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_metric_is_drawn_as_its_three_texts_and_its_arrow() {
-        // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts
         // `metric_engine`'s metric: its cell from (12, 28), 76 × 30, the node 68 high; the caption
         // on its line of 14; the value from (12, 42), two body glyphs of 6; the arrow 8 after it,
         // a square of 10 from (32, 45); the trend's text 4 after the arrow, from 46 to 88.
@@ -3773,7 +3774,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_metric_is_kept_as_given_and_hit_across_its_cell() {
-        // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts
         let engine = metric_engine();
         // Its content, built when asked, holds the metric as the host application gave it.
         let metric = ContentElement::Metric {
@@ -3851,7 +3852,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_middle_level_places_the_texts_of_role_title_alone_where_the_near_level_does() {
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         let mut engine = every_kind();
         every_kind_at(&mut engine, DetailLevel::Near);
         // `a`'s title, then `b`'s eight elements in the order of its rows.
@@ -3886,7 +3887,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_hit_test_names_at_each_level_an_element_the_query_places_there_and_none_else() {
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         let mut engine = every_kind();
         every_kind_at(&mut engine, DetailLevel::Near);
         let near_rects = engine.content_rects[4..].to_vec();
@@ -3916,7 +3917,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_texts_after_a_progress_bar_are_read_as_their_own() {
-        // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts
         // A progress bar fills no text, so that the texts of the elements after it, in its node
         // and in the nodes after it, are their own: a load of a node of a bar between two texts,
         // then a node of a title.
@@ -3982,7 +3983,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_font_handed_over_after_a_load_lays_every_node_out_anew_and_moves_its_edges() {
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         // Two nodes of one title, joined by an edge: a title line of 60 makes each 10 + 60 + 10 =
         // 80 high, and the edge leaves and enters at their middles, 40 down.
         use graph_data::tests::load_into;
@@ -4012,7 +4013,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_font_handed_over_lays_a_node_its_regions_grew_out_at_its_own_width_as_a_load_does() {
-        // Verifies: REN-node-content-and-hits, ARCH-regions-are-container-slots
+        // Verifies: REN-node-content-and-outline-hits, ARCH-regions-are-container-slots
         use graph_data::tests::{added, content, load_into};
         use graph_data::{Divide, Line};
         let region = |id: &str| RegionInput {
@@ -4093,7 +4094,7 @@ pub(crate) mod tests {
     #[test]
     fn a_font_that_would_push_a_region_past_the_world_s_limit_is_refused_and_nothing_changes() {
         // Verifies: ARCH-one-workspace-per-example, ARCH-regions-are-container-slots
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         use comb_engine::geometry::WORLD_LIMIT;
         // The same data loaded at a line height of 0 is refused as past the limit.
         assert!(matches!(
@@ -4223,7 +4224,7 @@ pub(crate) mod tests {
     #[test]
     fn a_font_whose_region_moves_a_node_it_holds_past_the_world_s_limit_is_refused() {
         // Verifies: ARCH-one-workspace-per-example, ARCH-regions-are-container-slots
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         use comb_engine::geometry::WORLD_LIMIT;
         use graph_data::tests::added;
         // `in`, 2^120 - 2^110 high, at the top of `r2`: its far side on the limit at a line height
@@ -4248,7 +4249,7 @@ pub(crate) mod tests {
     #[test]
     fn a_font_whose_region_moves_a_node_whose_border_node_then_passes_the_limit_is_refused() {
         // Verifies: ARCH-one-workspace-per-example, ARCH-border-nodes-ride-sides
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         use comb_engine::geometry::WORLD_LIMIT;
         use graph_data::tests::added;
         // `on`, at the top of `r2`, 2^119 - 2^110 + 2^95 high, its bottom side at 2^119 + 2^95,
@@ -4369,7 +4370,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_hit_refuses_a_pixel_that_is_not_a_finite_number_above_zero() {
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         let mut engine = Engine::new();
         engine.graph = graph_of(&batch(
             &[("a", 0.0, 0.0), ("b", 300.0, 100.0)],

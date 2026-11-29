@@ -253,7 +253,7 @@ pub(crate) fn update_edge_in(
 }
 
 /// The attributes `updateNode` changes on a node, by name: its content, which it replaces whole
-/// (REN-node-content-and-hits), its height, whether it is resizable
+/// (REN-node-content-and-outline-hits), its height, whether it is resizable
 /// (API-edits-report-division-moves), and how its outline is drawn (REN-node-shapes-cover-uml).
 /// Read from a plain object alone: `api` hands over a copy of a plain object's fields up to the
 /// first it does not know, its content as plain data; a patch that is no plain object, a `Map` or

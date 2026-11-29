@@ -128,7 +128,7 @@ test("each type in the palette drops a node of that type, centred on the drop by
     );
     const { asked, ...drawn } = dropped;
     expect(drawn).toEqual({
-      // Centred by the height Comb gives its content (REN-node-content-and-hits).
+      // Centred by the height Comb gives its content (REN-node-content-and-outline-hits).
       middle: expect.closeTo(at.y - 30, 2),
       height: asked,
       icons: [type],

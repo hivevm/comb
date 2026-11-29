@@ -27,8 +27,8 @@ async function nearNode(page: Page, id: string) {
  *  status badge, an epic with its progress bar and status badge, an input metric with values over
  *  three periods and coloured trends, the north-star metric, and a KPI, each with the icon of its
  *  type beside its title and "Details". Its height is the engine's padding of 10 above and below
- *  and the shell's rows (REN-node-content-and-hits): a title's of 18; a hypothesis's or a progress
- *  bar's of 16 and
+ *  and the shell's rows (REN-node-content-and-outline-hits): a title's of 18; a hypothesis's or a
+ *  progress bar's of 16 and
  *  a badge's of 22; or a row of metrics of 30 and a caption beside "Details" of 16. */
 const TYPES = {
   "0:0.0": {

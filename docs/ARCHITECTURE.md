@@ -261,10 +261,10 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   slot that holds nothing (`SlotError`). Its query returns the slots a rectangle meets, each node
   by its own box, the containers in their order and the other node slots in ascending rank, and
   `hit_at` what a press at a point hits
-  ([REN-node-content-and-hits](adr/REN-node-content-and-hits.md)): the node that is no container
-  drawn on top there, the one of the highest rank, else the edge in the highest slot within 4
-  screen pixels of its path as the stroke of the level flattens it, the parts of the path far from
-  the point as chords, else the last container in their order; where the
+  ([REN-node-content-and-outline-hits](adr/REN-node-content-and-outline-hits.md)): the node that is
+  no container drawn on top there, the one of the highest rank, else the edge in the highest slot
+  within 4 screen pixels of its path as the stroke of the level flattens it, the parts of the path
+  far from the point as chords, else the last container in their order; where the
   shell asks for connectors, at the near and middle level, a connector within 8 screen pixels, of
   the node of the highest rank, comes before them all. Inside its node's outline a connector reaches
   no further than a quarter of the node's height (top, bottom) or width (right, left), so that the
@@ -294,31 +294,32 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   floor and the mesh is coarsened; its vectors grow by `try_reserve`, so that memory running short
   coarsens the mesh instead of trapping; the mesh records where each edge's indices start, so that
   the shell can leave an edge out of a mesh it keeps. `content` lays a node's content out
-  ([REN-node-content-and-hits](adr/REN-node-content-and-hits.md)): from each role's font, the glyph
-  advances and the line height the shell hands over, an action in the font of role body, a badge in
-  it on a pill at its column's left that hugs the drawn text with 8 either side and 3 above and
-  below, the pill being the badge's rectangle and every other element of its row 3 lower, a progress
-  bar as its column and a body's line, its bar 8 high in the middle of that line cut by `bar` into
-  its segments from the column's left and the track after them, none past the column's end, a metric
-  as its column and two lines, the caption's and the body's, which `metric_parts` divides into its
-  caption on the first, its value at the left of the second, its trend's arrow, a triangle in a
-  square of 10, 8 after the value, and its trend's text 4 after the arrow to the column's end, the
-  trend's text cut first and then the value, an icon as a square of the body's line at its column's
-  left, at most the column and in the middle of the line, a row as deep as its deepest element, the
-  columns of a row sharing the width inside a padding of 12 less gaps of 8 by their weights, each
-  text advanced glyph by glyph from the left, without kerning, a character the shell hands no
-  advance for by the font's fallback, and cut before an ellipsis where it passes its column, and the
-  node as high as the padding of 10 above and below and its rows, at least 64; `drawn_at` is the one
-  rule of which elements a level draws, every element near, the texts of role title middle, none
-  far, by which the bridge's query places a found node's elements and `element_at` finds the element
-  whose rectangle holds a point of the node, which the bridge's `hit` names beside the node it hits;
-  `graph`'s `set_content` gives a node the height its content and its data give and re-places its
-  edges and its place in the index. It depends on no crate that reaches the browser. `graph` keeps
-  each edge's path and its bounds as of its last move, so that a query computes no bounds;
-  `graph::slot` is the one conversion of a count to slots, which the bridge uses too. Only what the
-  bridge uses is public; the rest is private to the crate, so that the `dead_code` lint finds what
-  only tests reach: each public function and constant is called or named by code of the bridge,
-  its tests among it, and a test of `lib.rs` and one of `shape.rs` hold them to a list of those.
+  ([REN-node-content-and-outline-hits](adr/REN-node-content-and-outline-hits.md)): from each role's
+  font, the glyph advances and the line height the shell hands over, an action in the font of role
+  body, a badge in it on a pill at its column's left that hugs the drawn text with 8 either side and
+  3 above and below, the pill being the badge's rectangle and every other element of its row 3
+  lower, a progress bar as its column and a body's line, its bar 8 high in the middle of that line
+  cut by `bar` into its segments from the column's left and the track after them, none past the
+  column's end, a metric as its column and two lines, the caption's and the body's, which
+  `metric_parts` divides into its caption on the first, its value at the left of the second, its
+  trend's arrow, a triangle in a square of 10, 8 after the value, and its trend's text 4 after the
+  arrow to the column's end, the trend's text cut first and then the value, an icon as a square of
+  the body's line at its column's left, at most the column and in the middle of the line, a row as
+  deep as its deepest element, the columns of a row sharing the width inside a padding of 12 less
+  gaps of 8 by their weights, each text advanced glyph by glyph from the left, without kerning, a
+  character the shell hands no advance for by the font's fallback, and cut before an ellipsis where
+  it passes its column, and the node as high as the padding of 10 above and below and its rows, at
+  least 64; `drawn_at` is the one rule of which elements a level draws, every element near, the
+  texts of role title middle, none far, by which the bridge's query places a found node's elements
+  and `element_at` finds the element whose rectangle holds a point of the node, which the bridge's
+  `hit` names beside the node it hits; `graph`'s `set_content` gives a node the height its content
+  and its data give and re-places its edges and its place in the index. It depends on no crate that
+  reaches the browser. `graph` keeps each edge's path and its bounds as of its last move, so that a
+  query computes no bounds; `graph::slot` is the one conversion of a count to slots, which the
+  bridge uses too. Only what the bridge uses is public; the rest is private to the crate, so that
+  the `dead_code` lint finds what only tests reach: each public function and constant is called or
+  named by code of the bridge, its tests among it, and a test of `lib.rs` and one of `shape.rs` hold
+  them to a list of those.
 - **Bridge** — `crates/engine-wasm` holds every WebAssembly export: `loadGraph` checks graph data
   and resolves edge ends to slots, takes each node's container as the slot `api` resolved and its
   mark as a container, refuses a node out of place (`invalidContainer`) once every node is checked
@@ -354,8 +355,8 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   the node the new content and its height, never less than its content, old or new, needs,
   `addNode` checks one node as a load would and returns the slot the engine chose for it, `heightOf`
   checks a node named `""` at the origin as `addNode` does and returns the height its content lays
-  out to, adding nothing (REN-node-content-and-hits, under which the height of content without
-  rows follows the width),
+  out to, adding nothing (REN-node-content-and-outline-hits, under which the height of content
+  without rows follows the width),
   `addEdge` checks one edge as a load would, refuses one from a node to itself unless it is handed
   that loops are allowed, and adds it between the node slots `api` resolved, `updateEdge` checks a
   patch of an edge's colour, dash, arrowhead, lightning bolt, labels, which replace the whole list,
@@ -626,26 +627,27 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   and a selected node's outline the shell's, every polygon's stroke closed, as the Canvas 2D
   fallback leaves one open that is not
   told to close, inspection reading its primitives back), the lines of its separators in another
-  `Graphics` and its content ([REN-node-content-and-hits](adr/REN-node-content-and-hits.md)): each
-  text a pooled `BitmapText` of its role's style where the query placed it, cut where the engine cut
-  it and followed by an ellipsis, a badge's on its pill, which one `Graphics` per view draws of the
-  colour the query hands over, placed by the padding the engine states (`badgePaddingX`,
-  `badgePaddingY`), in white or near-black by WCAG contrast (`badgeTextColor`), inspection reading
-  the pills back from that `Graphics`, and a progress bar's pieces, which another `Graphics` per
-  view fills within the bar's outline, only its outer ends rounded by 4 (`pieceOutline`), the track
-  in `TRACK_COLOR`, inspection reading them back likewise, and a metric's caption in the caption's
-  style, its value in the body's, and its trend's text in the body's font and the trend's colour,
-  each where the query placed its part, and its arrow, which a third `Graphics` per view fills in
-  the trend's colour, inspection reading it back likewise, and an icon as a pooled `Sprite` of the
-  texture the host application registered under its name (`render/icons.ts`), fitted into its square
-  with its aspect kept, none where none is registered, inspection reading the sprites back, what the
-  query placed and nothing of the level; a view draws anew only where its node, which the store
-  replaces when its content changes, its size, its selection, or the number of elements the query
-  placed of it changed; a registration of an icon has every bound view draw its icons anew at once,
-  without a query, so that it draws once the engine is lost too, and destroys the texture it
-  replaced, a view bound later drawing its icons anew; `fontMetricsOf` of `nodes.ts` measures each
-  role's glyph advances, which `createComb` hands the engine once, before the first load, with the
-  line height of each role, which the render layer states rather than measures.
+  `Graphics` and its content
+  ([REN-node-content-and-outline-hits](adr/REN-node-content-and-outline-hits.md)): each text a
+  pooled `BitmapText` of its role's style where the query placed it, cut where the engine cut it and
+  followed by an ellipsis, a badge's on its pill, which one `Graphics` per view draws of the colour
+  the query hands over, placed by the padding the engine states (`badgePaddingX`, `badgePaddingY`),
+  in white or near-black by WCAG contrast (`badgeTextColor`), inspection reading the pills back from
+  that `Graphics`, and a progress bar's pieces, which another `Graphics` per view fills within the
+  bar's outline, only its outer ends rounded by 4 (`pieceOutline`), the track in `TRACK_COLOR`,
+  inspection reading them back likewise, and a metric's caption in the caption's style, its value in
+  the body's, and its trend's text in the body's font and the trend's colour, each where the query
+  placed its part, and its arrow, which a third `Graphics` per view fills in the trend's colour,
+  inspection reading it back likewise, and an icon as a pooled `Sprite` of the texture the host
+  application registered under its name (`render/icons.ts`), fitted into its square with its aspect
+  kept, none where none is registered, inspection reading the sprites back, what the query placed
+  and nothing of the level; a view draws anew only where its node, which the store replaces when its
+  content changes, its size, its selection, or the number of elements the query placed of it
+  changed; a registration of an icon has every bound view draw its icons anew at once, without a
+  query, so that it draws once the engine is lost too, and destroys the texture it replaced, a view
+  bound later drawing its icons anew; `fontMetricsOf` of `nodes.ts` measures each role's glyph
+  advances, which `createComb` hands the engine once, before the first load, with the line height of
+  each role, which the render layer states rather than measures.
 - **API** (`packages/comb/src/api`) — `api/index.ts` imports `pixi.js/unsafe-eval` before PixiJS, so
   that no PixiJS renderer on the page generates code with eval
   ([SEC-pixijs-without-eval](adr/SEC-pixijs-without-eval.md)); `createComb`, which takes the
@@ -661,9 +663,9 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   `CombOptions.canConnect`, `CombOptions.canDelete`, or `CombOptions.canMoveInto`, `heightOf`, the
   height a node's content lays out to in a node shape, the rectangle where none is named, read and
   checked there as `addNode` reads and checks a node, changing nothing
-  ([REN-node-content-and-hits](adr/REN-node-content-and-hits.md), under which the height of
-  content without rows follows the width), `boxOf`, the world box of a node or a region by its
-  identifier, read from the engine's buffers into a new object (`api/boxes.ts`,
+  ([REN-node-content-and-outline-hits](adr/REN-node-content-and-outline-hits.md), under which the
+  height of content without rows follows the width), `boxOf`, the world box of a node or a region by
+  its identifier, read from the engine's buffers into a new object (`api/boxes.ts`,
   [API-host-asks-world-box](adr/API-host-asks-world-box.md)), the
   viewport (`fitView`, `setViewport`, `viewport`, and `worldPointAt`, the world point under a point
   of the page, which needs no engine), the events to the host application (`onChange`,

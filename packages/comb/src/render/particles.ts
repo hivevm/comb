@@ -48,8 +48,8 @@ export class NodeParticles extends ParticleContainer {
   }
 
   /** Places a particle at each of `slots`, sized as its node in `sizes`, its height the one its
-   *  content lays out to (REN-node-content-and-hits), and tinted where it is selected, and none
-   *  elsewhere. */
+   *  content lays out to (REN-node-content-and-outline-hits), and tinted where it is selected, and
+   *  none elsewhere. */
   sync(state: GraphView, slots: Uint32Array, positions: Float32Array, sizes: Float32Array): void {
     const particles = this.particleChildren;
     if (this.slots.length < slots.length) {
