@@ -1,14 +1,16 @@
-// An edge mesh hidden while it holds no edge still uploads what it was marked for
-// (REN-moving-layer-moves-content): the GPU holds the indices the mesh's arrays hold, so that no
-// edge of an earlier query draws again.
+// An edge mesh hidden while it holds no edge still uploads what it marks
+// (REN-moving-layer-uploads-each-change): the GPU holds the indices the mesh's arrays hold, so
+// that no edge of an earlier query draws again.
 import { expect, test } from "@playwright/test";
 import { canvasSize, open, setViewport } from "./shared";
 
 test("a query of none between one of many edges and one of fewer leaves no index of the first on the GPU", async ({
   page,
 }) => {
-  // Verifies: REN-moving-layer-moves-content
+  // Verifies: REN-moving-layer-uploads-each-change
   await open(page);
+  // The wrap of the WebGL context begins before the load, so that it sees the mesh's first upload.
+  await page.evaluate(() => window.work());
   await page.evaluate(async () => {
     const edges = (from: string, to: string, count: number) =>
       Array.from({ length: count }, (_, i) => ({ id: `${from}${i}`, source: from, target: to }));
@@ -30,13 +32,14 @@ test("a query of none between one of many edges and one of fewer leaves no index
   const drawn = () =>
     page.evaluate(() => {
       const { edgeMesh, edges } = window.inspect();
-      const stale = window.gpuEdgeIndices().subarray(edgeMesh.indices);
-      return { edges: edges.length, indices: edgeMesh.indices, stale: stale.some((i) => i !== 0) };
+      const gpu = window.gpuEdgeIndices();
+      const stale = gpu.subarray(edgeMesh.indices).some((i) => i !== 0);
+      return { edges: edges.length, indices: edgeMesh.indices, read: gpu.length > 0, stale };
     });
 
   await setViewport(page, at(150));
   const many = await drawn();
-  expect(many).toMatchObject({ edges: 40, stale: false });
+  expect(many).toMatchObject({ edges: 40, read: true, stale: false });
   // Into empty space: the query finds none, and the mesh hides.
   await setViewport(page, at(10_000));
   expect(await drawn()).toMatchObject({ edges: 0, indices: 0 });
@@ -45,5 +48,5 @@ test("a query of none between one of many edges and one of fewer leaves no index
   expect(fewer.edges).toBe(3);
   expect(fewer.indices).toBeLessThan(many.indices);
   // The GPU holds no index of the 40 edges past the 3 edges' indices: none of them draws again.
-  expect(fewer.stale).toBe(false);
+  expect(fewer).toMatchObject({ read: true, stale: false });
 });

@@ -612,10 +612,11 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   ([REN-webgl2-or-canvas-fallback](adr/REN-webgl2-or-canvas-fallback.md)), which runs no shader,
   `EdgeFill` (`render/edges-canvas.ts`) takes its place, builds no mesh, and fills the same
   triangles into one `Graphics`, one fill per run of one colour, dash patterns solid; both are an
-  `EdgeLayer`, which the scene and the moving layer draw and hide edges in alike. The mesh remembers
-  how much of its index buffer the syncs marked for upload until PixiJS next draws it, a hidden
-  mesh, which it does not draw, included, so that a later sync and a hide in between keep that mark,
-  since WebGL uploads by the range marked last. A node view draws its node shape (`drawShape`, in
+  `EdgeLayer`, which the scene and the moving layer draw and hide edges in alike. Each sync and
+  each hide marks its own change of the mesh's buffers once, which PixiJS uploads at the mark once
+  the GPU buffer exists, a hidden mesh's too; the mesh keeps no mark for a draw
+  ([REN-moving-layer-uploads-each-change](adr/REN-moving-layer-uploads-each-change.md)). A node
+  view draws its node shape (`drawShape`, in
   the pooled `Graphics` that drew a node's box) from the parts `shapeOf` hands over, which the
   scene asks for each view bound, drawn, or resized anew once the views no longer read the
   engine's buffers in the frame (`drawShapes`), and holds no number of a node shape: a content
@@ -700,11 +701,12 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   `sceneNumbers` gives the numbers the scene draws by (where the levels of detail begin, the culling
   margin, the label reach, the rescale); `work` counts what the canvas did: GPU buffers created and
   allocated, bytes uploaded, and texture uploads, counted at the WebGL context from its first
-  call; the bytes the edge mesh uploaded, which Comb counts from the marks it hands its buffers, at
-  each draw the last of each, with nothing internal to PixiJS; resizes of the edge mesh's buffers,
+  call; the bytes the edge mesh uploaded, counted there too, from the calls whose source data is
+  an array of the mesh (REN-moving-layer-uploads-each-change); resizes of the edge mesh's buffers,
   and views the pools made, and refuses with an `UncountedRendererError` where the canvas draws
   without WebGL; `edgeVertices` gives the screen point of every vertex of the edge mesh as its
-  shader computes it in `f32`, `gpuEdgeIndices` the indices its GPU buffer holds, read back, and
+  shader computes it in `f32`, `gpuEdgeIndices` the indices its GPU buffer holds, read back from
+  the buffer into which that context last saw them uploaded, with nothing internal to PixiJS, and
   `edgeIndices` those Comb handed it; for tests, the benchmark, and tooling. Its shape follows the
   scene and is outside the stable interface of `comb`.
 - **Example** (`examples/metric-tree`) — a host application with a metric tree and an HTML sidebar

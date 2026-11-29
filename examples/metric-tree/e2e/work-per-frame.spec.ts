@@ -437,7 +437,7 @@ async function dragUploads(page: Page, copies: number, id: string) {
 test("a drag frame uploads what the dragged node and its edge take, not what the graph does", async ({
   page,
 }) => {
-  // Verifies: REN-moving-layer-moves-content
+  // Verifies: REN-moving-layer-moves-content, REN-moving-layer-uploads-each-change
   test.setTimeout(180_000);
   // Node 0.1 of a copy, a bet, has one edge.
   const small = await dragUploads(page, 1, "0:0.1");
