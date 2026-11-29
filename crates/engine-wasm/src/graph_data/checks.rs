@@ -69,7 +69,7 @@ pub(super) fn checked_node(node: &Node) -> Result<([f32; 2], f32), GraphDataProb
 
 /// The height the data of `node` gives, as the engine keeps it, or none; refused as
 /// `invalidSize` where, narrowed to `f32`, it is not finite or not above 0
-/// (API-bridge-columns-keep-no-size).
+/// (API-bridge-hands-node-shape-parts).
 pub(crate) fn given_height(id: &str, height: Option<f64>) -> Result<Option<f32>, GraphDataProblem> {
     let Some(height) = height else {
         return Ok(None);
@@ -768,8 +768,8 @@ pub(super) fn label_ids_of(
     Ok(units)
 }
 
-// The malformed-data tests of graph data verify API-bridge-columns-keep-no-size (see
-// `graph_data::tests`). Verifies: API-bridge-columns-keep-no-size
+// The malformed-data tests of graph data verify API-bridge-hands-node-shape-parts (see
+// `graph_data::tests`). Verifies: API-bridge-hands-node-shape-parts
 #[cfg(test)]
 mod tests {
     use super::super::tests::{add, added, batch, beyond, d_and, label_in, load_edges, titled};
@@ -1130,7 +1130,7 @@ mod tests {
 
     #[test]
     fn every_rule_of_an_edge_refuses_its_columns_with_its_kind_and_names() {
-        // Verifies: API-bridge-columns-keep-no-size
+        // Verifies: API-bridge-hands-node-shape-parts
         let e = || "e".to_owned();
         let text = |value: &str| Field(Some(value.to_owned()));
         // The rules, after every field's type.
@@ -1180,7 +1180,7 @@ mod tests {
 
     #[test]
     fn every_rule_of_a_label_refuses_its_columns_naming_its_edge_and_the_label() {
-        // Verifies: API-bridge-columns-keep-no-size, API-edges-dock-nodes-or-edges
+        // Verifies: API-bridge-hands-node-shape-parts, API-edges-dock-nodes-or-edges
         let (e, m) = (|| "e".to_owned(), || "m".to_owned());
         let cases: Vec<(OwnedEdgeColumns, GraphDataProblem)> = vec![
             (

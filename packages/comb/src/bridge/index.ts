@@ -219,11 +219,11 @@ export interface Placed {
  *  slots by rank (ARCH-engine-edits-nested-graph), the edge slots it found in
  *  ascending order and the first of each one's vertex indices in the mesh, each found edge label
  *  as its edge's slot and its place in that edge's list of labels, a pair per label in `labels`,
- *  and its point (API-bridge-columns-keep-no-size), the mesh of the found edges and its detail,
+ *  and its point (API-bridge-hands-node-shape-parts), the mesh of the found edges and its detail,
  *  where the found nodes' content lies, and the positions and sizes buffers, all read after the
  *  same call. The label points and the mesh's positions are relative to `origin`, a world point
  *  near the query's rectangle, so that `f32` rounds them by their distance from it
- *  (API-bridge-columns-keep-no-size); the positions buffer is not. */
+ *  (API-bridge-hands-node-shape-parts); the positions buffer is not. */
 export interface Visible {
   positions: Float32Array;
   sizes: Float32Array;
@@ -531,7 +531,7 @@ export function bridgeCalls(name: keyof Bridge): number {
 
 /** `bridge` with the engine's memory grown by a page before each of its calls, so that a view
  *  kept across a call is detached and reads empty in tests, not only when memory happens to grow
- *  (API-bridge-columns-keep-no-size), and each call counted by its name. The message of its
+ *  (API-bridge-hands-node-shape-parts), and each call counted by its name. The message of its
  *  error carries
  *  `DETACHING_MARK`. */
 function detaching(bridge: Bridge, memory: WebAssembly.Memory): Bridge {
@@ -565,7 +565,7 @@ const lostListeners = new Set<(error: EngineLostError) => void>();
 /** Whether `error`, thrown from a call of the engine, is a trap: WebAssembly's own, or the glue's
  *  refusal of an object a trapped call left borrowed, which only a trap no guard saw leaves. Errors
  *  the bridge returns as values are plain objects, never traps
- *  (API-bridge-columns-keep-no-size). */
+ *  (API-bridge-hands-node-shape-parts). */
 function isTrap(error: unknown): boolean {
   return (
     error instanceof WebAssembly.RuntimeError ||
@@ -832,7 +832,7 @@ function queried(
 }
 
 /** Fresh views on `memory`, one per read, since growing memory detaches older ones
- *  (API-bridge-columns-keep-no-size). */
+ *  (API-bridge-hands-node-shape-parts). */
 function viewsOn(memory: WebAssembly.Memory) {
   return {
     u32: (ptr: number, len: number) => new Uint32Array(memory.buffer, ptr, len),

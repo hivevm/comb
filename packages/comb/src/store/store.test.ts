@@ -118,7 +118,7 @@ describe("graph store node updates", () => {
 
 describe("graph store sizes", () => {
   test("a node's view holds no size, only whether the host gave a height, and a resize records none", () => {
-    // Verifies: ARCH-graph-in-zustand-store, API-bridge-columns-keep-no-size
+    // Verifies: ARCH-graph-in-zustand-store, API-bridge-hands-node-shape-parts
     const store = createGraphStore();
     const given = { id: "g", width: 100, height: 200, heightGiven: true as const };
     store.getState().load({ nodes: [given], edges: [] } as unknown as KeptGraph, 1);

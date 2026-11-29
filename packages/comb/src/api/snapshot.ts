@@ -2,7 +2,7 @@
 // read once, in JavaScript, into plain data whose every field is a primitive of the type the field
 // expects, so that the bridge checks it and the store keeps it, and no value of the host
 // application, nor any of its code, reaches the engine; a load's nodes and edges are handed over as
-// columns besides (API-bridge-columns-keep-no-size). A value of another type is replaced by
+// columns besides (API-bridge-hands-node-shape-parts). A value of another type is replaced by
 // `false`, which the bridge refuses naming the node or edge and the field; a text of content, a
 // label text, and the arrow are handed over no longer than one code unit beyond the bridge's limit
 // for texts, an identifier no longer than one beyond its limit for identifiers, and a node's
@@ -185,7 +185,7 @@ interface ContentSink {
 /** Reads `content`, a node's content, once by `read` and hands it to `sink`: at most one row
  *  beyond `limits.rows`, each at most one element beyond `limits.columns`, and a progress bar at
  *  most one segment beyond `limits.segments`, so that content of any size costs at most that much
- *  to check. The one walk of content both crossings of API-bridge-columns-keep-no-size read it
+ *  to check. The one walk of content both crossings of API-bridge-hands-node-shape-parts read it
  *  by: a load hands the
  *  sink that writes its columns, `addNode` and `updateNode` the one that builds plain data. */
 function walkContent(read: Reader, content: unknown, sink: ContentSink, limits: Limits): void {

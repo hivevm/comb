@@ -14,7 +14,7 @@
 // the edges at the dragged nodes and of the added edges; dragged views and their edges' labels move
 // where the query bound them. A drag's release queries once.
 //
-// The world is drawn relative to the origin of the last query (API-bridge-columns-keep-no-size):
+// The world is drawn relative to the origin of the last query (API-bridge-hands-node-shape-parts):
 // the `world` render group stands at the screen point of the origin, the edges and the edge labels,
 // which the engine hands over relative to it, at (0, 0) in it, and the nodes and particles, placed
 // by the positions buffer, at minus the origin. The GPU, which takes PixiJS's transforms as `f32`,
