@@ -244,7 +244,12 @@ node.
       node it overlaps. So a press in the middle half of a small node selects it, whatever lies
       near it. Inside a container's outline, and outside the outline of every node, the
       connectors of every node count, as before; a node in a container keeps its 8 pixels within
-      the container.
+      the container. A region counts as a container here: inside a region's outline the
+      connectors of every node count too
+      ([ARCH-regions-are-container-slots](ARCH-regions-are-container-slots.md)).
+    - A connector that lies inside the outline of another node that is no container is not hit
+      there, as a pin's connector on the side it turns to its action. The connection begins from
+      it only where it reaches past that node.
   - **Edge label:** at the near level only, where labels are drawn, the label whose pill holds
     the point. The shell hands the engine the half width and half height of each label's pill, in
     world units, when it draws the label's text and whenever that text changes; a label the shell
@@ -358,7 +363,9 @@ more than one item; hitting an edge's arrowhead apart from its path.
 - Positive: a press in the middle half of any node selects it, and the connectors drawn on hover
   are those of the node under the pointer.
 - Negative / trade-offs: a connection begins from a connector only outside every other node that
-  is no container, so a connector inside a node that overlaps it is reached only past that node.
+  is no container. A connector inside another such node, as a pin's connector on the side it turns
+  to its action, is reached only past that node, and where its reach ends within it, not at all.
+  The human accepted that on 2026-11-29.
 - Follow-ups: kerning and right-to-left text, which glyph advances alone do not cover; whether the
   edge tolerance follows the edge's width once edges have widths.
 
