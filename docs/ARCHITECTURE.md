@@ -1105,17 +1105,17 @@ for a method or property of the `Comb` interface, an option of
 it reads no names from one of those sources. `scripts/check-comment-width.sh` fails, naming the file
 and the line, on a comment line wider than 100 columns, the width Prettier holds the code to, unless
 it cannot break, as a URL on a line of its own. It reads the `//` and `/*` comments of the Rust and
-TypeScript sources and of `devcontainer.json`, and the `#` comments of the shell scripts, the YAML
-files, the TOML files, the Dockerfile, and `CODEOWNERS`, of every such file git lists, the
-template's files included; a shebang and a `#` after code are no comment line. It fails too where
-git lists no Rust or no TypeScript file. No ADR decides it; the check holds it as its
-own rule and this overview describes it. `scripts/check-bundle.sh` builds the library and fails when
-its gzipped JavaScript and the engine file reach the 300 kB of Q-3, when no engine file is measured,
-when the JavaScript inlines the engine (API-host-hands-comb-engine), and when the bundle carries
-either seam of the bridge's test mode, each by a mark of its own the bridge's source names once,
-`DETACHING_MARK` in the message of `detaching` and `TRAP_EXPORT`, the name of the trap's export
-(API-bridge-hands-node-shape-parts, API-trapped-engine-is-lost); it fails too when it does not
-recognise each in the library built in test mode, and the trap in the engine of
+TypeScript sources and of `devcontainer.json`, and the `#` comments of the shell scripts, the git
+hooks under `.githooks/`, the YAML files, the TOML files, the Dockerfile, and `CODEOWNERS`, of
+every such file git lists, the template's files included; a shebang and a `#` after code are no
+comment line. It fails too where git lists no Rust or no TypeScript file. No ADR decides it; the
+check holds it as its own rule and this overview describes it. `scripts/check-bundle.sh` builds the
+library and fails when its gzipped JavaScript and the engine file reach the 300 kB of Q-3, when no
+engine file is measured, when the JavaScript inlines the engine (API-host-hands-comb-engine), and
+when the bundle carries either seam of the bridge's test mode, each by a mark of its own the
+bridge's source names once, `DETACHING_MARK` in the message of `detaching` and `TRAP_EXPORT`, the
+name of the trap's export (API-bridge-hands-node-shape-parts, API-trapped-engine-is-lost); it fails
+too when it does not recognise each in the library built in test mode, and the trap in the engine of
 `packages/comb/wasm/test-mode/`, and when that engine's generated glue differs from the production
 engine's, which the example hands it over with. The benchmark and the browser test of the built
 example fail where `testMode()` says the build runs the bridge in test mode.
