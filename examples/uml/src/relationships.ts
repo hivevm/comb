@@ -2,7 +2,7 @@
 // draws an edge in one colour, solid or dashed, with a filled arrowhead at its target or none, and
 // with a list of one label, `kind`; Comb has no diamond and no arrowhead at the source. So each
 // kind is told by a family of colour, its dash pattern, and its arrowhead, and by its label where
-// those cannot tell it; docs/CONVENTIONS.md records the mapping, and the sidebar's legend lists it.
+// those cannot tell it (docs/CONVENTIONS.md); the table below maps it, and the legend lists it.
 // The state diagram's transition is a kind of its own, drawn grey with an open arrowhead, as UML
 // 2.5.1 draws one, and so is the anchor of a comment, grey, dashed, and without one. The activity
 // diagram's control and object flows are drawn as a transition is; its interrupting edge and the

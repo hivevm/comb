@@ -1,5 +1,5 @@
-// What more than one browser test of the UML example uses: opening it, the conventions' styles of
-// the kinds of relationship, and reading and pressing its canvas.
+// What more than one browser test of the UML example uses: opening it, the styles of the
+// kinds of relationship, and reading and pressing its canvas.
 import type { Page } from "@playwright/test";
 import type { NodeData, PlacedNodeData } from "comb";
 
@@ -13,11 +13,11 @@ export async function open(page: Page): Promise<void> {
   await page.evaluate(() => window.uml.loadReport);
 }
 
-/** How docs/CONVENTIONS.md draws each kind of relationship, in the order the legend lists them:
+/** How the example draws each kind of relationship, in the order the legend lists them:
  *  its name, colour, whether it is dashed (`[6, 4]`), its arrowhead, and its label with the path
- *  parameter it stands at. Written here from the conventions, not read from the example, so that
+ *  parameter it stands at. Written here, not read from the example, so that
  *  a style the example's table gets wrong fails. */
-export const CONVENTIONS = [
+export const KIND_STYLES = [
   ["association", "Association", 0x6b7280, false, "none"],
   ["directed-association", "Directed association", 0x6b7280, false, "end"],
   ["generalization", "Generalization", 0x1d4ed8, false, "end"],
@@ -27,7 +27,7 @@ export const CONVENTIONS = [
   ["composition", "Composition", 0x15803d, false, "none", "«composition»", 0.4],
 ] as const;
 export const DRAWN = Object.fromEntries(
-  CONVENTIONS.map(([kind, name, color, dashed, arrow, label, t]) => [
+  KIND_STYLES.map(([kind, name, color, dashed, arrow, label, t]) => [
     kind,
     { name, color, dashed, arrow, label, t },
   ]),

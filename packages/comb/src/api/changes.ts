@@ -1,8 +1,9 @@
 // How a change the store records reaches the host application: `GraphChange`, what `onChange`
 // delivers, read from the store and the engine's buffer as copies no listener can reach into
 // (API-edits-report-division-moves), and the listeners of `onChange` and `onSelectionChange`
-// told from one subscription; and the listeners of `onContentClick`, told of each click on an
-// element (REN-node-content-and-hits).
+// told from one subscription; the listeners of `onContentClick`, told of each click on an
+// element (REN-node-content-and-hits); and `applyChange`, which applies a change to the host
+// application's copy of the graph (API-export-apply-change).
 import { positionAt, type Bridge } from "../bridge";
 import type { ContentClick } from "../interaction";
 import {
@@ -11,11 +12,15 @@ import {
   type EdgeFields,
   type EdgeSource,
   type EdgeTarget,
+  type EdgeData,
   type EdgeLabelData,
   type KeptLabel,
+  type Outline,
   type EdgePatch,
+  type GraphData,
   type GraphState,
   type GraphStore,
+  type NodeContent,
   type NodeData,
   type NodePatch,
   type RegionData,
@@ -412,7 +417,7 @@ function nodeChangeOf(change: NodeChange, state: GraphState, bridge: Bridge): Gr
 
 /** The change of the graph `change` names, as `onChange` delivers it: what it carries read from
  *  `state` and, for a position, from the engine's buffer as it is now. */
-function deliveryOf(change: StoreChange, state: GraphState, bridge: Bridge): GraphChange {
+export function deliveryOf(change: StoreChange, state: GraphState, bridge: Bridge): GraphChange {
   if (isNodeChange(change)) return nodeChangeOf(change, state, bridge);
   switch (change.kind) {
     case "loaded":
@@ -446,6 +451,185 @@ function deliveryOf(change: StoreChange, state: GraphState, bridge: Bridge): Gra
       return { kind, by, edge, label, t, offset };
     }
   }
+}
+
+/** A copy of `content`, all down, as `applyChange` takes it into the host's copy. */
+function copiedContent(content: NodeContent): NodeContent {
+  return content.map((row) =>
+    row === "separator"
+      ? row
+      : row.map((element) => {
+          if (element.kind === "progress")
+            return { ...element, segments: element.segments.map((segment) => ({ ...segment })) };
+          if (element.kind === "metric") return { ...element, trend: { ...element.trend } };
+          return { ...element };
+        }),
+  );
+}
+
+/** A copy of `outline`. */
+const copiedOutline = (outline: Outline): Outline =>
+  typeof outline === "string" ? outline : [outline[0], outline[1]];
+
+/** A copy of `regions`, at every depth. A walk that does not recurse, so that a tree of any depth
+ *  is copied. */
+function copiedRegions(regions: readonly RegionData[]): RegionData[] {
+  const top: RegionData[] = [];
+  const pending: [readonly RegionData[], RegionData[]][] = [[regions, top]];
+  for (let next = pending.pop(); next; next = pending.pop()) {
+    const [from, into] = next;
+    for (const { line, regions: inner, ...region } of from) {
+      const copy: RegionData = {
+        ...region,
+        line: typeof line === "string" ? line : [line[0], line[1]],
+      };
+      if (inner) {
+        copy.regions = [];
+        pending.push([inner, copy.regions]);
+      }
+      into.push(copy);
+    }
+  }
+  return top;
+}
+
+/** A copy of `node`, all down. */
+function copiedNode(node: Readonly<NodeData>): NodeData {
+  const { content, outline, regions, ...rest } = node;
+  const copy = { ...rest, content: copiedContent(content) } as NodeData;
+  if (outline !== undefined) copy.outline = copiedOutline(outline);
+  if (regions !== undefined) (copy as { regions?: RegionData[] }).regions = copiedRegions(regions);
+  return copy;
+}
+
+/** A copy of `edge`, all down. */
+function copiedEdge(edge: Readonly<EdgeData>): EdgeData {
+  const { dash, labels, ...rest } = edge;
+  const copy = { ...rest } as EdgeData;
+  if (dash !== undefined) copy.dash = [dash[0], dash[1]];
+  if (labels !== undefined) copy.labels = copiedLabels(labels);
+  return copy;
+}
+
+/** The nodes of `graph` by identifier, each of a list a change names found in one pass. */
+function nodesById(graph: GraphData): Map<string, NodeData> {
+  return new Map(graph.nodes.map((node) => [node.id, node]));
+}
+
+/** Gives `regions`, at every depth, the sizes `sizes` names by identifier; a region they do not
+ *  name keeps its size. A walk that does not recurse, so that a tree of any depth takes them. */
+function sized(regions: readonly RegionData[] | undefined, sizes: readonly RegionSize[]): void {
+  const size = new Map(sizes.map((each) => [each.id, each.size]));
+  const pending = [...(regions ?? [])];
+  for (let region = pending.pop(); region; region = pending.pop()) {
+    region.size = size.get(region.id) ?? region.size;
+    pending.push(...(region.regions ?? []));
+  }
+}
+
+/** Sets the position relative to its container of each node of `moved` that `graph` holds. */
+function placed(
+  graph: GraphData,
+  moved: readonly { readonly id: string; readonly x: number; readonly y: number }[],
+): void {
+  if (moved.length === 0) return;
+  const nodes = nodesById(graph);
+  for (const { id, x, y } of moved) {
+    const node = nodes.get(id);
+    if (node) Object.assign(node, { x, y });
+  }
+}
+
+/** Drops from `graph` the nodes `nodes` and the edges `edges` name. */
+function without(graph: GraphData, nodes: readonly string[], edges: readonly string[]): void {
+  const [goneNodes, goneEdges] = [new Set(nodes), new Set(edges)];
+  if (goneNodes.size > 0) graph.nodes = graph.nodes.filter(({ id }) => !goneNodes.has(id));
+  if (goneEdges.size > 0) graph.edges = graph.edges.filter(({ id }) => !goneEdges.has(id));
+}
+
+/** The node of `graph` named `id`, as one whose fields a change may set. */
+const nodeIn = (graph: GraphData, id: string) =>
+  graph.nodes.find((node) => node.id === id) as Record<string, unknown> | undefined;
+
+/** The edge of `graph` named `id`. */
+const edgeIn = (graph: GraphData, id: string) => graph.edges.find((edge) => edge.id === id);
+
+/** How `applyChange` applies each kind of change to the host application's copy; the type
+ *  checker fails it where a kind is left out (API-export-apply-change). */
+const APPLY: {
+  readonly [K in GraphChange["kind"]]: (
+    graph: GraphData,
+    change: Extract<GraphChange, { kind: K }>,
+  ) => void;
+} = {
+  // The host sets its copy to what it loads; the defaults Comb filled in are not told.
+  loaded: () => {},
+  nodeAdded: (graph, { node }) => void graph.nodes.push(copiedNode(node)),
+  nodeUpdated: (graph, { id, patch }) => {
+    const node = nodeIn(graph, id);
+    if (!node) return;
+    const { content, outline, regions, ...rest } = patch;
+    Object.assign(node, rest);
+    if (content !== undefined) node.content = copiedContent(content);
+    if (outline !== undefined) node.outline = copiedOutline(outline);
+    if (regions === undefined) return;
+    if (regions.length > 0) node.regions = copiedRegions(regions);
+    else {
+      // Undivided: Comb tells no `divide` then.
+      delete node.divide;
+      delete node.regions;
+    }
+  },
+  nodeMoved: (graph, change) => {
+    const node = nodeIn(graph, change.id);
+    if (!node) return;
+    if ("side" in change)
+      return void Object.assign(node, { side: change.side, offset: change.offset });
+    Object.assign(node, { x: change.x, y: change.y });
+    if (change.container === null) delete node.container;
+    else node.container = change.container;
+  },
+  nodeResized: (graph, { id, x, y, width, height, moved, regions }) => {
+    const node = nodeIn(graph, id);
+    if (node) {
+      Object.assign(node, { x, y, width, height });
+      sized(node.regions as RegionData[] | undefined, regions);
+    }
+    placed(graph, moved);
+  },
+  regionsMoved: (graph, { node, regions, moved }) => {
+    sized(nodeIn(graph, node)?.regions as RegionData[] | undefined, regions);
+    placed(graph, moved);
+  },
+  nodesRemoved: (graph, { nodes, edges }) => without(graph, nodes, edges),
+  edgeAdded: (graph, { edge }) => void graph.edges.push(copiedEdge(edge as EdgeData)),
+  edgeUpdated: (graph, { id, patch }) => {
+    const edge = edgeIn(graph, id) as Record<string, unknown> | undefined;
+    if (!edge) return;
+    const { dash, labels, ...rest } = patch;
+    Object.assign(edge, rest);
+    // `null` clears a dash or the labels, which a patch replaces whole.
+    if (dash === null) delete edge.dash;
+    else if (dash !== undefined) edge.dash = [dash[0], dash[1]];
+    if (labels === null) delete edge.labels;
+    else if (labels !== undefined) edge.labels = copiedLabels(labels);
+  },
+  edgesRemoved: (graph, { edges }) => without(graph, [], edges),
+  labelMoved: (graph, { edge: id, label: moved, t, offset }) => {
+    const edge = edgeIn(graph, id);
+    if (edge?.labels?.some((label) => label.id === moved))
+      edge.labels = edge.labels.map((label) =>
+        label.id === moved ? { ...label, t, offset } : label,
+      );
+  },
+};
+
+/** Applies `change`, as `onChange` delivered it, to the host application's copy of the graph
+ *  `graph`, in place, as Comb applied it; a node, a region, an edge, or a label the change names
+ *  that `graph` does not hold is left alone. It needs no Comb and no engine
+ *  (API-export-apply-change). */
+export function applyChange(graph: GraphData, change: GraphChange): void {
+  (APPLY[change.kind] as (graph: GraphData, change: GraphChange) => void)(graph, change);
 }
 
 /** `onChange` and `onSelectionChange` of one Comb, told from one subscription to `store`, so that

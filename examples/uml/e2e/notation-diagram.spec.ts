@@ -511,8 +511,8 @@ for (const [name, kind, added] of RIDES_NOTHING)
     expect(bands).toEqual(added.regions);
   });
 
-/** Why the example refuses a parameter set dropped on no action, written here from
- *  docs/CONVENTIONS.md. */
+/** Why the example refuses a parameter set dropped on no action, written here, not
+ *  read from the example. */
 const NO_ACTION = "A parameter set groups pins of an action; drop it on an action's side.";
 
 test("a parameter set dropped on the canvas is refused and the sidebar says why; dropped on an action's side, it lies there around two new input pins drawn above it", async ({
@@ -722,8 +722,8 @@ async function bandsOf(page: Page, ids: readonly string[]) {
 }
 
 /** Why the example refuses a partition dropped neither on the frame nor on a partition, and one
- *  dropped onto the partition of the user, which holds elements, written here from
- *  docs/CONVENTIONS.md. */
+ *  dropped onto the partition of the user, which holds elements, written here, not
+ *  read from the example. */
 const NO_PARTITION =
   "A partition divides an empty partition or adds one to the frame; drop it there.";
 const HOLDS_ELEMENTS = "User holds elements; only an empty partition is divided.";

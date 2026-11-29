@@ -272,7 +272,7 @@ async function boxesOf(page: Page): Promise<Record<string, Box>> {
 }
 
 /** Pairs the user connects, each its source and its target, the sides of their connectors, and
- *  why the sidebar says the table of refusals refuses it, written here from docs/CONVENTIONS.md;
+ *  why the sidebar says the table of refusals refuses it, written here, not read from the example;
  *  or the kind it adds where the table allows it. */
 type Connection = [string, "left" | "right", string, "left" | "right", string];
 const CONNECTIONS: Connection[] = [

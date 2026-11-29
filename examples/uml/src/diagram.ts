@@ -8,9 +8,7 @@
 // the container under it or on the border of the node under it.
 import type {
   Comb,
-  EdgeData,
   EdgeLabelData,
-  EdgePatch,
   GraphChange,
   GraphData,
   NodeData,
@@ -18,6 +16,7 @@ import type {
   RegionData,
   Side,
 } from "comb";
+import { applyChange } from "comb";
 import {
   KINDS,
   labelIn,
@@ -60,8 +59,9 @@ interface Box {
 
 /** How thick the band a region's name stands in is, as Comb draws it
  *  (ARCH-regions-are-container-slots): copied from `BAND` in `crates/engine/src/graph/regions.rs`,
- *  since Comb's interface tells a host application neither the band nor a region's box (backlog
- *  `region-box-is-not-told`; accepted by the human on 2026-11-19). */
+ *  since Comb's interface tells a host application neither the band nor a region's box (accepted
+ *  by the human on 2026-11-19; ticket
+ *  docs/plan/backlog-2026-11-29/04-a-host-application-asks-where-a-region-lies.md). */
 const BAND = 24;
 
 /** Why a connection between two nodes is refused where one of them has no kind, as the node of a
@@ -590,9 +590,13 @@ export class Diagram {
     for (const record of added.records) this.nodes.set(record.id, record);
   }
 
-  /** Takes `change` into the diagram. */
+  /** Takes `change` into the diagram: into its graph through `applyChange`
+   *  (API-export-apply-change), and into its records beside the graph. */
   mirror(change: GraphChange): void {
-    (MIRROR[change.kind] as (diagram: Diagram, change: GraphChange) => void)(this, change);
+    applyChange(this.graph, change);
+    if (change.kind === "nodesRemoved") this.removed(change.nodes, change.edges);
+    if (change.kind === "edgesRemoved") this.removed([], change.edges);
+    if (change.kind === "edgeAdded") this.added(change.edge);
   }
 
   /** The nodes that go with node `id` and with no other: a point's or a pin's name, an expansion
@@ -607,16 +611,14 @@ export class Diagram {
     return this.descriptor.family.companionsOf?.(record) ?? [];
   }
 
-  /** Drops the nodes, their records, and the edges a removal
-   *  names; and asks Comb, once the change is told, to remove what went with each node removed and
-   *  is left, a point's or a pin's name and an expansion node's outer rectangles. */
-  removed(nodes: readonly string[], edges: readonly string[]): void {
-    const [goneNodes, goneEdges] = [new Set(nodes), new Set(edges)];
+  /** Drops the records of the nodes and the edges a removal names, which `applyChange` dropped
+   *  from the graph; and asks Comb, once the change is told, to remove what went with each node
+   *  removed and is left, a point's or a pin's name and an expansion node's outer rectangles. */
+  private removed(nodes: readonly string[], edges: readonly string[]): void {
+    const goneNodes = new Set(nodes);
     const names = nodes
       .flatMap((id) => this.companionsOf(id))
       .filter((name) => !goneNodes.has(name) && this.node(name));
-    this.graph.nodes = this.graph.nodes.filter(({ id }) => !goneNodes.has(id));
-    this.graph.edges = this.graph.edges.filter(({ id }) => !goneEdges.has(id));
     for (const id of nodes) this.nodes.delete(id);
     for (const id of edges) {
       this.kinds.delete(id);
@@ -646,11 +648,11 @@ export class Diagram {
     });
   }
 
-  /** Adds `edge`; one without a kind, as the user connects it, becomes the kind a connection
-   *  between its ends adds, docked as the descriptor says. A transition or a flow has no record of
-   *  its parts until the sidebar first edits them. */
-  added(edge: AddedEdge): void {
-    this.graph.edges.push({ ...edge });
+  /** Keeps the record of `edge`, which `applyChange` added to the graph; one without a kind, as
+   *  the user connects it, becomes the kind a connection between its ends adds, docked as the
+   *  descriptor says. A transition or a flow has no record of its parts until the sidebar first
+   *  edits them. */
+  private added(edge: AddedEdge): void {
     if (this.kinds.has(edge.id)) return;
     const { docking } = this.descriptor;
     // The user connects nodes alone (API-edges-dock-nodes-or-edges), so both ends are nodes.
@@ -667,31 +669,9 @@ function holdsAlone({ name, regions = [] }: RegionData): string {
   return `${name} holds ${names.join(" and ")} alone; drop into ${names.join(" or ")}.`;
 }
 
-/** `edge` with `patch` merged, as Comb merges it: `null` clears a dash or the labels, which a
- *  patch replaces whole. */
-function patched(edge: EdgeData, patch: EdgePatch): void {
-  const { dash, labels, ...rest } = patch;
-  Object.assign(edge, rest);
-  if (dash !== undefined) edge.dash = dash ?? undefined;
-  if (labels !== undefined) edge.labels = labels ?? undefined;
-}
-
 /** `regions` and the regions within them, at every depth, each before those it holds. */
 function depthFirst(regions: readonly RegionData[]): RegionData[] {
   return regions.flatMap((region) => [region, ...depthFirst(region.regions ?? [])]);
-}
-
-/** Gives `regions`, at every depth, the sizes `sizes` names by identifier, as Comb told them. */
-function sized(
-  regions: RegionData[] | undefined,
-  sizes: readonly { readonly id: string; readonly size: number }[],
-): void {
-  // A walk that does not recurse, so that a tree of any depth takes its sizes.
-  const pending = [...(regions ?? [])];
-  for (let region = pending.pop(); region; region = pending.pop()) {
-    region.size = sizes.find(({ id }) => id === region!.id)?.size ?? region.size;
-    for (const inner of region.regions ?? []) pending.push(inner);
-  }
 }
 
 /** The box of the last region of `path`, the regions from those `node` is divided into down to
@@ -735,48 +715,3 @@ function regionBox(box: Box, divide: string, regions: readonly RegionData[], id:
   }
   return box;
 }
-
-/** How the diagram takes each kind of change; the type checker fails it where a kind is left
- *  out. */
-const MIRROR: {
-  [K in GraphChange["kind"]]: (diagram: Diagram, change: Extract<GraphChange, { kind: K }>) => void;
-} = {
-  // `load` sets the diagram before it hands the graph to Comb.
-  loaded: () => {},
-  nodeAdded: (diagram, { node }) => void diagram.graph.nodes.push({ ...node }),
-  nodeUpdated: (diagram, { id, patch }) => void Object.assign(diagram.node(id) ?? {}, patch),
-  nodeMoved: (diagram, change) => {
-    // A border node keeps its side and offset, any other node its position and its container.
-    const node: Partial<NodeData> = diagram.node(change.id) ?? {};
-    if ("side" in change) {
-      Object.assign(node, { side: change.side, offset: change.offset });
-      return;
-    }
-    Object.assign(node, { x: change.x, y: change.y });
-    if (change.container === null) delete node.container;
-    else Object.assign(node, { container: change.container });
-  },
-  nodeResized: (diagram, { id, x, y, width, height, moved, regions }) => {
-    Object.assign(diagram.node(id) ?? {}, { x, y, width, height });
-    for (const at of moved) Object.assign(diagram.node(at.id) ?? {}, { x: at.x, y: at.y });
-    sized(diagram.node(id)?.regions, regions);
-  },
-  regionsMoved: (diagram, { node, regions, moved }) => {
-    sized(diagram.node(node)?.regions, regions);
-    for (const at of moved) Object.assign(diagram.node(at.id) ?? {}, { x: at.x, y: at.y });
-  },
-  nodesRemoved: (diagram, { nodes, edges }) => diagram.removed(nodes, edges),
-  edgeAdded: (diagram, { edge }) => diagram.added(edge),
-  edgeUpdated: (diagram, { id, patch }) => {
-    const edge = diagram.edge(id);
-    if (edge) patched(edge, patch);
-  },
-  edgesRemoved: (diagram, { edges }) => diagram.removed([], edges),
-  labelMoved: (diagram, { edge: id, label: moved, t, offset }) => {
-    const edge = diagram.edge(id);
-    if (edge?.labels)
-      edge.labels = edge.labels.map((label) =>
-        label.id === moved ? { ...label, t, offset } : label,
-      );
-  },
-};

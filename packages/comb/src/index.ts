@@ -1,5 +1,6 @@
 // The public interface of Comb.
 export {
+  applyChange,
   createComb,
   EngineLostError,
   EngineSourceError,
