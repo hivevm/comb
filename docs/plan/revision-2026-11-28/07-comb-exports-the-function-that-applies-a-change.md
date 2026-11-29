@@ -20,25 +20,30 @@ implementing against it.
 
 ## Acceptance criteria
 
-- [ ] Given a copy of the graph kept by `applyChange` from `onChange` alone, when the host and the
-      user make an edit of every kind of `GraphChange`, the edits the *Enforcement* of the ADR
-      lists among them, then after each edit the copy equals the graph Comb holds, field by field.
+- [ ] Given a copy of the graph kept by `applyChange` from `onChange` alone, its graph built by a
+      load of an empty graph and the host's `addNode` and `addEdge`, when the host and the user
+      make an edit of every kind of `GraphChange`, the edits the *Enforcement* of the ADR lists
+      among them, then after each edit the copy equals the graph Comb holds, field by field, each
+      node's width and height as the engine holds them. A `loaded` leaves the copy as it was.
 - [ ] Given a change that names a node, a region, an edge, or a label the copy does not hold, when
       `applyChange` applies it, then the copy is left as it was.
 - [ ] Given a change applied by `applyChange`, when the host mutates its copy afterwards, then
-      nothing Comb holds changes: the copy shares no object with the store (*Hand the host
-      copies*).
-- [ ] Given `applyChange` called with no `Comb` created, or after `destroy`, when it applies a
-      change, then it applies it as before.
+      nothing Comb holds and nothing the change holds changes: the copy shares no object with the
+      store (*Hand the host copies*) nor with the change, which every listener is handed.
+- [ ] Given the changes a Comb told, recorded, when they are replayed by `applyChange` on a fresh
+      copy with no store and no engine alive, then the copy is the one kept while the Comb ran.
 - [ ] Given both examples, when their copies are read, then neither defines `patched` or
       `MIRROR`'s handlers for the graph any more; each calls `applyChange` and keeps only its own
       records, and its end-to-end tests stay green.
 
 ## Read first
 
-- Touches: `packages/comb/src/index.ts`, `packages/comb/src/api/changes.ts`,
+- Touches: `packages/comb/src/index.ts`, `packages/comb/src/api/index.ts`,
+  `packages/comb/src/api/changes.ts`, `packages/comb/src/api/changes.test.ts`,
   `packages/comb/src/api/graph-change.test.ts`, `examples/metric-tree/src/main.ts`,
-  `examples/uml/src/diagram.ts`, `docs/adr/API-export-apply-change.md`
+  `examples/uml/src/diagram.ts`, `docs/adr/API-export-apply-change.md`, `docs/CONVENTIONS.md`
+  (only the entry *A host application's copy follows what Comb took*), `docs/ARCHITECTURE.md`
+  (the part of `api` and the metric-tree example's copy)
 - [API-export-apply-change](../../adr/API-export-apply-change.md) in full, and
   [API-edits-report-division-moves](../../adr/API-edits-report-division-moves.md) for the kinds
   and fields of `GraphChange` in force.
