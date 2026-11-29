@@ -71,6 +71,8 @@ The human decided the two open choices of ticket 05 of backlog-2026-11-29 on 202
 - `gpuEdgeIndices` finds the mesh's GPU index buffer as the buffer bound to
   `ELEMENT_ARRAY_BUFFER` when the wrapped WebGL context of `work()` sees the mesh's index data
   uploaded, with no read of `_gpuData`.
+- The wrap also takes the buffer bound to `COPY_WRITE_BUFFER` when the mesh's index data is
+  uploaded through it, so that `work()` may be called at any time.
 
 ## Decision
 
@@ -151,18 +153,19 @@ PixiJS 8.23.0 uploads it. The scene queries anew at the release, past those few 
     - The count must start where `work()` starts the other GPU numbers: at its first call for the
       canvas.
     - Comb must keep no count of the mesh's uploads of its own.
-11. **What `comb/testing` reads back:** `gpuEdgeIndices` reads the GPU buffer bound to
-    `ELEMENT_ARRAY_BUFFER` when the wrapped context of `work()` sees the mesh's index data
-    uploaded.
+11. **What `comb/testing` reads back:** `gpuEdgeIndices` reads the GPU buffer into which the
+    wrapped context of `work()` last saw the mesh's index data uploaded.
     - The wrapped context must take that buffer at a `bufferData` or `bufferSubData` call whose
-      target is `ELEMENT_ARRAY_BUFFER` and whose source data is a view on the mesh's index array.
-    - It must read the binding by `getParameter(ELEMENT_ARRAY_BUFFER_BINDING)` at that call.
+      source data is a view on the mesh's index array, and whose target is
+      `ELEMENT_ARRAY_BUFFER` or `COPY_WRITE_BUFFER`.
+    - It must read the binding of that target by `getParameter`, at that call:
+      `ELEMENT_ARRAY_BUFFER_BINDING` or `COPY_WRITE_BUFFER_BINDING`.
     - `gpuEdgeIndices` must read the buffer's size by `getBufferParameter` and its data by
       `getBufferSubData`, through `COPY_READ_BUFFER`, and restore that binding.
     - `gpuEdgeIndices` must return no index until the context has seen such an upload. Its first
       call for a canvas starts the wrap, as a call of `work()` does.
-    - The example must call `work()` once after it creates its canvas and before its first
-      render, so that the wrap sees the mesh's first draw.
+    - A caller may start the wrap at any time. The first upload of the mesh's indices after
+      it, at a draw or at a `set` or a `hide`, names the buffer.
     - `packages/comb/src/testing.ts` must not read a member of a PixiJS object whose name starts
       with `_`.
 
@@ -192,17 +195,16 @@ For the upload model and the testing entry:
 - **The count at the context by GPU buffer** — the wrap records which GPU buffers the mesh's
   arrays went into and counts every upload into them. Exact too, but it needs each buffer's first
   upload seen before it counts, and the source data names the mesh at every call anyway.
-- **The GPU buffer bound at the target of any upload of the mesh's indices** — the wrap takes
-  the binding of `COPY_WRITE_BUFFER` too, so that every upload names the buffer, not the first
-  draw's alone, and a wrap begun after the first draw still finds it. The human chose the binding
-  of `ELEMENT_ARRAY_BUFFER`.
+- **The binding of `ELEMENT_ARRAY_BUFFER` alone** — the human's first choice. With PixiJS 8.23.0
+  on WebGL2 the mesh's indices pass that target at the mesh's first draw alone, so the wrap had to
+  begin before the first frame, and the example had to call `work()` then.
 - **A wrap of a PixiJS method** — `updateBuffer` or `_upload`, as before 12ffb82f and after it;
   each broke when PixiJS moved its uploads, and `_upload` is internal.
 - **The GPU buffer from `ELEMENT_ARRAY_BUFFER_BINDING` at the mesh's draw** — the vertex array
   PixiJS binds for the mesh names its index buffer. But the testing entry then has to tell the
   mesh's draw among all draws, by the count or the program, which PixiJS's batching changes.
 - **The wrap installed when the canvas is created** — `createComb` would call a hook that
-  `comb/testing` registers on import, so that every upload is seen without the example's call.
+  `comb/testing` registers on import, so that every upload is seen from the first frame.
   Exact from the first frame, but `comb` gains a seam for its testing entry, and a host
   application that imports `comb/testing` pays the wrap on every canvas.
 - **`gpuEdgeIndices` forcing an upload** — its first call would update the whole index buffer and
@@ -245,9 +247,8 @@ For the upload model and the testing entry:
   again needs the marks of the old model back; the read-back test of a `set` and a `hide` before
   one draw fails then.
 - Negative / trade-offs: `gpuEdgeIndices` and `meshBytesUploaded` see only what the context
-  uploaded after the wrap began, so the example calls `work()` once at its start. With PixiJS
-  8.23.0 on WebGL2 the mesh's indices pass `ELEMENT_ARRAY_BUFFER` at its first draw alone, so a
-  wrap begun later finds no GPU buffer to read back.
+  uploaded after the wrap began. A read of `gpuEdgeIndices` before the mesh's indices uploaded
+  once since then returns no index.
 - Negative / trade-offs: every negative of
   [REN-moving-layer-moves-content](REN-moving-layer-moves-content.md) stays: the particle upload of
   a removed node, the edge ranges and the move counter, the growth of the moving layer up to 256
