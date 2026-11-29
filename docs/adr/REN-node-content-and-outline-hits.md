@@ -385,14 +385,15 @@ an image that is not square fitted into it, that an icon not yet registered draw
 it is, that a name registered again draws the new image, and that `registerIcon` refuses a
 string, a URL, an image that has not loaded, and a name no icon can give, and requests nothing;
 `packages/comb/src/render/icons.test.ts` asserts that the replaced texture is destroyed. Each
-cites this ADR with `Verifies: REN-node-content-and-hits`, and the first also `Verifies: Q-4`.
+cites this ADR with `Verifies: REN-node-content-and-outline-hits`, and the first also
+`Verifies: Q-4`.
 A browser test of the example adds a node of each type of the metric tree. It asserts that the drawn
 height equals `heightOf` of the node's content and width. It asserts that content of the same kinds
 has the same height with other texts and at another width. It asserts that content without rows is
 as high as it is wide. It asserts that malformed content, and a width `addNode` refuses, is refused
 with the problem `addNode` gives it, naming the node `""`.
 
-The tests of the hit test cite this ADR with `Verifies: REN-node-content-and-hits` too:
+The tests of the hit test cite this ADR with `Verifies: REN-node-content-and-outline-hits` too:
 
 - **Against a scan:** a test of `crates/engine/src/graph/hit.rs` hits random points of random graphs
   with labels and connectors, at each level, and asserts the target a brute-force scan finds in
