@@ -3,7 +3,7 @@
 - **Status:** 🟡 proposed
 - **Date:** 2026-11-29
 - **Deciders:** Markus Brigl
-- **Applies to:** the `Comb` interface in `packages/comb/src/api/`, the types `packages/comb/src/index.ts` exports, and every host application that places nodes by the box of a node or a region, `examples/uml/src/diagram.ts` among them
+- **Applies to:** the `Comb` interface in `packages/comb/src/api/`, and every host application that places nodes by the box of a node or a region, `examples/uml/src/diagram.ts` among them
 
 ## Context
 
@@ -40,17 +40,22 @@ method returns is a copy.
 
 The human decided on 2026-11-29 for a query, a method of `Comb` that answers the box of a node or
 a region by its identifier, over an exported constant of the band's thickness, and that it takes
-this ADR first. The query serves G-1, G-14, and G-16, and Q-3: a public interface fully typed,
-which a host application can rely on instead of the engine's internals.
+this ADR first. The human decided its shape the same day: `comb.boxOf(id)` returns
+`{ x, y, width, height }` or `undefined`, the world box of a node or a region by its identifier in
+absolute world coordinates, a fresh object at each call, `undefined` for an identifier the graph
+does not hold, and current right after an edit and inside a listener of `onChange`. The query
+serves G-1, G-14, and G-16, and Q-3: a public interface fully typed, which a host application can
+rely on instead of the engine's internals.
 
 ## Decision
 
-We will give `Comb` a method `boxOf(id: string): Box | undefined` that answers the world box of
-the node, border node, or region `id`, as the engine keeps it at the call, as a new object
-`{ x, y, width, height }` of the type `Box` that `comb` exports, and `undefined` where the graph
-holds no node and no region `id`.
+We will give `Comb` a method
+`boxOf(id: string): { x: number; y: number; width: number; height: number } | undefined` that
+answers the world box of the node, border node, or region `id`, as the engine keeps it at the
+call, as a new object, and `undefined` where the graph holds no node and no region `id`.
 
-- **The box:** the top left corner in world coordinates and the size in world units, the numbers
+- **The box:** the top left corner in absolute world coordinates, never relative to a container,
+  and the size in world units, the numbers
   the engine keeps for the slot, which the scene draws and a resize starts from. A region's box is
   the whole of it, its name band included. A node's box is its outline's box, whatever its node
   shape.
@@ -74,7 +79,8 @@ holds no node and no region `id`.
 **Out of scope:** the part of a region below its name band, and the band's thickness, which a host
 application with the box of each region needs neither of; the box of an edge or of a label; a
 query by point, which `worldPointAt` and the host application's own boxes answer; many boxes in one
-call; a box in screen coordinates.
+call; a box in screen coordinates; a named type of the box, which `comb` can export later
+without changing the method.
 
 ## Latitude
 
@@ -102,6 +108,10 @@ None.
   stands in its documentation as it does in `worldPointAt`'s.
 - **Return the engine's generated type `NodeBox`** — the same fields, but a region is no node, and
   the generated types are the bridge's, which `comb` does not export.
+- **A position relative to the container**, as `NodeData` gives one — a host application that
+  places a node in a region subtracts the region's box from a world point, as `worldPointAt`
+  answers it, so the absolute box is what it needs; a relative one it would sum up the containers
+  for, which is the computation this method retires.
 
 ## Sources / Prior art
 
@@ -124,8 +134,8 @@ None.
   node moves no drop off its region.
 - Positive: the UML example loses `pathBox`, `regionBox`, `bandless`, and `BAND`, and its box of
   a node no longer asks `heightOf`.
-- Negative / trade-offs: one more method of the public interface, and one more exported type, which
-  every later change of the layout keeps; a host application that asks at 50,000 nodes asks once
+- Negative / trade-offs: one more method of the public interface, which every later change of the
+  layout keeps; a host application that asks at 50,000 nodes asks once
   per box, each a read of the engine's buffers.
 - Negative / trade-offs: the box carries the engine's `f32` numbers, so a host application that
   sums positions in `f64` itself may differ from it in the last bits far from the origin; the
