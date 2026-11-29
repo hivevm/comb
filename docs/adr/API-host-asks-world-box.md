@@ -149,20 +149,23 @@ None.
 
 ## Enforcement
 
-The tests below cite `Verifies: API-host-asks-world-box`.
+The tests of `packages/comb/src/api/boxes.test.ts` cite `Verifies: API-host-asks-world-box`.
 
-- A test of `packages/comb/src/api/` loads a node divided side by side into named regions, one of
-  them divided again into named regions, as the notation diagram's partitions. A node lies in an
-  inner region, and a border node rides the divided node. The test asks `boxOf` of the node, of a
-  region, of a region within a region, of the inner node, and of the border node. It asserts that
-  each equals the box the engine keeps for its slot, as `inspect` of `comb/testing` reads it. It
-  does so near the origin and far from it, where `f32` rounds by more than a world unit.
-- The same test resizes the divided node and drags a line between its regions, by the user, and in
-  a listener of `onChange` asks the box of a region; it asserts the box after the edit.
-- The same test asks an identifier the graph never held, one it removed, and a value that is no
-  string. It asserts `undefined`, no change told, and the store as it was. It writes into an answer
-  and asserts that the next answer, and the drawn box, stay as they were. Once the engine is lost,
-  through the test seam of API-trapped-engine-is-lost, it asserts `EngineLostError`.
-- The browser tests of `examples/uml/e2e/notation-diagram.spec.ts` that drop into nested
-  partitions stay green with the example placing its drops by `boxOf`, and
-  `examples/uml/src/diagram.ts` holds no copy of the band's thickness.
+- One loads a node divided side by side into named regions, one of them divided again into named
+  regions, as the notation diagram's partitions. A node lies in an inner region, and a border node
+  rides the divided node. The test asks `boxOf` of the node, of a region, of a region within a
+  region, of the inner node, and of the border node. It asserts that each equals the box the
+  engine keeps for its slot in its buffers, and checks the regions against the band's thickness.
+  Another does so far from the origin, where `f32` rounds by more than a world unit.
+- One resizes the divided node and drags a line between its regions, as the user does. In a
+  listener of `onChange` it asks the boxes of regions and a node, and asserts those after the edit.
+- One asks an identifier the graph never held, one it removed, and values that are no string. It
+  asserts `undefined`, no change told, and the store as it was.
+- One writes into an answer and asserts that the next answer and the engine's box stay as they
+  were.
+- One loses the engine through the test seam of API-trapped-engine-is-lost, in a process of its
+  own, and asserts `EngineLostError` for a held identifier and an unknown one.
+
+The browser tests of `examples/uml/e2e/notation-diagram.spec.ts` that drop into nested partitions
+stay green with the example placing its drops by `boxOf`. `examples/uml/src/diagram.ts` holds no
+copy of the band's thickness.
