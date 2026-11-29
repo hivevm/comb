@@ -1,6 +1,6 @@
 # API-bridge-gives-height-back: Structured data crosses the bridge through serde-wasm-bindgen with generated types, a load's graph data and node content as columns whose strings cross in pieces, coordinate streams through typed-array views on engine-owned buffers, the store keeps no node's size, which every reader takes from those buffers, the engine hands the shell each node shape's drawn parts, and the shell gives a node back the height it was given
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-11-29
 - **Deciders:** Markus Brigl
 - **Applies to:** `crates/engine-wasm/`, `packages/comb/src/bridge/`, the snapshot of a load in `packages/comb/src/api/snapshot.ts`, the script that writes the corpus of its columns in `packages/comb/src/api/corpus.ts`, every value that crosses between them, the node views of `packages/comb/src/store/`, and the readers of a node's size in `packages/comb/src/render/connectors.ts`, `packages/comb/src/render/particles.ts`, `packages/comb/src/render/nodes.ts`, `packages/comb/src/api/index.ts`, and `packages/comb/src/api/changes.ts`; and the parts of a node shape the engine computes in `crates/engine/src/shape.rs` and the shell asks for in `packages/comb/src/render/scene.ts`; and the height a resize gives back in `packages/comb/src/interaction/resize.ts`
@@ -91,15 +91,15 @@ below that length, since
 which column may grow past it.
 
 A node is its identifier, its position, its width, and its content
-([REN-node-content-and-hits](REN-node-content-and-hits.md)): rows of weighted columns, each holding
-one element of
+([REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md)): rows of weighted
+columns, each holding one element of
 `text`, `icon`, `progress`, `badge`, `metric`, or `action`, from which the engine computes the
 node's height. A node of the metric tree G-9 describes holds several elements, each of two to five
 fields, a progress bar's segments of two fields each, so a load of content holds several times the
 fields of a load of one title per node. Through serde-wasm-bindgen each of them would pay the cost
 per field that made the first frame on the 7763 grow by 27 %. The fields of each kind are those of
-REN-node-content-and-hits's *Elements*: a text's role and its text, an icon's registered name, a
-progress bar's
+REN-node-content-and-outline-hits's *Elements*: a text's role and its text, an icon's registered
+name, a progress bar's
 segments of a fraction and a colour each, a badge's text and colour, a metric's caption, value,
 and trend of a text, a direction, and a colour, and an action's text and identifier. A string
 column of the texts of a load holds every title and more, so it needs the pieces as much as the
@@ -209,16 +209,16 @@ reads and writes as typed-array views created anew after every engine call.
   numbers; `textLimit`, `rowLimit`, `columnLimit`, and
   `segmentLimit` hand the snapshot the limits it cuts a load by, and `badgePaddingX` and
   `badgePaddingY` hand the shell the padding of a badge's pill, by which it places the badge's
-  text ([REN-node-content-and-hits](REN-node-content-and-hits.md)).
+  text ([REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md)).
 - **Graph data of a load:** `loadGraph` takes its nodes and edges as columns, one per field, each in
   slot order, which `api`'s snapshot builds while it reads the host application's graph data once
   ([ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md)). A node crosses as its
   identifier, `x`, `y`, `width`, the height its data may give, and its content
-  ([REN-node-content-and-hits](REN-node-content-and-hits.md)); a load has no title column. The
-  fields G-14 to G-19 add cross as columns of their own in slot order, as the other fields do: a
-  node's container as a slot, its mark as a container, its outline, its node shape as a code, and
-  whether it is resizable; a border node's attached node as a slot, with its side and offset; the
-  regions of a node as node slots of their own
+  ([REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md)); a load has no title
+  column. The fields G-14 to G-19 add cross as columns of their own in slot order, as the other
+  fields do: a node's container as a slot, its mark as a container, its outline, its node shape as a
+  code, and whether it is resizable; a border node's attached node as a slot, with its side and
+  offset; the regions of a node as node slots of their own
   ([ARCH-regions-are-container-slots](ARCH-regions-are-container-slots.md)), each with the slot it
   divides, its direction, its size, its line, and its name; and an edge's end on another edge as
   that edge's slot with its path parameter, and its lightning bolt. An optional field crosses with
@@ -257,7 +257,7 @@ reads and writes as typed-array views created anew after every engine call.
     node's content is checked after its other checks, row by row and element by element, each
     element's fields in their order:
     - the number of rows (`tooManyRows`) and of a row's columns (`tooManyColumns`) against the
-      limits [REN-node-content-and-hits](REN-node-content-and-hits.md) names;
+      limits [REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md) names;
     - the element's kind (`invalidElementKind`), a kind code naming no kind;
     - its weight (`invalidWeight`), which is a positive finite number;
     - a text's role (`invalidRole`) and a trend's direction (`invalidDirection`), a code naming no
@@ -276,16 +276,16 @@ reads and writes as typed-array views created anew after every engine call.
     - a progress bar's number of segments (`tooManySegments`) against its limit, each segment's
       fraction (`invalidFraction`), which is finite and not negative, and their sum
       (`fractionsPastOne`), which is at most 1 and 1e-9 beyond it
-      ([REN-node-content-and-hits](REN-node-content-and-hits.md)). A progress bar's fields are
-      checked as its number of segments, then each segment's fraction and colour in the order of its
-      segments, then their sum. A metric's fields are checked as its trend's direction, then its
-      caption, its value, and its trend's text, then its trend's colour. An icon's one field is its
-      name, checked as a string of content as the field `name`.
+      ([REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md)). A progress bar's
+      fields are checked as its number of segments, then each segment's fraction and colour in the
+      order of its segments, then their sum. A metric's fields are checked as its trend's direction,
+      then its caption, its value, and its trend's text, then its trend's colour. An icon's one
+      field is its name, checked as a string of content as the field `name`.
 
     Each names the node by its identifier, and the row and column of the element where it has them;
     a segment's refusal names the segment too. The limits' numbers are the bridge crate's to state
-    ([REN-node-content-and-hits](REN-node-content-and-hits.md)). The budget of a load's strings of
-    content admits at
+    ([REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md)). The budget of a
+    load's strings of content admits at
     least 1,000 code units for each of 1,000,000 nodes, a title of full length on every node a load
     may hold, and stays below 2^32, so that every boundary fits a `Uint32Array`. A load hands over
     no title: `invalidTitle` and `titleTooLong` are no refusals of a load, since the first pass and
@@ -368,8 +368,8 @@ reads and writes as typed-array views created anew after every engine call.
 - **Streams:** every buffer the shell reads is one of these:
   - node positions as `Float32Array`, with `x, y` per node slot, and node sizes, the sizes buffer,
     as `Float32Array`, with `width, height` per node slot, the height the node has
-    ([REN-node-content-and-hits](REN-node-content-and-hits.md)), the greater of its content's and
-    its data's;
+    ([REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md)), the greater of its
+    content's and its data's;
   - the results of a viewport query: the found node slots as two lists, the containers and the other
     nodes, each in the order [ARCH-engine-edits-nested-graph](ARCH-engine-edits-nested-graph.md)
     gives, and the found edge labels as pairs of their edge's slot and their place in that edge's
@@ -386,7 +386,7 @@ reads and writes as typed-array views created anew after every engine call.
     segments and then its track and no piece of another kind, each piece's rectangle relative to its
     node as `Float32Array`, and its colour as `0xRRGGBB` in `Uint32Array`, a segment's, and 0 for
     the track, whose colour the shell states
-    ([REN-node-content-and-hits](REN-node-content-and-hits.md)); a metric's
+    ([REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md)); a metric's
     colour, its trend's, among the colours, its role's code that of body, and its drawn text its
     caption's, its value's, and its trend's text's, each as much of it as fits followed by an
     ellipsis, one after another, which its parts cut: per placed element the boundaries of its parts
@@ -397,8 +397,8 @@ reads and writes as typed-array views created anew after every engine call.
     as `Uint32Array`, a metric's one where its column holds it and none of another kind, each
     arrow's triangle as three points `x, y` relative to its node as `Float32Array`, drawn in its
     element's colour, so that the engine alone holds the arrow's geometry
-    ([REN-node-content-and-hits](REN-node-content-and-hits.md)); an icon's rectangle is its square,
-    its role's code
+    ([REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md)); an icon's rectangle
+    is its square, its role's code
     that of body, its colour 0, and its text in `contentTexts` its registered name, whole, which the
     shell draws as the image registered under it and never as text;
   - at the near and the middle level, the dashes of the found nodes' dashed outlines: per found
@@ -470,26 +470,26 @@ reads and writes as typed-array views created anew after every engine call.
   `GraphDataProblem` where serde cannot hand the answer back.
   - Limits, each answering a number and throwing nothing: `textLimit()`, `idLimit()`,
     `idBudget()`, `contentBudget()`, `labelLimit()`, `rowLimit()`, `columnLimit()`, and
-    `segmentLimit()` ([REN-node-content-and-hits](REN-node-content-and-hits.md),
+    `segmentLimit()` ([REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md),
     [ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md)).
   - Checks before a load, each answering nothing and throwing a `GraphDataProblem`:
     `checkIdBudget(units)`, `checkGraphSize(nodes, edges)`, and `checkContentBudget(units, node)`
     (this ADR).
   - Measures of the engine, each a number in world units: `badgePaddingX()` and `badgePaddingY()`
-    ([REN-node-content-and-hits](REN-node-content-and-hits.md)), and `bandThickness()`
-    ([ARCH-regions-are-container-slots](ARCH-regions-are-container-slots.md)).
+    ([REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md)), and
+    `bandThickness()` ([ARCH-regions-are-container-slots](ARCH-regions-are-container-slots.md)).
   - `new Engine()`: an engine with no graph.
   - `loadGraph(columns…)`: the columns of *Graph data of a load*; answers the number of node slots;
     throws a `GraphDataProblem` (this ADR).
   - `setFont(role, codes, advances, fallback, lineHeight)`: `role` the code of a `RoleCode`;
     answers nothing; throws a `NumberError`
-    ([REN-node-content-and-hits](REN-node-content-and-hits.md)).
+    ([REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md)).
   - `addNode(node, container?, attached?)`: a `NodeInput` and two slots or none; answers the slot
     it chose; throws a `GraphDataProblem`
     ([ARCH-engine-edits-nested-graph](ARCH-engine-edits-nested-graph.md),
     [ARCH-border-nodes-ride-sides](ARCH-border-nodes-ride-sides.md)).
   - `heightOf(node)`: a `NodeInput`; answers its height; throws a `GraphDataProblem`
-    ([REN-node-content-and-hits](REN-node-content-and-hits.md)).
+    ([REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md)).
   - `updateNode(slot, id, patch, kept)`: `patch` a `NodePatch`. `kept` is a `Uint32Array` with one
     slot per region of the patch, depth first: the slot of the node's region of that identifier, or
     `NO_SLOT`, `u32::MAX`, for none. It answers a `Removal`, the lists empty for a patch that sets
@@ -501,7 +501,7 @@ reads and writes as typed-array views created anew after every engine call.
     ([API-edges-dock-nodes-or-edges](API-edges-dock-nodes-or-edges.md)).
   - `content(slot)`: answers a `NodeContent`; `innerOf(slot)`: answers an `InnerRect`, `x`, `y`,
     `width`, and `height`; `shapeOf(slot)`: answers a `NodeShapeParts`. Each throws a `SlotError`
-    (this ADR, [REN-node-content-and-hits](REN-node-content-and-hits.md)).
+    (this ADR, [REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md)).
   - `contentTexts()`: answers the string of the texts the last query placed (this ADR).
   - `setLabelSize(slot, label, halfWidth, halfHeight)`: answers nothing; throws a `SlotError`.
     `labelPoint(slot, label)`: answers a `WorldPoint`, `x` and `y`, or none, and throws no other
@@ -538,9 +538,9 @@ reads and writes as typed-array views created anew after every engine call.
     answers a `MeshDetail`; throws a `NumberError`. `meshAt(slots, also, rect, level, pixel)`:
     answers a `MeshDetail`; throws a `SlotError` or a `NumberError`. `drawnEdges()`: answers
     nothing ([REN-virtualized-nested-scene](REN-virtualized-nested-scene.md),
-    [REN-moving-layer-moves-content](REN-moving-layer-moves-content.md)).
+    [REN-moving-layer-uploads-each-change](REN-moving-layer-uploads-each-change.md)).
   - `hit(x, y, pixel, level, connectors, selected?)`: answers a `Hit`; throws a `NumberError`
-    ([REN-node-content-and-hits](REN-node-content-and-hits.md)).
+    ([REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md)).
   - `originX()` and `originY()`: answer a number each (this ADR, *Origin*).
   - The buffers of *Streams*, each read through `<name>Ptr` and `<name>Len`: `positions`, `sizes`,
     `visibleContainers`, `visibleNodes`, `visibleEdges`, `visibleLabels`, `labelPoints`,
@@ -570,9 +570,10 @@ reads and writes as typed-array views created anew after every engine call.
 compacted after deletions; moving the engine into a worker; where a lone surrogate is detected,
 which [ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md) decides; columns for a
 single edit; the elements, their fields, the default of a field, and the numbers of the limits,
-which [REN-node-content-and-hits](REN-node-content-and-hits.md) decides. A field a later decision
-adds to a kind of node content crosses in the column this clause gives a field of its type: a string
-it shows among the texts, one it names among the names, a number or a code in a column per element.
+which [REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md) decides. A field a
+later decision adds to a kind of node content crosses in the column this clause gives a field of
+its type: a string it shows among the texts, one it names among the names, a number or a code in a
+column per element.
 
 ## Alternatives considered
 
@@ -667,7 +668,7 @@ Graph data of a load:
   length the bridge checks; but
   [ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md) has every field
   cross the bridge and be checked there. The strings of content cross whole in any case, since the
-  engine lays them out ([REN-node-content-and-hits](REN-node-content-and-hits.md)).
+  engine lays them out ([REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md)).
 - **A `Vec<String>` per column** — no boundaries to compute or map, but wasm-bindgen hands each
   element over as a string of its own, one copy and one allocation per value, which keeps a cost
   per item at the crossing.
@@ -859,8 +860,8 @@ Precision far from the world's origin:
   `JS::MaxStringLength`, 2^30 − 2 (checked 2026-10-29).
 - V8, *[ptr-compr] Bump max string length to ~2\*\*29* —
   <https://chromium.googlesource.com/v8/v8/+/refs/tags/8.1.307.5%5E> (checked 2026-10-29).
-- [REN-node-content-and-hits](REN-node-content-and-hits.md): the six elements and their fields
-  (*Elements*), content
+- [REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md): the six elements and
+  their fields (*Elements*), content
   in place of the title and the height, and the limits a load's content is checked by
   (*Limits*); with the feature spec of node content and its tickets 01 to 06, which gave a
   badge's colour as an integer from 0 to 0xFFFFFF, a progress bar's fractions as finite,

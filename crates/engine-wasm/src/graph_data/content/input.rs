@@ -1,5 +1,5 @@
 //! The content of a single node read through serde-wasm-bindgen
-//! (API-bridge-hands-node-shape-parts), the node of `addNode` or a patch of `updateNode`, as the
+//! (API-bridge-gives-height-back), the node of `addNode` or a patch of `updateNode`, as the
 //! snapshot hands a load's over in columns, and the first shape of it the snapshot could not
 //! flatten.
 
@@ -68,7 +68,7 @@ macro_rules! other_shapes {
 pub type Shape = (u32, Option<u32>);
 
 /// What a shape of content the snapshot cannot flatten should have been
-/// (API-bridge-hands-node-shape-parts).
+/// (API-bridge-gives-height-back).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Unflat {
     /// A row: a list of elements.

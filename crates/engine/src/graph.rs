@@ -1,6 +1,6 @@
 //! The loaded graph as the engine keeps it: node positions and sizes per node slot, edges per edge
 //! slot, a rank per node slot that orders drawing and hitting, and a spatial index over both that
-//! loads, additions, and moves keep current (API-bridge-hands-node-shape-parts,
+//! loads, additions, and moves keep current (API-bridge-gives-height-back,
 //! ARCH-engine-edits-nested-graph, REN-virtualized-nested-scene).
 //!
 //! A query answers which node slots, edge slots, and edge labels a rectangle meets, and writes

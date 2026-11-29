@@ -69,7 +69,7 @@ pub(super) fn checked_node(node: &Node) -> Result<([f32; 2], f32), GraphDataProb
 
 /// The height the data of `node` gives, as the engine keeps it, or none; refused as
 /// `invalidSize` where, narrowed to `f32`, it is not finite or not above 0
-/// (API-bridge-hands-node-shape-parts).
+/// (API-bridge-gives-height-back).
 pub(crate) fn given_height(id: &str, height: Option<f64>) -> Result<Option<f32>, GraphDataProblem> {
     let Some(height) = height else {
         return Ok(None);
@@ -207,7 +207,7 @@ pub(crate) fn content_fits_shape(
 }
 
 /// The bit of each field of a node in its byte of the column `given` of a load
-/// (API-bridge-hands-node-shape-parts, *Codes*), set where the node gives that field, which the
+/// (API-bridge-gives-height-back, *Codes*), set where the node gives that field, which the
 /// shell writes by name (ARCH-border-nodes-ride-sides).
 #[wasm_bindgen]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -770,8 +770,8 @@ pub(super) fn label_ids_of(
     Ok(units)
 }
 
-// The malformed-data tests of graph data verify API-bridge-hands-node-shape-parts (see
-// `graph_data::tests`). Verifies: API-bridge-hands-node-shape-parts
+// The malformed-data tests of graph data verify API-bridge-gives-height-back (see
+// `graph_data::tests`). Verifies: API-bridge-gives-height-back
 #[cfg(test)]
 mod tests {
     use super::super::tests::{add, added, batch, beyond, d_and, label_in, load_edges, titled};
@@ -785,7 +785,7 @@ mod tests {
 
     #[test]
     fn of_bits_reads_every_variant_of_given_bit_as_the_field_it_names_alone() {
-        // Verifies: API-bridge-hands-node-shape-parts
+        // Verifies: API-bridge-gives-height-back
         // The shell sets a node's bits by the names of `GivenBit`; the engine reads each by the
         // same variant, and `bits` writes them back as the snapshot writes them.
         let field = |given: Given| [given.x, given.y, given.container, given.side, given.offset];
@@ -1161,7 +1161,7 @@ mod tests {
 
     #[test]
     fn every_rule_of_an_edge_refuses_its_columns_with_its_kind_and_names() {
-        // Verifies: API-bridge-hands-node-shape-parts
+        // Verifies: API-bridge-gives-height-back
         let e = || "e".to_owned();
         let text = |value: &str| Field(Some(value.to_owned()));
         // The rules, after every field's type.
@@ -1211,7 +1211,7 @@ mod tests {
 
     #[test]
     fn every_rule_of_a_label_refuses_its_columns_naming_its_edge_and_the_label() {
-        // Verifies: API-bridge-hands-node-shape-parts, API-edges-dock-nodes-or-edges
+        // Verifies: API-bridge-gives-height-back, API-edges-dock-nodes-or-edges
         let (e, m) = (|| "e".to_owned(), || "m".to_owned());
         let cases: Vec<(OwnedEdgeColumns, GraphDataProblem)> = vec![
             (

@@ -1,4 +1,4 @@
-// The writers of a load's columns (API-bridge-hands-node-shape-parts, *Graph data of a load*): the
+// The writers of a load's columns (API-bridge-gives-height-back, *Graph data of a load*): the
 // columns of the nodes, their content among them, and of the edges, which `api/snapshot.ts` writes
 // from the primitives it reads, one string column in pieces and one typed array per field, and the
 // codes of kinds, roles, directions, arrowheads, sides, divisions, and given fields they cross as,
@@ -26,12 +26,12 @@ import {
 } from "../../wasm/engine.js";
 
 /** The most UTF-16 code units of a piece of a string column the snapshot hands the engine
- *  (API-bridge-hands-node-shape-parts): half of V8's maximum string length, the smallest of the
+ *  (API-bridge-gives-height-back): half of V8's maximum string length, the smallest of the
  *  evergreen engines'. */
 export const PIECE_BOUND = 2 ** 28;
 
 /** The content of a load's nodes as the engine's `loadGraph` takes it
- *  (API-bridge-hands-node-shape-parts), the nodes' elements in slot order, each node's rows in
+ *  (API-bridge-gives-height-back), the nodes' elements in slot order, each node's rows in
  *  their order and each row's elements in theirs: the boundaries of each node's rows, one more than
  *  there are nodes; of each row's elements, one more than there are rows; per row whether it is a
  *  separator, 1 or 0, which holds no element (REN-node-content-and-outline-hits, *Separator*); per
@@ -63,7 +63,7 @@ export interface ContentColumns {
   readonly nameValid: Uint8Array;
 }
 
-/** The nodes of a load as the engine's `loadGraph` takes them (API-bridge-hands-node-shape-parts),
+/** The nodes of a load as the engine's `loadGraph` takes them (API-bridge-gives-height-back),
  *  each column in slot
  *  order: the identifiers as the values concatenated and cut into pieces, each ending where a value
  *  ends, with their boundaries in UTF-16 code units across all pieces, one more than there are
@@ -89,7 +89,7 @@ export interface NodeColumns {
   readonly outlineGap: Float64Array;
   /** Per node whether it names a container, 1 or 0, the slot of the node it names, `NO_SLOT`
    *  where no node has that identifier, and whether it is a container, 1 or 0
-   *  (API-bridge-hands-node-shape-parts). */
+   *  (API-bridge-gives-height-back). */
   readonly hasContainer: Uint8Array;
   readonly container: Uint32Array;
   readonly isContainer: Uint8Array;
@@ -122,7 +122,7 @@ export interface NodeColumns {
 }
 
 /** The regions of a load as the engine's `loadGraph` takes them
- *  (API-bridge-hands-node-shape-parts): region `k` in the node slot after the nodes and the regions
+ *  (API-bridge-gives-height-back): region `k` in the node slot after the nodes and the regions
  *  before it, each after what it divides, depth first: its identifier as the nodes' are, the slot
  *  of the node or region it divides, its size, its own division as a code, whether the line after
  *  it is dashed, 1 or 0, with its dash and gap, and whether it has a name, 1 or 0, the names as the
@@ -297,7 +297,7 @@ type Typed = Uint8Array | Uint32Array | Float64Array;
 
 /** The code of each kind of element and each role by its name, typed by the generated names so
  *  that a kind or a role added in the engine fails here until it has its code
- *  (API-bridge-hands-node-shape-parts). */
+ *  (API-bridge-gives-height-back). */
 const KINDS: Readonly<Record<ContentElement["kind"], KindCode>> = {
   text: KindCode.Text,
   action: KindCode.Action,
@@ -368,7 +368,7 @@ function roleCode(role: unknown): RoleCode {
 }
 
 /** The slot a container crosses as where it names no node: past every slot, which the engine
- *  refuses as naming no node of the graph (API-bridge-hands-node-shape-parts). */
+ *  refuses as naming no node of the graph (API-bridge-gives-height-back). */
 export const NO_SLOT = 0xffff_ffff;
 
 /** Whether `value` stands for a field left out: null or undefined. */
@@ -699,7 +699,7 @@ class NodeWriter implements NodeColumnWriter {
   /** The next element, of the fields read of it: a `text` fills its role and a text, an
    *  `action` a text and a name, a `badge` its colour and a text, a `progress` no string, its
    *  segments following it, an `icon` a name, and any other kind none
-   *  (API-bridge-hands-node-shape-parts). */
+   *  (API-bridge-gives-height-back). */
   element(
     kind: unknown,
     role: unknown,
@@ -907,7 +907,7 @@ export function nodeColumns(count: number, bound: number): NodeColumnWriter {
 }
 
 /** The edges of a load as the engine's `loadGraph` takes them
- *  (API-bridge-hands-node-shape-parts), each column in slot order: the identifiers, sources, and
+ *  (API-bridge-gives-height-back), each column in slot order: the identifiers, sources, and
  *  targets each as the values concatenated and cut into pieces, each ending where a value ends,
  *  with their boundaries in UTF-16 code units across all pieces, one more than there are edges, a
  *  refused value empty, a source or a target the identifier of the edge it lies on where

@@ -1,4 +1,4 @@
-// Writes the corpus of `bridge/corpus.ts` (API-bridge-hands-node-shape-parts, *Columns*): run as
+// Writes the corpus of `bridge/corpus.ts` (API-bridge-gives-height-back, *Columns*): run as
 // `bun run corpus`, it hands the corpus the shell's snapshot and writes the columns of each case
 // into the file the bridge crate's tests include. `bridge/corpus.test.ts` reads that file and
 // fails where it is stale; it never writes it.

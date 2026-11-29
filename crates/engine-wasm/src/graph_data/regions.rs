@@ -1,6 +1,6 @@
 //! The regions a node is divided into (ARCH-regions-are-container-slots,
 //! API-edits-report-division-moves): as the host application hands them over to `addNode` and
-//! `updateNode`, as a load's columns carry them (API-bridge-hands-node-shape-parts), checked, and
+//! `updateNode`, as a load's columns carry them (API-bridge-gives-height-back), checked, and
 //! handed to the engine's division as its parts.
 
 use std::collections::HashSet;
@@ -44,7 +44,7 @@ impl From<Divide> for Axis {
     }
 }
 
-/// The code of a node's division in its column of a load (API-bridge-hands-node-shape-parts,
+/// The code of a node's division in its column of a load (API-bridge-gives-height-back,
 /// *Codes*): none, across, or down, which the shell writes by name.
 #[wasm_bindgen]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -332,7 +332,7 @@ pub(crate) fn division_problem(error: DivideError) -> GraphDataProblem {
     }
 }
 
-/// The regions of a load as columns (API-bridge-hands-node-shape-parts), region `k` in the node
+/// The regions of a load as columns (API-bridge-gives-height-back), region `k` in the node
 /// slot after the nodes and the regions before it, each listed after what it divides: its
 /// identifier, as the nodes' are, the slot of the node or region it divides, its size, its own
 /// division as a code, the dash and the gap of the line after it where it is dashed, and its name
@@ -421,7 +421,7 @@ mod tests {
 
     #[test]
     fn divide_of_reads_every_variant_of_divide_code_and_none_for_a_code_none_has() {
-        // Verifies: API-bridge-hands-node-shape-parts
+        // Verifies: API-bridge-gives-height-back
         // The shell writes a division by the name of its variant; the engine reads it by the same
         // variant, so that a renumbered `DivideCode` divides as it did.
         let cases = [
@@ -494,7 +494,7 @@ mod tests {
 
     #[test]
     fn a_load_takes_the_regions_as_slots_after_the_nodes_that_tile_the_part_below_the_content() {
-        // Verifies: ARCH-regions-are-container-slots, API-bridge-hands-node-shape-parts
+        // Verifies: ARCH-regions-are-container-slots, API-bridge-gives-height-back
         let graph = load_columns(&activity_columns()).unwrap();
         let top = graph.top(0);
         assert!(top > 0.0);
@@ -876,7 +876,7 @@ mod tests {
 
     #[test]
     fn no_regions_leave_the_node_undivided_by_a_load_by_add_node_and_by_update_node() {
-        // Verifies: ARCH-regions-are-container-slots, API-bridge-hands-node-shape-parts
+        // Verifies: ARCH-regions-are-container-slots, API-bridge-gives-height-back
         use super::super::PatchValue;
         // A division across into no regions, 300 wide, not marked a container.
         let act = added(0.0, 0.0, |n| {
@@ -928,7 +928,7 @@ mod tests {
 
     #[test]
     fn region_names_count_against_the_budget_of_content_in_a_load_add_node_and_update_node() {
-        // Verifies: ARCH-regions-are-container-slots, API-bridge-hands-node-shape-parts
+        // Verifies: ARCH-regions-are-container-slots, API-bridge-gives-height-back
         use super::super::{PatchValue, TEST_BUDGET};
         // The titles of `act` and `x` hold 2 code units, the names of the regions 16.
         TEST_BUDGET.set(Some(16));
@@ -1414,7 +1414,7 @@ mod tests {
 
     #[test]
     fn regions_count_against_the_limit_of_nodes_of_a_load() {
-        // Verifies: ARCH-regions-are-container-slots, API-bridge-hands-node-shape-parts
+        // Verifies: ARCH-regions-are-container-slots, API-bridge-gives-height-back
         // Two nodes and as many regions as a load holds nodes, refused before they are read.
         let mut columns = activity_columns();
         columns.regions.of = vec![0; super::super::MAX_ITEMS as usize - 1];

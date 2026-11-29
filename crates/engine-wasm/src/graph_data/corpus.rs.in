@@ -1,5 +1,5 @@
 // Written by `bun run corpus` from `packages/comb/src/bridge/corpus.ts`; not edited by hand.
-// The bridge crate's tests include it in `corpus.rs` (API-bridge-hands-node-shape-parts).
+// The bridge crate's tests include it in `corpus.rs` (API-bridge-gives-height-back).
 
 /// The cases of the corpus.
 const CASES: &[Case] = &[
