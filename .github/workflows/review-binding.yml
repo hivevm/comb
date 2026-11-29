@@ -32,12 +32,11 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       # Against the pull request's head, the checkout being a synthetic merge of
-      # the two, and the description passed through the environment and a file, never through
-      # the script's text.
+      # the two, and the description read from the event's file into a file, never through the
+      # script's text. Nor through the environment: one variable holds at most 128 KiB on Linux,
+      # and the description of a feat/ branch gathering its tickets' hand-offs outgrows that.
       - name: Write the pull request's description, the hand-off of the branch, to a file
-        run: printf '%s\n' "$HAND_OFF" > "$RUNNER_TEMP/hand-off.md"
-        env:
-          HAND_OFF: ${{ github.event.pull_request.body }}
+        run: jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/hand-off.md"
       - name: Report the commits the review of the hand-off did not see, merges, and commits mixing ADRs with other paths
         run: bash scripts/sensor-review-binding.sh --hand-off "$RUNNER_TEMP/hand-off.md" "$BASE" "$HEAD_SHA"
         env:
