@@ -446,16 +446,23 @@ reads and writes as typed-array views created anew after every engine call.
   answers none. `giveHeight(slot, given)` gives the node that height, or none, as the height its
   data gives, and leaves its box, the buffers, and whether it is resizable as they are.
   - A slot that holds no node, freed or beyond the graph, throws a `SlotError`.
-  - A height that is NaN, infinite, not above 0, or past the world's limit, `WORLD_LIMIT`
-    ([ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md), *World*), throws a
-    `NumberError` of the kind `invalidHeight`, as a load refuses a height not above zero. The
-    limit itself is taken. The height alone is held to the limit, not the node's far side.
-  - Either refusal changes nothing.
+  - A height that is NaN, infinite, or not above 0 throws a `NumberError` of the kind
+    `invalidHeight`, as a load refuses such a height as `invalidSize`.
+  - A height that puts the node's far side, its `y` plus the height, past the world's limit,
+    `WORLD_LIMIT` ([ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md), *World*),
+    throws a `NumberError` of the kind `heightBeyondWorld`, naming the slot. A load refuses that
+    far side as `beyondWorld` naming `height`, by the same check, and `setFont` a font that lays
+    a node out past the limit as `fontBeyondWorld`. A height past the limit is taken where the
+    node's far side stays within it, as for a node near `-WORLD_LIMIT`.
+  - Each refusal changes nothing.
   - The gesture of a resize in `packages/comb/src/interaction/resize.ts` reads `givenHeight` at
     its press. A release on the box it began at, with no region's size changed, records no change
     ([API-edits-report-division-moves](API-edits-report-division-moves.md)) and calls
     `giveHeight` with what the press read, so the engine holds the given height the store and the
     host's copy hold.
+  - A patch of `updateNode` that sets the node's height during the resize takes the gesture, as
+    a load or a removal of the node does: the gesture ends without a word and without a give-back,
+    and the patched height stands.
 - **Exports:** the bridge crate exports these and no others. Each line names the parameters, the
   answer, what the export throws, and the ADR that decides what it does. "Throws" names the
   generated type of the error. A slot crosses as a number, and a list of slots as a `Uint32Array`.
@@ -514,7 +521,7 @@ reads and writes as typed-array views created anew after every engine call.
     ([API-edits-report-division-moves](API-edits-report-division-moves.md)).
   - `givenHeight(slot)`: answers a number or none, and throws nothing. `giveHeight(slot, given)`:
     `given` a number or none; answers nothing; throws a `SlotError` or a `NumberError`
-    `invalidHeight` (this ADR, *A node's given height*).
+    `invalidHeight` or `heightBeyondWorld` (this ADR, *A node's given height*).
   - `regionsOf(slot)`: answers a `Uint32Array`; `regionSize(slot)`: answers a number or none;
     `containerOf(slot)`: answers a slot or none; `moveLine(slot, to)`: answers a number and
     throws a `LineRefusal`; `bandName(name, length)`: answers a string
@@ -585,10 +592,17 @@ A node's given height:
 - **`giveHeight` takes 0** — the bounds the ticket first named, from 0 to the world's limit. But a
   load refuses a height not above zero as `invalidSize`, and `givenHeight` never answers one, so
   the two rules would differ for nothing. The maintainer chose to refuse it.
-- **`giveHeight` checks the node's far side, as a load does with `beyondWorld`** — the height
-  given back is the one `givenHeight` read at the press from the same graph, within the limit
-  then, and `giveHeight` moves no box, so the check refuses nothing the gesture hands over. The
-  maintainer chose no far-side check.
+- **The height alone held to the world's limit, no check of the far side** — what this ADR first
+  proposed, on the reasoning that the height given back was read at the press from the same
+  graph. That reasoning was wrong: a load takes a node at `y = -WORLD_LIMIT` with a height up to
+  twice the limit, since it checks the far side, and a resize can leave such a height
+  (`Graph::resize`), so the bound refused a height the engine holds and the release threw. The
+  review of 2026-11-29 found it, and the maintainer chose the far side, checked as a load checks
+  it.
+- **A height patch during a resize left to the release** — the gesture would go on, and its
+  release on the box it began at would give back the height read at the press over the height
+  the host set, which the host's copy then holds and the engine does not. The maintainer chose
+  that the patch takes the gesture.
 
 A node shape's parts:
 
@@ -966,11 +980,19 @@ Each test below cites this ADR with `Verifies: API-bridge-gives-height-back`.
 
 - **A node's given height:** a test in `crates/engine-wasm/src/lib.rs` resizes a node by
   `resizeNode`, gives it back none and then a height by `giveHeight`, and asserts that
-  `givenHeight` answers each, that the buffers hold the box as before, and that a height that is
-  NaN, infinite, 0, negative, or past the world's limit is refused as `invalidHeight` and changes
-  nothing; the freed-slot test there asserts that `givenHeight` answers none and `giveHeight`
-  throws a `SlotError` for a freed slot and one beyond the graph; a test in
-  `packages/comb/src/bridge/bridge.test.ts` asserts `{ kind: "invalidHeight" }` through the bridge;
+  `givenHeight` answers each, that the buffers hold the box as before, that a height that is
+  NaN, infinite, 0, or negative is refused as `invalidHeight`, and one just past the far side's
+  bound as `heightBeyondWorld`, each changing nothing; a test there gives a node at
+  `-WORLD_LIMIT`, whose height lies past the limit, its height back after a resize and refuses one
+  that puts its far side past the limit; the freed-slot test there asserts that `givenHeight`
+  answers none for a freed slot that held a given height and one beyond the graph, and that
+  `giveHeight` throws a `SlotError` for each; a test in
+  `packages/comb/src/bridge/bridge.test.ts` asserts `{ kind: "invalidHeight" }` and
+  `{ kind: "heightBeyondWorld", slot }` through the bridge; tests in
+  `packages/comb/src/api/changes.test.ts` assert that a resize of a node near `-WORLD_LIMIT`
+  released where it began throws nothing and tells nothing, and that a patch of a node's height
+  during its resize takes the gesture, which gives nothing back, where a patch of its content
+  does not;
   and a test in `packages/comb/src/api/changes.test.ts` resizes a node given no height and one
   given a height below its content's out and back to the box they began at, and asserts that no
   change is told and that, after content that needs less, each lays out as a twin never resized,
