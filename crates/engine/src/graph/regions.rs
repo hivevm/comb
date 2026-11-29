@@ -364,24 +364,31 @@ fn lay_out_in(
         let mut hi_r = [0.0; 2];
         (lo_r[a], hi_r[a]) = (start, start + along);
         (lo_r[b], hi_r[b]) = (lo[b], high[b]);
-        boxes[k] = laid_between(lo_r, hi_r);
+        boxes[k] = laid_between(lo_r, hi_r, Some(a));
         start += along;
     }
 }
 
 /// The box, as the engine keeps it, between the sides `lo` and `hi`, `x, y` each, `lo` before
-/// `hi` on each axis: each side rounded to `f32` on its own, its extent the one between the two
-/// rounded sides (the human's decision of 2026-11-29). Rounding keeps the order of two numbers, so
-/// that the extent is 0 or more where an extent taken from the rounded low side to the unrounded
-/// high one turns negative once that side rounds past the other, as it does near the world's
-/// limit.
-fn laid_between(lo: [f64; 2], hi: [f64; 2]) -> Laid {
+/// `hi` on each axis, a region of a division along the axis `along`, or none (the human's
+/// decisions of 2026-11-29). Along the division, each side is rounded to `f32` on its own and the
+/// extent is the one between the two rounded sides, so that neighbours meet where they share a
+/// side; rounding keeps the order of two numbers, so that the extent is 0 or more where one taken
+/// from the rounded low side to the unrounded high one turns negative once that side rounds past
+/// the other, as it does near the world's limit. Across the division, and on both axes for none,
+/// the extent is taken from the rounded low side to the unrounded high one, no less than 0, so
+/// that a region is exactly as wide across its division as what it divides.
+fn laid_between(lo: [f64; 2], hi: [f64; 2], along: Option<usize>) -> Laid {
     let at = lo.map(kept);
-    let far = hi.map(kept);
-    (
-        at,
-        [0, 1].map(|axis| kept(f64::from(far[axis]) - f64::from(at[axis]))),
-    )
+    let size = [0, 1].map(|axis| {
+        let far = if along == Some(axis) {
+            f64::from(kept(hi[axis]))
+        } else {
+            hi[axis]
+        };
+        kept(far - f64::from(at[axis])).max(0.0)
+    });
+    (at, size)
 }
 
 /// Refuses `parts` where one lies in no part before it, or in a part that is divided in no
@@ -1177,9 +1184,9 @@ impl Graph {
         }
     }
 
-    /// Gives the node in `slot` the box `to`, laid out between its two rounded sides as
-    /// `laid_between` lays it, what it holds kept where it lies in the world, its
-    /// position relative to its container and theirs relative to it kept anew. A region whose
+    /// Gives the node in `slot` the box `to`, as `laid_between` lays it out, along the division a
+    /// region lies in, what it holds kept where it lies in the world, its position relative to its
+    /// container and theirs relative to it kept anew. A region whose
     /// extent along the direction of its division changes holds that extent as its size from now
     /// on, as a drag of a line and a resize change the size of the regions they move
     /// (ARCH-regions-are-container-slots, *Lines* and *Resizing what is divided*).
@@ -1190,7 +1197,7 @@ impl Graph {
             .filter(|_| self.is_region(slot))
             .map(Axis::index);
         let before = along.map(|a| self.sizes[i + a]);
-        let (at, size) = laid_between([to.min_x, to.min_y], [to.max_x, to.max_y]);
+        let (at, size) = laid_between([to.min_x, to.min_y], [to.max_x, to.max_y], along);
         self.positions[i..i + 2].copy_from_slice(&at);
         self.sizes[i..i + 2].copy_from_slice(&size);
         if self.container(slot) != CANVAS {
@@ -1610,6 +1617,58 @@ mod tests {
             Err(LineError::NoLine { slot: r[4] })
         );
         assert_eq!(graph.move_line(0, 0.0), Err(LineError::NoLine { slot: 0 }));
+    }
+
+    /// Asserts that each region of `regions` whose low side across the division it lies in is
+    /// that of what it divides is exactly as wide across it as what it divides, and counts them.
+    fn assert_across(graph: &Graph, regions: &[u32], across: &mut u32) {
+        for &region in regions {
+            let container = graph.container(region);
+            let b = 1 - graph.divided(container).unwrap().index();
+            let [i, c] = [region as usize * 2 + b, container as usize * 2 + b];
+            if graph.positions()[i] == graph.positions()[c] {
+                assert_eq!(graph.sizes()[i], graph.sizes()[c], "region {region}");
+                *across += 1;
+            }
+        }
+    }
+
+    #[test]
+    fn a_region_is_exactly_as_wide_across_its_division_as_what_it_divides() {
+        // Verifies: ARCH-regions-are-container-slots
+        // Ordinary nodes at places of a fraction, divided into random trees of regions, then
+        // their lines moved and the nodes resized: across its division a region takes the extent
+        // of what it divides exactly, as it did before the decisions of 2026-11-29, where both
+        // sides rounded on their own moved it by up to a unit in the last place.
+        let mut rng = Lcg(29);
+        let mut across = 0;
+        for _ in 0..300 {
+            let mut graph = Graph::new(Vec::new(), Vec::new(), Vec::new()).unwrap();
+            let at = [rng.range(-1e4, 1e4), rng.range(-1e4, 1e4)].map(|v| v as f32);
+            let width = rng.range(20.0, 400.0) as f32;
+            let node = graph.add_node(at[0], at[1], width, 20.0).unwrap();
+            let axis = [Axis::Across, Axis::Down][rng.below(2) as usize];
+            let content = [None, Some(rng.range(10.0, 90.0))][rng.below(2) as usize];
+            let regions = add_regions(&mut graph, node, axis, content, &random_specs(&mut rng, 3));
+            graph.set_sizing(node, None, true).unwrap();
+            assert_across(&graph, &regions, &mut across);
+            for _ in 0..4 {
+                if rng.next() < 0.5 {
+                    let region = regions[rng.below(regions.len()) as usize];
+                    let r = graph.node_bounds(region);
+                    let to = r.max_x.max(r.max_y) + rng.range(-50.0, 50.0);
+                    // The last region of a division has no line after it.
+                    graph.move_line(region, to).ok();
+                } else {
+                    let handle = Handle::ALL[rng.below(8) as usize];
+                    let from = graph.node_bounds(node);
+                    let by = [rng.range(-80.0, 80.0), rng.range(-80.0, 80.0)];
+                    graph.resize(node, handle, &from, by).unwrap();
+                }
+                assert_across(&graph, &regions, &mut across);
+            }
+        }
+        assert!(across >= 3_000, "{across}");
     }
 
     #[test]
