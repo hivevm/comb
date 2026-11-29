@@ -59,8 +59,9 @@ interface Box {
 
 /** How thick the band a region's name stands in is, as Comb draws it
  *  (ARCH-regions-are-container-slots): copied from `BAND` in `crates/engine/src/graph/regions.rs`,
- *  since Comb's interface tells a host application neither the band nor a region's box (backlog
- *  `region-box-is-not-told`; accepted by the human on 2026-11-19). */
+ *  since Comb's interface tells a host application neither the band nor a region's box (accepted
+ *  by the human on 2026-11-19; ticket
+ *  docs/plan/backlog-2026-11-29/04-a-host-application-asks-where-a-region-lies.md). */
 const BAND = 24;
 
 /** Why a connection between two nodes is refused where one of them has no kind, as the node of a
