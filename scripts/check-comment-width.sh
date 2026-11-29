@@ -1,37 +1,43 @@
 #!/usr/bin/env bash
 #
-# Comment width: a comment line of a Rust or TypeScript source is at most 100 columns, the width
-# Prettier's `printWidth` (.prettierrc.json) holds the code to and the rule docs/prose-width of
-# scripts/check-docs.sh holds Markdown prose to. Prettier and rustfmt on stable leave a comment as
-# written, so without this check only review sees one that runs past.
+# Comment width: a comment line is at most 100 columns, the width Prettier's `printWidth`
+# (.prettierrc.json) holds the code to and the rule docs/prose-width of scripts/check-docs.sh holds
+# Markdown prose to. Prettier and rustfmt on stable leave a comment as written, and nothing formats
+# the comments of shell, YAML, or TOML, so without this check only review sees one that runs past.
 #
-# The files are every `.rs` and `.ts` file git lists, tracked or new and not ignored, so that
-# node_modules/, target/, dist/, the engine wasm-pack writes into packages/comb/wasm/, and a
-# session's .scratch/ stay out as git leaves them out; a file .gitattributes marks
-# 'linguist-generated' is written by a tool and not read either.
+# The files are those git lists, tracked or new and not ignored, so that node_modules/, target/,
+# dist/, the engine wasm-pack writes into packages/comb/wasm/, and a session's .scratch/ stay out
+# as git leaves them out; a file .gitattributes marks 'linguist-generated' is written by a tool and
+# not read either. Of them, the check reads two families:
+#   - `//` and `/*`: every `.rs` and `.ts` file, and every `devcontainer.json`, JSON with comments;
+#   - `#`: every `.sh`, `.yml`, `.yaml`, and `.toml` file, every `Dockerfile`, and every
+#     `CODEOWNERS`. The files of the template a take-up brings are held as the project's own.
 #
-# A comment line is, in both languages:
+# A comment line of the `//` family is:
 #   - a line whose first characters after its indentation are `//`, which takes in the doc
 #     comments `///` and `//!`;
 #   - a line whose first characters after its indentation are `/*`, which takes in `/**` and `/*!`,
 #     and every line after it up to and including the one that holds `*/`.
+# A comment line of the `#` family is a line whose first character after its indentation is `#`,
+# but a shebang, a first line that starts with `#!`. A shell comment in a workflow's `run: |` block
+# is such a line too, and is read.
 # A comment after code on the same line is not read: the line is code, and its width is the
-# formatter's. A string literal is code too, but one over lines, a template literal or a raw
-# string, whose line begins with `//` or `/*` is read as a comment: the check reads lines, not
-# the language.
+# formatter's. So a `#` inside a string, such as `echo "# …"` or `key = "# …"`, is never a comment
+# line. A string literal is code too, but one over lines, a template literal, a raw string, a
+# heredoc, or a YAML block, whose line begins with a comment marker is read as a comment: the check
+# reads lines, not the language. A heredoc's `#` line is a comment of the file it writes.
 #
-# Columns are characters, not bytes, so an em dash is one column, as docs/prose-width counts them. A
-# line
-# that cannot break passes, as in docs/prose-width: one whose text after the comment marker (and
-# before a
-# closing `*/`) holds no space outside its Markdown links, such as a URL standing on a line of its
-# own.
+# Columns are characters, not bytes, so an em dash is one column, as docs/prose-width counts them.
+# A line that cannot break passes, as in docs/prose-width: one whose text after the comment marker
+# (and before a closing `*/`) holds no space outside its Markdown links, such as a URL standing on
+# a line of its own.
 #
 # A root git cannot list, or one where it lists no `.rs` file or no `.ts` file, fails: a check
 # that reads no file passes everything.
 #
-# Each finding ends in its key, the rule and a reason word, such as `[comments/width:wide]`; the
-# cases stand in scripts/fixtures/check-comment-width.txt.
+# Each finding ends in its key, the rule and a reason word, such as `[comments/width:wide]`, and so
+# does the line of a pass, `[comments/width:fits]`, which counts the files read; the cases stand in
+# scripts/fixtures/check-comment-width.txt.
 #
 # Pure bash, coreutils, sed, and git.
 #
@@ -75,7 +81,9 @@ while IFS= read -r -d '' rel; do
     *.rs) rust=$((rust + 1)) ;;
     *.ts) typescript=$((typescript + 1)) ;;
   esac
-done < <(git -C "$ROOT" ls-files -z --cached --others --exclude-standard -- '*.rs' '*.ts' | sort -zu)
+done < <(git -C "$ROOT" ls-files -z --cached --others --exclude-standard -- '*.rs' '*.ts' \
+  ':(glob)**/devcontainer.json' '*.sh' '*.yml' '*.yaml' '*.toml' ':(glob)**/Dockerfile' \
+  ':(glob)**/CODEOWNERS' | sort -zu)
 
 ((rust)) || fail "git lists no .rs file under $ROOT, so no Rust comment is read. [comments/files:norust]"
 ((typescript)) || fail "git lists no .ts file under $ROOT, so no TypeScript comment is read. [comments/files:notypescript]"
@@ -83,21 +91,28 @@ done < <(git -C "$ROOT" ls-files -z --cached --others --exclude-standard -- '*.r
 errors=()
 
 # can_break <line> — whether a comment line holds a space outside its links once its indentation,
-# its comment marker, and a closing `*/` are taken off; a line that holds none cannot break.
+# its comment marker (`//`, `/*`, `*`, or `#`), and a closing `*/` are taken off; a line that holds
+# none cannot break.
 can_break() {
   local body
-  body="$(sed -E -e 's/^[[:space:]]*(\/\/+!?|\/\*+!?|\*+)?[[:space:]]*//' \
+  body="$(sed -E -e 's/^[[:space:]]*(\/\/+!?|\/\*+!?|\*+|#+)?[[:space:]]*//' \
     -e 's/[[:space:]]*\*+\/[[:space:]]*$//' \
     -e ':a' -e 's/(\[[^] ]*) ([^]]*\]\()/\1_\2/' -e 'ta' <<< "$1")"
   [[ "$body" == *" "* ]]
 }
 
 for rel in "${files[@]}"; do
-  n=0 block=0
+  n=0 block=0 hash=0
+  case "$rel" in
+    *.sh | *.yml | *.yaml | *.toml | Dockerfile | */Dockerfile | CODEOWNERS | */CODEOWNERS) hash=1 ;;
+  esac
   while IFS= read -r line || [[ -n "$line" ]]; do
     n=$((n + 1))
     comment=0
-    if ((block)); then
+    if ((hash)); then
+      [[ "$line" =~ ^[[:space:]]*# ]] && comment=1
+      ((n == 1)) && [[ "$line" == "#!"* ]] && comment=0
+    elif ((block)); then
       comment=1
       [[ "$line" == *"*/"* ]] && block=0
     elif [[ "$line" =~ ^[[:space:]]*// ]]; then
@@ -120,4 +135,4 @@ if ((${#errors[@]})); then
   exit 1
 fi
 
-echo "Comment width check passed: every comment line of $rust Rust and $typescript TypeScript files fits in 100 columns."
+echo "Comment width check passed: every comment line of ${#files[@]} files, $rust Rust and $typescript TypeScript among them, is at most 100 columns. [comments/width:fits]"

@@ -1100,9 +1100,12 @@ row; a finding ends in `[structure/boundary:imports]` or `[structure/boundary:un
 for a method or property of the `Comb` interface, an option of
 `CombOptions`, or a function or constant `comb/testing` exports (NUC-documents-are-fixed), and where
 it reads no names from one of those sources. `scripts/check-comment-width.sh` fails, naming the file
-and the line, on a comment line of a `.rs` or `.ts` file git lists that is wider than 100 columns,
-the width Prettier holds the code to, unless it cannot break, as a URL on a line of its own; it
-fails too where git lists no file of either language. No ADR decides it; the check holds it as its
+and the line, on a comment line wider than 100 columns, the width Prettier holds the code to, unless
+it cannot break, as a URL on a line of its own. It reads the `//` and `/*` comments of the Rust and
+TypeScript sources and of `devcontainer.json`, and the `#` comments of the shell scripts, the YAML
+files, the TOML files, the Dockerfile, and `CODEOWNERS`, of every such file git lists, the
+template's files included; a shebang and a `#` after code are no comment line. It fails too where
+git lists no Rust or no TypeScript file. No ADR decides it; the check holds it as its
 own rule and this overview describes it. `scripts/check-bundle.sh` builds the library and fails when
 its gzipped JavaScript and the engine file reach the 300 kB of Q-3, when no engine file is measured,
 when the JavaScript inlines the engine (API-host-hands-comb-engine), and when the bundle carries
