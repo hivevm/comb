@@ -1,12 +1,15 @@
-// The writers of a load's columns (API-bridge-columns-keep-no-size, *Graph data of a load*): the
+// The writers of a load's columns (API-bridge-hands-node-shape-parts, *Graph data of a load*): the
 // columns of the nodes, their content among them, and of the edges, which `api/snapshot.ts` writes
 // from the primitives it reads, one string column in pieces and one typed array per field, and the
-// codes of kinds, roles, directions, arrowheads, and sides they cross as. `index.ts` re-exports
+// codes of kinds, roles, directions, arrowheads, sides, divisions, and given fields they cross as,
+// each by the name of a variant of the bridge crate's enumerations (*Codes*). `index.ts` re-exports
 // them and hands the columns to the engine.
 import {
   ArrowCode,
   DirectionCode,
+  DivideCode,
   EdgeField,
+  GivenBit,
   KindCode,
   NodeField,
   NodeShapeCode,
@@ -15,6 +18,7 @@ import {
   SideCode,
   type Arrow,
   type ContentElement,
+  type Divide,
   type Dock,
   type NodeShape,
   type TextRole,
@@ -98,8 +102,8 @@ export interface NodeColumns {
   /** Per node whether it is a border node, 1 or 0; the slot of the node its `attachedTo` names
    *  among the nodes, `NO_SLOT` where none has that identifier; its side as its code; its offset;
    *  which of its `x`, `y`, `container`, `side`, and `offset` it gives at all, by the bits of
-   *  `GIVEN`, by which the bridge crate checks its attachment; and the identifier the first border
-   *  node attached to no node names (ARCH-border-nodes-ride-sides). */
+   *  `GivenBit`, by which the bridge crate checks its attachment; and the identifier the first
+   *  border node attached to no node names (ARCH-border-nodes-ride-sides). */
   readonly hasAttached: Uint8Array;
   readonly attached: Uint32Array;
   readonly side: Uint8Array;
@@ -149,8 +153,11 @@ export interface RegionRead {
   readonly of: number | undefined;
 }
 
-/** The code a division crosses as: 0 for none, 1 across, 2 down. */
-const DIVIDES: Readonly<Record<string, number>> = { across: 1, down: 2 };
+/** The code each division crosses as, `DivideCode.None` for none. */
+const DIVIDES: Readonly<Record<Divide, DivideCode>> = {
+  across: DivideCode.Across,
+  down: DivideCode.Down,
+};
 
 /** What writes the columns of a load's nodes, one node after another in slot order, from the
  *  primitives `api/snapshot.ts` reads of each: `node`, then its content row by row, each row's
@@ -364,10 +371,6 @@ function roleCode(role: unknown): RoleCode {
  *  refuses as naming no node of the graph (API-bridge-columns-keep-no-size). */
 export const NO_SLOT = 0xffff_ffff;
 
-/** The bit of each field of a node in the column `given`, as the bridge crate's `Given` reads it
- *  (ARCH-border-nodes-ride-sides). */
-const GIVEN = { x: 1, y: 2, container: 4, side: 8, offset: 16 } as const;
-
 /** Whether `value` stands for a field left out: null or undefined. */
 const absent = (value: unknown) => value === undefined || value === null;
 
@@ -557,16 +560,16 @@ class NodeWriter implements NodeColumnWriter {
    *  (ARCH-border-nodes-ride-sides). */
   private position(x: unknown, y: unknown, container: unknown, attachedTo: unknown): void {
     const bordered = typeof attachedTo === "string";
-    this.give(GIVEN.x, x);
-    this.give(GIVEN.y, y);
-    this.give(GIVEN.container, container);
+    this.give(GivenBit.X, x);
+    this.give(GivenBit.Y, y);
+    this.give(GivenBit.Container, container);
     if (!bordered || !absent(x)) this.number(this.x, x, NodeField.X);
     if (!bordered || !absent(y)) this.number(this.y, y, NodeField.Y);
   }
 
   regions(divide: unknown, regions: readonly RegionRead[] | false | undefined): void {
-    if (typeof divide === "string" && DIVIDES[divide] !== undefined)
-      this.divide[this.at] = DIVIDES[divide];
+    if (typeof divide === "string" && Object.hasOwn(DIVIDES, divide))
+      this.divide[this.at] = DIVIDES[divide as Divide];
     else if (!absent(divide)) this.refuse(NodeField.Divide);
     if (regions === false) this.refuse(NodeField.Regions);
     else if (regions) this.writeRegions(regions);
@@ -583,7 +586,7 @@ class NodeWriter implements NodeColumnWriter {
       this.regionIds.add(id);
       this.regionIdList.push(id);
       numbers.size.push(size);
-      numbers.divide.push(divide === undefined ? 0 : DIVIDES[divide]!);
+      numbers.divide.push(divide === undefined ? DivideCode.None : DIVIDES[divide]);
       const dashed = line !== "solid";
       numbers.hasDash.push(dashed ? 1 : 0);
       numbers.dash.push(dashed ? line[0] : 0);
@@ -739,14 +742,14 @@ class NodeWriter implements NodeColumnWriter {
   }
 
   /** Sets `bit` in `given` of the node being written where it gives `value` at all. */
-  private give(bit: number, value: unknown): void {
+  private give(bit: GivenBit, value: unknown): void {
     if (!absent(value)) this.given[this.at] = this.given[this.at]! | bit;
   }
 
   border(attachedTo: unknown, side: unknown, offset: unknown): void {
     // A side or an offset of a node that is no border node, which the bridge refuses.
-    this.give(GIVEN.side, side);
-    this.give(GIVEN.offset, offset);
+    this.give(GivenBit.Side, side);
+    this.give(GivenBit.Offset, offset);
     if (typeof attachedTo !== "string") {
       if (!absent(attachedTo)) this.refuse(NodeField.AttachedTo);
       return;

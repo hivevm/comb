@@ -431,10 +431,7 @@ impl OwnedColumns {
             .0
             .flatten()
             .map_or(SideCode::Unnamed as u8, |side| {
-                super::Side::ALL
-                    .iter()
-                    .position(|&s| s == side)
-                    .unwrap_or(5) as u8
+                SideCode::of_side(side.into()) as u8
             });
         self.side.push(side);
         match node.offset.0 {

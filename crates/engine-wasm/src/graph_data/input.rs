@@ -311,11 +311,6 @@ pub enum Side {
     Left,
 }
 
-impl Side {
-    /// Every side, in the order of the codes of `SideCode`.
-    pub const ALL: [Self; 4] = [Self::Top, Self::Right, Self::Bottom, Self::Left];
-}
-
 impl From<graph_side::Side> for Side {
     fn from(side: graph_side::Side) -> Self {
         match side {

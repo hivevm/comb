@@ -11,6 +11,7 @@ use comb_engine::shape::NodeShape;
 use serde::de::{self, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
 use tsify::Tsify;
+use wasm_bindgen::prelude::wasm_bindgen;
 
 use super::checks::{Naming, dash_of, divided, id_length, within_world};
 use super::problem::{A_DIVIDE, A_REGION_LIST};
@@ -43,14 +44,26 @@ impl From<Divide> for Axis {
     }
 }
 
-/// The division a code of a load's columns names: 1 across, 2 down, and none for 0 and for a
-/// code none has.
-pub(crate) const fn divide_of(code: u8) -> Option<Axis> {
-    match code {
-        1 => Some(Axis::Across),
-        2 => Some(Axis::Down),
-        _ => None,
-    }
+/// The code of a node's division in its column of a load (API-bridge-hands-node-shape-parts,
+/// *Codes*): none, across, or down, which the shell writes by name.
+#[wasm_bindgen]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DivideCode {
+    None = 0,
+    Across = 1,
+    Down = 2,
+}
+
+/// The division a code of a load's columns names, by the variants of `DivideCode`: none for
+/// `None` and for a code none has.
+pub(crate) fn divide_of(code: u8) -> Option<Axis> {
+    [
+        (DivideCode::Across, Axis::Across),
+        (DivideCode::Down, Axis::Down),
+    ]
+    .into_iter()
+    .find(|&(of, _)| of as u8 == code)
+    .map(|(_, axis)| axis)
 }
 
 /// The line after a region, between it and the next: solid, or dashed by a dash and a gap in
@@ -405,6 +418,22 @@ mod tests {
     use comb_engine::content::Fonts;
     use comb_engine::graph::Graph;
 
+    #[test]
+    fn divide_of_reads_every_variant_of_divide_code_and_none_for_a_code_none_has() {
+        // Verifies: API-bridge-hands-node-shape-parts
+        // The shell writes a division by the name of its variant; the engine reads it by the same
+        // variant, so that a renumbered `DivideCode` divides as it did.
+        let cases = [
+            (DivideCode::None, None),
+            (DivideCode::Across, Some(Axis::Across)),
+            (DivideCode::Down, Some(Axis::Down)),
+        ];
+        for (code, axis) in cases {
+            assert_eq!(divide_of(code as u8), axis, "{code:?}");
+        }
+        assert_eq!(divide_of(3), None);
+    }
+
     /// A region `id` of `size`, solid, unnamed unless `name`, divided by `divide`, in the region at
     /// `of` of its list, or in the node for none.
     pub(crate) fn region(
@@ -631,8 +660,7 @@ mod tests {
         let removed = engine
             .update_with(slot, "act", &patch, &[p3, u32::MAX])
             .unwrap();
-        let count = removed[0] as usize;
-        let nodes = &removed[1..=count];
+        let nodes = &removed.nodes;
         assert!(nodes.contains(&x) && !nodes.contains(&y));
         let regions = engine.graph.regions_of(slot);
         assert_eq!(regions.len(), 2);
@@ -683,7 +711,7 @@ mod tests {
         ]);
         let kept = [u32::MAX; 5];
         let removed = engine.update_with(c, "c", &patch, &kept).unwrap();
-        assert_eq!(removed[0], 0, "nothing goes");
+        assert_eq!(removed.nodes, [], "nothing goes");
         let regions = engine.graph.regions_of(c);
         assert_eq!(regions.len(), 5);
         let p3 = rect(&engine.graph, regions[4]);

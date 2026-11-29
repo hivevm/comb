@@ -109,11 +109,13 @@ nodes and edges cross as columns the snapshot writes while it reads them, throug
 identifiers and texts, the texts of content, and its names, the actions' identifiers, as pieces of
 at most 2^28 UTF-16 code units, each ending where a value ends, with its boundaries in UTF-16 code
 units across all pieces, per label text, text, and name of content whether it is a string, the
-numbers as `Float64Array`, an arrowhead, the sides, a node shape, an element's kind, and a text's
-role as byte codes, the boundaries of each node's rows and each row's elements and of each edge's
-labels as `Uint32Array`, whether a label's background, a dash, and a lightning bolt are present as
-bytes, and the first value refused by its type as its position, a shape of content the snapshot
-cannot flatten with its row and column, a field of a label with the label's place in its edge's list
+numbers as `Float64Array`, an arrowhead, the sides, a node shape, an element's kind, a text's role,
+and a division as byte codes, which fields of `x`, `y`, `container`, `side`, and `offset` a node
+gives as the bits of a byte, the boundaries of each node's rows and each row's elements and of each
+edge's labels as `Uint32Array`, whether a label's background, a dash, and a lightning bolt are
+present as bytes, and the first value refused by its type as its position, a shape of content the
+snapshot cannot flatten with its row and column, a field of a label with the label's place in its
+edge's list
 ([API-bridge-columns-keep-no-size](adr/API-bridge-columns-keep-no-size.md));
 serde-wasm-bindgen converts nothing of a load. A string with a lone surrogate, which the bridge
 would read as U+FFFD, `api` hands over as `false`, so that it is refused. `updateNode` and
@@ -467,8 +469,15 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   `packages/comb/src/bridge` is the one module that imports the WebAssembly package and reads those
   buffers through fresh typed-array views per read
   ([API-bridge-columns-keep-no-size](adr/API-bridge-columns-keep-no-size.md)): its
-  `columns.ts` holds the writers of a load's columns and the codes they cross as, its `index.ts` the
-  facade of the engine, which re-exports them.
+  `columns.ts` holds the writers of a load's columns and the codes they cross as, each by the name
+  of a variant of the bridge crate's wasm-bindgen enumerations, `SideCode`, `DivideCode`, and the
+  bits of `GivenBit` among them, its `index.ts` the facade of the engine, which re-exports them.
+  Every answer of more than one value crosses as a generated type, `InnerRect`, `BorderPlace`,
+  `SidePlace`, `WorldPoint`, `LabelPlace`, and `Removal`, and `resizeNode` takes its box at the
+  press as a `NodeBox`, so that the bridge decodes nothing by index and holds no table of numbers
+  (`bridge/codes.test.ts`); *Exports* of
+  [API-bridge-hands-node-shape-parts](adr/API-bridge-hands-node-shape-parts.md) names every export,
+  which a test of `lib.rs` holds it to.
 - **Store** (`packages/comb/src/store`) — a vanilla Zustand store with the graph's structure, its
   nodes and edges by slot with holes at free slots, which every reader skips, the maps from node and
   edge identifiers to slots, the code units of the identifiers it holds, counted for a node and for

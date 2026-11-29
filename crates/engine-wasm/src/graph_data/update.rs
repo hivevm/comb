@@ -435,7 +435,12 @@ mod tests {
         assert_eq!(engine.graph.sizes()[3], 300.0);
         // A resize of the bottom far up stops at the height its content needs, and keeps it.
         let [x, y] = [0, 1].map(|axis| f64::from(engine.graph.positions()[2 + axis]));
-        let from = [x, y, 100.0, 300.0];
+        let from = crate::NodeBox {
+            x,
+            y,
+            width: 100.0,
+            height: 300.0,
+        };
         engine
             .resize(1, Handle::Bottom, &from, [0.0, -1000.0])
             .unwrap();

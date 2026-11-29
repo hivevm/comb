@@ -29,7 +29,7 @@ import {
 /** The regions a patch of no regions keeps: none, and what it removes: nothing
  *  (ARCH-regions-are-container-slots). */
 const NONE_KEPT = new Uint32Array();
-const NONE_REMOVED = { nodes: new Uint32Array(), edges: new Uint32Array() };
+const NONE_REMOVED = { nodes: [], edges: [] };
 
 let bridge: Bridge;
 
@@ -533,6 +533,56 @@ describe("bridge columns of border nodes", () => {
       node: "b",
       field: "side",
     });
+  });
+});
+
+describe("bridge answers", () => {
+  test("a border node's place and slide cross by the side's name, so a renumbered SideCode draws alike", () => {
+    // Verifies: API-bridge-hands-node-shape-parts, ARCH-border-nodes-ride-sides
+    // A border node on each side of `a`, at (0, 0) 100 wide and 64 high, each written by the name
+    // of its side and handed back by it, never by the place of its code.
+    const sides = ["top", "right", "bottom", "left"] as const;
+    const pins = sides.map((side) => ({ id: side, width: 10, content: [], attachedTo: "a", side }));
+    const { snapshot } = snapshotted([node("a", 0, 0), ...pins.map((p) => ({ ...p, offset: 0 }))]);
+    bridge.loadGraph(snapshot);
+    sides.forEach((side, index) =>
+      expect(bridge.borderOf(1 + index)).toEqual({ on: 0, side, offset: 0 }),
+    );
+    expect(bridge.borderOf(0)).toBeUndefined();
+    // The border node on top slid towards a point below `a` rides its bottom.
+    const slid = bridge.slide(1, 50, 200);
+    expect(Object.keys(slid).sort()).toEqual(["offset", "side"]);
+    expect(slid.side).toBe("bottom");
+    expect(bridge.borderOf(1)).toEqual({ on: 0, ...slid });
+  });
+
+  test("an inner rectangle, a label's point and place, and a removal cross by their fields", () => {
+    // Verifies: API-bridge-hands-node-shape-parts
+    bridge.loadGraph(
+      graph(
+        [node("a", 0, 0), node("b", 200, 0)],
+        [{ ...edge("e", "a", "b"), labels: [{ id: "m", text: "x", t: 0.5, offset: 12 }] }],
+      ),
+    );
+    const inner = bridge.innerOf(0);
+    expect(Object.keys(inner).sort()).toEqual(["height", "width", "x", "y"]);
+    expect(inner.width).toBeGreaterThan(0);
+    expect(inner.width).toBeLessThanOrEqual(100);
+    // The edge runs level from (100, 32) to (200, 32); its label sits at (150, 20).
+    const point = bridge.labelPoint(0, 0)!;
+    expect(Object.keys(point).sort()).toEqual(["x", "y"]);
+    expect(point.x).toBeCloseTo(150, 6);
+    expect(point.y).toBeCloseTo(20, 6);
+    expect(bridge.labelPoint(0, 1)).toBeUndefined();
+    const placed = bridge.moveLabel(0, 0, 175, 52);
+    expect(Object.keys(placed).sort()).toEqual(["offset", "t"]);
+    // Moved right of its point and off the edge: a later path parameter, and an offset.
+    expect(placed.t).toBeGreaterThan(0.5);
+    expect(placed.t).toBeLessThan(1);
+    expect(Math.abs(placed.offset)).toBeGreaterThan(0);
+    expect(bridge.labelPoint(0, 0)!.x).toBeGreaterThan(150);
+    expect(bridge.removalOf(Uint32Array.of(1))).toEqual({ nodes: [1], edges: [0] });
+    expect(bridge.removeNodes(Uint32Array.of(0))).toEqual({ nodes: [0], edges: [0] });
   });
 });
 

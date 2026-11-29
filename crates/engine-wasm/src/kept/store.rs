@@ -149,6 +149,7 @@ impl ContentStore {
 // `graph_data::tests`). Verifies: API-bridge-columns-keep-no-size
 #[cfg(test)]
 mod tests {
+    use crate::Removal;
     use crate::graph_data::tests::{
         action, batch, content, load_into, named_content, text, titled,
     };
@@ -274,10 +275,10 @@ mod tests {
         let mut engine = at_the_budget();
         // A removal that names a slot holding no node is refused and leaves the count.
         let no_node = Err(crate::SlotError::NoNode { slot: 99 });
-        assert_eq!(engine.remove_nodes(&[0, 99]), no_node);
+        assert_eq!(engine.nodes_removed(&[0, 99]), no_node);
         assert_eq!(engine.content.units(), 6);
         // `a` named twice leaves the count once; the removal names one node, slot 0, and no edge.
-        assert_eq!(engine.remove_nodes(&[0, 0]), Ok(vec![1, 0]));
+        assert_eq!(engine.nodes_removed(&[0, 0]), Ok(Removal::of(&[0], &[])));
         let units = engine.content.units();
         let three = engine.add(
             &node_of("c", content(&[&[text(RoleCode::Title, "xyz")]])),
@@ -288,7 +289,7 @@ mod tests {
             (None, None),
         );
         // An added node deleted frees its code units too.
-        assert_eq!(engine.remove_nodes(&[0]), Ok(vec![1, 0]));
+        assert_eq!(engine.nodes_removed(&[0]), Ok(Removal::of(&[0], &[])));
         let again = engine.add(
             &node_of("e", content(&[&[text(RoleCode::Title, "x")]])),
             (None, None),

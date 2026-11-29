@@ -32,6 +32,7 @@ mod snapshot;
 mod strings;
 mod update;
 
+pub use checks::GivenBit;
 use checks::rgb;
 pub(crate) use checks::{Naming, check_attachment, content_of, names_within, within_world};
 use content::Cursor;
@@ -65,7 +66,7 @@ pub(crate) use node_columns::refused_of;
 pub use node_columns::{NodeColumns, NodeField, NodeShapeCode, OutlineCode};
 pub use problem::{GraphDataProblem, GraphList};
 pub(crate) use problem::{malformed, slot, unshaped};
-pub use regions::{Divide, Line, RegionColumns, RegionInput};
+pub use regions::{Divide, DivideCode, Line, RegionColumns, RegionInput};
 pub(crate) use regions::{
     Region, check_regions, divide_of, division_problem, parts_of, regions_of, within_world_divided,
 };

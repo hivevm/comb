@@ -198,18 +198,69 @@ fn arrow_of(code: u8) -> Option<Arrow> {
     .map(|(_, arrow)| arrow)
 }
 
+impl SideCode {
+    /// The variant after this one, none after the last: a match on every variant, so that a new
+    /// one does not compile until it is placed here, and `of` reads it.
+    const fn after(self) -> Option<Self> {
+        match self {
+            Self::Top => Some(Self::Right),
+            Self::Right => Some(Self::Bottom),
+            Self::Bottom => Some(Self::Left),
+            Self::Left => Some(Self::Outline),
+            Self::Outline => Some(Self::Unnamed),
+            Self::Unnamed => Some(Self::Absent),
+            Self::Absent => None,
+        }
+    }
+
+    /// The variant of `code`, by every variant `after` reaches, never by its place; none for a code
+    /// no variant has.
+    pub(crate) const fn of(code: u8) -> Option<Self> {
+        let mut each = Some(Self::Top);
+        while let Some(side) = each {
+            if side as u8 == code {
+                return Some(side);
+            }
+            each = side.after();
+        }
+        None
+    }
+
+    /// Where an end of this code docks, or none for `Unnamed` and `Absent`.
+    pub(crate) const fn dock(self) -> Option<Dock> {
+        match self {
+            Self::Top => Some(Dock::Side(Side::Top)),
+            Self::Right => Some(Dock::Side(Side::Right)),
+            Self::Bottom => Some(Dock::Side(Side::Bottom)),
+            Self::Left => Some(Dock::Side(Side::Left)),
+            Self::Outline => Some(Dock::Outline),
+            Self::Unnamed | Self::Absent => None,
+        }
+    }
+
+    /// The side of a box of `code`, which a border node rides, or none for a code of no side.
+    pub(crate) fn side_of(code: u8) -> Option<Side> {
+        match Self::of(code)?.dock()? {
+            Dock::Side(side) => Some(side),
+            Dock::Outline => None,
+        }
+    }
+
+    /// The code of the side `side`.
+    #[cfg(test)]
+    pub(crate) const fn of_side(side: Side) -> Self {
+        match side {
+            Side::Top => Self::Top,
+            Side::Right => Self::Right,
+            Side::Bottom => Self::Bottom,
+            Side::Left => Self::Left,
+        }
+    }
+}
+
 /// Where the end of `code` docks, or none for `Unnamed`, `Absent`, and a code no side has.
 fn side_of(code: u8) -> Option<Dock> {
-    [
-        (SideCode::Top, Side::Top.into()),
-        (SideCode::Right, Side::Right.into()),
-        (SideCode::Bottom, Side::Bottom.into()),
-        (SideCode::Left, Side::Left.into()),
-        (SideCode::Outline, Dock::Outline),
-    ]
-    .into_iter()
-    .find(|&(of, _)| of as u8 == code)
-    .map(|(_, dock)| dock)
+    SideCode::of(code)?.dock()
 }
 
 /// The edges of one load as columns (API-bridge-columns-keep-no-size), each in slot order. The
@@ -311,7 +362,7 @@ impl EdgeColumns<'_> {
                 .all(|&code| code <= ArrowCode::Unnamed as u8)
             && [self.source_side, self.target_side]
                 .iter()
-                .all(|column| column.iter().all(|&code| code <= SideCode::Absent as u8))
+                .all(|column| column.iter().all(|&code| SideCode::of(code).is_some()))
             && self.refused.is_none_or(|(index, _, label)| {
                 (index as usize) < count
                     && label.is_none_or(|label| {
@@ -491,6 +542,18 @@ mod tests {
     use super::super::tests::{d_and, label_in, label_named, labelled, labels_in, load_edges};
     use super::super::{EdgeCells, OwnedEdgeColumns};
     use super::*;
+
+    #[test]
+    fn side_code_of_reads_every_variant_by_its_code_and_none_for_a_code_none_has() {
+        // Verifies: API-bridge-hands-node-shape-parts
+        // `after` reaches every variant, so that `of` reads each by its code, whatever its place.
+        let read: Vec<(u8, SideCode)> = (0..=u8::MAX)
+            .filter_map(|code| SideCode::of(code).map(|side| (code, side)))
+            .collect();
+        assert_eq!(read.len(), 7);
+        assert!(read.iter().all(|&(code, side)| side as u8 == code));
+        assert_eq!(SideCode::of(SideCode::Absent as u8), Some(SideCode::Absent));
+    }
 
     #[test]
     fn every_refusal_of_an_edge_crosses_as_columns_with_its_kind_and_names() {

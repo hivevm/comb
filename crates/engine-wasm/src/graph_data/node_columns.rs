@@ -6,6 +6,7 @@ use comb_engine::graph::{CANVAS, Nesting};
 use comb_engine::shape::NodeShape;
 use wasm_bindgen::prelude::wasm_bindgen;
 
+use super::checks::GivenBit;
 use super::edge_columns::SideCode;
 use super::item::{Border, Item, Node};
 use super::problem::{
@@ -16,7 +17,7 @@ use super::{
     ContentColumns, Field, GraphDataProblem, GraphList, RegionColumns, Unflat, bounds_fit,
     malformed, numbered, refused_by, unshaped, value_at, values,
 };
-use super::{Outline, Pair, Side};
+use super::{Outline, Pair};
 
 /// A field of a node that a load's first pass refuses by its type
 /// (API-bridge-columns-keep-no-size), in the order a node's fields are read, as the shell names
@@ -149,10 +150,6 @@ pub struct NodeColumns<'a> {
     pub refused: Option<Refused>,
 }
 
-/// The bits of the column `given`: `x`, `y`, `container`, `side`, and `offset`, which `Given`
-/// reads.
-const GIVEN_BITS: u8 = 0b1_1111;
-
 /// Columns of the nodes that do not fit together, which the shell never hands over.
 pub(super) fn unfit() -> GraphDataProblem {
     malformed("the columns of the nodes do not fit together")
@@ -265,8 +262,8 @@ impl NodeColumns<'_> {
             && self
                 .side
                 .iter()
-                .all(|&code| code <= SideCode::Unnamed as u8)
-            && self.given.iter().all(|&bits| bits & !GIVEN_BITS == 0)
+                .all(|&code| SideCode::of(code).is_some_and(|code| code != SideCode::Absent))
+            && self.given.iter().all(|&bits| bits & !GivenBit::EVERY == 0)
             && missing == self.attached_missing.is_some();
         let fit = bordered
             && numbers.iter().all(|&len| len == count)
@@ -309,7 +306,8 @@ impl NodeColumns<'_> {
                 Some(self.code_at(index, NodeField::Shape))
             } else if self.outline_at(index).is_err() {
                 Some(self.code_at(index, NodeField::Outline))
-            } else if self.has_attached[index] == 1 && self.side[index] > SideCode::Left as u8 {
+            } else if self.has_attached[index] == 1 && SideCode::side_of(self.side[index]).is_none()
+            {
                 Some(self.code_at(index, NodeField::Side))
             } else {
                 None
@@ -423,9 +421,9 @@ impl NodeColumns<'_> {
                 // The first pass refused every side of a border node that names none.
                 let border = (self.has_attached[i] == 1)
                     .then(|| {
-                        let side = Side::ALL.get(usize::from(self.side[i])).ok_or_else(unfit)?;
+                        let side = SideCode::side_of(self.side[i]).ok_or_else(unfit)?;
                         Ok::<_, GraphDataProblem>(Border {
-                            side: (*side).into(),
+                            side,
                             offset: self.offset[i],
                         })
                     })

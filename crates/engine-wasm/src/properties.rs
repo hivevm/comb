@@ -2826,7 +2826,7 @@ proptest! {
                     }
                     let slots: Vec<u32> =
                         picks.iter().map(|pick| held[pick % held.len()].0).collect();
-                    prop_assert!(engine.remove_nodes(&slots).is_ok());
+                    prop_assert!(engine.nodes_removed(&slots).is_ok());
                     held.retain(|(slot, _)| !slots.contains(slot));
                 }
             }

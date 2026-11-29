@@ -34,11 +34,12 @@ use tsify::{Ts, Tsify};
 use wasm_bindgen::prelude::*;
 
 pub use graph_data::{
-    Arrow, ArrowCode, ContentElement, DirectionCode, Divide, EdgeField, EdgeInput, EdgePatch,
-    ElementHit, ElementKind, Field, GraphDataProblem, GraphList, KindCode, LabelInput, Line,
-    MAX_COLUMNS, MAX_CONTENT_UNITS, MAX_ID, MAX_ID_UNITS, MAX_ITEMS, MAX_ROWS, MAX_SEGMENTS,
-    MAX_TEXT, NodeContent, NodeField, NodeInput, NodePatch, NodeShape, NodeShapeCode, OutlineCode,
-    Pair, RegionInput, RoleCode, Segment, Side, SideCode, TextRole, Trend, TrendDirection,
+    Arrow, ArrowCode, ContentElement, DirectionCode, Divide, DivideCode, EdgeField, EdgeInput,
+    EdgePatch, ElementHit, ElementKind, Field, GivenBit, GraphDataProblem, GraphList, KindCode,
+    LabelInput, Line, MAX_COLUMNS, MAX_CONTENT_UNITS, MAX_ID, MAX_ID_UNITS, MAX_ITEMS, MAX_ROWS,
+    MAX_SEGMENTS, MAX_TEXT, NodeContent, NodeField, NodeInput, NodePatch, NodeShape, NodeShapeCode,
+    OutlineCode, Pair, RegionInput, RoleCode, Segment, Side, SideCode, TextRole, Trend,
+    TrendDirection,
 };
 
 use kept::{ContentStore, Drawn};
@@ -94,6 +95,12 @@ impl From<GraphDataProblem> for CallRefusal {
 impl From<GraphSlotError> for CallRefusal {
     fn from(error: GraphSlotError) -> Self {
         Self::Slot(error.into())
+    }
+}
+
+impl From<SlotError> for CallRefusal {
+    fn from(error: SlotError) -> Self {
+        Self::Slot(error)
     }
 }
 
@@ -281,18 +288,10 @@ impl From<EdgeRefusal> for JsValue {
     }
 }
 
-/// The node slots and the edge slots of a removal as they cross: the count of the nodes, then the
-/// nodes, then the edges, which the bridge splits into two lists.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a count of node slots, which a u32 numbers (ARCH-engine-edits-nested-graph)"
-)]
-fn removed(nodes: &[u32], edges: &[u32]) -> Vec<u32> {
-    let mut crossed = Vec::with_capacity(1 + nodes.len() + edges.len());
-    crossed.push(nodes.len() as u32);
-    crossed.extend_from_slice(nodes);
-    crossed.extend_from_slice(edges);
-    crossed
+/// `value` as the shell receives it, as its generated type (API-bridge-hands-node-shape-parts,
+/// *Exports*).
+fn handed<T: Tsify + Serialize>(value: &T) -> Result<Ts<T>, CallRefusal> {
+    Ts::from_rust(value).map_err(|_| malformed("the answer could not be handed back").into())
 }
 
 /// The size of a screen pixel, in world units, a query and a hit test take, or its refusal as the
@@ -304,18 +303,6 @@ fn checked_pixel(pixel: f64) -> Result<f64, NumberError> {
     } else {
         Err(NumberError::InvalidPixel)
     }
-}
-
-/// The code of `SideCode` of `side`, as `borderOf` and `slide` hand it back.
-fn side_code(side: comb_engine::geometry::Side) -> f64 {
-    use comb_engine::geometry::Side;
-    let code = match side {
-        Side::Top => SideCode::Top,
-        Side::Right => SideCode::Right,
-        Side::Bottom => SideCode::Bottom,
-        Side::Left => SideCode::Left,
-    };
-    f64::from(code as u8)
 }
 
 /// The world point `(x, y)` a hit test or a label's move takes, or its refusal as the shell's
@@ -519,6 +506,102 @@ impl From<ResizeHandle> for Handle {
 /// painted.
 #[derive(Tsify, Serialize, Debug, PartialEq)]
 pub struct NodeShapeParts(pub Vec<ShapePart>);
+
+/// The node slots and the edge slots of a removal, as `removalOf`, `removeNodes`, and `updateNode`
+/// hand them back (API-bridge-hands-node-shape-parts, *Exports*).
+#[derive(Tsify, Serialize, Debug, Default, PartialEq, Eq)]
+pub struct Removal {
+    pub nodes: Vec<u32>,
+    pub edges: Vec<u32>,
+}
+
+#[cfg(test)]
+impl InnerRect {
+    /// The rectangle `x, y, width, height`.
+    const fn of([x, y, width, height]: [f64; 4]) -> Self {
+        Self {
+            x,
+            y,
+            width,
+            height,
+        }
+    }
+}
+
+#[cfg(test)]
+impl NodeBox {
+    /// The box `x, y, width, height`.
+    const fn of([x, y, width, height]: [f64; 4]) -> Self {
+        Self {
+            x,
+            y,
+            width,
+            height,
+        }
+    }
+}
+
+impl Removal {
+    /// The removal of the nodes `nodes` and the edges `edges`.
+    fn of(nodes: &[u32], edges: &[u32]) -> Self {
+        Self {
+            nodes: nodes.to_vec(),
+            edges: edges.to_vec(),
+        }
+    }
+}
+
+/// The rectangle a node lays its content out in, relative to its top-left corner, as `innerOf`
+/// hands it back (API-bridge-hands-node-shape-parts).
+#[derive(Tsify, Serialize, Clone, Copy, Debug, PartialEq)]
+pub struct InnerRect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// The box of a node in world coordinates, `x, y` its top-left corner, as `resizeNode` takes the
+/// box it had at the press (API-edits-report-division-moves, *Resizing*).
+#[derive(Tsify, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub struct NodeBox {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// Where a border node sits, as `borderOf` hands it back (ARCH-border-nodes-ride-sides): the slot
+/// of the node it rides, its side, and its offset along that side.
+#[derive(Tsify, Serialize, Clone, Copy, Debug, PartialEq)]
+pub struct BorderPlace {
+    pub on: u32,
+    pub side: Side,
+    pub offset: f64,
+}
+
+/// The side and the offset a border node slid to, as `slide` hands them back
+/// (ARCH-border-nodes-ride-sides, *Drag*).
+#[derive(Tsify, Serialize, Clone, Copy, Debug, PartialEq)]
+pub struct SidePlace {
+    pub side: Side,
+    pub offset: f64,
+}
+
+/// A point in world coordinates, as `labelPoint` hands back the point of an edge label.
+#[derive(Tsify, Serialize, Clone, Copy, Debug, PartialEq)]
+pub struct WorldPoint {
+    pub x: f64,
+    pub y: f64,
+}
+
+/// The path parameter of an edge label and its distance along the normal there, as `moveLabel`
+/// hands them back (G-6).
+#[derive(Tsify, Serialize, Clone, Copy, Debug, PartialEq)]
+pub struct LabelPlace {
+    pub t: f64,
+    pub offset: f64,
+}
 
 /// A part of a node shape's drawing: a content node shape's outline, which the shell fills and
 /// borders or dashes; a line inside it, which the shell strokes in the border where it draws the
@@ -1025,22 +1108,13 @@ impl Engine {
             .map_err(|_| malformed("the content could not be handed back").into())
     }
 
-    /// The inner rectangle of the node in `slot`, `[x, y, width, height]` relative to its top-left
-    /// corner, that its content is laid out in, a frame's tab: for inspection, which reports it
-    /// (REN-node-shapes-cover-uml). A slot that holds no node throws a `SlotError`.
+    /// The inner rectangle of the node in `slot`, relative to its top-left corner, that its content
+    /// is laid out in, a frame's tab: for inspection, which reports it (REN-node-shapes-cover-uml).
+    /// A slot that holds no node throws a `SlotError`.
     #[wasm_bindgen(js_name = innerOf)]
-    pub fn inner_of(&mut self, slot: u32) -> Result<Vec<f64>, CallRefusal> {
+    pub fn inner_of(&mut self, slot: u32) -> Result<Ts<InnerRect>, CallRefusal> {
         trap::spring();
-        if !self.graph.holds_node(slot) {
-            return Err(CallRefusal::Slot(SlotError::NoNode { slot }));
-        }
-        let at = slot as usize * 2;
-        let size = [self.graph.sizes()[at], self.graph.sizes()[at + 1]];
-        let (content, node) = self.content.of(slot);
-        let (mut cells, mut rows) = (Vec::new(), Vec::new());
-        let frame = (self.graph.shape(slot), size);
-        let inner = content.inner(node, frame, &self.fonts, &mut cells, &mut rows);
-        Ok(vec![inner.x, inner.y, inner.width, inner.height])
+        handed(&self.inner_rect(slot)?)
     }
 
     /// The parts the shell draws of the node shape of the node in `slot`, at the size the engine
@@ -1123,8 +1197,8 @@ impl Engine {
     /// new content and the height it lays out to, its edges re-placed (REN-node-content-and-hits);
     /// the store merges the patch. `kept` names per region of the patch, depth first, the slot of
     /// the node's region of its identifier, which `api` resolved, or `u32::MAX`. It returns what
-    /// went with the regions left out as `removed` lays it out, and nothing for a patch that sets
-    /// no regions. A refused patch changes nothing; a slot that holds no node throws a `SlotError`.
+    /// went with the regions left out, and an empty `Removal` for a patch that sets no regions. A
+    /// refused patch changes nothing; a slot that holds no node throws a `SlotError`.
     #[wasm_bindgen(js_name = updateNode)]
     pub fn update_node(
         &mut self,
@@ -1132,10 +1206,10 @@ impl Engine {
         id: &str,
         patch: Ts<NodePatch>,
         kept: &[u32],
-    ) -> Result<Vec<u32>, CallRefusal> {
+    ) -> Result<Ts<Removal>, CallRefusal> {
         trap::spring();
         let patch = patch.to_rust().map_err(unshaped)?;
-        self.update_with(slot, id, &patch, kept)
+        handed(&self.update_with(slot, id, &patch, kept)?)
     }
 
     /// Checks the edge `addEdge` hands over as a load checks an edge, refuses one from a node to
@@ -1190,19 +1264,21 @@ impl Engine {
             .set_label_size(slot, label, half_width, half_height)?)
     }
 
-    /// The world point of the label at `label` of the edge in `slot`, `x, y`, or nothing where it
-    /// holds no edge with a label there.
+    /// The world point of the label at `label` of the edge in `slot`, or none where it holds no
+    /// edge with a label there.
     #[wasm_bindgen(js_name = labelPoint)]
-    pub fn label_point(&mut self, slot: u32, label: u32) -> Vec<f64> {
+    pub fn label_point(
+        &mut self,
+        slot: u32,
+        label: u32,
+    ) -> Result<Option<Ts<WorldPoint>>, CallRefusal> {
         trap::spring();
-        self.graph
-            .label_point(slot, label)
-            .map_or_else(Vec::new, |p| vec![p.x, p.y])
+        self.label_at(slot, label).as_ref().map(handed).transpose()
     }
 
     /// Places the label at `label` of the edge in `slot` at the world point `(x, y)`, at the path
-    /// parameter nearest it and its distance along the normal there, and returns the two, `t,
-    /// offset` (G-6); the edge's other labels stay. A slot that holds no edge with a label there
+    /// parameter nearest it and its distance along the normal there, and returns the two (G-6);
+    /// the edge's other labels stay. A slot that holds no edge with a label there
     /// refuses it with a `SlotError`, and a point that is not finite with a `NumberError`, before
     /// anything moves.
     #[wasm_bindgen(js_name = moveLabel)]
@@ -1212,11 +1288,9 @@ impl Engine {
         label: u32,
         x: f64,
         y: f64,
-    ) -> Result<Vec<f64>, CallRefusal> {
+    ) -> Result<Ts<LabelPlace>, CallRefusal> {
         trap::spring();
-        let point = checked_point(x, y)?;
-        let placed = self.graph.move_label(slot, label, point)?;
-        Ok(vec![placed.t, placed.offset])
+        handed(&self.label_moved(slot, label, x, y)?)
     }
 
     /// The slots of the edges at the nodes in `slots`, in ascending order, as a removal of them
@@ -1230,25 +1304,21 @@ impl Engine {
 
     /// The node slots and the edge slots a removal of the nodes in `slots` would take along, named
     /// before anything is removed: the nodes, everything they hold at every depth, and every edge
-    /// at any of them (ARCH-engine-edits-nested-graph), as `removed` lays them out. A slot that
-    /// holds no node refuses the call.
+    /// at any of them (ARCH-engine-edits-nested-graph). A slot that holds no node refuses the call.
     #[wasm_bindgen(js_name = removalOf)]
-    pub fn removal_of(&mut self, slots: &[u32]) -> Result<Vec<u32>, SlotError> {
+    pub fn removal_of(&mut self, slots: &[u32]) -> Result<Ts<Removal>, CallRefusal> {
         trap::spring();
-        let (nodes, edges) = self.graph.removal(slots)?;
-        Ok(removed(&nodes, &edges))
+        handed(&self.removal_named(slots)?)
     }
 
     /// Removes the nodes in `slots`, everything they hold at every depth, and every edge at any of
-    /// them, and returns the slots of those nodes and edges as `removed` lays them out; the slots
-    /// go onto the free lists (ARCH-engine-edits-nested-graph). A slot that holds no node refuses
-    /// the call, which then changes nothing.
+    /// them, and returns the slots of those nodes and edges; the slots go onto the free lists
+    /// (ARCH-engine-edits-nested-graph). A slot that holds no node refuses the call, which then
+    /// changes nothing.
     #[wasm_bindgen(js_name = removeNodes)]
-    pub fn remove_nodes(&mut self, slots: &[u32]) -> Result<Vec<u32>, SlotError> {
+    pub fn remove_nodes(&mut self, slots: &[u32]) -> Result<Ts<Removal>, CallRefusal> {
         trap::spring();
-        let (nodes, edges) = self.graph.remove_nodes(slots)?;
-        self.content.remove(&nodes);
-        Ok(removed(&nodes, &edges))
+        handed(&self.nodes_removed(slots)?)
     }
 
     /// The slots of the edges in `slots`, in the order first named, and of every other edge that
@@ -1293,7 +1363,7 @@ impl Engine {
         })
     }
 
-    /// Resizes the node in `slot`, whose box was `from`, `x, y, width, height`, at the press, by a
+    /// Resizes the node in `slot`, whose box was `from` at the press, by a
     /// drag of `handle` by `(dx, dy)` world units (API-edits-report-division-moves, *Resizing*):
     /// the sides the handle pulls move by the drag, never so far that the node is less than 8
     /// world units a side, lower than its content needs, an actor and an hourglass their drawing
@@ -1308,13 +1378,14 @@ impl Engine {
         &mut self,
         slot: u32,
         handle: Ts<ResizeHandle>,
-        from: &[f64],
+        from: Ts<NodeBox>,
         dx: f64,
         dy: f64,
     ) -> Result<(), CallRefusal> {
         trap::spring();
         let handle: ResizeHandle = handle.to_rust().map_err(unshaped)?;
-        self.resize(slot, handle.into(), from, [dx, dy])
+        let from = from.to_rust().map_err(unshaped)?;
+        self.resize(slot, handle.into(), &from, [dx, dy])
     }
 
     /// The regions of the node or region in `slot`, at every depth, each followed by its own, in
@@ -1386,35 +1457,23 @@ impl Engine {
         drawn
     }
 
-    /// Where the border node in `slot` sits: the slot of the node it rides, its side as the code of
-    /// `SideCode`, and its offset along that side as the engine keeps it, held within the side's
-    /// length when it was given; nothing for a slot that holds no border node
-    /// (ARCH-border-nodes-ride-sides).
+    /// Where the border node in `slot` sits: the slot of the node it rides, its side, and its
+    /// offset along that side as the engine keeps it, held within the side's length when it was
+    /// given; none for a slot that holds no border node (ARCH-border-nodes-ride-sides).
     #[wasm_bindgen(js_name = borderOf)]
-    pub fn border_of(&self, slot: u32) -> Vec<f64> {
+    pub fn border_of(&self, slot: u32) -> Result<Option<Ts<BorderPlace>>, CallRefusal> {
         trap::spring();
-        if !self.graph.holds_node(slot) {
-            return Vec::new();
-        }
-        self.graph.place_of(slot).map_or_else(Vec::new, |place| {
-            vec![f64::from(place.on), side_code(place.side), place.offset]
-        })
+        self.border_place(slot).as_ref().map(handed).transpose()
     }
 
     /// Slides the border node in `slot` to the point of its node's outline nearest the world point
-    /// `(x, y)`, onto the side of the box nearest that point, and returns its side as the code of
-    /// `SideCode` and its offset (ARCH-border-nodes-ride-sides, *Drag*). A slot that holds no
+    /// `(x, y)`, onto the side of the box nearest that point, and returns its side and its offset
+    /// (ARCH-border-nodes-ride-sides, *Drag*). A slot that holds no
     /// border node throws a `SlotError`, and a point that is not finite a `NumberError`
     /// `nonFinitePoint`; either way nothing moves.
-    pub fn slide(&mut self, slot: u32, x: f64, y: f64) -> Result<Vec<f64>, CallRefusal> {
+    pub fn slide(&mut self, slot: u32, x: f64, y: f64) -> Result<Ts<SidePlace>, CallRefusal> {
         trap::spring();
-        let point = checked_point(x, y)?;
-        match self.graph.slide(slot, point) {
-            Ok(place) => Ok(vec![side_code(place.side), place.offset]),
-            Err(AttachError::Slot(error)) => Err(error.into()),
-            Err(AttachError::NotBorder { slot }) => Err(GraphSlotError::NoNode { slot }.into()),
-            Err(AttachError::NonFinite) => Err(NumberError::NonFinitePoint.into()),
-        }
+        handed(&self.slid(slot, x, y)?)
     }
 
     /// The slot of the container a drop of the node in `dragged` at the world point `(x, y)` lands
@@ -1577,12 +1636,15 @@ impl Engine {
         &mut self,
         slot: u32,
         handle: Handle,
-        from: &[f64],
+        from: &NodeBox,
         by: [f64; 2],
     ) -> Result<(), CallRefusal> {
-        let &[x, y, width, height] = from else {
-            return Err(malformed("a box is x, y, width, and height").into());
-        };
+        let &NodeBox {
+            x,
+            y,
+            width,
+            height,
+        } = from;
         if !self.graph.holds_node(slot) {
             return Err(CallRefusal::Slot(SlotError::NoNode { slot }));
         }
@@ -1680,11 +1742,13 @@ impl Engine {
         id: &str,
         patch: &NodePatch,
         kept: &[u32],
-    ) -> Result<Vec<u32>, CallRefusal> {
+    ) -> Result<Removal, CallRefusal> {
         let held = self.content.held_by(&self.graph, slot);
         let updated = update_node_in(&mut self.graph, &self.fonts, slot, id, patch, kept, held)?;
         let divided = self.content.take(slot, updated);
-        Ok(divided.map_or_else(Vec::new, |went| removed(&went.nodes, &went.edges)))
+        Ok(divided.map_or_else(Removal::default, |went| {
+            Removal::of(&went.nodes, &went.edges)
+        }))
     }
 
     /// The element of the content of the node in `slot` whose rectangle holds `point`, of those
@@ -1822,6 +1886,88 @@ impl Engine {
 }
 
 impl Engine {
+    /// The inner rectangle of the node in `slot`, as `innerOf` hands it back.
+    fn inner_rect(&mut self, slot: u32) -> Result<InnerRect, CallRefusal> {
+        if !self.graph.holds_node(slot) {
+            return Err(CallRefusal::Slot(SlotError::NoNode { slot }));
+        }
+        let at = slot as usize * 2;
+        let size = [self.graph.sizes()[at], self.graph.sizes()[at + 1]];
+        let (content, node) = self.content.of(slot);
+        let (mut cells, mut rows) = (Vec::new(), Vec::new());
+        let frame = (self.graph.shape(slot), size);
+        let inner = content.inner(node, frame, &self.fonts, &mut cells, &mut rows);
+        Ok(InnerRect {
+            x: inner.x,
+            y: inner.y,
+            width: inner.width,
+            height: inner.height,
+        })
+    }
+
+    /// Where the border node in `slot` sits, as `borderOf` hands it back.
+    fn border_place(&self, slot: u32) -> Option<BorderPlace> {
+        if !self.graph.holds_node(slot) {
+            return None;
+        }
+        self.graph.place_of(slot).map(|place| BorderPlace {
+            on: place.on,
+            side: place.side.into(),
+            offset: place.offset,
+        })
+    }
+
+    /// `slide` of the border node in `slot` towards the world point `(x, y)`, as it hands it back.
+    fn slid(&mut self, slot: u32, x: f64, y: f64) -> Result<SidePlace, CallRefusal> {
+        let point = checked_point(x, y)?;
+        match self.graph.slide(slot, point) {
+            Ok(place) => Ok(SidePlace {
+                side: place.side.into(),
+                offset: place.offset,
+            }),
+            Err(AttachError::Slot(error)) => Err(error.into()),
+            Err(AttachError::NotBorder { slot }) => Err(GraphSlotError::NoNode { slot }.into()),
+            Err(AttachError::NonFinite) => Err(NumberError::NonFinitePoint.into()),
+        }
+    }
+
+    /// The world point of the label at `label` of the edge in `slot`, as `labelPoint` hands it
+    /// back.
+    fn label_at(&self, slot: u32, label: u32) -> Option<WorldPoint> {
+        self.graph
+            .label_point(slot, label)
+            .map(|p| WorldPoint { x: p.x, y: p.y })
+    }
+
+    /// `moveLabel` of the label at `label` of the edge in `slot` to `(x, y)`, as it hands it back.
+    fn label_moved(
+        &mut self,
+        slot: u32,
+        label: u32,
+        x: f64,
+        y: f64,
+    ) -> Result<LabelPlace, CallRefusal> {
+        let point = checked_point(x, y)?;
+        let placed = self.graph.move_label(slot, label, point)?;
+        Ok(LabelPlace {
+            t: placed.t,
+            offset: placed.offset,
+        })
+    }
+
+    /// What a removal of the nodes in `slots` would take along, as `removalOf` hands it back.
+    fn removal_named(&self, slots: &[u32]) -> Result<Removal, SlotError> {
+        let (nodes, edges) = self.graph.removal(slots)?;
+        Ok(Removal::of(&nodes, &edges))
+    }
+
+    /// `removeNodes` of the nodes in `slots`, as it hands back what it removed.
+    fn nodes_removed(&mut self, slots: &[u32]) -> Result<Removal, SlotError> {
+        let (nodes, edges) = self.graph.remove_nodes(slots)?;
+        self.content.remove(&nodes);
+        Ok(Removal::of(&nodes, &edges))
+    }
+
     /// The parts of the node shape of the node in `slot`, as `shapeOf` hands them back, a frame's
     /// tab laid out as `innerOf` lays it out.
     fn parts_of(&self, slot: u32) -> Result<NodeShapeParts, CallRefusal> {
@@ -2281,6 +2427,300 @@ pub(crate) mod tests {
     use graph_data::tests::batch;
     use graph_data::{GraphBatch, graph_of};
 
+    /// What the crate exports, by its names in TypeScript: the functions and methods, the
+    /// constructor as `new Engine()`, and the enumerations.
+    #[derive(Debug, Default, PartialEq)]
+    struct Exported {
+        calls: Vec<String>,
+        enums: Vec<String>,
+    }
+
+    /// `name` in camel case, as wasm-bindgen names a function without a `js_name`.
+    fn camel(name: &str) -> String {
+        let mut parts = name.split('_');
+        let first = parts.next().unwrap_or_default().to_owned();
+        parts.fold(first, |mut camel, part| {
+            let mut chars = part.chars();
+            camel.extend(chars.next().map(|c| c.to_ascii_uppercase()));
+            camel.push_str(chars.as_str());
+            camel
+        })
+    }
+
+    /// What a `wasm_bindgen` attribute names of the item it stands on.
+    enum Named {
+        Bare,
+        As(String),
+        Constructor,
+    }
+
+    /// What the attribute `#[wasm_bindgen` followed by `rest` names, at `at`; it panics on one it
+    /// cannot read.
+    fn named_by(rest: &str, at: &str) -> Named {
+        match rest {
+            "]" => Named::Bare,
+            "(constructor)]" => Named::Constructor,
+            _ => match rest
+                .strip_prefix("(js_name = ")
+                .and_then(|name| name.strip_suffix(")]"))
+            {
+                Some(name) => Named::As(name.to_owned()),
+                None => panic!("an attribute this test cannot read at {at}"),
+            },
+        }
+    }
+
+    /// Records in `into` what the item on the line `line`, under `item` or no attribute, exports,
+    /// at `at`, and whether it begins an exported `impl Engine` in `in_engine`; it panics on an
+    /// item under an attribute it does not know and on a private method of an exported block.
+    fn record(
+        item: Option<Named>,
+        line: &str,
+        in_engine: &mut bool,
+        into: &mut Exported,
+        at: &str,
+    ) {
+        let (trimmed, free) = (line.trim(), !line.starts_with(' '));
+        let function = trimmed
+            .strip_prefix("pub fn ")
+            .map(|rest| rest.split(['(', '<']).next().unwrap_or_default().to_owned());
+        match (item, function) {
+            (None, Some(name)) if *in_engine && !free => into.calls.push(camel(&name)),
+            (None, _) => {
+                let private = *in_engine && !free && trimmed.starts_with("fn ");
+                assert!(!private, "a method this test cannot place at {at}");
+            }
+            (Some(Named::As(js)), Some(_)) => into.calls.push(js),
+            (Some(Named::Bare), Some(name)) => into.calls.push(camel(&name)),
+            (Some(Named::Constructor), Some(_)) if *in_engine => {
+                into.calls.push("new Engine()".to_owned());
+            }
+            (Some(Named::Bare), None) if line == "impl Engine {" => *in_engine = true,
+            (Some(Named::Bare), None) if line == "pub struct Engine {" => {}
+            (Some(Named::Bare), None) if trimmed.starts_with("pub enum ") => {
+                let name = trimmed["pub enum ".len()..].trim_end_matches([' ', '{']);
+                into.enums.push(name.to_owned());
+            }
+            (Some(_), _) => panic!("an item under an attribute this test cannot read at {at}"),
+        }
+    }
+
+    /// The exports of the source `source` of the file `file`: every item under a `wasm_bindgen`
+    /// attribute, and every public method of an `impl Engine` under one. It panics on an attribute
+    /// it cannot read and on an item under one it does not know, so that no export goes unread.
+    fn exports_of(file: &str, source: &str, into: &mut Exported) {
+        let (mut pending, mut in_engine, mut in_attribute) = (None, false, false);
+        for (index, line) in source.lines().enumerate() {
+            let at = format!("{file}:{}: {line:?}", index + 1);
+            let trimmed = line.trim();
+            // Another attribute over several lines, which ends at its closing line.
+            if in_attribute {
+                in_attribute = !trimmed.ends_with(")]");
+            } else if let Some(rest) = trimmed.strip_prefix("#[wasm_bindgen") {
+                assert!(pending.is_none(), "two attributes on one item at {at}");
+                pending = Some(named_by(rest, &at));
+            } else if trimmed.starts_with("#[") {
+                in_attribute = !trimmed.ends_with(']');
+            } else if !trimmed.is_empty() && !trimmed.starts_with("///") {
+                if line == "}" {
+                    in_engine = false;
+                }
+                record(pending.take(), line, &mut in_engine, into, &at);
+            }
+        }
+        assert!(
+            pending.is_none(),
+            "an attribute on nothing at the end of {file}"
+        );
+    }
+
+    /// The exports of every source file of the crate, in the order of their paths.
+    fn exports() -> Exported {
+        fn files(directory: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
+            let entries = std::fs::read_dir(directory).expect("the crate's sources");
+            for entry in entries {
+                let path = entry.expect("an entry of the crate's sources").path();
+                if path.is_dir() {
+                    files(&path, found);
+                } else if path.extension().is_some_and(|e| e == "rs") {
+                    found.push(path);
+                }
+            }
+        }
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut paths = Vec::new();
+        files(&root, &mut paths);
+        paths.sort();
+        let mut exported = Exported::default();
+        for path in paths {
+            let source = std::fs::read_to_string(&path).expect("a source of the crate");
+            exports_of(&path.display().to_string(), &source, &mut exported);
+        }
+        exported
+    }
+
+    /// The clause of the ADR of the bridge that begins with `start` and ends where `end` begins.
+    fn clause<'a>(adr: &'a str, start: &str, end: &str) -> &'a str {
+        let from = adr.find(start).expect("the clause");
+        let to = from + adr[from..].find(end).expect("the clause after it");
+        &adr[from..to]
+    }
+
+    /// The names `text` holds in backticks.
+    fn spans(text: &str) -> Vec<&str> {
+        text.split('`').skip(1).step_by(2).collect()
+    }
+
+    #[test]
+    fn the_reader_of_exports_reads_bare_named_and_enumerated_exports() {
+        // Verifies: API-bridge-hands-node-shape-parts
+        let mut exported = Exported::default();
+        let source = [
+            "#[wasm_bindgen]",
+            "pub fn a_free() {}",
+            "#[wasm_bindgen(js_name = bName)]",
+            "pub fn b_name() {}",
+            "#[wasm_bindgen]",
+            "#[derive(Clone)]",
+            "pub enum ACode {",
+            "}",
+            "#[wasm_bindgen]",
+            "impl Engine {",
+            "    pub fn c_method(&self) {}",
+            "}",
+            "impl Engine {",
+            "    pub fn d_private(&self) {}",
+            "}",
+        ]
+        .join("\n");
+        exports_of("fixture", &source, &mut exported);
+        let calls = ["aFree", "bName", "cMethod"].map(str::to_owned).to_vec();
+        let enums = vec!["ACode".to_owned()];
+        assert_eq!(exported, Exported { calls, enums });
+    }
+
+    #[test]
+    #[should_panic(expected = "an attribute this test cannot read")]
+    fn the_reader_of_exports_fails_on_an_attribute_it_cannot_read() {
+        let source = [
+            "#[wasm_bindgen]",
+            "impl Engine {",
+            "    #[wasm_bindgen(getter)]",
+            "}",
+        ];
+        exports_of("fixture", &source.join("\n"), &mut Exported::default());
+    }
+
+    #[test]
+    #[should_panic(expected = "an item under an attribute this test cannot read")]
+    fn the_reader_of_exports_fails_on_an_item_it_cannot_read() {
+        let source = ["#[wasm_bindgen]", "pub struct Other;"].join("\n");
+        exports_of("fixture", &source, &mut Exported::default());
+    }
+
+    /// The names the clauses `named`, *Exports*, and `codes`, *Codes*, give an export that the
+    /// crate does not export, of its `calls` and its `enums`: a call, a buffer, and a code's
+    /// enumeration.
+    fn unexported(named: &str, codes: &str, calls: &[String], enums: &[String]) -> Vec<String> {
+        let called = spans(named)
+            .into_iter()
+            .filter_map(|span| span.split_once('(').map(|(name, _)| name))
+            .filter(|name| !name.contains(' ') && !name.contains('<'));
+        let buffers = named
+            .split_once("`<name>Len`:")
+            .expect("the buffers of *Exports*")
+            .1;
+        let buffered = spans(buffers).into_iter().filter(|span| {
+            span.chars().all(char::is_alphanumeric) && span.starts_with(char::is_lowercase)
+        });
+        let coded = spans(codes).into_iter().filter(|span| {
+            ["Code", "Field", "Bit"]
+                .iter()
+                .any(|end| span.ends_with(end))
+        });
+        let mut missing: Vec<String> = called
+            .filter(|name| !calls.iter().any(|call| call == name))
+            .map(str::to_owned)
+            .collect();
+        missing.extend(buffered.filter_map(|stem| {
+            let both = ["Ptr", "Len"].map(|end| format!("{stem}{end}"));
+            (!both.iter().all(|end| calls.contains(end))).then(|| format!("{stem}Ptr/Len"))
+        }));
+        missing.extend(
+            coded
+                .filter(|name| !enums.iter().any(|e| e == name))
+                .map(str::to_owned),
+        );
+        missing
+    }
+
+    #[test]
+    fn the_adr_names_every_export_of_the_bridge_crate_and_no_other() {
+        // Verifies: API-bridge-hands-node-shape-parts
+        // An export the ADR does not name departs from it unseen, as `kept` once did, and one the
+        // ADR names that the crate does not export leaves the clause untrue.
+        let adr = include_str!("../../../docs/adr/API-bridge-hands-node-shape-parts.md");
+        let named = clause(adr, "- **Exports:**", "- **Origin:**");
+        let codes = clause(adr, "- **Codes:**", "- **Errors:**");
+        let Exported { calls, enums } = exports();
+        for expected in [
+            "textLimit",
+            "new Engine()",
+            "loadGraph",
+            "content",
+            "slide",
+            "meshPtr",
+        ] {
+            assert!(
+                calls.iter().any(|name| name == expected),
+                "{expected} in {calls:?}"
+            );
+        }
+        assert!(
+            enums.iter().any(|name| name == "MeshOf") && enums.len() == 15,
+            "{enums:?}"
+        );
+        // Each export named: a call by its call, a buffer by its name, an enumeration in either
+        // clause.
+        let unnamed_calls: Vec<&String> = calls
+            .iter()
+            .filter(|name| {
+                let buffer = name
+                    .strip_suffix("Ptr")
+                    .or_else(|| name.strip_suffix("Len"));
+                match buffer {
+                    Some(stem) => !named.contains(&format!("`{stem}`")),
+                    None if name.as_str() == "new Engine()" => !named.contains("`new Engine()`"),
+                    None => !named.contains(&format!("`{name}(")),
+                }
+            })
+            .collect();
+        assert_eq!(
+            unnamed_calls,
+            Vec::<&String>::new(),
+            "calls *Exports* does not name"
+        );
+        let unnamed_enums: Vec<&String> = enums
+            .iter()
+            .filter(|name| {
+                ![named, codes]
+                    .iter()
+                    .any(|c| c.contains(&format!("`{name}`")))
+            })
+            .collect();
+        assert_eq!(
+            unnamed_enums,
+            Vec::<&String>::new(),
+            "enumerations no clause names"
+        );
+        let missing = unexported(named, codes, &calls, &enums);
+        assert_eq!(
+            missing,
+            Vec::<String>::new(),
+            "names in the ADR the crate does not export"
+        );
+    }
+
     #[test]
     fn a_freed_slot_is_refused_by_every_export_that_takes_slots_as_a_slot_beyond_the_graph() {
         // Verifies: ARCH-engine-edits-nested-graph
@@ -2291,14 +2731,14 @@ pub(crate) mod tests {
         let mut engine = Engine::new();
         engine.graph = graph_of(&data).unwrap();
         // Node c goes, and edge b-c, slot 1, with it: one node, slot 2, and edge 1.
-        assert_eq!(engine.remove_nodes(&[2]), Ok(vec![1, 2, 1]));
+        assert_eq!(engine.nodes_removed(&[2]), Ok(Removal::of(&[2], &[1])));
         for slot in [2, 9] {
             assert_eq!(
-                engine.removal_of(&[0, slot]),
+                engine.removal_named(&[0, slot]),
                 Err(SlotError::NoNode { slot })
             );
             assert_eq!(
-                engine.remove_nodes(&[0, slot]),
+                engine.nodes_removed(&[0, slot]),
                 Err(SlotError::NoNode { slot })
             );
             assert_eq!(
@@ -2380,8 +2820,8 @@ pub(crate) mod tests {
         );
         assert_eq!(divided.unwrap().regions, [5, 6]);
         assert_eq!(
-            engine.remove_nodes(&[2, 4]),
-            Ok(vec![5, 2, 4, 5, 6, 3, 1, 2])
+            engine.nodes_removed(&[2, 4]),
+            Ok(Removal::of(&[2, 4, 5, 6, 3], &[1, 2]))
         );
         (engine, data)
     }
@@ -2422,17 +2862,17 @@ pub(crate) mod tests {
         let patch = NodePatch(vec![("content".to_owned(), titled("t").into())]);
         for slot in [2, 3, 4, 5, 99] {
             assert_eq!(engine.content(slot).err(), Some(no_node(slot)));
-            assert_eq!(engine.inner_of(slot), Err(no_node(slot)));
+            assert_eq!(engine.inner_rect(slot), Err(no_node(slot)));
             let from = [0.0, 0.0, 300.0, 200.0];
-            let resized = engine.resize(slot, Handle::Right, &from, [10.0, 0.0]);
+            let resized = engine.resize(slot, Handle::Right, &NodeBox::of(from), [10.0, 0.0]);
             assert_eq!(resized, Err(no_node(slot)));
-            assert_eq!(engine.slide(slot, 600.0, 0.0), Err(no_node(slot)));
+            assert_eq!(engine.slid(slot, 600.0, 0.0), Err(no_node(slot)));
             let updated = engine.update_with(slot, "c", &patch, &[]);
             assert_eq!(updated, Err(no_node(slot)));
             let moved = engine.move_line(slot, 50.0);
             assert_eq!(moved, Err(LineRefusal::NoNode { slot }));
             assert_eq!(engine.regions_of(slot), Vec::<u32>::new());
-            assert_eq!(engine.border_of(slot), Vec::<f64>::new());
+            assert_eq!(engine.border_place(slot), None);
             assert_eq!(engine.edges_at(&[0, slot]), Err(SlotError::NoNode { slot }));
             let (edges, mesh) = (&mut engine.moving_edges, &mut engine.moving);
             let meshed = engine.graph.mesh_at(&[0, slot], &[], &MESHED, edges, mesh);
@@ -2485,8 +2925,8 @@ pub(crate) mod tests {
             let no_edge = || SlotError::NoEdge { slot };
             assert_eq!(engine.edge_removal_of(&[0, slot]), Err(no_edge()));
             assert_eq!(engine.set_label_size(slot, 0, 20.0, 10.0), Err(no_edge()));
-            assert_eq!(engine.label_point(slot, 0), Vec::<f64>::new());
-            let moved = engine.move_label(slot, 0, 450.0, 30.0);
+            assert_eq!(engine.label_at(slot, 0), None);
+            let moved = engine.label_moved(slot, 0, 450.0, 30.0);
             assert_eq!(moved, Err(CallRefusal::Slot(no_edge())));
             let updated = update_edge_in(&mut engine.graph, slot, "b-c", EdgePatch::default());
             let refused = EdgeRefusal::Slot(GraphSlotError::NoEdge { slot });
@@ -2649,7 +3089,7 @@ pub(crate) mod tests {
             assert_eq!(load_into(&mut engine, &nodes, &edges), Ok(2), "{shape:?}");
             let height = if frame { 200.0 } else { 64.0 };
             assert_eq!(engine.graph.sizes()[3], height, "{shape:?}");
-            assert_eq!(engine.inner_of(1), Ok(inner.to_vec()), "{shape:?}");
+            assert_eq!(engine.inner_rect(1), Ok(InnerRect::of(inner)), "{shape:?}");
             // The parts the shell draws: a frame's tab as `innerOf` lays it out, its lower right
             // corner cut by 8; the others' outline at their size
             // (API-bridge-hands-node-shape-parts).
@@ -2689,7 +3129,7 @@ pub(crate) mod tests {
         }
         let mut engine = fonted();
         assert_eq!(
-            engine.inner_of(0),
+            engine.inner_rect(0),
             Err(CallRefusal::Slot(SlotError::NoNode { slot: 0 }))
         );
         assert_eq!(
@@ -2716,16 +3156,16 @@ pub(crate) mod tests {
         assert_eq!(load_into(&mut engine, &nodes, &edges), Ok(2));
         let from = [300.0, 0.0, 300.0, 200.0];
         assert_eq!(
-            engine.resize(1, Handle::Bottom, &from, [0.0, -500.0]),
+            engine.resize(1, Handle::Bottom, &NodeBox::of(from), [0.0, -500.0]),
             Ok(())
         );
         assert_eq!(engine.graph.sizes()[2..], [300.0, 64.0]);
-        let tab = engine.inner_of(1).unwrap();
-        assert!(tab[3] <= 64.0, "{tab:?}");
+        let tab = engine.inner_rect(1).unwrap();
+        assert!(tab.height <= 64.0, "{tab:?}");
         // A drag of its right side sets its width alone.
         let from = [300.0, 0.0, 300.0, 64.0];
         assert_eq!(
-            engine.resize(1, Handle::Right, &from, [-100.0, 0.0]),
+            engine.resize(1, Handle::Right, &NodeBox::of(from), [-100.0, 0.0]),
             Ok(())
         );
         assert_eq!(engine.graph.sizes()[2..], [200.0, 64.0]);
@@ -2751,8 +3191,8 @@ pub(crate) mod tests {
             assert_eq!(load_into(&mut engine, &nodes, &edges), Ok(2), "{shape:?}");
             assert_eq!(engine.graph.sizes()[2..], [220.0, 86.0], "{shape:?}");
             assert_eq!(
-                engine.inner_of(1),
-                Ok(vec![0.0, 48.0, 220.0, 38.0]),
+                engine.inner_rect(1),
+                Ok(InnerRect::of([0.0, 48.0, 220.0, 38.0])),
                 "{shape:?}"
             );
             near(&mut engine, [-10.0, -10.0, 700.0, 300.0]);
@@ -2764,14 +3204,14 @@ pub(crate) mod tests {
             // Dragged by its bottom up past its top: as high as its drawing and its content.
             let from = [300.0, 0.0, 220.0, 86.0];
             assert_eq!(
-                engine.resize(1, Handle::Bottom, &from, [0.0, -500.0]),
+                engine.resize(1, Handle::Bottom, &NodeBox::of(from), [0.0, -500.0]),
                 Ok(()),
                 "{shape:?}"
             );
             assert_eq!(engine.graph.sizes()[2..], [220.0, 86.0], "{shape:?}");
             // Dragged by its corner, its width and its height each follow.
             assert_eq!(
-                engine.resize(1, Handle::BottomRight, &from, [-20.0, 30.0]),
+                engine.resize(1, Handle::BottomRight, &NodeBox::of(from), [-20.0, 30.0]),
                 Ok(()),
                 "{shape:?}"
             );
@@ -2789,7 +3229,7 @@ pub(crate) mod tests {
         assert_eq!(engine.graph.sizes()[2..], [100.0, 48.0]);
         let from = [300.0, 0.0, 100.0, 48.0];
         assert_eq!(
-            engine.resize(1, Handle::BottomRight, &from, [-84.0, -500.0]),
+            engine.resize(1, Handle::BottomRight, &NodeBox::of(from), [-84.0, -500.0]),
             Ok(())
         );
         assert_eq!(engine.graph.sizes()[2..], [16.0, 32.0]);
@@ -3980,20 +4420,20 @@ pub(crate) mod tests {
         }))])
         .into();
         engine.graph = graph_of(&data).unwrap();
-        let before = engine.label_point(0, 0);
+        let before = engine.label_at(0, 0);
         let refusal = || CallRefusal::Number(NumberError::NonFinitePoint);
         for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
             for (x, y) in [(bad, 60.0), (200.0, bad)] {
-                let moved = engine.move_label(0, 0, x, y);
+                let moved = engine.label_moved(0, 0, x, y);
                 assert_eq!(moved, Err(refusal()), "({x}, {y})");
-                assert_eq!(engine.label_point(0, 0), before, "the label at ({x}, {y})");
+                assert_eq!(engine.label_at(0, 0), before, "the label at ({x}, {y})");
                 // Refused before anything is hit, so the native test needs no JavaScript value.
                 let hit = engine.hit(x, y, 1.0, DetailLevel::Near, true, None);
                 assert_eq!(hit.err(), Some(refusal()), "hit at ({x}, {y})");
             }
         }
-        assert!(engine.move_label(0, 0, 150.0, 80.0).is_ok());
-        assert_ne!(engine.label_point(0, 0), before);
+        assert!(engine.label_moved(0, 0, 150.0, 80.0).is_ok());
+        assert_ne!(engine.label_at(0, 0), before);
     }
 
     #[test]

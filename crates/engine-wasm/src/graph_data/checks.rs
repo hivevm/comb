@@ -12,6 +12,7 @@ use comb_engine::geometry::WORLD_LIMIT;
 use comb_engine::graph::{Axis, EdgeSpec, End, LabelPlacement, Which, height_of_node};
 use comb_engine::shape::{NodeShape, Outline};
 use comb_engine::stroke::{Arrowhead, EdgeStyle};
+use wasm_bindgen::prelude::wasm_bindgen;
 
 use super::edge_columns::IdLengths;
 use super::item::{Batch, Edge, EndRead, Label, Node};
@@ -203,6 +204,44 @@ pub(crate) fn content_fits_shape(
     Ok(())
 }
 
+/// The bit of each field of a node in its byte of the column `given` of a load
+/// (API-bridge-hands-node-shape-parts, *Codes*), set where the node gives that field, which the
+/// shell writes by name (ARCH-border-nodes-ride-sides).
+#[wasm_bindgen]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GivenBit {
+    X = 1,
+    Y = 2,
+    Container = 4,
+    Side = 8,
+    Offset = 16,
+}
+
+impl GivenBit {
+    /// The bit after this one, none after the last: a match on every variant, so that a new one
+    /// does not compile until it is placed here, and `EVERY` and `Given` read it.
+    pub(crate) const fn after(self) -> Option<Self> {
+        match self {
+            Self::X => Some(Self::Y),
+            Self::Y => Some(Self::Container),
+            Self::Container => Some(Self::Side),
+            Self::Side => Some(Self::Offset),
+            Self::Offset => None,
+        }
+    }
+
+    /// The bits of the column `given` together, every bit `after` reaches, past which a byte
+    /// names no field.
+    pub(crate) const EVERY: u8 = {
+        let (mut every, mut each) = (0, Some(Self::X));
+        while let Some(bit) = each {
+            every |= bit as u8;
+            each = bit.after();
+        }
+        every
+    };
+}
+
 /// What a node's data gives that the rule of its attachment reads (ARCH-border-nodes-ride-sides):
 /// whether it gives `x`, `y`, `container`, `side`, and `offset` at all, of any type; whether it
 /// marks the node a container; whether it divides it into regions, as `divided` finds; and
@@ -220,29 +259,47 @@ pub(crate) struct Given {
 }
 
 impl Given {
-    /// What the byte of a load's column `given` says a node gives, by its bits: 1 `x`, 2 `y`,
-    /// 4 `container`, 8 `side`, and 16 `offset`; the rest the load's other columns say.
+    /// What the byte of a load's column `given` says a node gives, by the bits of `GivenBit`; the
+    /// rest the load's other columns say.
     pub(crate) const fn of_bits(bits: u8) -> Self {
-        Self {
-            x: bits & 1 != 0,
-            y: bits & 2 != 0,
-            container: bits & 4 != 0,
+        let mut given = Self {
+            x: false,
+            y: false,
+            container: false,
             is_container: false,
             regions: false,
             resizable: false,
-            side: bits & 8 != 0,
-            offset: bits & 16 != 0,
+            side: false,
+            offset: false,
+        };
+        let mut each = Some(GivenBit::X);
+        while let Some(bit) = each {
+            *given.field(bit) = bits & bit as u8 != 0;
+            each = bit.after();
+        }
+        given
+    }
+
+    /// The field of `bit`: a match on every bit, so that a new one is read.
+    const fn field(&mut self, bit: GivenBit) -> &mut bool {
+        match bit {
+            GivenBit::X => &mut self.x,
+            GivenBit::Y => &mut self.y,
+            GivenBit::Container => &mut self.container,
+            GivenBit::Side => &mut self.side,
+            GivenBit::Offset => &mut self.offset,
         }
     }
 
     /// The bits `of_bits` reads, as the snapshot of a load writes them.
     #[cfg(test)]
-    pub(crate) fn bits(self) -> u8 {
-        [self.x, self.y, self.container, self.side, self.offset]
-            .into_iter()
-            .enumerate()
-            .map(|(bit, given)| u8::from(given) << bit)
-            .sum()
+    pub(crate) fn bits(mut self) -> u8 {
+        let (mut bits, mut each) = (0, Some(GivenBit::X));
+        while let Some(bit) = each {
+            bits |= u8::from(*self.field(bit)) * bit as u8;
+            each = bit.after();
+        }
+        bits
     }
 }
 
@@ -723,6 +780,25 @@ mod tests {
     use super::*;
     // The export itself, as on the crate root, so that its tests go through it.
     use crate::check_id_budget;
+
+    #[test]
+    fn of_bits_reads_every_variant_of_given_bit_as_the_field_it_names_alone() {
+        // Verifies: API-bridge-hands-node-shape-parts
+        // The shell sets a node's bits by the names of `GivenBit`; the engine reads each by the
+        // same variant, and `bits` writes them back as the snapshot writes them.
+        let field = |given: Given| [given.x, given.y, given.container, given.side, given.offset];
+        let bits = std::iter::successors(Some(GivenBit::X), |bit| bit.after());
+        let bits: Vec<GivenBit> = bits.collect();
+        assert_eq!(bits.len(), 5);
+        for (index, bit) in bits.into_iter().enumerate() {
+            let given = Given::of_bits(bit as u8);
+            let named: Vec<usize> = (0..5).filter(|&k| field(given)[k]).collect();
+            assert_eq!(named, [index], "{bit:?}");
+            assert_eq!(given.bits(), bit as u8, "{bit:?}");
+        }
+        assert_eq!(Given::of_bits(GivenBit::EVERY).bits(), GivenBit::EVERY);
+        assert_eq!(field(Given::of_bits(0)), [false; 5]);
+    }
 
     #[test]
     fn a_non_finite_coordinate_names_its_node() {
