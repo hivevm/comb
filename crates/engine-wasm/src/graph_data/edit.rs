@@ -455,8 +455,8 @@ pub(crate) fn patch_of(
     Ok(patched)
 }
 
-// The malformed-data tests of graph data verify API-bridge-hands-node-shape-parts (see
-// `graph_data::tests`). Verifies: API-bridge-hands-node-shape-parts
+// The malformed-data tests of graph data verify API-bridge-gives-height-back (see
+// `graph_data::tests`). Verifies: API-bridge-gives-height-back
 #[cfg(test)]
 mod tests {
     use super::super::tests::{content, invalid_text, titled};
@@ -542,7 +542,7 @@ mod tests {
     #[test]
     fn an_end_naming_a_node_and_an_edge_neither_a_parameter_off_0_to_1_or_a_side_against_it_is_refused()
      {
-        // Verifies: API-edges-dock-nodes-or-edges, API-bridge-hands-node-shape-parts, Q-7
+        // Verifies: API-edges-dock-nodes-or-edges, API-bridge-gives-height-back, Q-7
         // Each refused by its field, in a load through the columns the snapshot builds and through
         // the batch, and by `addEdge`, which leaves the graph as it was.
         use super::super::graph_of;

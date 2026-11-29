@@ -116,7 +116,7 @@ edge's labels as `Uint32Array`, whether a label's background, a dash, and a ligh
 present as bytes, and the first value refused by its type as its position, a shape of content the
 snapshot cannot flatten with its row and column, a field of a label with the label's place in its
 edge's list
-([API-bridge-hands-node-shape-parts](adr/API-bridge-hands-node-shape-parts.md));
+([API-bridge-gives-height-back](adr/API-bridge-gives-height-back.md));
 serde-wasm-bindgen converts nothing of a load. A string with a lone surrogate, which the bridge
 would read as U+FFFD, `api` hands over as `false`, so that it is refused. `updateNode` and
 `updateEdge` read their patch the same way, every own key of a plain object, before they look up the
@@ -163,7 +163,7 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   `FRAME_CUT`, the filled ones' fills, the rings, the crosses, and an actor's and an hourglass's
   strokes, so that every radius, the ring's width, the fold, the depth, and the drawings'
   proportions live here alone
-  ([API-bridge-hands-node-shape-parts](adr/API-bridge-hands-node-shape-parts.md)), all in the
+  ([API-bridge-gives-height-back](adr/API-bridge-gives-height-back.md)), all in the
   node's own coordinates. `graph` keeps
   the loaded graph, node positions and sizes per slot, a node shape and an outline per node slot,
   a solid rectangle by default, by which `node_at` hits a node within its outline and its edges'
@@ -325,7 +325,7 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   mark as a container, refuses a node out of place (`invalidContainer`) once every node is checked
   and before the edges, and loads the nodes at their world positions, a sum past the world's limit
   refused as `beyondWorld`
-  ([API-bridge-hands-node-shape-parts](adr/API-bridge-hands-node-shape-parts.md)),
+  ([API-bridge-gives-height-back](adr/API-bridge-gives-height-back.md)),
   keeps the content of the nodes, gives each node its node shape,
   refusing content in a filled one, and makes each node as high as its node shape needs for its
   content laid out in its inner rectangle in the fonts `setFont` handed over
@@ -391,7 +391,7 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   name whole, as one string `contentTexts` returns, cut by `contentTextBounds…`, the found edge
   slots, and the edge mesh into buffers the engine owns, the label points and the mesh's positions
   relative to the query's origin, which `originX` and `originY` read
-  ([API-bridge-hands-node-shape-parts](adr/API-bridge-hands-node-shape-parts.md)), and returns the
+  ([API-bridge-gives-height-back](adr/API-bridge-gives-height-back.md)), and returns the
   mesh's detail, complete or coarsened, and refuses a pixel that is not a finite number above zero,
   with where each found edge's indices start in the mesh (`meshEdgeStarts…`); `meshAt` meshes the
   edges at given node slots and the given edge slots, each once, in the rectangle, at the level, and
@@ -426,7 +426,7 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   inner rectangle a node's content lies in, a frame's tab, for inspection, and `shapeOf` hands
   back the parts of a node's node shape at its size as the generated `ShapePart` list, a frame's
   tab laid out as `innerOf` lays it out
-  ([API-bridge-hands-node-shape-parts](adr/API-bridge-hands-node-shape-parts.md));
+  ([API-bridge-gives-height-back](adr/API-bridge-gives-height-back.md));
   `setLabelSize` takes the measure of a
   label's pill, `labelPoint` names where a label lies, and `moveLabel` places a dragged label, each
   by its edge's slot and its place in the edge's list, one dragged beyond the world's limit
@@ -478,7 +478,7 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   places of it (`Drawn`). `kept` reads the types of `graph_data`, and `graph_data` names no `kept`.
   `packages/comb/src/bridge` is the one module that imports the WebAssembly package and reads those
   buffers through fresh typed-array views per read
-  ([API-bridge-hands-node-shape-parts](adr/API-bridge-hands-node-shape-parts.md)): its
+  ([API-bridge-gives-height-back](adr/API-bridge-gives-height-back.md)): its
   `columns.ts` holds the writers of a load's columns and the codes they cross as, each by the name
   of a variant of the bridge crate's wasm-bindgen enumerations, `SideCode`, `DivideCode`, and the
   bits of `GivenBit` among them, its `index.ts` the facade of the engine, which re-exports them,
@@ -490,7 +490,7 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   `SidePlace`, `WorldPoint`, `LabelPlace`, and `Removal`, and `resizeNode` takes its box at the
   press as a `NodeBox`, so that the bridge decodes nothing by index and holds no table of numbers
   (`bridge/codes.test.ts`); *Exports* of
-  [API-bridge-hands-node-shape-parts](adr/API-bridge-hands-node-shape-parts.md) names every export,
+  [API-bridge-gives-height-back](adr/API-bridge-gives-height-back.md) names every export,
   which a test of `lib.rs` holds it to.
 - **Store** (`packages/comb/src/store`) — a vanilla Zustand store with the graph's structure, its
   nodes and edges by slot with holes at free slots, which every reader skips, the maps from node and
@@ -1130,14 +1130,14 @@ library and fails when its gzipped JavaScript and the engine file reach the 300 
 engine file is measured, when the JavaScript inlines the engine (API-host-hands-comb-engine), and
 when the bundle carries either seam of the bridge's test mode, each by a mark of its own the
 bridge's source names once, `DETACHING_MARK` in the message of `detaching` and `TRAP_EXPORT`, the
-name of the trap's export (API-bridge-hands-node-shape-parts, API-trapped-engine-is-lost); it fails
+name of the trap's export (API-bridge-gives-height-back, API-trapped-engine-is-lost); it fails
 too when it does not recognise each in the library built in test mode, and the trap in the engine of
 `packages/comb/wasm/test-mode/`, and when that engine's generated glue differs from the production
 engine's, which the example hands it over with. The benchmark and the browser test of the built
 example fail where `testMode()` says the build runs the bridge in test mode.
 `scripts/check-dependencies.sh` fails on a lockfile of another package manager beside `bun.lock`
 (DEV-bun-vite-wasm-pack), on tsify's default or `json` features or `serde_json` in the bridge
-crate (API-bridge-hands-node-shape-parts), in whatever form the entry takes, and on a listed state
+crate (API-bridge-gives-height-back), in whatever form the entry takes, and on a listed state
 library other than zustand in the library's dependency lists (ARCH-graph-in-zustand-store).
 `scripts/check-devcontainer.sh`, the template's, which `scripts/check-all.sh` and the **Checks**
 workflow run beside `scripts/check-code.sh`, fails on a host Docker socket mounted, a Feature not

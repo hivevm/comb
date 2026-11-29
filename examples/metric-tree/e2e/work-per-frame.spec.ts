@@ -127,7 +127,7 @@ test("a pan across queries at the near level takes every view from the warm pool
 test("a pan within the query asks the engine for no node shape's parts, and one across queries for the views it binds anew alone", async ({
   page,
 }) => {
-  // Verifies: API-bridge-hands-node-shape-parts
+  // Verifies: API-bridge-gives-height-back
   test.setTimeout(60_000);
   await open(page, "?copies=100");
   const { cullingMargin } = await sceneNumbers(page);

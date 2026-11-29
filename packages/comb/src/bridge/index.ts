@@ -3,7 +3,7 @@
 // Structured data crosses as generated types through serde-wasm-bindgen, but for a load's nodes and
 // edges, which cross as columns of strings in pieces or one typed array each; node positions and
 // the results of a viewport query are read through views on the engine's buffers, created anew on
-// every read because growing memory detaches older views (API-bridge-hands-node-shape-parts). Every
+// every read because growing memory detaches older views (API-bridge-gives-height-back). Every
 // answer of more than one value is a generated type, and the bridge decodes nothing by index.
 import init, {
   checkGraphSize,
@@ -219,11 +219,11 @@ export interface Placed {
  *  slots by rank (ARCH-engine-edits-nested-graph), the edge slots it found in
  *  ascending order and the first of each one's vertex indices in the mesh, each found edge label
  *  as its edge's slot and its place in that edge's list of labels, a pair per label in `labels`,
- *  and its point (API-bridge-hands-node-shape-parts), the mesh of the found edges and its detail,
+ *  and its point (API-bridge-gives-height-back), the mesh of the found edges and its detail,
  *  where the found nodes' content lies, and the positions and sizes buffers, all read after the
  *  same call. The label points and the mesh's positions are relative to `origin`, a world point
  *  near the query's rectangle, so that `f32` rounds them by their distance from it
- *  (API-bridge-hands-node-shape-parts); the positions buffer is not. */
+ *  (API-bridge-gives-height-back); the positions buffer is not. */
 export interface Visible {
   positions: Float32Array;
   sizes: Float32Array;
@@ -439,7 +439,7 @@ export interface Bridge {
    *  `SlotError` where `slot` holds no node. */
   innerOf(slot: number): InnerRect;
   /** The parts the shell draws of the node shape of the node in `slot`, at the size the engine
-   *  holds, relative to its top-left corner (API-bridge-hands-node-shape-parts): for each view
+   *  holds, relative to its top-left corner (API-bridge-gives-height-back): for each view
    *  drawn anew, asked once no view of the engine's buffers is read any more in the frame. Throws
    *  a `SlotError` where `slot` holds no node. */
   shapeOf(slot: number): ShapePart[];
@@ -539,7 +539,7 @@ export function bridgeCalls(name: keyof Bridge): number {
 
 /** `bridge` with the engine's memory grown by a page before each of its calls, so that a view
  *  kept across a call is detached and reads empty in tests, not only when memory happens to grow
- *  (API-bridge-hands-node-shape-parts), and each call counted by its name. The message of its
+ *  (API-bridge-gives-height-back), and each call counted by its name. The message of its
  *  error carries
  *  `DETACHING_MARK`. */
 function detaching(bridge: Bridge, memory: WebAssembly.Memory): Bridge {
@@ -573,7 +573,7 @@ const lostListeners = new Set<(error: EngineLostError) => void>();
 /** Whether `error`, thrown from a call of the engine, is a trap: WebAssembly's own, or the glue's
  *  refusal of an object a trapped call left borrowed, which only a trap no guard saw leaves. Errors
  *  the bridge returns as values are plain objects, never traps
- *  (API-bridge-hands-node-shape-parts). */
+ *  (API-bridge-gives-height-back). */
 function isTrap(error: unknown): boolean {
   return (
     error instanceof WebAssembly.RuntimeError ||
@@ -840,7 +840,7 @@ function queried(
 }
 
 /** Fresh views on `memory`, one per read, since growing memory detaches older ones
- *  (API-bridge-hands-node-shape-parts). */
+ *  (API-bridge-gives-height-back). */
 function viewsOn(memory: WebAssembly.Memory) {
   return {
     u32: (ptr: number, len: number) => new Uint32Array(memory.buffer, ptr, len),
@@ -912,7 +912,7 @@ function borderCalls(engine: Engine): Pick<Bridge, "borderOf" | "slide"> {
 
 /** The calls that build a node's content, its inner rectangle, and its node shape's parts when
  *  asked (REN-node-content-and-outline-hits, REN-node-shapes-cover-uml,
- *  API-bridge-hands-node-shape-parts). */
+ *  API-bridge-gives-height-back). */
 function contentCalls(engine: Engine): Pick<Bridge, "content" | "innerOf" | "shapeOf"> {
   return {
     content: (slot) => engine.content(slot),

@@ -1,5 +1,5 @@
 // The corpus the shell's writer and the bridge crate's tests share
-// (API-bridge-hands-node-shape-parts, *Columns*): the file the bridge crate's tests include holds
+// (API-bridge-gives-height-back, *Columns*): the file the bridge crate's tests include holds
 // what `columns.ts` writes now of each case, and each case's load is refused through the bridge
 // as the case says. The test only reads the file; `bun run corpus` writes it (`api/corpus.ts`).
 import { beforeAll, expect, test } from "bun:test";
@@ -14,7 +14,7 @@ beforeAll(async () => {
 });
 
 test("the file the bridge crate's tests include holds the columns the shell writes of each case", async () => {
-  // Verifies: API-bridge-hands-node-shape-parts
+  // Verifies: API-bridge-gives-height-back
   const held = await Bun.file(CORPUS_FILE).text();
   const lines = { held: held.split("\n"), now: corpusSource(bridge, SHELL).split("\n") };
   const at = lines.now.findIndex((line, index) => line !== lines.held[index]);
@@ -28,7 +28,7 @@ test("the file the bridge crate's tests include holds the columns the shell writ
 });
 
 test("every comment the file holds fits in 100 columns, as the crate's own comments do", () => {
-  // Verifies: API-bridge-hands-node-shape-parts
+  // Verifies: API-bridge-gives-height-back
   const comments = corpusSource(bridge, SHELL)
     .split("\n")
     .filter((line) => line.trimStart().startsWith("//"));
@@ -37,7 +37,7 @@ test("every comment the file holds fits in 100 columns, as the crate's own comme
 });
 
 test("a load of each case of the corpus is refused through the bridge as the case says", () => {
-  // Verifies: API-bridge-hands-node-shape-parts
+  // Verifies: API-bridge-gives-height-back
   const limits = limitsOf(bridge);
   const refused = CORPUS.map(({ name, graph }) => {
     try {

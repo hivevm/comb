@@ -1,5 +1,5 @@
 //! The corpus of graph data the shell's writer and the tests' writer share
-//! (API-bridge-hands-node-shape-parts, *Columns*): per case its graph data, the columns
+//! (API-bridge-gives-height-back, *Columns*): per case its graph data, the columns
 //! `packages/comb/src/bridge/columns.ts` writes of it, and the refusal of its load, none for one
 //! the bridge accepts. `bun run corpus` writes them into `corpus.rs.in`, and a test of
 //! `packages/comb/src/bridge/corpus.test.ts` fails where that file is stale.
@@ -149,7 +149,7 @@ fn difference(written: &str, shell: &str, untold: &[&str]) -> Option<String> {
 
 #[test]
 fn the_tests_write_the_columns_the_shell_writes_of_each_case() {
-    // Verifies: API-bridge-hands-node-shape-parts
+    // Verifies: API-bridge-gives-height-back
     let differences: Vec<String> = CASES
         .iter()
         .flat_map(|case| {
@@ -181,7 +181,7 @@ fn the_tests_write_the_columns_the_shell_writes_of_each_case() {
 
 #[test]
 fn a_load_of_the_columns_the_shell_writes_of_each_case_is_refused_as_the_case_says() {
-    // Verifies: API-bridge-hands-node-shape-parts
+    // Verifies: API-bridge-gives-height-back
     assert!(CASES.iter().any(|case| case.refusal.is_none()));
     for case in CASES {
         assert_eq!(refusal_of(case), expected(case), "{}", case.name);
@@ -190,7 +190,7 @@ fn a_load_of_the_columns_the_shell_writes_of_each_case_is_refused_as_the_case_sa
 
 #[test]
 fn the_corpus_holds_a_case_per_field_the_shell_refuses_by_its_type() {
-    // Verifies: API-bridge-hands-node-shape-parts
+    // Verifies: API-bridge-gives-height-back
     let named = |field: String| CASES.iter().any(|case| case.name.ends_with(&field));
     for field in NodeField::ALL {
         assert!(
@@ -208,7 +208,7 @@ fn the_corpus_holds_a_case_per_field_the_shell_refuses_by_its_type() {
 
 #[test]
 fn a_node_that_is_no_border_node_and_gives_side_or_offset_is_refused_by_that_field() {
-    // Verifies: API-bridge-hands-node-shape-parts, ARCH-border-nodes-ride-sides
+    // Verifies: API-bridge-gives-height-back, ARCH-border-nodes-ride-sides
     for (name, field) in [
         ("a node that is no border node and gives side", "side"),
         ("a node that is no border node and gives offset", "offset"),

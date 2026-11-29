@@ -62,7 +62,7 @@ pub enum GraphDataProblem {
     /// The content of the node at `index`, `id` where its identifier was read, holds a shape the
     /// bridge cannot read at row `row`: a row that is no list, or, where `column` is given, an
     /// element that is no object; `expected` says in words what it should be
-    /// (API-bridge-hands-node-shape-parts).
+    /// (API-bridge-gives-height-back).
     #[serde(rename_all = "camelCase")]
     InvalidContentShape {
         index: u32,
@@ -350,7 +350,7 @@ pub(super) const AN_ELEMENT: &str = "an object";
 pub(super) const A_SEGMENT_LIST: &str = "a list of segments";
 
 /// What a node's container and its mark as a container expect, as `invalidField` says it
-/// (API-bridge-hands-node-shape-parts).
+/// (API-bridge-gives-height-back).
 pub(super) const AN_ID_OR_NONE: &str = "the identifier of a container, or none";
 pub(super) const A_FLAG: &str = "true or false, or none";
 pub(super) const A_DIVIDE: &str = "\"across\" or \"down\", or none where the node has no regions";
@@ -369,8 +369,8 @@ pub(super) const NOT_IN_ITSELF: &str = "a container that is neither the node nor
 /// What an identifier, a source, or a target expects, by `MAX_ID`.
 pub(super) const AN_ID: &str = "a well-formed string of at most 256 code units";
 
-// The malformed-data tests of graph data verify API-bridge-hands-node-shape-parts (see
-// `graph_data::tests`). Verifies: API-bridge-hands-node-shape-parts
+// The malformed-data tests of graph data verify API-bridge-gives-height-back (see
+// `graph_data::tests`). Verifies: API-bridge-gives-height-back
 #[cfg(test)]
 mod tests {
     use super::super::MAX_ID;
