@@ -639,7 +639,7 @@ export function applyChange(graph: GraphData, change: GraphChange): void {
  *  told, and the first error is thrown on once the queue is empty. */
 export function listenersOf(store: GraphStore, bridge: Bridge) {
   const changes = new Set<(change: GraphChange) => void>();
-  const selections = new Set<(selection: Selection) => void>();
+  const selections = new Set<(selection: Readonly<Selection>) => void>();
   const add =
     <A>(set: Set<(value: A) => void>) =>
     (listener: (value: A) => void) => {
@@ -655,7 +655,10 @@ export function listenersOf(store: GraphStore, bridge: Bridge) {
   store.subscribe((state, previous) => {
     if (state.change !== previous.change && state.change && changes.size > 0)
       tell(changes, deliveryOf(state.change, state, bridge));
-    if (state.selection !== previous.selection) tell(selections, state.selection);
+    // A copy, one per delivery, so that a listener that writes into it changes nothing the store
+    // keeps (the convention *Hand the host copies*).
+    if (state.selection !== previous.selection)
+      tell(selections, state.selection && { ...state.selection });
     if (delivering) return;
     delivering = true;
     const failed: unknown[] = [];

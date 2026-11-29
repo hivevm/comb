@@ -178,8 +178,9 @@ export interface Comb {
    *  Throws a `RangeError` on a coordinate that is not finite; needs no engine, so it keeps
    *  answering once the engine is lost (API-edits-report-division-moves). */
   worldPointAt(clientX: number, clientY: number): { x: number; y: number };
-  /** Calls `listener` whenever the selection changes (G-5); returns the unsubscribe function. */
-  onSelectionChange(listener: (selection: Selection) => void): () => void;
+  /** Calls `listener` whenever the selection changes (G-5), with a copy of the selection that
+   *  every listener of the change hears; returns the unsubscribe function. */
+  onSelectionChange(listener: (selection: Readonly<Selection>) => void): () => void;
   /** Calls `listener` with every change of the graph, whoever made it, once the canvas holds it
    *  and before the call that made it returns, in the order made; where the change also clears
    *  the selection, before `onSelectionChange` reports it. Returns the unsubscribe function

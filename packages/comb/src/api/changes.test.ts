@@ -1,12 +1,14 @@
-// What `onChange` delivers and what the vetoes are asked: the fields `nodeUpdated` reads, and,
-// for every kind of change, that no object or array handed to the host application is one the
-// store keeps (API-edits-report-division-moves, *Delivery*; the convention *Hand the host
-// copies*); and that a copy `applyChange` keeps from those changes alone follows the graph Comb
-// holds (API-export-apply-change).
+// What `onChange` delivers, what the vetoes are asked, and what `onSelectionChange` tells: the
+// fields `nodeUpdated` reads, and, for every kind of change and for the selection, that no object
+// or array handed to the host application is one the store keeps
+// (API-edits-report-division-moves, *Delivery*; the convention *Hand the host copies*); and that
+// a copy `applyChange` keeps from those changes alone follows the graph Comb holds
+// (API-export-apply-change).
 import { beforeAll, expect, test } from "bun:test";
 import { createBridgeSync } from "../bridge";
 import type { Context } from "../interaction/gesture";
 import { deleteSelection } from "../interaction/delete";
+import { nodeDrag } from "../interaction/node-drag";
 import { lineDrag } from "../interaction/region-line";
 import { resize } from "../interaction/resize";
 import {
@@ -16,6 +18,7 @@ import {
   type NodeContent,
   type NodeData,
   type NodePatch,
+  type Selection,
 } from "../store";
 import {
   applyChange,
@@ -25,6 +28,7 @@ import {
   type GraphChange,
 } from "./changes";
 import { editorsOf, type Vetoes } from "./editors";
+import type { Comb } from ".";
 
 /** Each key of `NodePatch`, which the type checker holds complete: a key it lacks or one
  *  `NodePatch` does not have fails to compile. */
@@ -168,11 +172,12 @@ function shared(value: unknown, kept: Set<object>, at: string): string[] {
   );
 }
 
-/** A Comb's store, engine, edits, and `onChange` on the graph above, with every veto allowing:
- *  the kind of each change delivered, the vetoes asked, and, of each change and each veto's
- *  arguments, the paths in it to an object the store keeps at that moment; and the host's copy
- *  `copy`, kept by `applyChange` from every change told since the load of an empty graph, the
- *  graph above built by `addNode` and `addEdge`, and `told`, those changes. */
+/** A Comb's store, engine, edits, `onChange`, and `onSelectionChange` on the graph above, with
+ *  every veto allowing: the kind of each change delivered, the vetoes asked, and, of each change,
+ *  each veto's arguments, and each selection told, the paths in it to an object the store keeps
+ *  at that moment; and the host's copy `copy`, kept by `applyChange` from every change told since
+ *  the load of an empty graph, the graph above built by `addNode` and `addEdge`, and `told`,
+ *  those changes. */
 function comb() {
   const store = createGraphStore();
   const bridge = createBridgeSync(bytes);
@@ -201,12 +206,16 @@ function comb() {
   const { host, user } = editorsOf(store, bridge, limits, vetoes, false);
   const copy: GraphData = { nodes: [], edges: [] };
   const told: GraphChange[] = [];
-  listenersOf(store, bridge).onChange((change) => {
+  const listeners = listenersOf(store, bridge);
+  listeners.onChange((change) => {
     kinds.push(change.kind);
     found.push(...shared(change, keptBy(store), change.kind));
     told.push(change);
     applyChange(copy, change);
   });
+  listeners.onSelectionChange((selection) =>
+    found.push(...shared(selection, keptBy(store), "selection")),
+  );
   host.load({ nodes: [], edges: [] });
   const built = graph();
   for (const node of built.nodes) host.addNode(node);
@@ -442,7 +451,7 @@ const DRIVES: { readonly [K in GraphChange["kind"]]: readonly [Drive, ...Drive[]
   labelMoved: [({ store }) => store.getState().labelMoved("n-m", 0, 0.3, 4)],
 };
 
-test("no change onChange delivers, and no veto's arguments, hold an object or array the store keeps", () => {
+test("no change onChange delivers, no veto's arguments, and no selection onSelectionChange tells hold an object or array the store keeps", () => {
   // Verifies: API-edits-report-division-moves
   const unmade: string[] = [];
   const found: string[] = [];
@@ -460,6 +469,53 @@ test("no change onChange delivers, and no veto's arguments, hold an object or ar
   expect({ unmade, found }).toEqual({ unmade: [], found: [] });
   // The edits above asked each veto at least once, so the walk covered its arguments.
   expect([...vetoesAsked].sort()).toEqual(["canConnect", "canDelete", "canMoveInto"]);
+});
+
+test("a listener of onSelectionChange that writes into what it hears changes neither the store's selection nor a later one", () => {
+  // Verifies: API-edits-report-division-moves
+  const { store, bridge, context } = comb();
+  const listeners = listenersOf(store, bridge);
+  const heard: Selection[] = [];
+  listeners.onSelectionChange((selection) => heard.push(selection && { ...selection }));
+  // Typed as `Comb.onSelectionChange` types it for the host application.
+  type Heard = Parameters<Parameters<Comb["onSelectionChange"]>[0]>[0];
+  listeners.onSelectionChange((selection: Heard) => {
+    if (selection?.id === "n")
+      // @ts-expect-error: what a listener hears is read-only, so the type checker refuses it.
+      selection.id = "x";
+  });
+  // The user presses the node `id` and releases it where it was pressed, which selects it.
+  const press = (id: string) =>
+    nodeDrag(context, { kind: "node", slot: store.getState().slots.get(id)! }, 0, 0)!.end(true);
+  press("n");
+  expect(store.getState().selection).toEqual({ kind: "node", id: "n" });
+  press("m");
+  expect(store.getState().selection).toEqual({ kind: "node", id: "m" });
+  expect(heard).toEqual([
+    { kind: "node", id: "n" },
+    { kind: "node", id: "m" },
+  ]);
+});
+
+test("onSelectionChange tells every listener of a selection one copy of it, never the store's object, and null once it is cleared", () => {
+  // Verifies: API-edits-report-division-moves
+  const { store, bridge } = comb();
+  const listeners = listenersOf(store, bridge);
+  const first: Readonly<Selection>[] = [];
+  const second: Readonly<Selection>[] = [];
+  const kept: boolean[] = [];
+  listeners.onSelectionChange((selection) => {
+    first.push(selection);
+    kept.push(selection === store.getState().selection);
+  });
+  listeners.onSelectionChange((selection) => second.push(selection));
+  store.getState().select({ kind: "node", id: "n" });
+  store.getState().select({ kind: "edge", id: "n-m" });
+  store.getState().select(null);
+  expect(first).toEqual([{ kind: "node", id: "n" }, { kind: "edge", id: "n-m" }, null]);
+  // The cleared selection is `null` in the store as in what is told; only the copies differ.
+  expect(kept).toEqual([false, false, true]);
+  expect(second.map((selection, i) => selection === first[i])).toEqual([true, true, true]);
 });
 
 /** The graph the Comb `driven` holds: each node as `nodeAdded` would tell it, with its width and
