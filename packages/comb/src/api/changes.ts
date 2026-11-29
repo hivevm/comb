@@ -68,7 +68,10 @@ export type GraphChange =
   | { readonly kind: "loaded"; readonly by: "host" }
   /** `addNode` added `node`, as Comb took it. */
   | { readonly kind: "nodeAdded"; readonly by: "host"; readonly node: Readonly<NodeData> }
-  /** `updateNode` changed the node `id` by `patch`, its content as Comb keeps it. */
+  /** `updateNode` changed the node `id` by `patch`, its content as Comb keeps it; of a node
+   *  given a height, by its data, a patch, or a resize, the height Comb holds where the patch
+   *  changed what the height follows, its content, its division, or its height, as raised
+   *  (API-export-apply-change). */
   | {
       readonly kind: "nodeUpdated";
       readonly by: "host";
@@ -240,18 +243,29 @@ export const NODE_PATCH_READS: {
   offset: ({ bridge, slot }) => bridge.borderOf(slot)?.offset,
 };
 
+/** The fields of a patch the height of a node follows: the engine lays the node out anew from its
+ *  content, its division, and the height given, raising that height to what they need
+ *  (REN-node-content-and-hits, *Layout*; ARCH-regions-are-container-slots, *Division*). */
+const HEIGHT_FOLLOWS: readonly (keyof NodePatch)[] = ["content", "divide", "regions", "height"];
+
 /** The change `nodeUpdated` as `onChange` delivers it: each field the patch changed, read where
- *  `NODE_PATCH_READS` names, and left out where the node has none. */
+ *  `NODE_PATCH_READS` names, and left out where the node has none; and, of a node given a
+ *  height, the height the engine holds where the patch changed a field it follows, so that the
+ *  host's copy holds it as the engine does (API-export-apply-change). */
 function nodeUpdatedOf(
   change: Extract<StoreChange, { kind: "nodeUpdated" }>,
   state: GraphState,
   bridge: Bridge,
 ): GraphChange {
   const read: PatchRead = { state, bridge, slot: state.slots.get(change.id)! };
+  const heightTold =
+    state.nodes[read.slot]!.heightGiven === true &&
+    HEIGHT_FOLLOWS.some((field) => change.fields.includes(field));
   const patch: NodePatch = {};
   // In the table's order, whatever order the host's patch named its fields in.
   for (const field of Object.keys(NODE_PATCH_READS) as (keyof NodePatch)[])
-    if (change.fields.includes(field)) readInto(patch, field, read);
+    if (change.fields.includes(field) || (field === "height" && heightTold))
+      readInto(patch, field, read);
   return { kind: change.kind, by: change.by, id: change.id, patch };
 }
 

@@ -57,6 +57,10 @@ beforeAll(async () => {
 /** One row of one title, `title`. */
 const titled = (title: string): NodeContent => [[{ kind: "text", role: "title", text: title }]];
 
+/** Eight rows of one title each, `title`: content that needs more than a height of 60 or 100. */
+const tall = (title: string): NodeContent =>
+  Array.from({ length: 8 }, (_, i) => [{ kind: "text", role: "title", text: `${title} ${i}` }]);
+
 /** The nodes `m` and `b` of the graph below: `m`, whose content holds a metric and a progress
  *  bar, whose trend and segments are objects of their own, and the border node `b` on it. */
 const nodesMAndB = (): NodeData[] => [
@@ -333,6 +337,30 @@ const DRIVES: { readonly [K in GraphChange["kind"]]: readonly [Drive, ...Drive[]
         ],
       });
     },
+    // Content that needs more than the height n is given, which the engine raises it to.
+    ({ host }) => host.updateNode("n", { content: tall("n") }),
+    // A division whose region needs more than the height n is given, which grows n.
+    ({ host }) =>
+      host.updateNode("n", {
+        divide: "down",
+        regions: [{ id: "nr", name: "nr", size: 200, line: "solid" }],
+      }),
+    // A node added without a height, then resized, which leaves it one, then given content
+    // that needs more than that height.
+    ({ host, store, context }) => {
+      host.addNode({ id: "u", x: 0, y: 900, width: 80, content: titled("u"), resizable: true });
+      const slot = store.getState().slots.get("u")!;
+      const gesture = resize(context, { kind: "handle", slot, handle: "bottom" }, 0, 0)!;
+      gesture.move(0, 10);
+      gesture.end(true);
+      host.updateNode("u", { content: tall("u") });
+    },
+    // A node added without a height, its content changed to content that needs more: the copy
+    // holds no height for it (API-export-apply-change).
+    ({ host }) => {
+      host.addNode({ id: "w", x: 0, y: 1000, width: 80, content: titled("w") });
+      host.updateNode("w", { content: tall("w") });
+    },
     // No regions: c is undivided, and Comb tells no `divide`.
     ({ host }) => host.updateNode("c", { regions: [] }),
     // Divides a container that holds a node, which moves it into the region at its position.
@@ -381,6 +409,16 @@ const DRIVES: { readonly [K in GraphChange["kind"]]: readonly [Drive, ...Drive[]
       const slot = store.getState().slots.get("c")!;
       const gesture = resize(context, { kind: "handle", slot, handle: "left" }, 0, 0)!;
       gesture.move(-40, 0);
+      gesture.end(true);
+    },
+    // At the bottom, dragged up past what the content of a node given a height needs, which the
+    // engine holds it at.
+    ({ host, store, context }) => {
+      host.addNode({ id: "t", x: 0, y: 900, width: 80, height: 300, content: tall("t") });
+      host.updateNode("t", { resizable: true });
+      const slot = store.getState().slots.get("t")!;
+      const gesture = resize(context, { kind: "handle", slot, handle: "bottom" }, 0, 0)!;
+      gesture.move(0, -1000);
       gesture.end(true);
     },
     // At the right, which changes the size of r2.
@@ -518,8 +556,9 @@ test("onSelectionChange tells every listener of a selection one copy of it, neve
   expect(second.map((selection, i) => selection === first[i])).toEqual([true, true, true]);
 });
 
-/** The graph the Comb `driven` holds: each node as `nodeAdded` would tell it, with its width and
- *  height as the engine holds them, and each edge as `edgeAdded` would tell it. */
+/** The graph the Comb `driven` holds: each node as `nodeAdded` would tell it, with its width as
+ *  the engine holds it, and its height where `nodeAdded` tells one, as the engine holds it, and
+ *  each edge as `edgeAdded` would tell it. */
 function held({ store, bridge }: Driven): GraphData {
   const state = store.getState();
   const nodes = [...state.slots]
@@ -529,7 +568,8 @@ function held({ store, bridge }: Driven): GraphData {
       const { node } = told as Extract<GraphChange, { kind: "nodeAdded" }>;
       // Read after the delivery's calls into the engine, which may detach the view.
       const { sizes } = bridge.nodeBuffers();
-      return { ...node, width: sizes[slot * 2]!, height: sizes[slot * 2 + 1]! };
+      const height = node.height === undefined ? {} : { height: sizes[slot * 2 + 1]! };
+      return { ...node, width: sizes[slot * 2]!, ...height };
     });
   const edges = [...state.edgeSlots.keys()].map((id) => {
     const told = deliveryOf({ kind: "edgeAdded", by: "host", id }, state, bridge);
@@ -556,15 +596,20 @@ function reachedBy(values: readonly unknown[]): Set<object> {
   return reached;
 }
 
-/** Each edit of `DRIVES`, by the name of its kind and its place, made on a Comb of its own. */
+let driven: { name: string; comb: Driven }[] | undefined;
+
+/** Each edit of `DRIVES`, by the name of its kind and its place, made on a Comb of its own, once
+ *  for the tests below, which only read them: an engine and a graph per edit is the cost of this
+ *  file, which a timeout under load holds them to. */
 function drivenEach(): { name: string; comb: Driven }[] {
-  return Object.entries(DRIVES).flatMap(([kind, drives]) =>
+  driven ??= Object.entries(DRIVES).flatMap(([kind, drives]) =>
     drives.map((drive, i) => {
       const made = comb();
       drive(made);
       return { name: `${kind}[${i}]`, comb: made };
     }),
   );
+  return driven;
 }
 
 test("a copy applyChange keeps from onChange alone equals, after every edit, the graph Comb holds, field by field", () => {
@@ -576,6 +621,38 @@ test("a copy applyChange keeps from onChange alone equals, after every edit, the
     graphs[name] = ordered(held(made));
   }
   expect(copies).toEqual(graphs);
+});
+
+test("a content patch of a node given a height tells the height the engine holds, raised where the content needs more, and of a node given none tells none", () => {
+  // Verifies: API-export-apply-change
+  const made = comb();
+  const { host, store, bridge, copy, told } = made;
+  host.addNode({ id: "w", x: 0, y: 1000, width: 80, content: titled("w") });
+  const heights = () => {
+    const { sizes } = bridge.nodeBuffers();
+    const engine = (id: string) => sizes[store.getState().slots.get(id)! * 2 + 1]!;
+    const kept = (id: string) => copy.nodes.find((node) => node.id === id)!.height;
+    return { engine: { n: engine("n"), w: engine("w") }, copy: { n: kept("n"), w: kept("w") } };
+  };
+  const before = heights();
+  const updates = () =>
+    told.flatMap((change) => (change.kind === "nodeUpdated" ? [change.patch] : []));
+  // Content that fits the height n is given: the height told is the one it keeps.
+  host.updateNode("n", { content: titled("n fits") });
+  const fits = heights();
+  // Content that needs more: the height told is the one the engine raised it to.
+  host.updateNode("n", { content: tall("n") });
+  const raised = heights();
+  // A node given no height: none told, none in the copy.
+  host.updateNode("w", { content: tall("w") });
+  expect(fits.copy.n).toBe(before.copy.n);
+  expect(raised.engine.n).toBeGreaterThan(before.engine.n);
+  expect(updates()).toEqual([
+    { content: [[expect.objectContaining({ text: "n fits" })]], height: fits.engine.n },
+    { content: expect.any(Array), height: raised.engine.n },
+    { content: expect.any(Array) },
+  ]);
+  expect(heights().copy).toEqual({ n: raised.engine.n, w: undefined });
 });
 
 test("the copy applyChange keeps shares no object with the store, nor with a change it was handed", () => {

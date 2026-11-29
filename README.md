@@ -297,21 +297,22 @@ in a cycle is refused as `invalidEdgeEnd`, and an end on an edge the graph does 
 `missingEdge`. Only the host makes such an edge; the user connects nodes. `onChange` tells every
 change of the graph, a `GraphChange` that `comb` exports, typed by its `kind` and by `by`, `"user"`
 or `"host"`: `loaded` after `load`, `nodeAdded` with the node as Comb took it after `addNode`, its
-`height` raised to its
-content's, `nodeUpdated` with the merged patch after `updateNode`, `nodesRemoved` with the nodes and
-the edges that went with them after `removeNodes`, `edgesRemoved` with the edges after
-`removeEdges`, `edgeAdded` with the edge as Comb keeps it, its colour, arrowhead, and its labels'
-places filled, after `addEdge`, `edgeUpdated` with the patch as merged after `updateEdge`, nothing
-for a removal that names none, and `nodeMoved` with where the node lies, `x` and `y` relative to
-`container`, the identifier of the container it lies in or `null` on the canvas, once, when the user
-releases a node dragged, not per frame and not for a press that moved nothing; a host that compares
-a `nodeMoved` whole sees `container` on each, `null` for a node on the canvas. Each arrives before
-the call or input event that made it returns, and before `onSelectionChange` reports a selection the
-change cleared; `onChange` returns the function that removes the listener. A change a listener makes
-reaches every listener after the change being delivered, so that each hears the changes in the order
-made. A listener that throws keeps no other from being told; once all are told, its error is thrown
-from the call that made the change, or for a change the user made from the input event, and the
-graph holds the change all the same.
+`height` raised to its content's, `nodeUpdated` with the merged patch after `updateNode`, of a node
+given a height, by its data, a patch, or a resize, its `height` as raised where the patch changed
+its content, its division, or its height, `nodesRemoved` with the nodes and the edges that went with
+them after `removeNodes`, `edgesRemoved` with the edges after `removeEdges`, `edgeAdded` with the
+edge as Comb keeps it, its colour, arrowhead, and its labels' places filled, after `addEdge`,
+`edgeUpdated` with the patch as merged after `updateEdge`, nothing for a removal that names none,
+and `nodeMoved` with where the node lies, `x` and `y` relative to `container`, the identifier of the
+container it lies in or `null` on the canvas, once, when the user releases a node dragged, not per
+frame and not for a press that moved nothing; a host that compares a `nodeMoved` whole sees
+`container` on each, `null` for a node on the canvas. Each arrives before the call or input event
+that made it returns, and before `onSelectionChange` reports a selection the change cleared;
+`onChange` returns the function that removes the listener. A change a listener makes reaches every
+listener after the change being delivered, so that each hears the changes in the order made. A
+listener that throws keeps no other from being told; once all are told, its error is thrown from the
+call that made the change, or for a change the user made from the input event, and the graph holds
+the change all the same.
 
 `load` throws a `GraphDataError` on graph data it refuses, `updateNode` one on a node the graph does
 not hold or a patch it refuses, and `addNode` one on a node of an identifier the graph holds already
