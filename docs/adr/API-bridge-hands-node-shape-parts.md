@@ -147,6 +147,24 @@ hands the shell each node shape's drawn parts through `shapeOf(slot)`, and `inne
 inspection alone. The parts of one node are a handful of figures, not a bulk stream, and the shell
 asks for them only for a view it draws anew.
 
+[API-bridge-columns-keep-no-size](API-bridge-columns-keep-no-size.md) had every structured value
+cross as a generated type. The code departed from it, as the hand-off of ticket 02 of uml-diagrams
+and tickets 06 and 07 of the revision of 2026-11-20 found:
+
+- `innerOf`, `borderOf`, `slide`, `labelPoint`, and `moveLabel` handed back arrays of numbers,
+  which `packages/comb/src/bridge` read by index;
+- a removal crossed as one array led by the count of its nodes;
+- the bridge decoded a border node's side as an index into a table written by hand, so a reordered
+  `SideCode` changed what the shell drew, and no build or test failed;
+- a division's direction and the bits of the column `given` were numbers written in both
+  languages;
+- `updateNode` took a fourth parameter, `kept`, which the predecessor did not name, and the
+  predecessor named about a third of the exports.
+
+This ADR makes a second change: every answer of more than one value crosses as a generated type,
+every code of a column is a variant of an enumeration the bridge crate exports, and the Decision
+names every export.
+
 ## Decision
 
 We will pass structured data as `serde` types converted by serde-wasm-bindgen through tsify's
@@ -157,11 +175,14 @@ reads and writes as typed-array views created anew after every engine call.
 
 - **Structured data:** node content outside a load, edge appearance, selection, errors,
   and the graph data of every export but `loadGraph`: the node of `addNode`, the edge of
-  `addEdge`, the patch of `updateNode(slot, id, patch)`, which checks a node's new content as a
-  load checks it and lays the node out anew, and the patch of `updateEdge`; and the content
+  `addEdge`, the patch of `updateNode(slot, id, patch, kept)`, which checks a node's new content
+  as a load checks it and lays the node out anew, and the patch of `updateEdge`; and the content
   `content(slot)` builds of a node when inspection or a change Comb tells asks for it, since the
   shell keeps none, each weight as the engine keeps it; and the parts `shapeOf(slot)` hands back of
-  a node's node shape. Each type derives `Serialize`, `Deserialize`, and `Tsify`; its TypeScript
+  a node's node shape. Every answer of an export that holds more than one value is such a type.
+  So is the box `resizeNode` takes. *Exports* names each of them. No export hands back an array
+  of numbers that the bridge reads by index. Each type derives `Tsify`, `Serialize` where the
+  engine hands it back, and `Deserialize` where the engine takes it; its TypeScript
   definition is the generated one, never written by hand. The metrics of a role's font cross
   once, before the first load, through `setFont(role, codes, advances, fallback, lineHeight)`,
   the role's code, a `Uint32Array` of code points, a `Float64Array` of their advances, and two
@@ -310,6 +331,18 @@ reads and writes as typed-array views created anew after every engine call.
   parameter types, a `Vec<String>` of pieces, `Uint32Array`, `Float64Array`, and `Uint8Array`,
   which its generated definitions type; serde-wasm-bindgen converts nothing of a load. An export
   added later that hands the engine many nodes or edges at once takes them as columns too.
+- **Codes:** each code of a column is a variant of an enumeration that the bridge crate exports
+  through wasm-bindgen. The shell writes each code by its variant's name and holds no number of a
+  code of its own. The enumerations are these:
+  - a node shape `NodeShapeCode`, an outline `OutlineCode`, a side `SideCode`, and an arrowhead
+    `ArrowCode`;
+  - an element's kind `KindCode`, a text's role `RoleCode`, and a trend's direction
+    `DirectionCode`;
+  - a region's division `DivideCode`: `None` 0, `Across` 1, and `Down` 2;
+  - the bits of the column `given`, one byte per node: `GivenBit` `X` 1, `Y` 2, `Container` 4,
+    `Side` 8, and `Offset` 16, each set where the node gives that field
+    ([ARCH-border-nodes-ride-sides](ARCH-border-nodes-ride-sides.md));
+  - the field of the first value the shell refused by its type, `NodeField` and `EdgeField`.
 - **Errors:** every export that receives graph data returns `Result<_, _>` with a typed error that
   names the offending node, edge, or field; no export panics on malformed input.
 - **Streams:** every buffer the shell reads is one of these:
@@ -364,7 +397,8 @@ reads and writes as typed-array views created anew after every engine call.
   enumeration, complete or coarsened
   ([REN-virtualized-nested-scene](REN-virtualized-nested-scene.md)), and its origin.
 - **A node's inner rectangle:** `innerOf(slot)` hands back the rectangle a node lays its content
-  out in, a frame's tab for a frame. Inspection reports it. The shell draws no node shape by it.
+  out in, a frame's tab for a frame, as the generated `InnerRect`. Inspection reports it. The shell
+  draws no node shape by it.
 - **A node shape's parts:** `shapeOf(slot)` hands back the parts of the node shape of the node in
   `slot` as a list of the generated type `ShapePart`
   ([REN-node-shapes-cover-uml](REN-node-shapes-cover-uml.md)). The parts hold the size the engine
@@ -387,6 +421,90 @@ reads and writes as typed-array views created anew after every engine call.
   - The shell asks `shapeOf` once no view of the engine's buffers is read any more in the frame.
     It asks for each view it binds to another node, draws anew, or resizes. A pan within the
     query asks none.
+- **Exports:** the bridge crate exports these and no others. Each line names the parameters, the
+  answer, what the export throws, and the ADR that decides what it does. "Throws" names the
+  generated type of the error. A slot crosses as a number, and a list of slots as a `Uint32Array`.
+  Beyond what its line names, every export whose answer is a generated type throws a
+  `GraphDataProblem` where serde cannot hand the answer back.
+  - Limits, each answering a number and throwing nothing: `textLimit()`, `idLimit()`,
+    `idBudget()`, `contentBudget()`, `labelLimit()`, `rowLimit()`, `columnLimit()`, and
+    `segmentLimit()` ([REN-node-content-and-hits](REN-node-content-and-hits.md),
+    [ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md)).
+  - Checks before a load, each answering nothing and throwing a `GraphDataProblem`:
+    `checkIdBudget(units)`, `checkGraphSize(nodes, edges)`, and `checkContentBudget(units, node)`
+    (this ADR).
+  - Measures of the engine, each a number in world units: `badgePaddingX()` and `badgePaddingY()`
+    ([REN-node-content-and-hits](REN-node-content-and-hits.md)), and `bandThickness()`
+    ([ARCH-regions-are-container-slots](ARCH-regions-are-container-slots.md)).
+  - `new Engine()`: an engine with no graph.
+  - `loadGraph(columns…)`: the columns of *Graph data of a load*; answers the number of node slots;
+    throws a `GraphDataProblem` (this ADR).
+  - `setFont(role, codes, advances, fallback, lineHeight)`: `role` the code of a `RoleCode`;
+    answers nothing; throws a `NumberError`
+    ([REN-node-content-and-hits](REN-node-content-and-hits.md)).
+  - `addNode(node, container?, attached?)`: a `NodeInput` and two slots or none; answers the slot
+    it chose; throws a `GraphDataProblem`
+    ([ARCH-engine-edits-nested-graph](ARCH-engine-edits-nested-graph.md),
+    [ARCH-border-nodes-ride-sides](ARCH-border-nodes-ride-sides.md)).
+  - `heightOf(node)`: a `NodeInput`; answers its height; throws a `GraphDataProblem`
+    ([REN-node-content-and-hits](REN-node-content-and-hits.md)).
+  - `updateNode(slot, id, patch, kept)`: `patch` a `NodePatch`. `kept` is a `Uint32Array` with one
+    slot per region of the patch, depth first: the slot of the node's region of that identifier, or
+    `NO_SLOT`, `u32::MAX`, for none. It answers a `Removal`, the lists empty for a patch that sets
+    no regions, and throws a `GraphDataProblem` or a `SlotError`
+    ([ARCH-regions-are-container-slots](ARCH-regions-are-container-slots.md)).
+  - `addEdge(edge, source, target, allowLoops)`: an `EdgeInput`; answers the slot it chose;
+    `updateEdge(slot, id, patch)`: an `EdgePatch`; answers nothing. Both throw a
+    `GraphDataProblem` or a `SlotError`
+    ([API-edges-dock-nodes-or-edges](API-edges-dock-nodes-or-edges.md)).
+  - `content(slot)`: answers a `NodeContent`; `innerOf(slot)`: answers an `InnerRect`, `x`, `y`,
+    `width`, and `height`; `shapeOf(slot)`: answers a `NodeShapeParts`. Each throws a `SlotError`
+    (this ADR, [REN-node-content-and-hits](REN-node-content-and-hits.md)).
+  - `contentTexts()`: answers the string of the texts the last query placed (this ADR).
+  - `setLabelSize(slot, label, halfWidth, halfHeight)`: answers nothing; throws a `SlotError`.
+    `labelPoint(slot, label)`: answers a `WorldPoint`, `x` and `y`, or none, and throws no other
+    error.
+    `moveLabel(slot, label, x, y)`: answers a `LabelPlace`, `t` and `offset`; throws a `SlotError`
+    or a `NumberError` ([API-edges-dock-nodes-or-edges](API-edges-dock-nodes-or-edges.md)).
+  - `removalOf(slots)` and `removeNodes(slots)`: answer a `Removal`, its `nodes` and its `edges`,
+    each a list of slots; `edgesAt(slots)`, `edgeRemovalOf(slots)`, and `removeEdges(slots)`:
+    answer a `Uint32Array` of edge slots. Each throws a `SlotError`
+    ([ARCH-engine-edits-nested-graph](ARCH-engine-edits-nested-graph.md),
+    [API-edges-dock-nodes-or-edges](API-edges-dock-nodes-or-edges.md)).
+  - `translate(slots, dx, dy)` and `place(slot, x, y)`: answer nothing; throw a `SlotError` or a
+    `NumberError` ([API-edits-report-division-moves](API-edits-report-division-moves.md)).
+  - `resizeNode(slot, handle, from, dx, dy)`: `handle` a `ResizeHandle`, `from` a `NodeBox`, `x`,
+    `y`, `width`, and `height`; answers nothing; throws a `SlotError`, a `NumberError`, or a
+    `GraphDataProblem` for a `from` that is no `NodeBox`
+    ([API-edits-report-division-moves](API-edits-report-division-moves.md)).
+  - `regionsOf(slot)`: answers a `Uint32Array`; `regionSize(slot)`: answers a number or none;
+    `containerOf(slot)`: answers a slot or none; `moveLine(slot, to)`: answers a number and
+    throws a `LineRefusal`; `bandName(name, length)`: answers a string
+    ([ARCH-regions-are-container-slots](ARCH-regions-are-container-slots.md)).
+  - `borderOf(slot)`: answers a `BorderPlace`, `on`, `side`, and `offset`, or none, and throws no
+    other error.
+    `slide(slot, x, y)`: answers a `SidePlace`, `side` and `offset`; throws a `SlotError` or a
+    `NumberError`. A side is the generated `Side`, by name
+    ([ARCH-border-nodes-ride-sides](ARCH-border-nodes-ride-sides.md)).
+  - `containerAt(x, y, dragged)`: answers a slot or none; throws a `SlotError` or a
+    `NumberError`. `moveInto(slot, container?)`: answers nothing; throws a `SlotError` or a
+    `ContainerError` ([ARCH-engine-edits-nested-graph](ARCH-engine-edits-nested-graph.md)).
+  - `query(rect, level, pixel, labelReach)`: `rect` a `RectInput`, `level` a `DetailLevel`;
+    answers a `MeshDetail`; throws a `NumberError`. `meshAt(slots, also, rect, level, pixel)`:
+    answers a `MeshDetail`; throws a `SlotError` or a `NumberError`. `drawnEdges()`: answers
+    nothing ([REN-virtualized-nested-scene](REN-virtualized-nested-scene.md),
+    [REN-moving-layer-moves-content](REN-moving-layer-moves-content.md)).
+  - `hit(x, y, pixel, level, connectors, selected?)`: answers a `Hit`; throws a `NumberError`
+    ([REN-node-content-and-hits](REN-node-content-and-hits.md)).
+  - `originX()` and `originY()`: answer a number each (this ADR, *Origin*).
+  - The buffers of *Streams*, each read through `<name>Ptr` and `<name>Len`: `positions`, `sizes`,
+    `visibleContainers`, `visibleNodes`, `visibleEdges`, `visibleLabels`, `labelPoints`,
+    `edgeEnds`, `drawnEdges`, `movingEdges`, `meshEdgeStarts`, `contentBounds`, `contentRects`,
+    `contentKinds`, `contentRoles`, `contentColors`, `contentBarBounds`, `contentBars`,
+    `contentBarColors`, `contentPartBounds`, `contentParts`, `contentPartEnds`,
+    `contentArrowBounds`, `contentArrows`, `contentTextBounds`, `dashBounds`, and `dashes`; and
+    `mesh`, whose `meshPtr(of, buffer)` and `meshLen(of, buffer)` take a `MeshOf` and a
+    `MeshBuffer`.
 - **Origin:** each query chooses a world point near its rectangle. The vertex positions and label
   points it writes are their `f64` values less that point, rounded to `f32` only then, so their
   rounding is that of their distance from the rectangle. The origin is the rectangle's centre
@@ -423,9 +541,10 @@ A node shape's parts:
   for a resized node in `meshAt`. No call per node, but four or more exports, every found node's
   parts computed on every query whether its view changed or not, and the moving layer drawing node
   shapes. The maintainer chose the call per view drawn anew.
-- **A flat `Float64Array` of coded parts** — no objects built per part, as `innerOf` hands back
-  four numbers; but a decoder written by hand in `packages/comb/src/bridge`, and a TypeScript type
-  that is not the generated one. The maintainer chose the generated type.
+- **A flat `Float64Array` of coded parts** — no objects built per part, as the predecessor's
+  `innerOf` handed back four numbers; but a decoder written by hand in
+  `packages/comb/src/bridge`, and a TypeScript type that is not the generated one. The maintainer
+  chose the generated type.
 - **The outline as a polyline, as the dashes are laid** — one form for every node shape, but the
   shell would draw a flattened curve where PixiJS draws an ellipse and a rounded corner exactly, and
   the filled and captioned node shapes have no outline.
@@ -540,6 +659,23 @@ The pieces of a string column:
   [ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md)
   counts its limits in UTF-16, as with UTF-8 bytes and byte offsets above.
 
+Answers and codes:
+
+- **Keep the tuples of a drag frame** — `slide`, `moveLabel`, and `resizeNode`'s `from` as arrays
+  of numbers, named here with their order: no object per frame, but a decoder by index in the
+  bridge, which a reordered field breaks unnoticed. `hit` already builds one object per pointer
+  move. The maintainer chose the generated types.
+- **A removal as one array led by its count of nodes** — one copy as a `Uint32Array`, but the split
+  is written by hand in the bridge. A removal is one edit, not a frame. The maintainer chose
+  `Removal`.
+- **`kept` as a list of slots or none, through serde** — no sentinel, but serde for a parameter
+  whose sentinel the column of a node's container already uses. The maintainer kept the
+  `Uint32Array` with `NO_SLOT`.
+- **Codes as tsify string enumerations** — names on both sides, but a string cannot be written
+  into a `Uint8Array` column. The maintainer chose wasm-bindgen enumerations.
+- **Exports named only in the doc comments of `lib.rs`** — no list to keep, but an export the ADR
+  does not name departs from it unseen, as `kept` did. The maintainer chose the list and a test.
+
 Structured data:
 
 - **TypeScript types written by hand with a round-trip test** — no dependency, but two
@@ -653,6 +789,13 @@ Precision far from the world's origin:
   work per frame is held by the browser tests of the frame's work.
 - Positive: dragging moves numbers through shared memory without building JavaScript objects,
   which is where Q-1 is most at risk.
+- Negative / trade-offs: a drag of a border node, of a label, and a resize each build one small
+  object per frame through serde, as hover does with `hit`; the browser tests of the frame's work
+  hold Q-1.
+- Positive: the bridge decodes no answer by index and holds no number of a code, so a reordered
+  field or variant in the bridge crate changes nothing the shell draws.
+- Negative / trade-offs: every export added later joins *Exports* in a commit of ADRs first, or a
+  test of the bridge crate fails.
 - Positive: malformed graph data comes back as a typed error the host application can show.
 - Positive: an edge or a label far from the world's origin is drawn as precisely as one near
   it, on the GPU too, with no more bytes per vertex.
@@ -740,6 +883,16 @@ Each test below cites this ADR with `Verifies: API-bridge-hands-node-shape-parts
   a frame's tab as `innerOf` lays it out; a test in `packages/comb/src/render/` asserts that the
   shell's drawing holds no number of a node shape; the browser tests of the node shapes in
   `examples/metric-tree/e2e/` assert what the canvas draws of each.
+- **Exports:** a test in `crates/engine-wasm/src/lib.rs` reads the exports of every source file
+  of the crate, its functions, its methods, and its enumerations, and fails on a `wasm_bindgen`
+  attribute it cannot read. It asserts that *Exports* or *Codes* names each export, a buffer by its
+  name before `Ptr` and `Len`, and that each call and each buffer *Exports* names is an export.
+- **Answers and codes:** a test in `packages/comb/src/bridge/` asserts that no file of the bridge
+  holds a table of number literals. The tests of `borderOf`, `slide`, `labelPoint`, `moveLabel`,
+  `innerOf`, and the removals in `crates/engine-wasm/src/lib.rs` and
+  `packages/comb/src/bridge/bridge.test.ts` read each answer by its fields; tests in
+  `crates/engine-wasm/src/graph_data/` assert that `divide_of` and `Given::of_bits` read every
+  variant of `DivideCode` and `GivenBit`.
 - **The store keeps no size:** a test in `packages/comb/src/store/store.test.ts` loads, adds, and
   patches nodes that have a width and a height, records a resize, and asserts that no node view
   of the store holds a width or a height.
