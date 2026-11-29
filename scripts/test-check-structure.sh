@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Self-test of scripts/check-structure.sh.
-# Verifies: REN-virtualized-nested-scene, REN-webgl2-or-canvas-fallback, ARCH-one-workspace-per-example
+# Verifies: REN-virtualized-nested-scene, REN-webgl2-or-canvas-fallback
+# Verifies: ARCH-one-workspace-per-example
 # Verifies: REN-moving-layer-moves-content, G-12
 # Inputs: scripts/check-structure.sh scripts/lib/ scripts/fixtures/check-structure.txt
 #

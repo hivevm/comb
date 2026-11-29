@@ -17,7 +17,9 @@
 # an option, and a script the rules hold is started only when a line asks for it.
 #
 # Verifies: NUC-checks-are-bash, DEV-container-adds-bun-rust-shellcheck
-# Inputs: scripts/check-shell.sh scripts/lib/ scripts/fixtures/check-shell.txt scripts/check-devcontainer.sh scripts/check-docs.sh scripts/sensor-action-refs.sh scripts/sensor-binding-adrs.sh scripts/sensor-review-binding.sh
+# Inputs: scripts/check-shell.sh scripts/lib/ scripts/fixtures/check-shell.txt
+#   scripts/check-devcontainer.sh scripts/check-docs.sh scripts/sensor-action-refs.sh
+#   scripts/sensor-binding-adrs.sh scripts/sensor-review-binding.sh
 #
 # Usage:
 #     scripts/test-check-shell.sh

@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 #
 # Structural test of the shape of the code (ARCH-one-workspace-per-example), of how the scene draws
-# (REN-virtualized-nested-scene,
-# REN-webgl2-or-canvas-fallback), and of the boundaries between modules (rule 6).
-# Verifies: REN-virtualized-nested-scene, REN-webgl2-or-canvas-fallback, ARCH-one-workspace-per-example
+# (REN-virtualized-nested-scene, REN-webgl2-or-canvas-fallback), and of the boundaries between
+# modules (rule 6).
+# Verifies: REN-virtualized-nested-scene, REN-webgl2-or-canvas-fallback
+# Verifies: ARCH-one-workspace-per-example
 # Verifies: REN-moving-layer-moves-content, G-12
 #
 # ARCH-one-workspace-per-example builds Comb as a functional core of pure Rust and a TypeScript
-# shell whose only door to
-# the engine is its bridge; REN-virtualized-nested-scene draws every text as BitmapText and the edges
-# as one mesh. This
-# check reads the tree and fails on what would break that shape:
+# shell whose only door to the engine is its bridge; REN-virtualized-nested-scene draws every text
+# as BitmapText and the edges as one mesh. This check reads the tree and fails on what would break
+# that shape:
 #
 #   1. Core: the core crate crates/engine depends on no crate that reaches the browser, the clock,
 #      randomness, or I/O — wasm-bindgen, js-sys, web-sys, getrandom, serde-wasm-bindgen. Its

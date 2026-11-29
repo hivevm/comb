@@ -67,8 +67,9 @@ jobs:
             bun --bun bench/run.ts
             cp bench-results/latest.json "bench-results/run-$i.json"
           done
-      # Verifies: API-bridge-columns-keep-no-size, DEV-bun-vite-wasm-pack — the median first frame of the runner's kind stays within the
-      # margin of its baseline, so a load that grows slow again is found at the next run.
+      # Verifies: API-bridge-columns-keep-no-size, DEV-bun-vite-wasm-pack — the median first frame
+      # of the runner's kind stays within the margin of its baseline, so a load that grows slow
+      # again is found at the next run.
       - name: Compare the median with the baseline of the runner's kind
         run: bun bench/compare.ts bench/baselines bench-results/run-*.json
       # After the metric tree's comparison, so that a shaped run that fails cannot skip it; and
@@ -83,10 +84,11 @@ jobs:
             bun --bun bench/run.ts
             cp bench-results/latest.json "bench-results/shaped-$i.json"
           done
-      # Verifies: PERF-benchmark-measures-named-graph — compared whether the metric tree's comparison passes or not, so that
-      # both are reported. It gates the job only where the shaped graph's baseline exists on the
-      # runner's kind: where none does (exit 3), it reports the median and the file the baseline
-      # would be saved as, and passes, so that the job fails on the metric tree alone.
+      # Verifies: PERF-benchmark-measures-named-graph — compared whether the metric tree's
+      # comparison passes or not, so that both are reported. It gates the job only where the
+      # shaped graph's baseline exists on the runner's kind: where none does (exit 3), it reports
+      # the median and the file the baseline would be saved as, and passes, so that the job fails
+      # on the metric tree alone.
       - name: Compare the shaped graph's median with its baseline of the runner's kind
         if: ${{ !cancelled() }}
         run: |
