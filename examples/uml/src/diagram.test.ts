@@ -19,6 +19,17 @@ import type {
 /** A height for any content, as Comb's least height of a node. */
 const heightOf: Comb["heightOf"] = () => 64;
 
+/** `boxOf` of a Comb that keeps the graph of `diagram`'s copy, whose nodes all lie on the canvas:
+ *  a node where its data places it, as high as its data says or else as `heightOf` gives. */
+const boxesIn =
+  (diagram: Diagram): Comb["boxOf"] =>
+  (id) => {
+    const node = diagram.node(id);
+    if (!node) return undefined;
+    const { x = 0, y = 0, width, height = heightOf(node.content, width) } = node;
+    return { x, y, width, height };
+  };
+
 /** A diagram of one action and its input pin `p` at `offset` on its right side, streaming where
  *  `stream`, kept by a Comb that tells each change it takes, as Comb's `onChange` does, and throws
  *  on adding the node of `{stream}` beside the pin where `refuse`. */
@@ -34,6 +45,7 @@ function diagramOfPin(stream: boolean, { refuse = true, offset = 40 } = {}): Dia
   const comb = {
     load: () => {},
     heightOf,
+    boxOf: (id: string) => boxesIn(diagram)(id),
     updateNode: (id: string, patch: object) => tell({ kind: "nodeUpdated", id, patch }),
     removeNodes: (ids: string[]) => tell({ kind: "nodesRemoved", nodes: ids, edges: [] }),
     addNode: (node: NodeData) => {
@@ -138,6 +150,7 @@ function standInDiagram(): Diagram {
   const comb = {
     load: () => {},
     heightOf,
+    boxOf: (id: string) => boxesIn(diagram)(id),
     updateNode: (id: string, patch: object) => tell({ kind: "nodeUpdated", id, patch }),
     removeNodes: (ids: string[]) => tell({ kind: "nodesRemoved", nodes: ids, edges: [] }),
     addNode: (node: NodeData) => tell({ kind: "nodeAdded", node }),

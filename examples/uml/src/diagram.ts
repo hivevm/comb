@@ -4,8 +4,8 @@
 // every change Comb tells (API-edits-report-division-moves), as a host application that
 // persists keeps its own. An edge the user connected arrives without a kind; it becomes the kind a
 // connection adds in the diagram shown, drawn as one, and docked as the diagram's descriptor says.
-// The diagram also answers where a node lies in the world, from its copy, so that a drop lands in
-// the container under it or on the border of the node under it.
+// The diagram asks Comb where a node or a region lies in the world (API-host-asks-world-box), so
+// that a drop lands in the container under it or on the border of the node under it.
 import type {
   Comb,
   EdgeLabelData,
@@ -56,13 +56,6 @@ interface Box {
   width: number;
   height: number;
 }
-
-/** How thick the band a region's name stands in is, as Comb draws it
- *  (ARCH-regions-are-container-slots): copied from `BAND` in `crates/engine/src/graph/regions.rs`,
- *  since Comb's interface tells a host application neither the band nor a region's box (accepted
- *  by the human on 2026-11-19; ticket
- *  docs/plan/backlog-2026-11-29/04-a-host-application-asks-where-a-region-lies.md). */
-const BAND = 24;
 
 /** Why a connection between two nodes is refused where one of them has no kind, as the node of a
  *  point's name. */
@@ -130,27 +123,12 @@ export class Diagram {
     return ruleRefusal({ source: from, target: to, kind, loop: source === target });
   }
 
-  /** The world box of node or region `id` as the copy places it: a node by its position in its
-   *  container, as high as its data or its last resize says or else as `heightOf` gives its
-   *  content; a region by the sizes of the regions before it, below its node's content or its
-   *  region's band (ARCH-regions-are-container-slots), a region within a region as the notation
-   *  diagram's nested partitions. None for a border node, an unknown identifier, or a region of a
-   *  node the copy no longer holds. */
+  /** The world box of node or region `id` as Comb keeps it, a region within a region as the
+   *  notation diagram's nested partitions among them (API-host-asks-world-box). None for a border
+   *  node, which the example places by the node it rides, or an identifier Comb does not hold. */
   box(id: string): Box | undefined {
-    const node = this.node(id);
-    if (node) {
-      if (node.attachedTo !== undefined) return undefined;
-      const origin = node.container === undefined ? { x: 0, y: 0 } : this.box(node.container);
-      if (!origin) return undefined;
-      const height = node.height ?? this.comb.heightOf(node.content, node.width, node.shape);
-      return { x: origin.x + node.x, y: origin.y + node.y, width: node.width, height };
-    }
-    const divided = this.dividing(id);
-    const box = divided && this.box(divided.node.id);
-    if (!divided || !box) return undefined;
-    const { content, width, shape } = divided.node;
-    const top = this.comb.heightOf(content, width, shape);
-    return pathBox({ ...box, y: box.y + top, height: box.height - top }, divided);
+    if (this.node(id)?.attachedTo !== undefined) return undefined;
+    return this.comb.boxOf(id);
   }
 
   /** Region `id` where it is divided into regions of its own, as the notation diagram's partition
@@ -235,7 +213,7 @@ export class Diagram {
   }
 
   /** The nodes the family gives `next` beside the border node `id`, at its side and offset on the
-   *  node it rides, as long as the copy's box of that node says; none where `id` is no border
+   *  node it rides, as long as Comb's box of that node says; none where `id` is no border
    *  node. */
   private besideOf(id: string, next: NodeRecord): NodeData[] {
     const own = this.node(id);
@@ -672,46 +650,4 @@ function holdsAlone({ name, regions = [] }: RegionData): string {
 /** `regions` and the regions within them, at every depth, each before those it holds. */
 function depthFirst(regions: readonly RegionData[]): RegionData[] {
   return regions.flatMap((region) => [region, ...depthFirst(region.regions ?? [])]);
-}
-
-/** The box of the last region of `path`, the regions from those `node` is divided into down to
- *  it, each in the box of the one before, `inner` the part of `node`'s box below its content. The
- *  example divides every node it divides by `divide`, and a region within a region the same
- *  way. */
-function pathBox(inner: Box, { node, path }: { node: NodeData; path: RegionData[] }): Box {
-  let [box, divide, regions] = [inner, node.divide!, node.regions!];
-  for (const region of path) {
-    const own = regionBox(box, divide, regions, region.id);
-    if (region === path.at(-1)) return own;
-    box = bandless(own, divide, region.name);
-    [divide, regions] = [region.divide!, region.regions!];
-  }
-  return box;
-}
-
-/** `box`, the box of a region named `name` among regions divided `divide`, without its band: at
- *  its top where the regions lie side by side, at its left where they lie one above the other;
- *  whole where it has no name (ARCH-regions-are-container-slots). */
-function bandless(box: Box, divide: string, name: string | undefined): Box {
-  if (name === undefined) return box;
-  return divide === "across"
-    ? { ...box, y: box.y + BAND, height: box.height - BAND }
-    : { ...box, x: box.x + BAND, width: box.width - BAND };
-}
-
-/** The box of region `id` among `regions`, divided by `divide` in `box`: each region as long as
- *  its size along the division, the last taking the rest (ARCH-regions-are-container-slots). */
-function regionBox(box: Box, divide: string, regions: readonly RegionData[], id: string): Box {
-  let start = 0;
-  const across = divide === "across";
-  const extent = across ? box.width : box.height;
-  for (const [i, region] of regions.entries()) {
-    const size = i === regions.length - 1 ? Math.max(region.size, extent - start) : region.size;
-    const own = across
-      ? { x: box.x + start, y: box.y, width: size, height: box.height }
-      : { x: box.x, y: box.y + start, width: box.width, height: size };
-    if (region.id === id) return own;
-    start += size;
-  }
-  return box;
 }
