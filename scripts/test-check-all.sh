@@ -5,8 +5,9 @@
 # Each case runs a copy of this repository's check-all.sh in a throwaway git repository whose
 # scripts are stubs: every script the copy runs is replaced by one that prints its own name, so
 # the test sees which ran. The self-test stubs declare their inputs in an '# Inputs:' line — a
-# file, a directory, a path that does not exist, or no line at all — and the cases change one
-# path on a branch and assert which self-tests ran. The checks themselves run in every case.
+# file, a directory, a path that does not exist, a line that goes on in the next, or no line at
+# all — and the cases change one path on a branch and assert which self-tests ran. The checks
+# themselves run in every case.
 #
 # Inputs: scripts/check-all.sh scripts/lib/
 #
@@ -39,13 +40,14 @@ checks=()
 for s in "${scripts[@]}"; do
   if [[ "$s" == scripts/test-*.sh ]]; then tests+=("$s"); else checks+=("$s"); fi
 done
-if ((${#tests[@]} < 4 || ${#checks[@]} < 1)); then
-  echo "check-all self-test: the runner lists ${#tests[@]} self-tests and ${#checks[@]} checks; the cases need four and one" >&2
+if ((${#tests[@]} < 5 || ${#checks[@]} < 1)); then
+  echo "check-all self-test: the runner lists ${#tests[@]} self-tests and ${#checks[@]} checks; the cases need five and one" >&2
   exit 1
 fi
-# The four self-tests the cases are about; every other one names a file of its own under src/.
+# The five self-tests the cases are about; every other one names a file of its own under src/.
 by_file="${tests[0]}" no_line="${tests[1]}" by_dir="${tests[2]}" missing="${tests[3]}"
-others="${tests[*]:4}"
+goes_on="${tests[4]}"
+others="${tests[*]:5}"
 
 # stub <dir> <script> <inputs or empty> — a script that prints its name, with an Inputs line.
 stub() {
@@ -70,11 +72,14 @@ repo() {
       "$no_line") stub "$dir" "$s" "" ;;
       "$by_dir") stub "$dir" "$s" "lib/" ;;
       "$missing") stub "$dir" "$s" "src/by-file.sh gone/" ;;
+      "$goes_on") stub "$dir" "$s" $'src/by-file.sh\n#   src/first.sh\n#   src/second.sh' ;;
       *) stub "$dir" "$s" "src/$(basename "$s")" ;;
     esac
     : > "$dir/src/$(basename "$s")"
   done
   : > "$dir/src/by-file.sh"
+  : > "$dir/src/first.sh"
+  : > "$dir/src/second.sh"
   : > "$dir/lib/x.sh"
   git -C "${dir:?}" init -q -b main
   g "$dir" add -A
@@ -141,12 +146,17 @@ fi
 
 d="$(repo untouched)"
 expect "--changed on an unchanged branch runs the checks and the self-tests without a line or with a missing input" \
-  "$d" "${checks[*]} $no_line $missing" "$by_file $by_dir $others" --changed
+  "$d" "${checks[*]} $no_line $missing" "$by_file $by_dir $goes_on $others" --changed
 
 d="$(repo file)"
 echo change > "$d/src/by-file.sh"
 expect "--changed runs a self-test whose input file changed uncommitted" \
   "$d" "$by_file" "$by_dir $others" --changed
+
+d="$(repo goes-on)"
+echo change > "$d/src/second.sh"
+expect "--changed reads an input on a line the Inputs line goes on in" \
+  "$d" "$goes_on" "$by_file $by_dir $others" --changed
 
 d="$(repo committed)"
 echo change > "$d/lib/x.sh"
