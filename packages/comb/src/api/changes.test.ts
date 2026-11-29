@@ -1,18 +1,29 @@
 // What `onChange` delivers and what the vetoes are asked: the fields `nodeUpdated` reads, and,
 // for every kind of change, that no object or array handed to the host application is one the
 // store keeps (API-edits-report-division-moves, *Delivery*; the convention *Hand the host
-// copies*).
+// copies*); and that a copy `applyChange` keeps from those changes alone follows the graph Comb
+// holds (API-export-apply-change).
 import { beforeAll, expect, test } from "bun:test";
 import { createBridgeSync } from "../bridge";
+import type { Context } from "../interaction/gesture";
 import { deleteSelection } from "../interaction/delete";
+import { lineDrag } from "../interaction/region-line";
+import { resize } from "../interaction/resize";
 import {
   createGraphStore,
   type GraphData,
   type GraphStore,
   type NodeContent,
+  type NodeData,
   type NodePatch,
 } from "../store";
-import { listenersOf, NODE_PATCH_READS, type GraphChange } from "./changes";
+import {
+  applyChange,
+  deliveryOf,
+  listenersOf,
+  NODE_PATCH_READS,
+  type GraphChange,
+} from "./changes";
 import { editorsOf, type Vetoes } from "./editors";
 
 /** Each key of `NodePatch`, which the type checker holds complete: a key it lacks or one
@@ -42,9 +53,45 @@ beforeAll(async () => {
 /** One row of one title, `title`. */
 const titled = (title: string): NodeContent => [[{ kind: "text", role: "title", text: title }]];
 
+/** The nodes `m` and `b` of the graph below: `m`, whose content holds a metric and a progress
+ *  bar, whose trend and segments are objects of their own, and the border node `b` on it. */
+const nodesMAndB = (): NodeData[] => [
+  {
+    id: "m",
+    x: 600,
+    y: 0,
+    width: 100,
+    height: 60,
+    content: [
+      ...titled("m"),
+      [
+        {
+          kind: "metric",
+          caption: "c",
+          value: "1",
+          trend: { text: "+1", direction: "up", color: 0x00ff00 },
+        },
+        { kind: "progress", segments: [{ fraction: 0.5, color: 0x0000ff }] },
+      ],
+    ],
+  },
+  {
+    id: "b",
+    attachedTo: "m",
+    side: "top",
+    offset: 10,
+    width: 16,
+    height: 16,
+    content: [],
+    outline: [1, 1],
+  },
+];
+
 /** A graph that holds an object of every sort a change can tell: dashed outlines, a container
- *  divided into regions, one of them divided again, a border node, a node in a region, an edge
- *  with a dash and a label, and an edge that ends on that edge. */
+ *  divided into regions, one of them divided again, a border node, a node in a region and one,
+ *  `o`, in an inner region, which a drag of a line before it moves, content with a metric and a
+ *  progress bar, an edge with a dash and a label, and an edge that ends on that edge. Each node
+ *  is given a height, so that a copy of the host's holds it as the engine does. */
 const graph = (): GraphData => ({
   nodes: [
     {
@@ -72,9 +119,18 @@ const graph = (): GraphData => ({
         },
       ],
     },
-    { id: "n", x: 20, y: 60, width: 80, content: titled("n"), container: "r1", outline: [4, 2] },
-    { id: "m", x: 600, y: 0, width: 100, content: titled("m") },
-    { id: "b", attachedTo: "m", side: "top", offset: 10, width: 16, content: [], outline: [1, 1] },
+    {
+      id: "n",
+      x: 20,
+      y: 60,
+      width: 80,
+      height: 60,
+      content: titled("n"),
+      container: "r1",
+      outline: [4, 2],
+    },
+    { id: "o", x: 10, y: 10, width: 40, height: 60, content: titled("o"), container: "r2b" },
+    ...nodesMAndB(),
   ],
   edges: [
     {
@@ -114,7 +170,9 @@ function shared(value: unknown, kept: Set<object>, at: string): string[] {
 
 /** A Comb's store, engine, edits, and `onChange` on the graph above, with every veto allowing:
  *  the kind of each change delivered, the vetoes asked, and, of each change and each veto's
- *  arguments, the paths in it to an object the store keeps at that moment. */
+ *  arguments, the paths in it to an object the store keeps at that moment; and the host's copy
+ *  `copy`, kept by `applyChange` from every change told since the load of an empty graph, the
+ *  graph above built by `addNode` and `addEdge`, and `told`, those changes. */
 function comb() {
   const store = createGraphStore();
   const bridge = createBridgeSync(bytes);
@@ -141,13 +199,29 @@ function comb() {
     canMoveInto: (move) => (asked("canMoveInto", move), true),
   };
   const { host, user } = editorsOf(store, bridge, limits, vetoes, false);
+  const copy: GraphData = { nodes: [], edges: [] };
+  const told: GraphChange[] = [];
   listenersOf(store, bridge).onChange((change) => {
     kinds.push(change.kind);
     found.push(...shared(change, keptBy(store), change.kind));
+    told.push(change);
+    applyChange(copy, change);
   });
-  host.load(graph());
+  host.load({ nodes: [], edges: [] });
+  const built = graph();
+  for (const node of built.nodes) host.addNode(node);
+  for (const edge of built.edges) host.addEdge(edge);
   kinds.length = 0;
-  return { store, bridge, host, user, kinds, found, vetoesAsked };
+  // The context a gesture of the user's is driven in, its press at the screen's origin.
+  const context: Context = {
+    store,
+    bridge,
+    pointer: { x: 0, y: 0 },
+    hitAt: () => ({ kind: "none" }),
+    click: () => {},
+    moveInto: user.moveInto,
+  };
+  return { store, bridge, host, user, kinds, found, vetoesAsked, copy, told, context };
 }
 
 type Driven = ReturnType<typeof comb>;
@@ -162,7 +236,15 @@ const DRIVES: { readonly [K in GraphChange["kind"]]: readonly [Drive, ...Drive[]
   loaded: [({ host }) => host.load(graph())],
   nodeAdded: [
     ({ host }) =>
-      host.addNode({ id: "p", x: 0, y: 400, width: 50, content: titled("p"), outline: [2, 1] }),
+      host.addNode({
+        id: "p",
+        x: 0,
+        y: 400,
+        width: 50,
+        height: 60,
+        content: titled("p"),
+        outline: [2, 1],
+      }),
     ({ host }) =>
       host.addNode({
         id: "d",
@@ -185,6 +267,7 @@ const DRIVES: { readonly [K in GraphChange["kind"]]: readonly [Drive, ...Drive[]
         side: "left",
         offset: 5,
         width: 12,
+        height: 12,
         content: [],
         outline: [1, 2],
       }),
@@ -213,13 +296,110 @@ const DRIVES: { readonly [K in GraphChange["kind"]]: readonly [Drive, ...Drive[]
         ],
       }),
     ({ host }) => host.updateNode("b", { side: "right", offset: 4, outline: [2, 2] }),
+    // Leaves out r1, which holds n, a border node on it, and the edges at n: a nodesRemoved by the
+    // host before the nodeUpdated.
+    ({ host }) => {
+      host.addNode({
+        id: "nb",
+        attachedTo: "n",
+        side: "right",
+        offset: 4,
+        width: 10,
+        height: 10,
+        content: [],
+      });
+      host.updateNode("c", {
+        regions: [
+          {
+            id: "r2",
+            name: "r2",
+            size: 200,
+            line: "solid",
+            divide: "down",
+            regions: [
+              { id: "r2a", size: 100, line: [2, 2] },
+              { id: "r2b", size: 100, line: "solid" },
+            ],
+          },
+        ],
+      });
+    },
+    // No regions: c is undivided, and Comb tells no `divide`.
+    ({ host }) => host.updateNode("c", { regions: [] }),
+    // Divides a container that holds a node, which moves it into the region at its position.
+    ({ host }) => {
+      host.addNode({
+        id: "k",
+        x: 0,
+        y: 700,
+        width: 300,
+        height: 200,
+        content: titled("k"),
+        isContainer: true,
+      });
+      host.addNode({
+        id: "kn",
+        x: 200,
+        y: 120,
+        width: 40,
+        height: 60,
+        content: titled("kn"),
+        container: "k",
+      });
+      host.updateNode("k", {
+        divide: "across",
+        regions: [
+          { id: "k1", size: 150, line: "solid" },
+          { id: "k2", size: 150, line: [3, 3] },
+        ],
+      });
+    },
   ],
   nodeMoved: [
     ({ user }) => user.moveInto({ node: "n", container: null }),
+    ({ user }) => user.moveInto({ node: "m", container: "r2a" }),
     ({ store }) => store.getState().nodeMoved("b", null),
+    // A border node dragged along to another side, as the drag of a border node moves it.
+    ({ store, bridge }) => {
+      bridge.slide(store.getState().slots.get("b")!, 700, 30);
+      store.getState().nodeMoved("b", null);
+    },
   ],
-  nodeResized: [({ store }) => store.getState().nodeResized("c", ["n"], ["r1", "r2"])],
-  regionsMoved: [({ store }) => store.getState().regionsMoved("c", ["r1", "r2"], ["n"])],
+  nodeResized: [
+    ({ store }) => store.getState().nodeResized("c", ["n"], ["r1", "r2"]),
+    // At the left, which moves the content of c relative to it and changes the size of r1.
+    ({ store, context }) => {
+      const slot = store.getState().slots.get("c")!;
+      const gesture = resize(context, { kind: "handle", slot, handle: "left" }, 0, 0)!;
+      gesture.move(-40, 0);
+      gesture.end(true);
+    },
+    // At the right, which changes the size of r2.
+    ({ store, context }) => {
+      const slot = store.getState().slots.get("c")!;
+      const gesture = resize(context, { kind: "handle", slot, handle: "right" }, 0, 0)!;
+      gesture.move(60, 0);
+      gesture.end(true);
+    },
+  ],
+  regionsMoved: [
+    ({ store }) => store.getState().regionsMoved("c", ["r1", "r2"], ["n"]),
+    // The line after r1 dragged to the right, which moves r2 and the node in it.
+    ({ store, context }) => {
+      const slot = store.getState().slots.get("r1")!;
+      const gesture = lineDrag(context, { kind: "line", slot, divide: "across" }, 0, 0)!;
+      gesture.move(30, 0);
+      gesture.end(true);
+    },
+    // The line after the inner region r2a dragged down, which changes the sizes of regions within
+    // a region and moves the node in r2b.
+    ({ store, context }) => {
+      const slot = store.getState().slots.get("r2a")!;
+      const gesture = lineDrag(context, { kind: "line", slot, divide: "down" }, 0, 0)!;
+      gesture.move(0, 20);
+      gesture.end(true);
+    },
+  ],
   nodesRemoved: [
     ({ host }) => host.removeNodes(["c"]),
     ({ store, bridge, user }) => {
@@ -280,4 +460,151 @@ test("no change onChange delivers, and no veto's arguments, hold an object or ar
   expect({ unmade, found }).toEqual({ unmade: [], found: [] });
   // The edits above asked each veto at least once, so the walk covered its arguments.
   expect([...vetoesAsked].sort()).toEqual(["canConnect", "canDelete", "canMoveInto"]);
+});
+
+/** The graph the Comb `driven` holds: each node as `nodeAdded` would tell it, with its width and
+ *  height as the engine holds them, and each edge as `edgeAdded` would tell it. */
+function held({ store, bridge }: Driven): GraphData {
+  const state = store.getState();
+  const nodes = [...state.slots]
+    .filter(([, slot]) => !state.nodes[slot]!.region)
+    .map(([id, slot]) => {
+      const told = deliveryOf({ kind: "nodeAdded", by: "host", id }, state, bridge);
+      const { node } = told as Extract<GraphChange, { kind: "nodeAdded" }>;
+      // Read after the delivery's calls into the engine, which may detach the view.
+      const { sizes } = bridge.nodeBuffers();
+      return { ...node, width: sizes[slot * 2]!, height: sizes[slot * 2 + 1]! };
+    });
+  const edges = [...state.edgeSlots.keys()].map((id) => {
+    const told = deliveryOf({ kind: "edgeAdded", by: "host", id }, state, bridge);
+    return (told as Extract<GraphChange, { kind: "edgeAdded" }>).edge;
+  });
+  return { nodes, edges } as GraphData;
+}
+
+/** `data` with its nodes and its edges in the order of their identifiers. */
+function ordered(data: GraphData): GraphData {
+  const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  return { nodes: [...data.nodes].sort(byId), edges: [...data.edges].sort(byId) };
+}
+
+/** Every object and array `values` reach. */
+function reachedBy(values: readonly unknown[]): Set<object> {
+  const reached = new Set<object>();
+  const visit = (value: unknown) => {
+    if (typeof value !== "object" || value === null || reached.has(value)) return;
+    reached.add(value);
+    for (const item of Object.values(value)) visit(item);
+  };
+  for (const value of values) visit(value);
+  return reached;
+}
+
+/** Each edit of `DRIVES`, by the name of its kind and its place, made on a Comb of its own. */
+function drivenEach(): { name: string; comb: Driven }[] {
+  return Object.entries(DRIVES).flatMap(([kind, drives]) =>
+    drives.map((drive, i) => {
+      const made = comb();
+      drive(made);
+      return { name: `${kind}[${i}]`, comb: made };
+    }),
+  );
+}
+
+test("a copy applyChange keeps from onChange alone equals, after every edit, the graph Comb holds, field by field", () => {
+  // Verifies: API-export-apply-change
+  const copies: Record<string, GraphData> = {};
+  const graphs: Record<string, GraphData> = {};
+  for (const { name, comb: made } of drivenEach()) {
+    copies[name] = ordered(made.copy);
+    graphs[name] = ordered(held(made));
+  }
+  expect(copies).toEqual(graphs);
+});
+
+test("the copy applyChange keeps shares no object with the store, nor with a change it was handed", () => {
+  // Verifies: API-export-apply-change
+  const found: string[] = [];
+  for (const { name, comb: made } of drivenEach()) {
+    found.push(...shared(made.copy, keptBy(made.store), `${name}: store`));
+    found.push(...shared(made.copy, reachedBy(made.told), `${name}: change`));
+  }
+  expect(found).toEqual([]);
+});
+
+test("a change naming a node, a region, an edge, or a label the copy does not hold leaves the copy as it was", () => {
+  // Verifies: API-export-apply-change
+  const { copy } = comb();
+  const c = copy.nodes.find(({ id }) => id === "c")!;
+  const { x, y, width } = c as { x: number; y: number; width: number };
+  const height = c.height!;
+  const moved = [{ id: "unheld", x: 1, y: 2 }];
+  const unheld: GraphChange[] = [
+    { kind: "nodeUpdated", by: "host", id: "unheld", patch: { height: 9, regions: [] } },
+    { kind: "nodeMoved", by: "user", id: "unheld", x: 1, y: 2, container: null },
+    { kind: "nodeMoved", by: "user", id: "unheld", side: "left", offset: 3 },
+    {
+      kind: "nodeResized",
+      by: "user",
+      id: "unheld",
+      x: 1,
+      y: 2,
+      width: 9,
+      height: 9,
+      moved,
+      regions: [{ id: "r1", size: 9 }],
+    },
+    // A node the copy holds, with a node and a region it does not.
+    { kind: "nodeResized", by: "user", id: "c", x, y, width, height, moved, regions: [] },
+    {
+      kind: "nodeResized",
+      by: "user",
+      id: "c",
+      x,
+      y,
+      width,
+      height,
+      moved: [],
+      regions: [{ id: "unheld", size: 9 }],
+    },
+    { kind: "regionsMoved", by: "user", node: "unheld", regions: [{ id: "r1", size: 9 }], moved },
+    { kind: "regionsMoved", by: "user", node: "c", regions: [{ id: "unheld", size: 9 }], moved },
+    { kind: "nodesRemoved", by: "user", nodes: ["unheld"], edges: ["unheld"] },
+    {
+      kind: "edgeUpdated",
+      by: "host",
+      id: "unheld",
+      patch: { color: 1, dash: null, labels: null },
+    },
+    { kind: "edgesRemoved", by: "host", edges: ["unheld"] },
+    { kind: "labelMoved", by: "user", edge: "unheld", label: "l", t: 0.1, offset: 1 },
+    { kind: "labelMoved", by: "user", edge: "n-m", label: "unheld", t: 0.1, offset: 1 },
+    // An edge the copy holds that has no labels.
+    { kind: "labelMoved", by: "user", edge: "e-m", label: "l", t: 0.1, offset: 1 },
+  ];
+  const changed = unheld.flatMap((change, i) => {
+    const after = structuredClone(copy);
+    applyChange(after, change);
+    return Bun.deepEquals(after, copy, true) ? [] : [`${i}: ${change.kind}`];
+  });
+  expect(changed).toEqual([]);
+});
+
+test("the changes a Comb told, replayed by applyChange with no store and no engine, give the copy kept while it ran", () => {
+  // Verifies: API-export-apply-change
+  // Recorded first, as plain data that reaches nothing of a Comb's.
+  const recorded = drivenEach().map(({ name, comb: made }) => ({
+    name,
+    told: structuredClone(made.told),
+    copy: structuredClone(made.copy),
+  }));
+  const replayed: Record<string, GraphData> = {};
+  const kept: Record<string, GraphData> = {};
+  for (const { name, told, copy } of recorded) {
+    const fresh: GraphData = { nodes: [], edges: [] };
+    for (const change of told) applyChange(fresh, change);
+    replayed[name] = fresh;
+    kept[name] = copy;
+  }
+  expect(replayed).toEqual(kept);
 });

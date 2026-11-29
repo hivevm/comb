@@ -154,6 +154,9 @@ skimmed. The design revision drops what prevented nothing
   application that keeps its own copy of the graph, writes into that copy only after Comb took the
   change, from what `onChange` tells or after the call returned, never before the call: Comb may
   refuse it, as a text past its limits, and the copy then holds what the canvas does not show. It
+  takes each change into its graph through `applyChange`
+  ([API-export-apply-change](adr/API-export-apply-change.md)). After the load, it writes nothing
+  else into its graph, only into its own records beside it. It
   stores a node's kind and never works it out again from a text the user edits, such as a
   stereotype, which once turned a class into a package.
 - **A check's cases are a table** — a new or changed check writes its cases into a table under

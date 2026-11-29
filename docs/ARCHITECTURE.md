@@ -667,10 +667,13 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   delivers each change the store records as a `GraphChange`
   ([API-edits-report-division-moves](adr/API-edits-report-division-moves.md)), a copy that holds
   no object or array the store keeps, its positions read from the engine's buffer, synchronously
-  from one subscription to the store that tells a change before the selection it cleared
-  (`api/changes.ts`); `whenRendered` resolves once a change is drawn, with one render per
-  animation frame scheduled by `api/frames.ts`. `api/scenes.ts` is the one way from a `Comb` to
-  its scene and to the hit test its presses ask, for the testing entry.
+  from one subscription to the store that tells a change before the selection it cleared, and
+  `applyChange`, which `comb` exports, applies such a change to the host application's copy of the
+  graph, in place, sharing no object with the store or the change
+  ([API-export-apply-change](adr/API-export-apply-change.md)) (`api/changes.ts`); `whenRendered`
+  resolves once a change is drawn, with one render per animation frame scheduled by
+  `api/frames.ts`. `api/scenes.ts` is the one way from a `Comb` to its scene and to the hit test
+  its presses ask, for the testing entry.
 - **Testing entry** (`comb/testing`, `packages/comb/src/testing.ts`) — `inspect` returns what the
   scene draws, the world's layers in drawing order, each node with the layer it is drawn in, each
   node view's texts with where they lie and what of them is drawn, its icons'
@@ -711,11 +714,11 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   content another caller replaced its title alone, or the selected edge's colour, dash, arrowhead,
   and label, with a palette whose types HTML drag and drop puts onto the canvas, where the example
   adds a node of that type centred by the height `heightOf` gives on `worldPointAt` of the drop
-  (G-1); it keeps its own copy of the graph from every kind of change `onChange` tells, in one table
-  by kind, the sidebar's edits following from the changes Comb tells, and `window.exampleGraph`
-  hands a browser test that copy; it names each edge the user connects after its ends, and hands its
-  vetoes to `window.canConnect`, `window.canDelete`, and `window.canMoveInto` where a browser test
-  sets them;
+  (G-1); it keeps its own copy of the graph from every kind of change `onChange` tells, through
+  `applyChange`, the sidebar's edits following from the changes Comb tells, and
+  `window.exampleGraph` hands a browser test that copy; it names each edge the user connects after
+  its ends, and hands its vetoes to `window.canConnect`, `window.canDelete`, and
+  `window.canMoveInto` where a browser test sets them;
   `?connect=none` gives Comb no `canConnect`; `?copies=` sets its size, the copies lie in a grid
   about as wide as tall, and it reports its load time as `window.loadReport`; `?fallback=canvas`
   allows the Canvas 2D fallback; `?loops=allow` sets `allowLoops`, and `?graph=shaped` loads the
@@ -865,8 +868,8 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   file and no family's: the diagram drops, edits (`Diagram.editNode`), and deletes a node of any
   family by its descriptor alone, and the sidebar fills and edits every record by one list of
   parts. `src/diagram.ts` keeps the example's copy of the graph, the record of each node, and the
-  kind of each edge, each from a change
-  `onChange` tells or after Comb took the call that changes it, and `src/legend.ts` draws the
+  kind of each edge, each from a change `onChange` tells or after Comb took the call that changes
+  it, the graph through `applyChange`, and `src/legend.ts` draws the
   legend. Its hooks stand under `window.uml`, so that it declares nothing on `window` the metric
   tree declares; Vite serves it on port 5176, the launch configuration **Example: UML** opens it,
   and its browser tests run in the Playwright project `uml` against it in test mode on a port of

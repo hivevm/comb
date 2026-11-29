@@ -1,8 +1,9 @@
 // The type checker pins `GraphChange` to the table of API-edits-report-division-moves: exactly
-// its kinds, each with the `by` the table gives it. Each assignment below compiles only while the
-// types are equal, and `tsc` fails on a `@ts-expect-error` that has no error to expect.
+// its kinds, each with the `by` the table gives it, and `applyChange` to take each of them
+// (API-export-apply-change). Each assignment below compiles only while the types are equal, and
+// `tsc` fails on a `@ts-expect-error` that has no error to expect.
 import { expect, test } from "bun:test";
-import type { GraphChange } from "../index";
+import type { applyChange, GraphChange } from "../index";
 
 /** `true` where `A` and `B` are the same type, `false` otherwise. */
 type Equal<A, B> =
@@ -27,6 +28,8 @@ type By = { [K in GraphChange["kind"]]: Extract<GraphChange, { kind: K }>["by"] 
 
 const kinds: Equal<GraphChange["kind"], keyof Table> = true;
 const by: Equal<By, Table> = true;
+// `applyChange`, which `comb` exports, takes every change `onChange` delivers.
+const applies: Equal<Parameters<typeof applyChange>[1], GraphChange> = true;
 
 function narrows(change: GraphChange): void {
   if (change.kind === "nodeAdded") {
@@ -44,4 +47,9 @@ function narrows(change: GraphChange): void {
 test("GraphChange admits exactly the kinds of API-edits-report-division-moves's table, each by whom it names", () => {
   // Verifies: API-edits-report-division-moves
   expect([kinds, by, typeof narrows]).toEqual([true, true, "function"]);
+});
+
+test("comb exports applyChange, which takes every kind of GraphChange", () => {
+  // Verifies: API-export-apply-change
+  expect(applies).toBe(true);
 });

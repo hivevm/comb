@@ -49,6 +49,7 @@ import {
 } from "../store";
 
 export { EngineLostError } from "../bridge";
+export { applyChange } from "./changes";
 export { GraphDataError } from "./editors";
 export { EngineSourceError } from "./engine";
 export { IconError } from "./icons";

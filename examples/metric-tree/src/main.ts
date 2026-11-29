@@ -1,5 +1,6 @@
 // The example host application: Comb on the canvas, the attribute form in the HTML sidebar.
 import {
+  applyChange,
   createComb,
   type Comb,
   type ContainerMove,
@@ -10,7 +11,6 @@ import {
   type EngineSource,
   type GraphChange,
   type GraphData,
-  type RegionData,
   type Selection,
 } from "comb";
 import engineUrl from "comb/engine.wasm?url";
@@ -390,97 +390,21 @@ function changeEdge(patch: EdgePatch): void {
 }
 
 const nodeOf = (id: string) => graph.nodes.find((candidate) => candidate.id === id);
-const edgeOf = (id: string) => graph.edges.find((candidate) => candidate.id === id);
 
-/** `edge` with `patch` merged, as Comb merges it: `null` clears a dash or the labels, which a
- *  patch replaces whole. */
-function patched(edge: EdgeData, patch: EdgePatch): void {
-  const { dash, labels, ...rest } = patch;
-  Object.assign(edge, rest);
-  if (dash !== undefined) edge.dash = dash ?? undefined;
-  if (labels !== undefined) edge.labels = labels ?? undefined;
-}
-
-/** Drops from the copy the nodes and edges a removal names. */
-function removed(nodes: readonly string[], edges: readonly string[]): void {
-  const [goneNodes, goneEdges] = [new Set(nodes), new Set(edges)];
-  graph.nodes = graph.nodes.filter(({ id }) => !goneNodes.has(id));
-  for (const id of nodes) fields.delete(id);
-  graph.edges = graph.edges.filter(({ id }) => !goneEdges.has(id));
-}
-
-/** Gives `regions`, at every depth, the sizes `sizes` names by identifier, as Comb told them. */
-function sized(
-  regions: RegionData[] | undefined,
-  sizes: readonly { readonly id: string; readonly size: number }[],
-): void {
-  // A walk that does not recurse, so that a tree of any depth takes its sizes.
-  const pending = [...(regions ?? [])];
-  for (let region = pending.pop(); region; region = pending.pop()) {
-    region.size = sizes.find(({ id }) => id === region!.id)?.size ?? region.size;
-    for (const inner of region.regions ?? []) pending.push(inner);
-  }
-}
-
-/** How the example's copy of the graph takes each kind of change, as a host application that
- *  persists keeps its own from `onChange` alone (API-edits-report-division-moves); the type
- *  checker fails it where a
- *  kind is left out. */
-const MIRROR: { [K in GraphChange["kind"]]: (change: Extract<GraphChange, { kind: K }>) => void } =
-  {
-    // `load` and `useGraph` set the copy before they hand it to Comb.
-    loaded: () => {},
-    nodeAdded: ({ node }) => void graph.nodes.push({ ...node }),
-    nodeUpdated: ({ id, patch }) => {
-      const node = nodeOf(id);
-      if (node) Object.assign(node, patch);
-      // Content another caller of `updateNode` gave the node no longer follows from its fields:
-      // the sidebar edits its title alone from then on, as of a node loaded through `useGraph`,
-      // and shows that at once where the node is selected.
-      if (id === editing) return;
-      fields.delete(id);
-      if (node && id === selected) showNode(node.content, undefined);
-    },
-    nodeMoved: (change) => {
-      const node = nodeOf(change.id);
-      if (!node) return;
-      // A border node keeps its side and offset (ARCH-border-nodes-ride-sides).
-      if ("side" in change)
-        return void Object.assign(node, { side: change.side, offset: change.offset });
-      const { x, y, container } = change;
-      Object.assign(node, { x, y });
-      if (container === null) delete node.container;
-      else node.container = container;
-    },
-    nodeResized: ({ id, x, y, width, height, moved, regions }) => {
-      const node = nodeOf(id);
-      if (node) Object.assign(node, { x, y, width, height });
-      for (const at of moved) Object.assign(nodeOf(at.id) ?? {}, { x: at.x, y: at.y });
-      sized(node?.regions, regions);
-    },
-    regionsMoved: ({ node, regions, moved }) => {
-      sized(nodeOf(node)?.regions, regions);
-      for (const at of moved) Object.assign(nodeOf(at.id) ?? {}, { x: at.x, y: at.y });
-    },
-    nodesRemoved: ({ nodes, edges }) => removed(nodes, edges),
-    edgeAdded: ({ edge }) => void graph.edges.push({ ...edge }),
-    edgeUpdated: ({ id, patch }) => {
-      const edge = edgeOf(id);
-      if (edge) patched(edge, patch);
-    },
-    edgesRemoved: ({ edges }) => removed([], edges),
-    labelMoved: ({ edge: id, label: moved, t, offset }) => {
-      const edge = edgeOf(id);
-      if (edge?.labels)
-        edge.labels = edge.labels.map((label) =>
-          label.id === moved ? { ...label, t, offset } : label,
-        );
-    },
-  };
-
-/** Takes `change` into the example's copy of the graph. */
+/** Takes `change` into the example's copy of the graph, as a host application that persists
+ *  keeps its own from `onChange` alone, through `applyChange` (API-export-apply-change), and the
+ *  example's records of the sidebar beside it. */
 function mirror(change: GraphChange): void {
-  (MIRROR[change.kind] as (change: GraphChange) => void)(change);
+  applyChange(graph, change);
+  if (change.kind === "nodesRemoved") for (const id of change.nodes) fields.delete(id);
+  if (change.kind === "nodeUpdated" && change.id !== editing) {
+    // Content another caller of `updateNode` gave the node no longer follows from its fields:
+    // the sidebar edits its title alone from then on, as of a node loaded through `useGraph`,
+    // and shows that at once where the node is selected.
+    fields.delete(change.id);
+    const node = nodeOf(change.id);
+    if (node && change.id === selected) showNode(node.content, undefined);
+  }
   counted();
 }
 
