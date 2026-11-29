@@ -1,7 +1,7 @@
 // The label of an edge of each kind, built in one place for the diagrams' data and the sidebar's
 // edits alike: the one label `kind` of the edge's list, on a pill of its kind's colour, where its
-// kind places it unless it has a place already. The colours and places are written here from
-// docs/CONVENTIONS.md, not read from the example.
+// kind places it unless it has a place already. The colours and places are written here, not
+// read from the example.
 // Verifies: G-12
 import { expect, test } from "bun:test";
 import { labelOf, patchOf, styleOf } from "./relationships";

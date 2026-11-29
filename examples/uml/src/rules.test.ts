@@ -1,7 +1,7 @@
-// The rules of connection of the example's diagrams against the table docs/CONVENTIONS.md records,
+// The rules of connection of the example's diagrams against their table of what they refuse,
 // over every pair of node kinds of a diagram and every relationship kind it adds, and over every
-// loop. The table is written here from the conventions, not read from the rules; the constraints
-// of UML 2.5.1 it names were read in the OCL of the metamodel, UML.xmi of 2016-11-01.
+// loop. The table is written out here, not read from the rules (docs/CONVENTIONS.md); the
+// constraints of UML 2.5.1 it names were read in the OCL of the metamodel, UML.xmi of 2016-11-01.
 // Verifies: G-12, G-20
 import { expect, test } from "bun:test";
 import { allows, flowBetween, refusal, transitionParts, type TransitionPart } from "./rules";
@@ -39,7 +39,7 @@ const STATE_KINDS = [
   "frame",
 ] as const;
 
-/** Why the state diagram refuses a transition, an anchor, or a loop, as docs/CONVENTIONS.md words
+/** Why the state diagram refuses a transition, an anchor, or a loop, as the sidebar words
  *  each reason. */
 const STATE_WHY = {
   comment: "A comment is attached by its anchor; no transition starts or ends on it.",
@@ -98,7 +98,7 @@ const STATE_ANCHOR: readonly Rule[] = [
   [(_, target) => !VERTICES.includes(target), STATE_WHY.anchorOn],
 ];
 
-/** Why the conventions' table refuses a transition or an anchor from `source` to `target`, the
+/** Why the table refuses a transition or an anchor from `source` to `target`, the
  *  first reason that holds, none where it allows it: a transition at a comment or the frame, into
  *  an initial pseudostate, out of a final state or a terminate pseudostate, out of a fork into a
  *  pseudostate, into a join out of a pseudostate, and, since a receive signal symbol is its
@@ -129,7 +129,7 @@ function tableOf(
   );
 }
 
-/** The conventions' table of the state diagram, each refused pair as "kind source target" with
+/** The table of the state diagram, each refused pair as "kind source target" with
  *  why; between a class, an interface, an abstract class, and a package, in either direction, it
  *  refuses none. */
 const REFUSED = tableOf(STATE_KINDS, ["transition", "anchor"], stateRefusal);
@@ -157,7 +157,7 @@ const NO_NODES = [
 const ACTIVITY_KINDS = [...ACTIONS, ...OBJECT_NODES, ...CONTROL_NODES, ...NO_NODES] as const;
 
 /** Why the activity diagram refuses a flow, an exception handler, or an anchor, as
- *  docs/CONVENTIONS.md words each reason. */
+ *  the sidebar words each reason. */
 const ACTIVITY_WHY = {
   comment: "A comment is attached by its anchor; no flow starts or ends on it.",
   frame: "The frame of the activity is no node; no flow starts or ends on it.",
@@ -189,7 +189,7 @@ const ACTIVITY_WHY = {
 } as const;
 
 /** The object flow or the control flow a connection between `source` and `target` adds, as the
- *  conventions say: an object flow where an end is an object node. */
+ *  human decided on 2026-11-20: an object flow where an end is an object node. */
 const flowOf = (source: string, target: string) =>
   [source, target].some((kind) => (OBJECT_NODES as readonly string[]).includes(kind))
     ? "object-flow"
@@ -199,7 +199,7 @@ const flowOf = (source: string, target: string) =>
 const touches = (kinds: readonly string[], source: string, target: string) =>
   kinds.includes(source) || kinds.includes(target);
 
-/** What the conventions refuse of a control and of an object flow alike. */
+/** What the table refuses of a control and of an object flow alike. */
 const FLOW: readonly Rule[] = [
   [(source, target) => touches(["activity-comment"], source, target), ACTIVITY_WHY.comment],
   [(source, target) => touches(["activity-frame"], source, target), ACTIVITY_WHY.frame],
@@ -236,7 +236,7 @@ const ACTIVITY_RULES: Record<string, readonly Rule[]> = {
   ],
 };
 
-/** Why the conventions' table of the activity diagram refuses a relationship of `kind` from
+/** Why the table of the activity diagram refuses a relationship of `kind` from
  *  `source` to `target`, the first reason that holds, none where it allows it: a control or an
  *  object flow at a comment, the frame, an interruptible region, or a parameter set, into an
  *  initial node, out of an activity final or a flow final, into a value pin, into an output pin,
@@ -252,7 +252,7 @@ function activityRefusal(kind: string, source: string, target: string): string |
   return firstHolding(ACTIVITY_RULES[kind]!, source, target);
 }
 
-/** The conventions' table of the activity diagram, each refused pair as "kind source target" with
+/** The table of the activity diagram, each refused pair as "kind source target" with
  *  why. */
 const REFUSED_ACTIVITY = tableOf(
   ACTIVITY_KINDS,
@@ -310,8 +310,8 @@ for (const source of STATE_KINDS)
       expect(transitionParts(source, target)).toEqual(partsOf(source, target));
     });
 
-/** The loops the conventions allow: a transition of a state, a composite state, or a submachine
- *  state back to itself, and no other. */
+/** The loops the example's rule allows: a transition of a state, a composite state, or a
+ *  submachine state back to itself, and no other. */
 const LOOPS: readonly string[] = [
   "transition state",
   "transition composite",
@@ -328,7 +328,7 @@ const USE_CASE_RELATIONSHIPS = [
   "anchor",
 ] as const;
 
-/** Why the use case diagram refuses a relationship, as docs/CONVENTIONS.md words each reason. */
+/** Why the use case diagram refuses a relationship, as the sidebar words each reason. */
 const WHY = {
   comment:
     "A comment is attached by its anchor; no relationship of the use case diagram starts or ends on it.",
@@ -417,7 +417,7 @@ const tableRefusal = (kind: string, source: string, target: string) => {
   return REFUSED.get(key) ?? REFUSED_ACTIVITY.get(key) ?? REFUSED_USE_CASE.get(key);
 };
 
-/** Why the conventions refuse a loop of `kind` on `source`, none where they allow it: the table's
+/** Why a loop of `kind` on `source` is refused, none where it is allowed: the table's
  *  reason where it refuses the pair, what UML 2.5.1 states of it where it does, and else the
  *  example's rule that only a state's transition leads back to it. */
 const loopRefusal = (kind: string, source: string) =>

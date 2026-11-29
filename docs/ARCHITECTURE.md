@@ -808,7 +808,7 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   modules of `packages/comb/src` or the crates, or a member of the `Comb` interface is missing from
   the diagram or drawn there and not in the source, and on a source it reads nothing from;
   `src/relationships.ts` maps each kind of relationship, the state diagram's transition among them,
-  to the colour, dash pattern, arrowhead, and label `docs/CONVENTIONS.md` records, in one table from
+  to its colour, dash pattern, arrowhead, and label, in one table from
   which the kinds and the legend's list follow, and builds every edge's label, for the diagrams'
   data and the sidebar's edits alike, from its kind, its text, and the place it already has. The
   diagram is edited as the metric tree is, and so is the package diagram: the palette drops a class,
@@ -939,7 +939,7 @@ each example sharing its helpers through its own `e2e/shared.ts` (the metric tre
 loaded as the example's own through `useGraph` with what Comb tells recorded, the one read of the
 drawn nodes and edges each spec narrows, a node of the size the example's source states, also in
 the page as `window.node`, and the page point of a world point, a click and a drag there; the UML
-example's: opening it, the styles of the kinds of relationship as the conventions record them, and
+example's: opening it, the styles of the kinds of relationship written out, not read from it, and
 the page point, a click, and the drawn place of a node, the viewport set through Comb
 (`setViewport`), and a diagram's nodes read as placed ones (`placedNodes`), failing on a border
 node), run by Playwright on Bun against each

@@ -82,7 +82,7 @@ async function dataOf(page: Page, id: string): Promise<NodeData | undefined> {
 
 /** What the palette offers in the state diagram, by its name and kind, and the node shape each is
  *  drawn in and, for a pseudostate, its size, as small as its node shape allows, written here from
- *  G-20, UML 2.5.1, and docs/CONVENTIONS.md rather than read from the example. A history's ellipse
+ *  G-20 and UML 2.5.1 rather than read from the example. A history's ellipse
  *  holds its letter and is round, as high as its content makes it. */
 const PALETTE: [string, string, string, { width: number; height: number }?][] = [
   ["State", "state", "rounded-rectangle"],
@@ -523,8 +523,8 @@ async function connectorOf(
 }
 
 /** Pairs of the table of refusals the user connects, each its source and its target, the sides of
- *  their connectors, and why the sidebar says it is refused, written here from
- *  docs/CONVENTIONS.md; and a pair it allows. */
+ *  their connectors, and why the sidebar says it is refused, written here, not
+ *  read from the example; and a pair it allows. */
 const CONNECTIONS: [string, "left" | "right", string, "left" | "right", string | null][] = [
   [
     "created",

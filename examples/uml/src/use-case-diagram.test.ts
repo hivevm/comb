@@ -1,7 +1,7 @@
 // The use case diagram's building blocks, the veto of a move into the subject, the kind a
 // connection adds, the content of a use case, and the multiplicities of an association, against
 // what ticket 13 of uml-diagrams settled with the human on 2026-11-18, written here from those
-// decisions and docs/CONVENTIONS.md, not read from the example.
+// decisions, not read from the example.
 // Verifies: G-20
 import { expect, test } from "bun:test";
 import type { NodeShape } from "comb";

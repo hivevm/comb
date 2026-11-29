@@ -386,8 +386,8 @@ function connectorOf(box: Box, side: Side): [number, number] {
  *  follows, why the sidebar says the table refuses it or the kind it adds. */
 type Connection = [string, Side, string, Side, string];
 
-/** Pairs the table of refusals refuses, each with why the sidebar says so, written here from
- *  docs/CONVENTIONS.md. */
+/** Pairs the table of refusals refuses, each with why the sidebar says so, written here, not
+ *  read from the example. */
 const REFUSALS: Connection[] = [
   [
     "resize",

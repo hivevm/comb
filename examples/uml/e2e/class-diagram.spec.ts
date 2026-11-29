@@ -3,7 +3,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CLASSIFIERS, RELATIONSHIPS as EDGES } from "../src/class-diagram";
 import { ELLIPSIS, NODE_WIDTH, ROW_LIMIT, shownMembers } from "../src/shared";
-import { CONVENTIONS, DRAWN, open, placedNodes, POLICY } from "./shared";
+import { DRAWN, KIND_STYLES, open, placedNodes, POLICY } from "./shared";
 
 const hex = (color: number) => `#${color.toString(16).padStart(6, "0")}`;
 
@@ -116,9 +116,7 @@ test("near, a node draws its stereotype, its name, and its members, the members 
   ]);
 });
 
-test("each relationship is drawn as the conventions draw its kind, every kind among them", async ({
-  page,
-}) => {
+test("each relationship is drawn in its kind's style, every kind among them", async ({ page }) => {
   // Verifies: G-12, G-11
   await page.goto("/");
   await open(page);
@@ -182,8 +180,8 @@ test("the legend names each kind beside a line of its colour, dash pattern, and 
   await page.goto("/");
   await open(page);
   const items = page.locator("#legend-kinds li");
-  await expect(items).toHaveCount(CONVENTIONS.length);
-  for (const [i, [, name, color, dashed, arrow, label]] of CONVENTIONS.entries()) {
+  await expect(items).toHaveCount(KIND_STYLES.length);
+  for (const [i, [, name, color, dashed, arrow, label]] of KIND_STYLES.entries()) {
     const item = items.nth(i);
     await expect(item).toHaveText(label ? `${name} ${label}` : name);
     const line = item.locator("line");
