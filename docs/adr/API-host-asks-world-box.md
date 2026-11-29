@@ -1,6 +1,6 @@
 # API-host-asks-world-box: The host application asks Comb the world box of a node or a region by its identifier
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-11-29
 - **Deciders:** Markus Brigl
 - **Applies to:** the `Comb` interface in `packages/comb/src/api/`, and every host application that places nodes by the box of a node or a region, `examples/uml/src/diagram.ts` among them
