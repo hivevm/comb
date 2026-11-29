@@ -875,7 +875,8 @@ const modules = readdirSync(new URL(".", import.meta.url))
 
 describe("the drag signal of the moving layer is one module's", () => {
   test("only the drag module calls the store's dragStarted, dragMoved, and dragEnded", () => {
-    // Verifies: REN-moving-layer-uploads-each-change
+    // The project's own rule, which no ADR decides: REN-moving-layer-uploads-each-change says that
+    // interaction writes a drag's slots into the store's `dragged`, not which module does.
     const signalling = modules
       .filter(({ source }) => /\.(dragStarted|dragMoved|dragEnded)\(/.test(source))
       .map(({ name }) => name);
