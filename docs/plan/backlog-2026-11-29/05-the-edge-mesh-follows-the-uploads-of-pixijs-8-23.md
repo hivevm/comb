@@ -27,10 +27,11 @@ with its source, what the mesh marks and when, and what `comb/testing` counts. T
 it. The open choices it decides with the human:
 
 - whether `meshBytesUploaded` stays a count of Comb's own, by the new model, or is counted at the
-  WebGL context for the mesh's buffers, as `work()` counts `bytesUploaded`;
+  WebGL context for the mesh's buffers, as `work()` counts `bytesUploaded`; the human chose the
+  count at the context on 2026-11-29;
 - how `gpuEdgeIndices` finds the mesh's GPU buffer without `_gpuData`: for instance from the
   buffer bound to `ELEMENT_ARRAY_BUFFER` when the wrapped WebGL context of `work()` sees the mesh's
-  index data uploaded.
+  index data uploaded; the human chose that one on 2026-11-29.
 
 ## Acceptance criteria
 
@@ -54,9 +55,10 @@ it. The open choices it decides with the human:
 - [ ] Given `examples/metric-tree/e2e/hidden-mesh.spec.ts` and
       `examples/metric-tree/e2e/drag.spec.ts`, which read `gpuEdgeIndices`, when they run, then
       they pass.
-- [ ] Given the example, when it creates its canvas, then it calls `work()` once, and
-      `gpuEdgeIndices` returns no index until the wrapped context has seen an upload from the
-      mesh's index array.
+- [ ] Given the example, when it creates its canvas, then it calls `work()` once before the
+      first render, and `gpuEdgeIndices` reads the buffer bound to `ELEMENT_ARRAY_BUFFER` when the
+      wrapped context saw the mesh's index data uploaded through that target, and returns no
+      index before (REN-moving-layer-uploads-each-change, clause 11).
 - [ ] Given the tests that cite `Verifies: REN-moving-layer-moves-content`, when the change lands,
       then they cite REN-moving-layer-uploads-each-change, and `docs/ARCHITECTURE.md` no longer
       says that WebGL uploads by the range marked last.
