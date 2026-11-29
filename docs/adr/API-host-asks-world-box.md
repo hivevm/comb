@@ -43,7 +43,11 @@ a region by its identifier, over an exported constant of the band's thickness, a
 this ADR first. The human decided its shape the same day: `comb.boxOf(id)` returns
 `{ x, y, width, height }` or `undefined`, the world box of a node or a region by its identifier in
 absolute world coordinates, a fresh object at each call, `undefined` for an identifier the graph
-does not hold, and current right after an edit and inside a listener of `onChange`. The query
+does not hold, and current right after an edit and inside a listener of `onChange`. On the
+draft, the human also decided that a border node is answered and that a gesture's box is the one
+it has given so far. After `destroy` it keeps answering as `heightOf` does, and a value that is no
+string answers `undefined` without a throw. The box takes an inline type, not a named one, and
+`boxOf` is the final name. The query
 serves G-1, G-14, and G-16, and Q-3: a public interface fully typed, which a host application can
 rely on instead of the engine's internals.
 
