@@ -1177,7 +1177,8 @@ impl Graph {
         }
     }
 
-    /// Gives the node in `slot` the box `to`, what it holds kept where it lies in the world, its
+    /// Gives the node in `slot` the box `to`, laid out between its two rounded sides as
+    /// `laid_between` lays it, what it holds kept where it lies in the world, its
     /// position relative to its container and theirs relative to it kept anew. A region whose
     /// extent along the direction of its division changes holds that extent as its size from now
     /// on, as a drag of a line and a resize change the size of the regions they move
@@ -1189,10 +1190,9 @@ impl Graph {
             .filter(|_| self.is_region(slot))
             .map(Axis::index);
         let before = along.map(|a| self.sizes[i + a]);
-        self.positions[i] = kept(to.min_x);
-        self.positions[i + 1] = kept(to.min_y);
-        self.sizes[i] = kept(to.max_x - f64::from(self.positions[i]));
-        self.sizes[i + 1] = kept(to.max_y - f64::from(self.positions[i + 1]));
+        let (at, size) = laid_between([to.min_x, to.min_y], [to.max_x, to.max_y]);
+        self.positions[i..i + 2].copy_from_slice(&at);
+        self.sizes[i..i + 2].copy_from_slice(&size);
         if self.container(slot) != CANVAS {
             self.keep_relative(slot);
         }
@@ -1610,6 +1610,54 @@ mod tests {
             Err(LineError::NoLine { slot: r[4] })
         );
         assert_eq!(graph.move_line(0, 0.0), Err(LineError::NoLine { slot: 0 }));
+    }
+
+    #[test]
+    fn a_line_moved_or_a_resize_near_the_world_s_limit_leaves_no_region_less_than_0_wide() {
+        // Verifies: ARCH-regions-are-container-slots, ARCH-one-workspace-per-example
+        // Each case a node across into two regions, its line dragged or the node resized, so that
+        // the side of a region the edit sets rounds past that region's far side in `f32`: an
+        // extent taken from that rounded side alone was negative. Each region the edit moves takes
+        // the box between its two rounded sides along the division, 0 or more wide (the human's
+        // decision of 2026-11-29). The constants came from a random search of places and sizes
+        // against the code before that decision, the first that gave a negative width.
+        let assert_no_less = |graph: &Graph, r: &[u32], case: &str| {
+            for &region in r {
+                let size = &graph.sizes()[region as usize * 2..region as usize * 2 + 2];
+                assert!(
+                    size.iter().all(|&s| s >= 0.0),
+                    "{region} of {size:?}, {case}"
+                );
+            }
+        };
+        let divided = |x: f32, first: f32, second: f32| {
+            let mut graph =
+                Graph::new(vec![x, 0.0], vec![first + second, 40.0], Vec::new()).unwrap();
+            let parts = [part(first, None), part(second, None)];
+            let r = graph
+                .divide(0, Some(Axis::Across), &parts, RegionSlots::Added)
+                .unwrap()
+                .regions;
+            (graph, r)
+        };
+        // A line dragged to the far side of a node near 0.2 of the limit wide, which stops the
+        // least region short of it, and back: about -8.7e27 before.
+        let (mut graph, r) = divided(1.836_803_1e34, 71_612_875_000_000.0, 2.338_356_2e35);
+        let node = graph.node_bounds(0);
+        for to in [node.max_x, node.min_x] {
+            graph.move_line(r[0], to).unwrap();
+            assert_no_less(&graph, &r, &format!("the line at {to}"));
+        }
+        // A resize at the left of a node near the limit's left end, 70.9 and 5.4e20 wide, which
+        // moves the two regions, the second's near side rounding past its far side: about
+        // -1.8e28 before.
+        let (mut graph, r) = divided(-1.038_081_9e36, 70.907_89, 5.441_743_8e20);
+        graph.set_sizing(0, None, true).unwrap();
+        let from = graph.node_bounds(0);
+        graph
+            .resize(0, Handle::Left, &from, [-1.480_598_194_757_558e33, 0.0])
+            .unwrap();
+        assert_no_less(&graph, &r, "resized at the left");
     }
 
     #[test]
