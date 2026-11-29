@@ -489,25 +489,33 @@ const DRIVES: { readonly [K in GraphChange["kind"]]: readonly [Drive, ...Drive[]
   labelMoved: [({ store }) => store.getState().labelMoved("n-m", 0, 0.3, 4)],
 };
 
-test("no change onChange delivers, no veto's arguments, and no selection onSelectionChange tells hold an object or array the store keeps", () => {
-  // Verifies: API-edits-report-division-moves
-  const unmade: string[] = [];
-  const found: string[] = [];
-  const vetoesAsked = new Set<string>();
-  for (const [kind, drives] of Object.entries(DRIVES)) {
-    drives.forEach((drive, i) => {
-      const driven = comb();
-      drive(driven);
-      // Each edit makes the kind it stands for; a case that made none would check nothing.
-      if (!driven.kinds.includes(kind as GraphChange["kind"])) unmade.push(`${kind}[${i}]`);
-      found.push(...driven.found.map((path) => `${kind}[${i}]: ${path}`));
-      for (const veto of driven.vetoesAsked) vetoesAsked.add(veto);
-    });
-  }
-  expect({ unmade, found }).toEqual({ unmade: [], found: [] });
-  // The edits above asked each veto at least once, so the walk covered its arguments.
-  expect([...vetoesAsked].sort()).toEqual(["canConnect", "canDelete", "canMoveInto"]);
-});
+/** The timeout of a test that drives a whole Comb through every edit of `DRIVES`, with headroom
+ *  over the 5 s default, which a loaded machine has run such a test past. */
+const HEAVY = 30_000;
+
+test(
+  "no change onChange delivers, no veto's arguments, and no selection onSelectionChange tells hold an object or array the store keeps",
+  () => {
+    // Verifies: API-edits-report-division-moves
+    const unmade: string[] = [];
+    const found: string[] = [];
+    const vetoesAsked = new Set<string>();
+    for (const [kind, drives] of Object.entries(DRIVES)) {
+      drives.forEach((drive, i) => {
+        const driven = comb();
+        drive(driven);
+        // Each edit makes the kind it stands for; a case that made none would check nothing.
+        if (!driven.kinds.includes(kind as GraphChange["kind"])) unmade.push(`${kind}[${i}]`);
+        found.push(...driven.found.map((path) => `${kind}[${i}]: ${path}`));
+        for (const veto of driven.vetoesAsked) vetoesAsked.add(veto);
+      });
+    }
+    expect({ unmade, found }).toEqual({ unmade: [], found: [] });
+    // The edits above asked each veto at least once, so the walk covered its arguments.
+    expect([...vetoesAsked].sort()).toEqual(["canConnect", "canDelete", "canMoveInto"]);
+  },
+  HEAVY,
+);
 
 test("a listener of onSelectionChange that writes into what it hears changes neither the store's selection nor a later one", () => {
   // Verifies: API-edits-report-division-moves
@@ -612,16 +620,20 @@ function drivenEach(): { name: string; comb: Driven }[] {
   return driven;
 }
 
-test("a copy applyChange keeps from onChange alone equals, after every edit, the graph Comb holds, field by field", () => {
-  // Verifies: API-export-apply-change
-  const copies: Record<string, GraphData> = {};
-  const graphs: Record<string, GraphData> = {};
-  for (const { name, comb: made } of drivenEach()) {
-    copies[name] = ordered(made.copy);
-    graphs[name] = ordered(held(made));
-  }
-  expect(copies).toEqual(graphs);
-});
+test(
+  "a copy applyChange keeps from onChange alone equals, after every edit, the graph Comb holds, field by field",
+  () => {
+    // Verifies: API-export-apply-change
+    const copies: Record<string, GraphData> = {};
+    const graphs: Record<string, GraphData> = {};
+    for (const { name, comb: made } of drivenEach()) {
+      copies[name] = ordered(made.copy);
+      graphs[name] = ordered(held(made));
+    }
+    expect(copies).toEqual(graphs);
+  },
+  HEAVY,
+);
 
 test("a content patch of a node given a height tells the height the engine holds, raised where the content needs more, and of a node given none tells none", () => {
   // Verifies: API-export-apply-change
@@ -655,15 +667,19 @@ test("a content patch of a node given a height tells the height the engine holds
   expect(heights().copy).toEqual({ n: raised.engine.n, w: undefined });
 });
 
-test("the copy applyChange keeps shares no object with the store, nor with a change it was handed", () => {
-  // Verifies: API-export-apply-change
-  const found: string[] = [];
-  for (const { name, comb: made } of drivenEach()) {
-    found.push(...shared(made.copy, keptBy(made.store), `${name}: store`));
-    found.push(...shared(made.copy, reachedBy(made.told), `${name}: change`));
-  }
-  expect(found).toEqual([]);
-});
+test(
+  "the copy applyChange keeps shares no object with the store, nor with a change it was handed",
+  () => {
+    // Verifies: API-export-apply-change
+    const found: string[] = [];
+    for (const { name, comb: made } of drivenEach()) {
+      found.push(...shared(made.copy, keptBy(made.store), `${name}: store`));
+      found.push(...shared(made.copy, reachedBy(made.told), `${name}: change`));
+    }
+    expect(found).toEqual([]);
+  },
+  HEAVY,
+);
 
 test("a change naming a node, a region, an edge, or a label the copy does not hold leaves the copy as it was", () => {
   // Verifies: API-export-apply-change
@@ -723,21 +739,25 @@ test("a change naming a node, a region, an edge, or a label the copy does not ho
   expect(changed).toEqual([]);
 });
 
-test("the changes a Comb told, replayed by applyChange with no store and no engine, give the copy kept while it ran", () => {
-  // Verifies: API-export-apply-change
-  // Recorded first, as plain data that reaches nothing of a Comb's.
-  const recorded = drivenEach().map(({ name, comb: made }) => ({
-    name,
-    told: structuredClone(made.told),
-    copy: structuredClone(made.copy),
-  }));
-  const replayed: Record<string, GraphData> = {};
-  const kept: Record<string, GraphData> = {};
-  for (const { name, told, copy } of recorded) {
-    const fresh: GraphData = { nodes: [], edges: [] };
-    for (const change of told) applyChange(fresh, change);
-    replayed[name] = fresh;
-    kept[name] = copy;
-  }
-  expect(replayed).toEqual(kept);
-});
+test(
+  "the changes a Comb told, replayed by applyChange with no store and no engine, give the copy kept while it ran",
+  () => {
+    // Verifies: API-export-apply-change
+    // Recorded first, as plain data that reaches nothing of a Comb's.
+    const recorded = drivenEach().map(({ name, comb: made }) => ({
+      name,
+      told: structuredClone(made.told),
+      copy: structuredClone(made.copy),
+    }));
+    const replayed: Record<string, GraphData> = {};
+    const kept: Record<string, GraphData> = {};
+    for (const { name, told, copy } of recorded) {
+      const fresh: GraphData = { nodes: [], edges: [] };
+      for (const change of told) applyChange(fresh, change);
+      replayed[name] = fresh;
+      kept[name] = copy;
+    }
+    expect(replayed).toEqual(kept);
+  },
+  HEAVY,
+);
