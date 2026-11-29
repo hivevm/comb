@@ -1,0 +1,77 @@
+# Cases of scripts/check-comment-width.sh, read by scripts/test-check-comment-width.sh.
+#
+# One case per line, four fields separated by ' | ':
+#
+#   <pass or fail> | <what the output holds, or -> | <name> | <tree>
+#
+# A run exits 0 for pass and 1 for fail. The second field is '<key>', then ' @ <subject>' for each
+# datum the line names: the file and its line, then the columns. A line of the output ends in
+# '[<key>]', the rule and a reason word, and holds each subject, in that order and with no ASCII
+# letter, digit, hyphen, or underscore beside it; the rest of its wording is free.
+#
+# A line that starts with '#' is a comment, not a case. The subjects are looked for in the part of
+# the line before its key, so that none holds by the key alone. A field may start with '!': it then
+# holds where no line that ends in '[<key>]' holds the subjects in their order.
+#
+# The tree is a list of steps separated by '; ', or '-' for none, applied in order to a git
+# repository with no commit and two files, whose comments fit:
+#
+#   src/lib.rs      in git's index        /// Adds one.
+#                                         pub fn add(a: u8) -> u8 {
+#                                             a + 1 // short
+#                                         }
+#   src/index.ts    new, not in the index /** Adds one. */
+#                                         export const add = (a: number) => a + 1; // short
+#
+# The steps:
+#
+#   write <path> <text>   the text and a line break appended to the file, its directories made;
+#                         the text is all after the one space that follows the path, its
+#                         indentation included
+#   tail <path> <text>    the same without the line break, so the text is the file's last line
+#   rm <path>             the file removed from the working tree, not from git's index
+#   nogit                 the repository's .git removed, so the directory is no git repository
+#
+# In a text, '<prose <n>>' stands for <n> characters of words of four letters, each followed by a
+# space, and '<run <n>>' for <n> characters with no space, so that a line of a case has a width
+# its author counts: '// <prose 98>' is 101 columns.
+
+pass | - | comments that fit | -
+
+# A comment line of 101 columns fails naming the file and the line, in either language, as a line
+# comment, a doc comment, and the line that opens a block comment; one of 100 columns passes.
+fail | comments/width:wide @ src/lib.rs:5 @ 101 | a .rs comment '// ' of 101 columns | write src/lib.rs // <prose 98>
+pass | - | a .rs comment '// ' of 100 columns | write src/lib.rs // <prose 97>
+fail | comments/width:wide @ src/lib.rs:5 @ 101 | a .rs comment '/// ' of 101 columns | write src/lib.rs /// <prose 97>
+pass | - | a .rs comment '/// ' of 100 columns | write src/lib.rs /// <prose 96>
+fail | comments/width:wide @ src/lib.rs:5 @ 101 | a .rs comment '//! ' of 101 columns | write src/lib.rs //! <prose 97>
+pass | - | a .rs comment '//! ' of 100 columns | write src/lib.rs //! <prose 96>
+fail | comments/width:wide @ src/lib.rs:5 @ 101 | an indented .rs comment of 101 columns | write src/lib.rs     // <prose 94>
+pass | - | an indented .rs comment of 100 columns | write src/lib.rs     // <prose 93>
+fail | comments/width:wide @ src/index.ts:3 @ 101 | a .ts comment '// ' of 101 columns | write src/index.ts // <prose 98>
+pass | - | a .ts comment '// ' of 100 columns | write src/index.ts // <prose 97>
+fail | comments/width:wide @ src/index.ts:3 @ 101 | a .ts block comment '  /** ' opening on a line of 101 columns | write src/index.ts   /** <prose 95>; write src/index.ts  */
+pass | - | a .ts block comment '  /** ' opening on a line of 100 columns | write src/index.ts   /** <prose 94>; write src/index.ts  */
+fail | comments/width:wide @ src/index.ts:3 @ 101 | a .ts block comment '/* ' opening on a line of 101 columns | write src/index.ts /* <prose 98>; write src/index.ts  */
+pass | - | a .ts block comment '/* ' opening on a line of 100 columns | write src/index.ts /* <prose 97>; write src/index.ts  */
+fail | comments/width:wide @ src/index.ts:4 @ 101 | a line inside a .ts block comment of 101 columns | write src/index.ts /**; write src/index.ts  *  <prose 97>; write src/index.ts  */
+fail | comments/width:wide @ src/lib.rs:6 @ 101 | a line inside a .rs block comment without a star | write src/lib.rs /* Opens here.; write src/lib.rs    <prose 98>; write src/lib.rs */
+fail | comments/width:wide @ src/index.ts:3 @ 101 | a comment of 101 columns as the last line, without a final newline | tail src/index.ts // <prose 98>
+fail | comments/width:wide @ src/ä.ts:1 @ 101 | a file whose name holds a character beyond ASCII | write src/ä.ts // <prose 98>
+pass | - | an em dash counts as one column | write src/index.ts // <prose 47> — <prose 47>
+
+# A line that cannot break passes: a URL or a Markdown link standing on a line of its own.
+pass | - | a URL or a link standing on a line of its own | write src/index.ts // https://example.invalid/<run 100>; write src/lib.rs     /// [the long link](https://example.invalid/<run 100>); write src/index.ts /**; write src/index.ts  *  https://example.invalid/<run 100> */
+fail | comments/width:wide @ src/index.ts:3 | prose after a long URL can wrap | write src/index.ts // https://example.invalid/<run 100> and prose that could wrap
+
+# A code line, a comment after code, and a string literal are code, whose width is the formatter's.
+pass | - | a code line, a comment after code, and a string literal | write src/index.ts export const s = "// <prose 110>";; write src/index.ts export const t = 1 // <prose 110>; write src/index.ts /* closed */; write src/index.ts export const u = [<run 110>];; write src/index.ts /*; write src/index.ts  * closed; write src/index.ts  */; write src/index.ts export const v = [<run 110>];; write src/lib.rs pub const S: &str = "<prose 110>";
+
+# The files are those git lists and no tool writes.
+pass | - | a file git ignores or marks as generated | write .gitignore target/; write target/out.rs // <prose 117>; write gen/out.ts // <prose 117>; write .gitattributes gen/out.ts linguist-generated
+fail | comments/width:wide @ gen/out.ts:1 @ 120 | a file marked not generated is read | write gen/out.ts // <prose 117>; write .gitattributes gen/out.ts -linguist-generated
+
+# A check that reads no file passes everything.
+fail | comments/files:norust | a repository with no .rs file | rm src/lib.rs
+fail | comments/files:notypescript | a repository with no .ts file | rm src/index.ts
+fail | comments/files:norepository | a directory that is no git repository | nogit

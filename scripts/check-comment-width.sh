@@ -30,6 +30,9 @@
 # A root git cannot list, or one where it lists no `.rs` file or no `.ts` file, fails: a check
 # that reads no file passes everything.
 #
+# Each finding ends in its key, the rule and a reason word, such as `[comments/width:wide]`; the
+# cases stand in scripts/fixtures/check-comment-width.txt.
+#
 # Pure bash, coreutils, sed, and git.
 #
 # Usage:
@@ -56,7 +59,7 @@ fail() {
 }
 
 git -C "$ROOT" rev-parse --is-inside-work-tree > /dev/null 2>&1 \
-  || fail "$ROOT is not a git repository — git lists the files the check reads."
+  || fail "$ROOT is not a git repository — git lists the files the check reads. [comments/files:norepository]"
 
 files=()
 rust=0 typescript=0
@@ -74,8 +77,8 @@ while IFS= read -r -d '' rel; do
   esac
 done < <(git -C "$ROOT" ls-files -z --cached --others --exclude-standard -- '*.rs' '*.ts' | sort -zu)
 
-((rust)) || fail "git lists no .rs file under $ROOT, so no Rust comment is read."
-((typescript)) || fail "git lists no .ts file under $ROOT, so no TypeScript comment is read."
+((rust)) || fail "git lists no .rs file under $ROOT, so no Rust comment is read. [comments/files:norust]"
+((typescript)) || fail "git lists no .ts file under $ROOT, so no TypeScript comment is read. [comments/files:notypescript]"
 
 errors=()
 
@@ -105,7 +108,7 @@ for rel in "${files[@]}"; do
     fi
     ((comment && ${#line} > 100)) || continue
     can_break "$line" \
-      && errors+=("$rel:$n: ${#line} columns — wrap the comment at 100 (a URL that does not fit stands on a line of its own)")
+      && errors+=("$rel:$n: ${#line} columns — wrap the comment at 100 (a URL that does not fit stands on a line of its own) [comments/width:wide]")
   done < "$ROOT/$rel"
 done
 
