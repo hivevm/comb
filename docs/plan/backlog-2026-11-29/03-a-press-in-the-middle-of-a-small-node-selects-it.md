@@ -29,6 +29,28 @@ or only that node's connectors count inside its outline. Either revises the orde
 REN-node-content-and-hits, which hits a connector before a node; the human decides whether that
 takes a superseding ADR, proposed with the `propose-adr` skill.
 
+## Where it stands
+
+A session confirmed the cause on 2026-11-29 in a test of `crates/engine/src/graph/hit.rs`, and
+proposed [REN-node-content-and-outline-hits](../../adr/REN-node-content-and-outline-hits.md),
+which supersedes REN-node-content-and-hits. It stopped there for the human's review; no code
+changed.
+
+- The press hits another node's connector in three ways. An action 240 by 120 carries a pin 16 by
+  16 at the middle of its left side, the node of the pin's name 48 by 26 4 below it, and an
+  expansion node's three rectangles on its bottom side. The pin's centre hits the action's left
+  connector at every scale, and the name's top connector from a scale of 0.67 down. A pin off the
+  middle of its side hits its name's connector from 0.67 down. Each rectangle of the expansion
+  node hits a neighbour's connector from a scale of 1 down.
+- The proposed ADR lets only the connectors of the topmost node that is no container count
+  inside its outline. A container does not hold its presses so, so that a node in a container
+  keeps its connectors' reach. Its *Alternatives* weigh the others.
+- The failing tests stand in `.scratch/backlog-2026-11-29-03-failing-tests.rs` of this ticket's
+  worktree, outside git. They assert the first two criteria, at scales of 2, 1, 0.6, and 0.3.
+- Still to do once the human accepts or revises the ADR: the change in `connector_at`, the scan
+  of the test against a scan, which clips the reach as the decision does, the browser tests, and
+  the citations of the old ADR in the code and the tests.
+
 ## Acceptance criteria
 
 - [ ] Given a node 16 by 16 riding the side of a larger node, at the middle of that side, with a
