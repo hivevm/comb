@@ -301,8 +301,8 @@ impl Graph {
     }
 
     /// Gives the node in `slot` the height `height`, which its content lays out to
-    /// (REN-node-content-and-hits), and re-places its edges and its place in the index. A slot that
-    /// holds no node refuses the call, which then changes nothing.
+    /// (REN-node-content-and-outline-hits), and re-places its edges and its place in the index. A
+    /// slot that holds no node refuses the call, which then changes nothing.
     pub(crate) fn resize_node(&mut self, slot: u32, height: f32) -> Result<(), SlotError> {
         self.nodes_held(&[slot])?;
         self.sizes[slot as usize * 2 + 1] = height;
@@ -671,7 +671,7 @@ mod tests {
 
     #[test]
     fn a_resized_node_takes_its_edges_and_its_place_in_the_index_along() {
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
         // Node 1, 100 × 50 at (300, 0), grows to 150 high: the edge from node 0 enters it at the
         // middle of its left side, now 75 down, and a query below its old bottom finds it.
         let mut graph = Graph::new(

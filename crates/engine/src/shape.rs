@@ -271,7 +271,7 @@ impl NodeShape {
 
     /// The height a node of this shape and `width` needs for its content, whose rows and padding
     /// are `content` high as in a rectangle, before the least height of a node (`content::padded`),
-    /// and nil for none (REN-node-shapes-cover-uml, *Height*; REN-node-content-and-hits,
+    /// and nil for none (REN-node-shapes-cover-uml, *Height*; REN-node-content-and-outline-hits,
     /// *Layout*): with content, an actor and an hourglass their drawing and their content, at least
     /// `MIN_HEIGHT` as a whole node, its drawing counted in, and every other node shape
     /// its content raised to `MIN_HEIGHT` and grown as `grown` grows it; without content, an actor
@@ -293,7 +293,7 @@ impl NodeShape {
     /// as in a rectangle, before the least height of a node, none for a node without rows, and
     /// whose data gives the height `given`, or none: the one function of a node's height, which
     /// a load, an edit, a change of the fonts, a resize, and `heightOf` reach
-    /// (REN-node-shapes-cover-uml, *Height*; REN-node-content-and-hits, *Layout*):
+    /// (REN-node-shapes-cover-uml, *Height*; REN-node-content-and-outline-hits, *Layout*):
     ///
     /// - a circle, a crossed circle, and a cross as high as wide;
     /// - a bar `BAR_HEIGHT` high, or as its data gives;
@@ -1335,7 +1335,7 @@ pub(crate) mod tests {
     #[test]
     fn a_node_is_as_high_as_its_data_gives_never_less_than_its_content_and_without_content_as_wide()
     {
-        // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-hits
+        // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-outline-hits
         let content = Some(64.0);
         for shape in [NodeShape::Rectangle, NodeShape::RoundedRectangle] {
             // A height below the content's is raised to it, a greater one kept.
@@ -2122,7 +2122,7 @@ pub(crate) mod tests {
 
     #[test]
     fn an_actor_and_an_hourglass_lay_their_content_out_below_their_drawing_as_high_as_both() {
-        // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-hits
+        // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-outline-hits
         let boxed = |x: f64, y: f64, width: f64, height: f64| Inner {
             x,
             y,
@@ -2163,7 +2163,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_node_with_content_is_at_least_the_least_height_whole_an_actor_s_drawing_counted_in() {
-        // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-hits
+        // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-outline-hits
         // Content of one title, 10 + 18 + 10 = 38 with its padding, as a rectangle lays it out
         // before the least height of 64. REN-node-shapes-cover-uml (*Height*): a captioned node
         // shape with content is at least the least height as a whole, its drawing counted in.

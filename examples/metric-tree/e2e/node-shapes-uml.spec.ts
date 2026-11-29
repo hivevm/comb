@@ -1,8 +1,9 @@
 // The node shapes of UML that hold content, their outlines, and separators (G-18,
-// REN-node-shapes-cover-uml, REN-node-content-and-hits): the pentagon, the notched rectangle, the
-// note, and the frame lay their content out in their inner rectangle, the frame's in its tab; an
-// outline is drawn solid, not at all, or in the dashes the engine lays along it; and a separator
-// row is a line across the inner rectangle. The Canvas 2D fallback draws them as WebGL2 does.
+// REN-node-shapes-cover-uml, REN-node-content-and-outline-hits): the pentagon, the notched
+// rectangle, the note, and the frame lay their content out in their inner rectangle, the frame's in
+// its tab; an outline is drawn solid, not at all, or in the dashes the engine lays along it; and a
+// separator row is a line across the inner rectangle. The Canvas 2D fallback draws them as WebGL2
+// does.
 import { expect, test, type Page } from "@playwright/test";
 import type { GraphData, NodeContent, NodeShape, Outline, PlacedNodeData } from "comb";
 import { clickWorld, loaded, open, selections, titled, told } from "./shared";
@@ -72,7 +73,7 @@ function offRounded(width: number, height: number, x: number, y: number) {
 test("a pentagon, a notched rectangle, a note, and a frame lay their content out in their inner rectangle, as high as heightOf gives", async ({
   page,
 }) => {
-  // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-hits
+  // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-outline-hits
   await open(page);
   const graph: GraphData = { nodes: SHAPES.map(shapedNode), edges: [] };
   await loaded(page, graph, { x: 20, y: 20, scale: 1 });
@@ -173,7 +174,7 @@ test("a rounded rectangle dashed six and four lays its dashes on its outline in 
 test("content whose second row is a separator draws a line across the inner rectangle between the first and the third row", async ({
   page,
 }) => {
-  // Verifies: REN-node-content-and-hits
+  // Verifies: REN-node-content-and-outline-hits
   await open(page);
   const content: NodeContent = [
     [{ kind: "text", role: "title", text: "Idle" }],

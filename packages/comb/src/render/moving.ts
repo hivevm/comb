@@ -1,9 +1,9 @@
-// The moving layer (REN-moving-layer-moves-content): what a drag, a dragged container with what it
-// holds, and at the far level an edit of a few slots, move or add, drawn above the query the scene
-// keeps, and what they move or remove, hidden in what that query drew. It holds the state of those
-// decisions: the edits read from the store's arrays against the kept query's, what it hides and
-// draws, and what inspection reports of it. The scene asks it each render, and queries anew where
-// it says the kept query does not survive.
+// The moving layer (REN-moving-layer-uploads-each-change): what a drag, a dragged container with
+// what it holds, and at the far level an edit of a few slots, move or add, drawn above the query
+// the scene keeps, and what they move or remove, hidden in what that query drew. It holds the state
+// of those decisions: the edits read from the store's arrays against the kept query's, what it
+// hides and draws, and what inspection reports of it. The scene asks it each render, and queries
+// anew where it says the kept query does not survive.
 import type { Bridge, Detail, DrawnEdges, Level, Rect } from "../bridge";
 import type { GraphView } from "../store";
 import { EdgesContainer, holds, type EdgeLayer } from "./edges";
@@ -55,7 +55,7 @@ export interface QueryLayers {
 
 /** The moving layer: its edges directly above the query's edges, its particles of containers
  *  directly above the query's particles of containers, and its other particles directly above the
- *  query's particles (REN-moving-layer-moves-content). */
+ *  query's particles (REN-moving-layer-uploads-each-change). */
 export class MovingLayer {
   /** The edges at the nodes a drag moves, with the edges that end on those, which the engine
    *  names with them (API-edges-dock-nodes-or-edges), and the added edges: a mesh on WebGL2, a fill

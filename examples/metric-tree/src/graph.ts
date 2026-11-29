@@ -17,7 +17,7 @@ const GREEN = 0x22a55b;
 const RED = 0xe0453a;
 export const NODE_WIDTH = 220;
 /** The height Comb lays a node of one title out to, the least height of a node
- *  (REN-node-content-and-hits). */
+ *  (REN-node-content-and-outline-hits). */
 export const NODE_HEIGHT = 64;
 const COLUMN = 300;
 const ROW = 110;

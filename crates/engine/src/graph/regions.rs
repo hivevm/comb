@@ -18,7 +18,7 @@ pub(crate) const LEAST_REGION: f64 = BAR_HEIGHT;
 pub const BAND: f64 = 24.0;
 
 /// How near a press has to come to a line between two regions to hit it, in screen pixels
-/// (REN-node-content-and-hits, *Line between regions*).
+/// (REN-node-content-and-outline-hits, *Line between regions*).
 pub(super) const LINE_REACH: f64 = 4.0;
 
 /// The direction a node or a region is divided in: `Across` for regions side by side, which
@@ -1267,8 +1267,8 @@ impl Graph {
     }
 
     /// The region before the line within `reach` of `point`, of the lines between two regions,
-    /// the line of the innermost regions where several are (REN-node-content-and-hits, *Line
-    /// between regions*).
+    /// the line of the innermost regions where several are (REN-node-content-and-outline-hits,
+    /// *Line between regions*).
     pub(super) fn line_at(&mut self, point: Point, reach: f64) -> Option<u32> {
         if self.divisions.is_empty() {
             return None;

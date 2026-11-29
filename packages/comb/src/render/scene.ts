@@ -9,7 +9,7 @@
 // role title; far draws nodes as particles and edges as thin lines, without text.
 //
 // A drag, and at the far level an edit of a few slots, keep the query
-// (REN-moving-layer-moves-content): the moving layer of `moving.ts` leaves what they move or
+// (REN-moving-layer-uploads-each-change): the moving layer of `moving.ts` leaves what they move or
 // remove out of what it drew, and draws what they move or add above it, from the engine's mesh of
 // the edges at the dragged nodes and of the added edges; dragged views and their edges' labels move
 // where the query bound them. A drag's release queries once.
@@ -196,7 +196,7 @@ export class Scene {
   readonly nodes = new NodesContainer();
   readonly labels = new LabelsContainer();
   /** What a drag or an edit at the far level moved or added, above the kept query
-   *  (REN-moving-layer-moves-content). */
+   *  (REN-moving-layer-uploads-each-change). */
   readonly moving: MovingLayer;
   readonly connectors = new ConnectorsLayer();
   readonly overlay = new Container();
@@ -230,7 +230,7 @@ export class Scene {
       containerNodes,
     });
     // The moving particles of containers directly above the query's
-    // (REN-moving-layer-moves-content).
+    // (REN-moving-layer-uploads-each-change).
     this.containers.addChild(
       this.containerParticles,
       this.moving.containerParticles,
@@ -253,8 +253,8 @@ export class Scene {
       this.labels,
       this.connectors,
     );
-    // The engine answers every hit test (REN-node-content-and-hits); interaction listens on the
-    // stage alone. The world and its layers take no events, so that PixiJS's event system walks
+    // The engine answers every hit test (REN-node-content-and-outline-hits); interaction listens on
+    // the stage alone. The world and its layers take no events, so that PixiJS's event system walks
     // none of them, and hit-tests no edge mesh, on a pointer move.
     this.world.eventMode = "none";
     this.overlay.addChild(this.connection, this.handles);

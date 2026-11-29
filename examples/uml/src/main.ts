@@ -159,10 +159,10 @@ choice.addEventListener("change", () => {
 
 /** Adds the nodes the palette drops of `kind`, centred by the height
  *  Comb gives its content and node shape on the world point under the drop at (`clientX`,
- *  `clientY`) of the page, or a point on the border nearest it (G-1, REN-node-content-and-hits);
- *  or, for the partition, the partitions it leaves a frame. The records are the diagram's once
- *  Comb took their nodes, and never where Comb refuses them. Where the example
- *  refuses the drop, the sidebar says why. */
+ *  `clientY`) of the page, or a point on the border nearest it (G-1,
+ *  REN-node-content-and-outline-hits); or, for the partition, the partitions it leaves a frame. The
+ *  records are the diagram's once Comb took their nodes, and never where Comb refuses them. Where
+ *  the example refuses the drop, the sidebar says why. */
 function drop(kind: string, clientX: number, clientY: number): void {
   const number = (dropped.get(kind) ?? 0) + 1;
   const id = `${kind}-${number}`;

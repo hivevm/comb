@@ -34,14 +34,14 @@ export const PIECE_BOUND = 2 ** 28;
  *  (API-bridge-hands-node-shape-parts), the nodes' elements in slot order, each node's rows in
  *  their order and each row's elements in theirs: the boundaries of each node's rows, one more than
  *  there are nodes; of each row's elements, one more than there are rows; per row whether it is a
- *  separator, 1 or 0, which holds no element (REN-node-content-and-hits, *Separator*); per element
- *  its kind's code, its weight, NaN for one of another type, a text's role's code and a trend's
- *  direction's code, each 0 for another kind, and a badge's or a trend's colour, NaN for one of
- *  another type and for another kind; per element the boundaries of a progress bar's segments, one
- *  more than there are elements, and per segment its fraction and its colour, NaN for one of
- *  another type; the texts, every string an element shows, a metric's caption, value, and trend's
- *  text in that order, as a string column with per text whether it is a text, 1 or 0; and the
- *  names, every string an element names and does not show, an action's identifier and an icon's
+ *  separator, 1 or 0, which holds no element (REN-node-content-and-outline-hits, *Separator*); per
+ *  element its kind's code, its weight, NaN for one of another type, a text's role's code and a
+ *  trend's direction's code, each 0 for another kind, and a badge's or a trend's colour, NaN for
+ *  one of another type and for another kind; per element the boundaries of a progress bar's
+ *  segments, one more than there are elements, and per segment its fraction and its colour, NaN for
+ *  one of another type; the texts, every string an element shows, a metric's caption, value, and
+ *  trend's text in that order, as a string column with per text whether it is a text, 1 or 0; and
+ *  the names, every string an element names and does not show, an action's identifier and an icon's
  *  registered name, as the texts. */
 export interface ContentColumns {
   readonly rowBounds: Uint32Array;
@@ -238,7 +238,7 @@ export interface NodeColumnWriter {
   /** The row is no list: it crosses as a row of no elements, its place named, and ends. */
   noRow(): void;
   /** The row is a separator: it crosses as a row of no elements marked as one, and ends
-   *  (REN-node-content-and-hits, *Separator*). */
+   *  (REN-node-content-and-outline-hits, *Separator*). */
   separatorRow(): void;
   /** Ends a row of no elements, or one whose last element was written without ending it. */
   endRow(): void;
@@ -374,7 +374,7 @@ export const NO_SLOT = 0xffff_ffff;
 /** Whether `value` stands for a field left out: null or undefined. */
 const absent = (value: unknown) => value === undefined || value === null;
 
-/** The weight of a column left out (REN-node-content-and-hits). */
+/** The weight of a column left out (REN-node-content-and-outline-hits). */
 const WEIGHT = 1;
 
 /** A writer of the columns of `count` nodes, their content of about one row of one element each,

@@ -1,12 +1,12 @@
 // The edits of the graph: every method of `Comb` that changes it, and the user's connection and
 // deletion, each run through `edit`, which holds their order (Q-7,
 // API-edits-report-division-moves, ARCH-one-workspace-per-example); and `heightOf`, which reads
-// and checks as `addNode` does and changes nothing (REN-node-content-and-hits). Refuse once the
-// engine is lost; read the host's input once, whole, into plain data; refuse what the store's map
-// shows, as it stands after the read, since a getter of the input is the host's code and may have
-// changed the graph through `Comb`; check the code units of identifiers the graph would hold; have
-// the bridge check the plain data and the engine apply it; and have the store take the result and
-// record the change, by whom it names. The user's edits come after the host application's veto,
+// and checks as `addNode` does and changes nothing (REN-node-content-and-outline-hits). Refuse once
+// the engine is lost; read the host's input once, whole, into plain data; refuse what the store's
+// map shows, as it stands after the read, since a getter of the input is the host's code and may
+// have changed the graph through `Comb`; check the code units of identifiers the graph would hold;
+// have the bridge check the plain data and the engine apply it; and have the store take the result
+// and record the change, by whom it names. The user's edits come after the host application's veto,
 // asked here for each, the connection, the deletion, and the move into a container, and a veto
 // during whose call the store records a change, which Comb tells to `onChange`, ends its gesture
 // with nothing done (API-edits-report-division-moves).
@@ -186,7 +186,7 @@ function load({ store, bridge, limits }: Editing, graph: GraphData): void {
 
 /** `heightOf`: the content, width, and node shape read once as the node `addNode` reads, named
  *  `""` and at the origin, and checked by the bridge as `addNode` checks it; the graph is not
- *  asked and nothing changes (REN-node-content-and-hits, REN-node-shapes-cover-uml). */
+ *  asked and nothing changes (REN-node-content-and-outline-hits, REN-node-shapes-cover-uml). */
 function heightOf(
   { bridge, limits }: Editing,
   content: unknown,
@@ -201,7 +201,8 @@ function heightOf(
 }
 
 /** `updateNode`: a node the graph does not hold refused, and the patch merged once the bridge
- *  has checked it and the engine laid the node's new content out (REN-node-content-and-hits). */
+ *  has checked it and the engine laid the node's new content out
+ *  (REN-node-content-and-outline-hits). */
 function updateNode({ store, bridge, limits }: Editing, id: string, patch: unknown): void {
   edit(store, bridge, {
     read: () => patchOf(patch, limits),

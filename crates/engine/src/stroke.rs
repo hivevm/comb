@@ -246,7 +246,7 @@ pub struct Mesh {
     pub detail: Detail,
     /// Per edge of the last build, in its order, the first of its vertex indices in `indices`,
     /// so that the shell can leave an edge out of a mesh it keeps
-    /// (REN-moving-layer-moves-content); none where the mesh holds no edge.
+    /// (REN-moving-layer-uploads-each-change); none where the mesh holds no edge.
     pub edge_starts: Vec<u32>,
     /// Per edge of the last build, whether its full mesh is its arrowhead alone.
     arrowheads: Vec<bool>,
@@ -752,7 +752,7 @@ fn split_at(points: &mut Vec<Point>, area: &Rect) -> bool {
 /// a zigzag where it is drawn as a `lightning` bolt: the parts
 /// of the path whose control points miss the square of side `2 · reach` around `p` are their
 /// chords, which lie in those control points' hull and so no nearer than `reach`
-/// (REN-node-content-and-hits). `scratch` holds the flattened points afterwards.
+/// (REN-node-content-and-outline-hits). `scratch` holds the flattened points afterwards.
 pub(crate) fn near_path(
     (path, lightning): (&EdgePath, bool),
     tolerance: f64,

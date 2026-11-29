@@ -157,7 +157,7 @@ test("a pan within the query asks the engine for no node shape's parts, and one 
 test("a drag at the far level keeps its query, and uploads and reallocates none of its mesh", async ({
   page,
 }) => {
-  // Verifies: REN-virtualized-nested-scene, REN-moving-layer-moves-content
+  // Verifies: REN-virtualized-nested-scene, REN-moving-layer-uploads-each-change
   await open(page);
   const { width, height } = await canvasSize(page);
   await setViewport(page, { x: width / 2, y: height / 2, scale: 0.2 });
@@ -167,9 +167,9 @@ test("a drag at the far level keeps its query, and uploads and reallocates none 
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   // Pressing selects the node, and a move past the slop of 4 pixels begins its drag
-  // (REN-node-content-and-hits), each of which renders once more before the frames counted: the
-  // first move hides the node's edges in the query's mesh and its particle, once a drag
-  // (REN-moving-layer-moves-content).
+  // (REN-node-content-and-outline-hits), each of which renders once more before the frames counted:
+  // the first move hides the node's edges in the query's mesh and its particle, once a drag
+  // (REN-moving-layer-uploads-each-change).
   await page.evaluate(() => window.comb.whenRendered());
   const slop = 5;
   await page.mouse.move(from.x, from.y + slop);
@@ -358,8 +358,8 @@ test("a pointer moving across the edges and dragging a node hit-tests no layer o
   page,
 }) => {
   // Decides no ADR clause and no criterion: work a frame need not redo, pinned by a count
-  // (docs/CONVENTIONS.md); the engine answers every hit test (REN-node-content-and-hits), so
-  // PixiJS's test of the world is one nothing reads.
+  // (docs/CONVENTIONS.md); the engine answers every hit test (REN-node-content-and-outline-hits),
+  // so PixiJS's test of the world is one nothing reads.
   await countWorldHitTests(page);
   await open(page, "?copies=100");
   const { width, height } = await canvasSize(page);
@@ -437,7 +437,7 @@ async function dragUploads(page: Page, copies: number, id: string) {
 test("a drag frame uploads what the dragged node and its edge take, not what the graph does", async ({
   page,
 }) => {
-  // Verifies: REN-moving-layer-moves-content, REN-moving-layer-uploads-each-change
+  // Verifies: REN-moving-layer-uploads-each-change
   test.setTimeout(180_000);
   // Node 0.1 of a copy, a bet, has one edge.
   const small = await dragUploads(page, 1, "0:0.1");
@@ -456,7 +456,7 @@ test("a drag frame uploads what the dragged node and its edge take, not what the
 test("a drag zoomed from the far level to the middle draws its node once, by its view", async ({
   page,
 }) => {
-  // Verifies: REN-moving-layer-moves-content
+  // Verifies: REN-moving-layer-uploads-each-change
   await open(page);
   const { width, height } = await canvasSize(page);
   await setViewport(page, { x: width / 2, y: height / 2, scale: 0.2 });
@@ -567,7 +567,7 @@ async function editFrames(page: Page, copies: number) {
 test("an edit a frame at the far level keeps the query and uploads what it changed, not what the graph holds", async ({
   page,
 }) => {
-  // Verifies: REN-moving-layer-moves-content
+  // Verifies: REN-moving-layer-uploads-each-change
   test.setTimeout(180_000);
   const small = await editFrames(page, 1);
   const large = await editFrames(page, 3334);
@@ -584,9 +584,9 @@ test("an edit a frame at the far level keeps the query and uploads what it chang
 test("isDrawn of an edge in an edit frame at the far level asks the engine for no drawn edges", async ({
   page,
 }) => {
-  // Verifies: REN-moving-layer-moves-content — the benchmark's edit gesture checks each edit by
-  // isDrawn within the frames it times, so an edge's answer comes from what the scene holds, as
-  // inspect() reports it.
+  // Verifies: REN-moving-layer-uploads-each-change — the benchmark's edit gesture checks each
+  // edit by isDrawn within the frames it times, so an edge's answer comes from what the scene
+  // holds, as inspect() reports it.
   test.setTimeout(120_000);
   await openAtFar(page, 3334);
   const probed = await page.evaluate(async () => {
@@ -628,7 +628,7 @@ test("isDrawn of an edge in an edit frame at the far level asks the engine for n
 });
 
 test("edits past the bound, or a removal of a node a drag moves, query anew", async ({ page }) => {
-  // Verifies: REN-moving-layer-moves-content
+  // Verifies: REN-moving-layer-uploads-each-change
   await open(page);
   const { width, height } = await canvasSize(page);
   await setViewport(page, { x: width / 2, y: height / 2, scale: 0.2 });

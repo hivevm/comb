@@ -564,7 +564,7 @@ fn content(loose: bool) -> BoxedStrategy<Value> {
             Value::Object(Vec::new()),
             Value::Text("line".to_owned()),
         ]);
-        // A separator, a row of its own (REN-node-content-and-hits, *Separator*).
+        // A separator, a row of its own (REN-node-content-and-outline-hits, *Separator*).
         let separator = Just(Value::Text("separator".to_owned()));
         prop_oneof![30 => elements, 3 => separator, 1 => odd]
     };
@@ -2592,7 +2592,7 @@ proptest! {
 
     #[test]
     fn any_patch_ends_in_a_typed_error_or_is_accepted(value in content_patch()) {
-        // Verifies: REN-node-content-and-hits, Q-7
+        // Verifies: REN-node-content-and-outline-hits, Q-7
         // A patch is accepted exactly where each of its fields is content a load of the node
         // accepts, up to the first field of another name, after which nothing is read.
         let entries = match &value {
@@ -2753,7 +2753,7 @@ proptest! {
         budget in 0..48_u64,
         edits in prop::collection::vec(edit(), 1..12),
     ) {
-        // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts, Q-7
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-hands-node-shape-parts, Q-7
         // The budget lowered so that edits pass it; each edit is taken exactly where the code
         // units the graph holds besides the node, and the node's, stay within it, and the engine's
         // count is the sum of what the nodes it holds were given, counted apart from the bridge.
@@ -4441,7 +4441,7 @@ fn patch_case(
 #[test]
 fn a_patch_of_any_field_is_accepted_and_refused_alike_with_a_load_of_the_node_it_makes() {
     // Verifies: API-edits-report-division-moves, ARCH-regions-are-container-slots
-    // Verifies: ARCH-border-nodes-ride-sides, REN-node-content-and-hits, Q-7
+    // Verifies: ARCH-border-nodes-ride-sides, REN-node-content-and-outline-hits, Q-7
     let cases = PatchCases::default();
     let mut config = ProptestConfig::with_cases(4_000);
     config.source_file = Some(file!());
@@ -4737,11 +4737,11 @@ fn near_case(
 
 /// `nested`, near the world's limit, each node of a node shape that holds content of one title,
 /// loaded, and the fonts then handed over one role after another at line heights of `MAX_METRIC`
-/// and of 0 (REN-node-content-and-hits; ARCH-one-workspace-per-example, *World*): an accepted
-/// font leaves every node, its regions and border nodes among them, within the limit and uncut,
-/// each node at its world position or its position relative to what it lies in as the font before
-/// left it, and each border node where it rides; a font refused as `fontBeyondWorld` leaves the
-/// fonts and every box as they were. A load the limit refuses hands nothing over. A smoke test:
+/// and of 0 (REN-node-content-and-outline-hits; ARCH-one-workspace-per-example, *World*): an
+/// accepted font leaves every node, its regions and border nodes among them, within the limit and
+/// uncut, each node at its world position or its position relative to what it lies in as the font
+/// before left it, and each border node where it rides; a font refused as `fontBeyondWorld` leaves
+/// the fonts and every box as they were. A load the limit refuses hands nothing over. A smoke test:
 /// the generated data reaches no font the limit refuses, so that it would pass without the check
 /// of `setFont`; the tests of `set_font` in `lib.rs` reach the refusal.
 fn near_fonts(nested: &Nested, cases: &NearCases) -> Result<(), TestCaseError> {
@@ -4934,7 +4934,7 @@ fn near_add(
 #[test]
 fn divided_nodes_near_the_world_s_limit_leave_every_node_within_it_after_every_accepted_call() {
     // Verifies: ARCH-one-workspace-per-example, ARCH-regions-are-container-slots, Q-7
-    // Verifies: REN-node-content-and-hits
+    // Verifies: REN-node-content-and-outline-hits
     let cases = NearCases::default();
     let mut config = ProptestConfig::with_cases(2_000);
     config.source_file = Some(file!());

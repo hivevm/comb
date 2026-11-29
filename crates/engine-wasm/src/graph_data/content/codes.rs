@@ -1,4 +1,4 @@
-//! The codes and limits of node content (REN-node-content-and-hits,
+//! The codes and limits of node content (REN-node-content-and-outline-hits,
 //! API-bridge-hands-node-shape-parts): the most rows, columns, and segments, the code of each of
 //! the six kinds, `text`, `action`, `badge`, `progress`, `metric`, and `icon`, of a text's role and
 //! of a trend's direction, and how many strings each kind fills.
@@ -33,7 +33,7 @@ pub(crate) const SEGMENT_LIMIT: u32 = 8;
 /// The code of an element's kind in its column (API-bridge-hands-node-shape-parts): `Unnamed` for
 /// an element whose kind names none the snapshot codes, or that is no object, which its rule
 /// refuses; and `Separator` for a separator's line among the elements a query placed, which no
-/// element of a load holds (REN-node-content-and-hits, *Separator*).
+/// element of a load holds (REN-node-content-and-outline-hits, *Separator*).
 #[wasm_bindgen]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KindCode {

@@ -110,7 +110,7 @@ async function redAround(page: Page, x: number, y: number): Promise<number> {
 test("a comment's anchor stays on the middle of the extend in each frame as either use case moves", async ({
   page,
 }) => {
-  // Verifies: API-edges-dock-nodes-or-edges, REN-moving-layer-moves-content, Q-4
+  // Verifies: API-edges-dock-nodes-or-edges, REN-moving-layer-uploads-each-change, Q-4
   await open(page);
   await loaded(page, ANCHORED, { x: 200, y: 400, scale: 1 });
   expect(await offPath(page)).toBeLessThanOrEqual(Q4);

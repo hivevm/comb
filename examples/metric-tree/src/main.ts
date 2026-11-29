@@ -206,7 +206,7 @@ function polygon(context: CanvasRenderingContext2D, xy: readonly number[]): void
 }
 
 /** Registers the icon of each type of node, drawn by the example itself on a canvas, so that no
- *  image is requested (REN-node-content-and-hits). */
+ *  image is requested (REN-node-content-and-outline-hits). */
 function registerIcons(): void {
   for (const [type, draw] of Object.entries(ICONS) as [NodeType, (typeof ICONS)[NodeType]][]) {
     const canvas = document.createElement("canvas");
@@ -423,7 +423,7 @@ let dropped = 0;
 
 /** Adds a node of the palette's `kind`, a type of node, centred by the height Comb gives its
  *  content on the world point under the drop at (`clientX`, `clientY`) of the page (G-1,
- *  REN-node-content-and-hits). */
+ *  REN-node-content-and-outline-hits). */
 function drop(kind: string, clientX: number, clientY: number): void {
   const type = PALETTE.find((each) => each === kind);
   if (!type) return;

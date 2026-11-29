@@ -7,18 +7,18 @@ import { levelAt, toWorld } from "../store/viewport";
 
 /** How far, in screen pixels, the pointer moves after a press on an edge or a node before the
  *  press pans or drags: within it, the press stays a selection, and on a node a click
- *  (REN-node-content-and-hits). */
+ *  (REN-node-content-and-outline-hits). */
 export const SLOP = 4;
 
 /** A click on an element of a node's content, as the host application hears it
- *  (REN-node-content-and-hits): the
+ *  (REN-node-content-and-outline-hits): the
  *  node's identifier, the element's row, column, and kind, and an action's identifier. */
 export type ContentClick = Readonly<{ node: string } & ElementHit>;
 
 /** What a gesture works on: the store, the bridge to the engine, the world point a connection is
  *  dragged to, which the store does not hold (ARCH-graph-in-zustand-store), the one hit test,
- *  which the press, the hover, and the connection ask (REN-node-content-and-hits), and what a click
- *  and a drop hand to `api`. */
+ *  which the press, the hover, and the connection ask (REN-node-content-and-outline-hits), and what
+ *  a click and a drop hand to `api`. */
 export interface Context {
   readonly store: GraphStore;
   readonly bridge: Bridge;
@@ -63,8 +63,8 @@ export interface Gesture {
 
 /** What a press at a screen point hits, from the engine's spatial index, at the level of detail
  *  of the viewport's scale, connectors where `connectors` asks for them, and the resize handles of
- *  the selected node (REN-node-content-and-hits); nothing where the viewport puts the point beyond
- *  any finite world point, which the engine would refuse. */
+ *  the selected node (REN-node-content-and-outline-hits); nothing where the viewport puts the point
+ *  beyond any finite world point, which the engine would refuse. */
 export function targetAt(
   { store, bridge }: Pick<Context, "store" | "bridge">,
   x: number,

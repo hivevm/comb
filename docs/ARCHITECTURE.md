@@ -261,10 +261,10 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   slot that holds nothing (`SlotError`). Its query returns the slots a rectangle meets, each node
   by its own box, the containers in their order and the other node slots in ascending rank, and
   `hit_at` what a press at a point hits
-  ([REN-node-content-and-hits](adr/REN-node-content-and-hits.md)): the node that is no container
-  drawn on top there, the one of the highest rank, else the edge in the highest slot within 4
-  screen pixels of its path as the stroke of the level flattens it, the parts of the path far from
-  the point as chords, else the last container in their order; where the
+  ([REN-node-content-and-outline-hits](adr/REN-node-content-and-outline-hits.md)): the node that is
+  no container drawn on top there, the one of the highest rank, else the edge in the highest slot
+  within 4 screen pixels of its path as the stroke of the level flattens it, the parts of the path
+  far from the point as chords, else the last container in their order; where the
   shell asks for connectors, at the near and middle level, a connector within 8 screen pixels, of
   the node of the highest rank, comes before them all. Inside its node's outline a connector reaches
   no further than a quarter of the node's height (top, bottom) or width (right, left), so that the
@@ -279,46 +279,47 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   at the path parameter nearest a point and its distance along the normal there; `mesh_at` meshes
   every edge at given node slots and of given edge slots, found by a query or not, as the query
   meshes the edges it found, what a drag redraws of the nodes it moves and an edit of what it added
-  ([REN-moving-layer-moves-content](adr/REN-moving-layer-moves-content.md)). `stroke` flattens
-  the found edges within a tolerance and strokes them into the triangles of one mesh, with each
-  edge's colour, dash pattern, and arrowhead, a filled triangle, two open strokes the edge's stroke
-  runs on between to the tip, or a white triangle inside its outline, a lightning bolt's middle as
-  its zigzag, or as thin lines alone at the far level of detail; it decides the stroke of each
-  level. A part of a path whose control points miss the query's rectangle, grown by the stroke's
-  width, is drawn as its chord, a segment that meets the grown rectangle with an end outside it is
-  split where it enters and leaves it, so that what the rectangle shows rounds by its distance from
-  the query's origin, and a path is subdivided at most 24 levels deep; the mesh of one query holds
-  at most the mesh budget, 2^22 vertices: each edge's floor, its chord or its arrowhead alone where
-  that is its full mesh, is reserved first, edges are meshed in full in slot order while each fits
-  beside the floors of those after it, and from the first that does not, every edge is drawn as its
-  floor and the mesh is coarsened; its vectors grow by `try_reserve`, so that memory running short
-  coarsens the mesh instead of trapping; the mesh records where each edge's indices start, so that
-  the shell can leave an edge out of a mesh it keeps. `content` lays a node's content out
-  ([REN-node-content-and-hits](adr/REN-node-content-and-hits.md)): from each role's font, the glyph
-  advances and the line height the shell hands over, an action in the font of role body, a badge in
-  it on a pill at its column's left that hugs the drawn text with 8 either side and 3 above and
-  below, the pill being the badge's rectangle and every other element of its row 3 lower, a progress
-  bar as its column and a body's line, its bar 8 high in the middle of that line cut by `bar` into
-  its segments from the column's left and the track after them, none past the column's end, a metric
-  as its column and two lines, the caption's and the body's, which `metric_parts` divides into its
-  caption on the first, its value at the left of the second, its trend's arrow, a triangle in a
-  square of 10, 8 after the value, and its trend's text 4 after the arrow to the column's end, the
-  trend's text cut first and then the value, an icon as a square of the body's line at its column's
-  left, at most the column and in the middle of the line, a row as deep as its deepest element, the
-  columns of a row sharing the width inside a padding of 12 less gaps of 8 by their weights, each
-  text advanced glyph by glyph from the left, without kerning, a character the shell hands no
-  advance for by the font's fallback, and cut before an ellipsis where it passes its column, and the
-  node as high as the padding of 10 above and below and its rows, at least 64; `drawn_at` is the one
-  rule of which elements a level draws, every element near, the texts of role title middle, none
-  far, by which the bridge's query places a found node's elements and `element_at` finds the element
-  whose rectangle holds a point of the node, which the bridge's `hit` names beside the node it hits;
-  `graph`'s `set_content` gives a node the height its content and its data give and re-places its
-  edges and its place in the index. It depends on no crate that reaches the browser. `graph` keeps
-  each edge's path and its bounds as of its last move, so that a query computes no bounds;
-  `graph::slot` is the one conversion of a count to slots, which the bridge uses too. Only what the
-  bridge uses is public; the rest is private to the crate, so that the `dead_code` lint finds what
-  only tests reach: each public function and constant is called or named by code of the bridge,
-  its tests among it, and a test of `lib.rs` and one of `shape.rs` hold them to a list of those.
+  ([REN-moving-layer-uploads-each-change](adr/REN-moving-layer-uploads-each-change.md)). `stroke`
+  flattens the found edges within a tolerance and strokes them into the triangles of one mesh, with
+  each edge's colour, dash pattern, and arrowhead, a filled triangle, two open strokes the edge's
+  stroke runs on between to the tip, or a white triangle inside its outline, a lightning bolt's
+  middle as its zigzag, or as thin lines alone at the far level of detail; it decides the stroke of
+  each level. A part of a path whose control points miss the query's rectangle, grown by the
+  stroke's width, is drawn as its chord, a segment that meets the grown rectangle with an end
+  outside it is split where it enters and leaves it, so that what the rectangle shows rounds by its
+  distance from the query's origin, and a path is subdivided at most 24 levels deep; the mesh of one
+  query holds at most the mesh budget, 2^22 vertices: each edge's floor, its chord or its arrowhead
+  alone where that is its full mesh, is reserved first, edges are meshed in full in slot order while
+  each fits beside the floors of those after it, and from the first that does not, every edge is
+  drawn as its floor and the mesh is coarsened; its vectors grow by `try_reserve`, so that memory
+  running short coarsens the mesh instead of trapping; the mesh records where each edge's indices
+  start, so that the shell can leave an edge out of a mesh it keeps. `content` lays a node's content
+  out ([REN-node-content-and-outline-hits](adr/REN-node-content-and-outline-hits.md)): from each
+  role's font, the glyph advances and the line height the shell hands over, an action in the font of
+  role body, a badge in it on a pill at its column's left that hugs the drawn text with 8 either
+  side and 3 above and below, the pill being the badge's rectangle and every other element of its
+  row 3 lower, a progress bar as its column and a body's line, its bar 8 high in the middle of that
+  line cut by `bar` into its segments from the column's left and the track after them, none past the
+  column's end, a metric as its column and two lines, the caption's and the body's, which
+  `metric_parts` divides into its caption on the first, its value at the left of the second, its
+  trend's arrow, a triangle in a square of 10, 8 after the value, and its trend's text 4 after the
+  arrow to the column's end, the trend's text cut first and then the value, an icon as a square of
+  the body's line at its column's left, at most the column and in the middle of the line, a row as
+  deep as its deepest element, the columns of a row sharing the width inside a padding of 12 less
+  gaps of 8 by their weights, each text advanced glyph by glyph from the left, without kerning, a
+  character the shell hands no advance for by the font's fallback, and cut before an ellipsis where
+  it passes its column, and the node as high as the padding of 10 above and below and its rows, at
+  least 64; `drawn_at` is the one rule of which elements a level draws, every element near, the
+  texts of role title middle, none far, by which the bridge's query places a found node's elements
+  and `element_at` finds the element whose rectangle holds a point of the node, which the bridge's
+  `hit` names beside the node it hits; `graph`'s `set_content` gives a node the height its content
+  and its data give and re-places its edges and its place in the index. It depends on no crate that
+  reaches the browser. `graph` keeps each edge's path and its bounds as of its last move, so that a
+  query computes no bounds; `graph::slot` is the one conversion of a count to slots, which the
+  bridge uses too. Only what the bridge uses is public; the rest is private to the crate, so that
+  the `dead_code` lint finds what only tests reach: each public function and constant is called or
+  named by code of the bridge, its tests among it, and a test of `lib.rs` and one of `shape.rs` hold
+  them to a list of those.
 - **Bridge** — `crates/engine-wasm` holds every WebAssembly export: `loadGraph` checks graph data
   and resolves edge ends to slots, takes each node's container as the slot `api` resolved and its
   mark as a container, refuses a node out of place (`invalidContainer`) once every node is checked
@@ -354,8 +355,8 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   the node the new content and its height, never less than its content, old or new, needs,
   `addNode` checks one node as a load would and returns the slot the engine chose for it, `heightOf`
   checks a node named `""` at the origin as `addNode` does and returns the height its content lays
-  out to, adding nothing (REN-node-content-and-hits, under which the height of content without
-  rows follows the width),
+  out to, adding nothing (REN-node-content-and-outline-hits, under which the height of content
+  without rows follows the width),
   `addEdge` checks one edge as a load would, refuses one from a node to itself unless it is handed
   that loops are allowed, and adds it between the node slots `api` resolved, `updateEdge` checks a
   patch of an edge's colour, dash, arrowhead, lightning bolt, labels, which replace the whole list,
@@ -396,16 +397,18 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   edges at given node slots and the given edge slots, each once, in the rectangle, at the level, and
   at the pixel of the query the scene keeps, relative to its origin, into a mesh of their own, their
   slots in `movingEdges…`, refuses a slot that holds no node or no edge and a pixel as `query` does,
-  and returns the mesh's detail (REN-moving-layer-moves-content); `meshPtr` and `meshLen` read a
-  buffer of either mesh, named by a `MeshOf`, the query's or the moving layer's, by a `MeshBuffer`,
-  so that the shell reads both through one function; `drawnEdges` computes the ends of the found
-  edges and of the moving mesh's when inspection asks, as they lie then, and `hit` names what a
-  press at a point hits, a resize handle of the selected node it is handed, a line between regions,
-  a connector where the shell asks for connectors, a label, a node, or an edge by its slot, or
-  nothing, as one generated value, refusing a pixel as `query` does and a point that is not finite,
-  `resizeNode` resizes a node by a handle from the box it had at the press, the height of the
-  content the engine holds the least, `regionsOf` names the regions of a divided node depth first,
-  `containerOf` names the
+  and returns the mesh's detail (REN-moving-layer-uploads-each-change); `meshPtr` and `meshLen` read
+  a buffer of either mesh, named by a `MeshOf`, the query's or the moving layer's, by a
+  `MeshBuffer`, so that the shell reads both through one function; `drawnEdges` computes the ends of
+  the found edges and of the moving mesh's when inspection asks, as they lie then, and `hit` names
+  what a press at a point hits, a resize handle of the selected node it is handed, a line between
+  regions, a connector where the shell asks for connectors, a label, a node, or an edge by its slot,
+  or nothing, as one generated value, refusing a pixel as `query` does and a point that is not
+  finite, `resizeNode` resizes a node by a handle from the box it had at the press, the height of
+  the content the engine holds the least, `givenHeight` answers the height a node is given and
+  `giveHeight` gives it one back without touching its box
+  ([API-bridge-gives-height-back](adr/API-bridge-gives-height-back.md)), `regionsOf` names the
+  regions of a divided node depth first, `containerOf` names the
   container a node lies in, where a division chose it, `regionSize` the size a region holds apart
   from its extent, `moveLine` moves the line
   after a region, `bandName` cuts a region's name to its band in the font of `title`,
@@ -433,12 +436,14 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   of their own: `SlotError` of a slot that holds nothing, which `translate`, `place`, the removals,
   `edgesAt`, `setLabelSize`, `moveLabel`, `content`, `updateNode`, `addEdge`, `updateEdge`,
   `containerAt`, `moveInto` (wrapped in `MoveIntoRefusal`), `resizeNode`, `meshAt`,
-  `slide`, `innerOf`, and `shapeOf` throw alike, `LineRefusal` of `moveLine`'s slot that holds no
-  node or no
+  `slide`, `giveHeight`, `innerOf`, and `shapeOf` throw alike, `LineRefusal` of `moveLine`'s slot
+  that holds no node or no
   line, and `NumberError` of a number the shell computed that an export cannot take, whose kind
   names it: `nonFinitePoint` of `hit`, `moveLabel`, `place`, `slide`, `containerAt`, and
   `resizeNode`, `invalidPixel` of `query`, `meshAt`, and `hit`,
-  `invalidFont` and `fontBeyondWorld` of `setFont`, and `nonFiniteDelta` of `translate`, which
+  `invalidFont` and `fontBeyondWorld` of `setFont`, `invalidHeight` of `giveHeight`, for a height
+  that is not finite or not above zero, and its `heightBeyondWorld`, for one that puts the node's
+  far side past the world's limit, and `nonFiniteDelta` of `translate`, which
   `TranslateError` names,
   never a `GraphDataProblem`
   ([API-shell-mistake-refused-as-shells](adr/API-shell-mistake-refused-as-shells.md)). The shell
@@ -547,9 +552,11 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   engine's `resizeNode` the box the node had at the press and the drag from it on every move, and
   signals the node and what it holds as dragged, as a drag of a container does; its release
   records `nodeResized` once, with the nodes that lie directly in it where its left or top side
-  moved, unless no box and no region's size changed, and of a divided node with the regions whose
-  size, as the engine holds it (`regionSize`), changed and the nodes in a region whose top left
-  corner moved. `region-line.ts`: a press on the line between two
+  moved, unless no box and no region's size changed, when it gives the node back through
+  `giveHeight` the height `givenHeight` read at the press, and of a divided node with the
+  regions whose size, as the engine holds it (`regionSize`), changed and the nodes in a region
+  whose top left corner moved; a patch of the node's height ends the resize as a load or a removal
+  of the node does, with nothing given back. `region-line.ts`: a press on the line between two
   regions hands the engine's `moveLine` the line's place at the press moved by the drag on every
   move, signals the divided node and what it holds as dragged, and records `regionsMoved` once at
   the release where a region's size changed, with the nodes in a region whose top left corner
@@ -580,12 +587,12 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   `MovingLayer` (`moving.ts`), whose second edges layer stands directly above the edges, whose
   second `NodeParticles` directly above the particles, and whose `NodeParticles` of containers
   directly above the particles of containers
-  ([REN-moving-layer-moves-content](adr/REN-moving-layer-moves-content.md)), which holds the
-  state of that drawing, reads the edits through `edits.ts` from the store's arrays against the kept
-  query's, tells the scene whether its query survives them, hides in the query's layers what moved
-  or was removed, and answers inspection for what it drew, with the connectors of the node under the
-  pointer and, while the user connects, of the source and the node under the pointer, and an
-  `overlay` with the line of the connection being dragged, to the pointer `api` hands each render
+  ([REN-moving-layer-uploads-each-change](adr/REN-moving-layer-uploads-each-change.md)), which holds
+  the state of that drawing, reads the edits through `edits.ts` from the store's arrays against the
+  kept query's, tells the scene whether its query survives them, hides in the query's layers what
+  moved or was removed, and answers inspection for what it drew, with the connectors of the node
+  under the pointer and, while the user connects, of the source and the node under the pointer, and
+  an `overlay` with the line of the connection being dragged, to the pointer `api` hands each render
   from interaction ([REN-virtualized-nested-scene](adr/REN-virtualized-nested-scene.md)), and the
   resize handles of the selected node where it is resizable, at the near and middle level, white
   squares of 8 screen pixels outlined in the selection's colour (`handles.ts`); while a resize
@@ -626,26 +633,27 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   and a selected node's outline the shell's, every polygon's stroke closed, as the Canvas 2D
   fallback leaves one open that is not
   told to close, inspection reading its primitives back), the lines of its separators in another
-  `Graphics` and its content ([REN-node-content-and-hits](adr/REN-node-content-and-hits.md)): each
-  text a pooled `BitmapText` of its role's style where the query placed it, cut where the engine cut
-  it and followed by an ellipsis, a badge's on its pill, which one `Graphics` per view draws of the
-  colour the query hands over, placed by the padding the engine states (`badgePaddingX`,
-  `badgePaddingY`), in white or near-black by WCAG contrast (`badgeTextColor`), inspection reading
-  the pills back from that `Graphics`, and a progress bar's pieces, which another `Graphics` per
-  view fills within the bar's outline, only its outer ends rounded by 4 (`pieceOutline`), the track
-  in `TRACK_COLOR`, inspection reading them back likewise, and a metric's caption in the caption's
-  style, its value in the body's, and its trend's text in the body's font and the trend's colour,
-  each where the query placed its part, and its arrow, which a third `Graphics` per view fills in
-  the trend's colour, inspection reading it back likewise, and an icon as a pooled `Sprite` of the
-  texture the host application registered under its name (`render/icons.ts`), fitted into its square
-  with its aspect kept, none where none is registered, inspection reading the sprites back, what the
-  query placed and nothing of the level; a view draws anew only where its node, which the store
-  replaces when its content changes, its size, its selection, or the number of elements the query
-  placed of it changed; a registration of an icon has every bound view draw its icons anew at once,
-  without a query, so that it draws once the engine is lost too, and destroys the texture it
-  replaced, a view bound later drawing its icons anew; `fontMetricsOf` of `nodes.ts` measures each
-  role's glyph advances, which `createComb` hands the engine once, before the first load, with the
-  line height of each role, which the render layer states rather than measures.
+  `Graphics` and its content
+  ([REN-node-content-and-outline-hits](adr/REN-node-content-and-outline-hits.md)): each text a
+  pooled `BitmapText` of its role's style where the query placed it, cut where the engine cut it and
+  followed by an ellipsis, a badge's on its pill, which one `Graphics` per view draws of the colour
+  the query hands over, placed by the padding the engine states (`badgePaddingX`, `badgePaddingY`),
+  in white or near-black by WCAG contrast (`badgeTextColor`), inspection reading the pills back from
+  that `Graphics`, and a progress bar's pieces, which another `Graphics` per view fills within the
+  bar's outline, only its outer ends rounded by 4 (`pieceOutline`), the track in `TRACK_COLOR`,
+  inspection reading them back likewise, and a metric's caption in the caption's style, its value in
+  the body's, and its trend's text in the body's font and the trend's colour, each where the query
+  placed its part, and its arrow, which a third `Graphics` per view fills in the trend's colour,
+  inspection reading it back likewise, and an icon as a pooled `Sprite` of the texture the host
+  application registered under its name (`render/icons.ts`), fitted into its square with its aspect
+  kept, none where none is registered, inspection reading the sprites back, what the query placed
+  and nothing of the level; a view draws anew only where its node, which the store replaces when its
+  content changes, its size, its selection, or the number of elements the query placed of it
+  changed; a registration of an icon has every bound view draw its icons anew at once, without a
+  query, so that it draws once the engine is lost too, and destroys the texture it replaced, a view
+  bound later drawing its icons anew; `fontMetricsOf` of `nodes.ts` measures each role's glyph
+  advances, which `createComb` hands the engine once, before the first load, with the line height of
+  each role, which the render layer states rather than measures.
 - **API** (`packages/comb/src/api`) — `api/index.ts` imports `pixi.js/unsafe-eval` before PixiJS, so
   that no PixiJS renderer on the page generates code with eval
   ([SEC-pixijs-without-eval](adr/SEC-pixijs-without-eval.md)); `createComb`, which takes the
@@ -661,9 +669,9 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   `CombOptions.canConnect`, `CombOptions.canDelete`, or `CombOptions.canMoveInto`, `heightOf`, the
   height a node's content lays out to in a node shape, the rectangle where none is named, read and
   checked there as `addNode` reads and checks a node, changing nothing
-  ([REN-node-content-and-hits](adr/REN-node-content-and-hits.md), under which the height of
-  content without rows follows the width), `boxOf`, the world box of a node or a region by its
-  identifier, read from the engine's buffers into a new object (`api/boxes.ts`,
+  ([REN-node-content-and-outline-hits](adr/REN-node-content-and-outline-hits.md), under which the
+  height of content without rows follows the width), `boxOf`, the world box of a node or a region by
+  its identifier, read from the engine's buffers into a new object (`api/boxes.ts`,
   [API-host-asks-world-box](adr/API-host-asks-world-box.md)), the
   viewport (`fitView`, `setViewport`, `viewport`, and `worldPointAt`, the world point under a point
   of the page, which needs no engine), the events to the host application (`onChange`,
@@ -994,18 +1002,18 @@ store's `dragged` the slots `removalOf` names and bumps `movesVersion` (`dragSta
 and a drag of a line between regions do, each later one bumps it too (`dragMoved`), and the release
 clears `dragged` and bumps `positionsVersion` (`dragEnded`). The store notifies the scene, which
 renders once per animation frame and keeps the query it drew at the press
-(REN-moving-layer-moves-content): the first frame leaves the dragged node's edges out of the query's
-mesh, uploading its indices alone, and at the far level its particle; every frame asks the engine
-for the mesh of the edges at the dragged nodes and of the edges that end on them (`meshAt`), uploads
-it whole into the moving layer above the edges, and moves the dragged views, a container's among
-them, or draws their particles in the moving layer, a container's in a moving layer of its own above
-the containers' particles, and their edges' labels where they are now, so edges and labels follow
-the nodes in the same frame. The release hands a drop over another container to the move into it, or
-takes the drag back by `place`, and queries once. At the far level an edit of up to 256 slots keeps
-the query too (REN-moving-layer-moves-content): the scene reads from the store's arrays which slots
-were added or removed, draws the added nodes' particles and edges in the moving layer, hides the
-removed ones in the query's mesh by the span of their indices, and queries anew past the bound, for
-a slot filled in both by another object, or for a removal that ends a drag.
+(REN-moving-layer-uploads-each-change): the first frame leaves the dragged node's edges out of the
+query's mesh, uploading its indices alone, and at the far level its particle; every frame asks the
+engine for the mesh of the edges at the dragged nodes and of the edges that end on them (`meshAt`),
+uploads it whole into the moving layer above the edges, and moves the dragged views, a container's
+among them, or draws their particles in the moving layer, a container's in a moving layer of its own
+above the containers' particles, and their edges' labels where they are now, so edges and labels
+follow the nodes in the same frame. The release hands a drop over another container to the move into
+it, or takes the drag back by `place`, and queries once. At the far level an edit of up to 256 slots
+keeps the query too (REN-moving-layer-uploads-each-change): the scene reads from the store's arrays
+which slots were added or removed, draws the added nodes' particles and edges in the moving layer,
+hides the removed ones in the query's mesh by the span of their indices, and queries anew past the
+bound, for a slot filled in both by another object, or for a removal that ends a drag.
 
 **Editing.** A method of `Comb` that changes the graph runs through one function of
 `api/editors.ts`, which holds the order: it refuses once the engine is lost, reads the input once,
@@ -1103,8 +1111,8 @@ as rows of a table, each a set of files and the modules they must not import, re
 imports that knows every form of an import and a re-export, over one line or several: a render file
 imports nothing from interaction, a boundary no ADR decides, which the check holds as its own rule
 and this overview describes; no gesture imports another gesture's module
-(REN-moving-layer-moves-content); and no diagram of the UML example imports another's, what the
-diagrams share and the generic modules import none, and `main.ts` takes a diagram's descriptor
+(REN-moving-layer-uploads-each-change); and no diagram of the UML example imports another's, what
+the diagrams share and the generic modules import none, and `main.ts` takes a diagram's descriptor
 alone of a diagram's or a family's module (G-12). A row whose files match none fails, naming the
 row; a finding ends in `[structure/boundary:imports]` or `[structure/boundary:unread]`.
 `scripts/check-overview.sh` fails, naming each, where this overview holds no code span of its own

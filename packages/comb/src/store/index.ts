@@ -1,7 +1,8 @@
 // The state of the graph and the viewport (ARCH-graph-in-zustand-store). Coordinates are not kept
 // here: positions live in the engine's buffer, and `positionsVersion` tells readers that they
-// moved, `movesVersion` that a drag moved its nodes (REN-moving-layer-moves-content); the point a
-// connection is dragged to lives in interaction, and `pointerVersion` tells them that it moved.
+// moved, `movesVersion` that a drag moved its nodes (REN-moving-layer-uploads-each-change); the
+// point a connection is dragged to lives in interaction, and `pointerVersion` tells them that it
+// moved.
 import { createStore } from "zustand/vanilla";
 import type { NodeContent, NodeShape, Outline, RegionRead } from "../bridge";
 
@@ -9,7 +10,7 @@ export type { ContentElement, NodeContent, NodeShape, Outline, TextRole } from "
 
 /** What every node the host application hands over has: `shape` the node shape it is drawn and
  *  hit in, and `content` what it shows, rows of weighted columns, from which and its node shape
- *  Comb computes its height (REN-node-content-and-hits, REN-node-shapes-cover-uml). */
+ *  Comb computes its height (REN-node-content-and-outline-hits, REN-node-shapes-cover-uml). */
 interface NodeFields {
   id: string;
   width: number;
@@ -192,8 +193,8 @@ export interface EdgePatch {
  *  identifier of its container, its mark as a container, whether the host gave it a height, and
  *  whether it is resizable, each where the node has one (API-edits-report-division-moves). Its
  *  position, its size, and its content are the engine's, which every reader takes from the
- *  engine's buffers (ARCH-graph-in-zustand-store, REN-node-content-and-hits); a new object for
- *  every change of its content, so that a view tells the change by identity. */
+ *  engine's buffers (ARCH-graph-in-zustand-store, REN-node-content-and-outline-hits); a new object
+ *  for every change of its content, so that a view tells the change by identity. */
 export type NodeView = Pick<
   NodeData,
   "id" | "shape" | "outline" | "container" | "isContainer" | "resizable" | "divide" | "attachedTo"
@@ -269,8 +270,8 @@ export type KeptEdge = Omit<EdgeFields, "labels"> & {
   EdgeTarget;
 
 /** What `updateNode` may change of a node: its content, which it replaces whole
- *  (REN-node-content-and-hits), its height, a height below its content's raised to it, and whether
- *  the user may resize it (API-edits-report-division-moves). */
+ *  (REN-node-content-and-outline-hits), its height, a height below its content's raised to it, and
+ *  whether the user may resize it (API-edits-report-division-moves). */
 export interface NodePatch {
   content?: NodeContent;
   height?: number;
@@ -414,10 +415,10 @@ export interface GraphView {
   readonly viewport: Readonly<Viewport>;
   /** Counts the changes of the engine's positions that a query the scene keeps does not survive:
    *  a load, the release of a drag, a move of a label drag (ARCH-graph-in-zustand-store,
-   *  REN-moving-layer-moves-content). */
+   *  REN-moving-layer-uploads-each-change). */
   readonly positionsVersion: number;
   /** The node slots a drag moves, from its first move to its release, or none; a load, or a
-   *  removal of one of them, leaves none (REN-moving-layer-moves-content). */
+   *  removal of one of them, leaves none (REN-moving-layer-uploads-each-change). */
   readonly dragged: readonly number[] | null;
   /** Counts the moves of the nodes in `dragged`, which a query the scene keeps survives. */
   readonly movesVersion: number;
@@ -565,7 +566,7 @@ function loadedFrom(state: GraphView, graph: KeptGraph, idUnits: number): Partia
 }
 
 /** What a removal leaving `nodes` changes of a drag of `state`: none dragged where it removed one
- *  of the nodes the drag moves (REN-moving-layer-moves-content). */
+ *  of the nodes the drag moves (REN-moving-layer-uploads-each-change). */
 function draggedWithout(state: GraphView, nodes: GraphView["nodes"]): Partial<GraphView> {
   return state.dragged?.some((slot) => !nodes[slot]) ? { dragged: null } : {};
 }
@@ -588,7 +589,7 @@ function movedFrom(
   return { nodes, change };
 }
 
-/** The actions of a drag of nodes (REN-moving-layer-moves-content), by the store's `set`. */
+/** The actions of a drag of nodes (REN-moving-layer-uploads-each-change), by the store's `set`. */
 function dragsOf(set: (change: (state: GraphState) => Partial<GraphState>) => void) {
   return {
     dragStarted: (slots: readonly number[]) =>
@@ -792,7 +793,8 @@ function withNode(
     slots,
     idUnits: state.idUnits + units,
     // Its slot in `nodes` is the signal of the new node, which a kept query at the far level
-    // survives (REN-moving-layer-moves-content, ARCH-graph-in-zustand-store); no counter moves.
+    // survives (REN-moving-layer-uploads-each-change, ARCH-graph-in-zustand-store); no counter
+    // moves.
     change: { kind: "nodeAdded", by: "host", id },
   };
 }

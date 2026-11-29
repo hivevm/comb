@@ -15,7 +15,7 @@ use super::{ContentInput, Field};
 
 /// A node as the host application hands it over: its identifier, the position of its top-left
 /// corner, its width, its node shape, and its content, from which and its node shape the engine
-/// computes its height (REN-node-content-and-hits, REN-node-shapes-cover-uml).
+/// computes its height (REN-node-content-and-outline-hits, REN-node-shapes-cover-uml).
 // The tests read each `Field` of it through `Refusable` in `snapshot`, which names them all.
 #[derive(Tsify, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -160,7 +160,7 @@ impl<'de> Visitor<'de> for OutlineVisitor {
     }
 }
 
-/// The role of a text, which chooses its font (REN-node-content-and-hits).
+/// The role of a text, which chooses its font (REN-node-content-and-outline-hits).
 #[derive(Tsify, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum TextRole {
@@ -169,16 +169,16 @@ pub enum TextRole {
     Caption,
 }
 
-/// One segment of a progress bar (REN-node-content-and-hits): the fraction of the bar it fills,
-/// finite and not negative, and its colour as `0xRRGGBB`.
+/// One segment of a progress bar (REN-node-content-and-outline-hits): the fraction of the bar it
+/// fills, finite and not negative, and its colour as `0xRRGGBB`.
 #[derive(Tsify, Serialize, Debug, PartialEq)]
 pub struct Segment {
     pub fraction: f64,
     pub color: u32,
 }
 
-/// The direction of a metric's trend (REN-node-content-and-hits), drawn as an arrow: up ▲, down ▼,
-/// or flat ▶.
+/// The direction of a metric's trend (REN-node-content-and-outline-hits), drawn as an arrow: up ▲,
+/// down ▼, or flat ▶.
 #[derive(Tsify, Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum TrendDirection {
@@ -187,8 +187,8 @@ pub enum TrendDirection {
     Flat,
 }
 
-/// The trend of a metric (REN-node-content-and-hits): its text, its direction, and its colour as
-/// `0xRRGGBB`, in which its arrow and its text are drawn.
+/// The trend of a metric (REN-node-content-and-outline-hits): its text, its direction, and its
+/// colour as `0xRRGGBB`, in which its arrow and its text are drawn.
 #[derive(Tsify, Serialize, Debug, PartialEq)]
 pub struct Trend {
     pub text: String,
@@ -196,15 +196,15 @@ pub struct Trend {
     pub color: u32,
 }
 
-/// One element of node content (REN-node-content-and-hits): a text in a role; an action, a text
-/// whose click reports its identifier `id` to the host application; a badge, a text on a pill of
-/// the colour `color`, `0xRRGGBB`; a progress bar, a bar the width of its column divided into
+/// One element of node content (REN-node-content-and-outline-hits): a text in a role; an action, a
+/// text whose click reports its identifier `id` to the host application; a badge, a text on a pill
+/// of the colour `color`, `0xRRGGBB`; a progress bar, a bar the width of its column divided into
 /// `segments` from its left, the rest of it the track; a metric, a `caption` above a `value` and
 /// its `trend`; or an icon, the image the host application registered under `name`, which draws
 /// nothing while none is registered; each in a column that takes its share of the row's width by
 /// `weight`, 1 where it is left out. This type names exactly the six kinds of
-/// REN-node-content-and-hits. Its reading is `ContentInput`'s, which takes any value, so that what
-/// it refuses is named.
+/// REN-node-content-and-outline-hits. Its reading is `ContentInput`'s, which takes any value, so
+/// that what it refuses is named.
 #[derive(Tsify, Serialize, Debug, PartialEq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum ContentElement {
@@ -247,7 +247,7 @@ pub enum ContentElement {
 
 /// What a node shows: rows of weighted columns, each holding one element, and per row whether it
 /// is a separator instead, which holds none and the host application writes as the string
-/// `"separator"` in place of the row's elements (REN-node-content-and-hits, *Separator*).
+/// `"separator"` in place of the row's elements (REN-node-content-and-outline-hits, *Separator*).
 #[derive(Tsify, Debug, PartialEq)]
 #[tsify(type = "(ContentElement[] | \"separator\")[]")]
 pub struct NodeContent(pub Vec<Vec<ContentElement>>, pub Vec<bool>);

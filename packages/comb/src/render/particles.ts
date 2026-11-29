@@ -29,7 +29,7 @@ export class NodeParticles extends ParticleContainer {
   private sizes = new Float32Array(2048);
   private nodes: GraphView["nodes"] = [];
   /** The nodes whose particles a drag left undrawn since the last sync
-   *  (REN-moving-layer-moves-content). */
+   *  (REN-moving-layer-uploads-each-change). */
   private hidden: ReadonlySet<number> = NONE_HIDDEN;
   /** The node the last sync tinted as selected, if it drew it. */
   highlighted: string | null = null;
@@ -48,8 +48,8 @@ export class NodeParticles extends ParticleContainer {
   }
 
   /** Places a particle at each of `slots`, sized as its node in `sizes`, its height the one its
-   *  content lays out to (REN-node-content-and-hits), and tinted where it is selected, and none
-   *  elsewhere. */
+   *  content lays out to (REN-node-content-and-outline-hits), and tinted where it is selected, and
+   *  none elsewhere. */
   sync(state: GraphView, slots: Uint32Array, positions: Float32Array, sizes: Float32Array): void {
     const particles = this.particleChildren;
     if (this.slots.length < slots.length) {
@@ -83,7 +83,7 @@ export class NodeParticles extends ParticleContainer {
 
   /** Leaves the particles of the nodes in `hidden` undrawn, which a drag draws in its moving
    *  layer: every property is static, so this uploads them all, once a drag
-   *  (REN-moving-layer-moves-content). */
+   *  (REN-moving-layer-uploads-each-change). */
   hide(hidden: ReadonlySet<number>): void {
     this.hidden = hidden;
     const count = this.particleChildren.length;

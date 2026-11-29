@@ -105,7 +105,7 @@ test("a press where a container added after the nodes overlaps them hits the nod
   page,
 }) => {
   // Verifies: ARCH-engine-edits-nested-graph, REN-virtualized-nested-scene,
-  // Verifies: REN-node-content-and-hits, G-14
+  // Verifies: REN-node-content-and-outline-hits, G-14
   await open(page);
   await loaded(page, OVER);
   const middle = 100 + NODE_HEIGHT / 2;
@@ -236,7 +236,7 @@ test("removeNodes of a container removes what it holds and the edges at any of i
   page,
 }) => {
   // Verifies: ARCH-engine-edits-nested-graph, API-edits-report-division-moves,
-  // Verifies: REN-moving-layer-moves-content, G-14
+  // Verifies: REN-moving-layer-uploads-each-change, G-14
   await open(page);
   for (const [level, scale] of await levels(page)) {
     await loaded(page, HELD_AND_OUTSIDE, { x: 100, y: 100, scale });
@@ -440,7 +440,7 @@ async function heldFrame(page: Page) {
 test("a dragged container takes the nodes and the edge it holds along in each frame at each level, and queries only at the release", async ({
   page,
 }) => {
-  // Verifies: REN-moving-layer-moves-content, ARCH-engine-edits-nested-graph, G-2, G-14
+  // Verifies: REN-moving-layer-uploads-each-change, ARCH-engine-edits-nested-graph, G-2, G-14
   await open(page);
   // Far from the example's 15 nodes, so that nothing else lies under the pointer.
   await addHeld(
@@ -582,7 +582,7 @@ async function containerDragUploads(page: Page, copies: number) {
 test("a container drag frame at the far level uploads what the container holds, not what the graph does", async ({
   page,
 }) => {
-  // Verifies: REN-moving-layer-moves-content, ARCH-engine-edits-nested-graph
+  // Verifies: REN-moving-layer-uploads-each-change, ARCH-engine-edits-nested-graph
   test.setTimeout(180_000);
   const small = await containerDragUploads(page, 1);
   const large = await containerDragUploads(page, 3334);

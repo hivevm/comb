@@ -3,8 +3,8 @@
 // line's place at the press moved by the drag along the direction of its division, which the
 // engine keeps from passing what the regions beside it hold. The divided node and what it holds
 // are dragged as a drag's are, so that the moving layer redraws them and the query is kept until
-// the release (REN-moving-layer-moves-content). The release records once which regions the drag
-// changed in size, as the engine holds it, and which nodes in them it moved relative to their
+// the release (REN-moving-layer-uploads-each-change). The release records once which regions the
+// drag changed in size, as the engine holds it, and which nodes in them it moved relative to their
 // region, unless it changed none. Comb still tells a region's changed size after a drag whose
 // line or box ends where it began. Each region the drag changed then holds the extent it ended at
 // (API-edits-report-division-moves).

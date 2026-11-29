@@ -2,8 +2,8 @@
 // `resizable` is `true`, eight white squares of 8 by 8 screen pixels outlined in the selection's
 // colour, at its four corners and the middles of its four sides, the same size at every scale,
 // drawn in the overlay at the near and the middle level, where the engine hits them
-// (REN-node-content-and-hits). It reads the store and the engine's buffers, and writes neither
-// (ARCH-graph-in-zustand-store, ARCH-one-workspace-per-example).
+// (REN-node-content-and-outline-hits). It reads the store and the engine's buffers, and writes
+// neither (ARCH-graph-in-zustand-store, ARCH-one-workspace-per-example).
 import { Graphics } from "pixi.js";
 import type { ResizeHandle } from "../bridge";
 import type { GraphView } from "../store";

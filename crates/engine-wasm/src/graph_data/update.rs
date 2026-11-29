@@ -58,10 +58,10 @@ pub(crate) struct Updated {
 
 /// Checks the patch `updateNode` hands over for the node `id` in `slot` as a load checks a node's
 /// content, its strings counted against the budget on from `held`, and gives the node in `graph`
-/// the height its content, new or `held`, lays out to in `fonts` (REN-node-content-and-hits). A
-/// patch that sets regions divides the node anew, `kept` naming per region, depth first, the slot
-/// of the node's region of its identifier, or `u32::MAX`. A refused patch changes nothing; a slot
-/// that holds no node is refused as the shell's mistake.
+/// the height its content, new or `held`, lays out to in `fonts`
+/// (REN-node-content-and-outline-hits). A patch that sets regions divides the node anew, `kept`
+/// naming per region, depth first, the slot of the node's region of its identifier, or `u32::MAX`.
+/// A refused patch changes nothing; a slot that holds no node is refused as the shell's mistake.
 pub(crate) fn update_node_in(
     graph: &mut Graph,
     fonts: &Fonts,
@@ -243,7 +243,7 @@ mod tests {
 
     #[test]
     fn a_patch_of_content_lays_the_node_out_anew_and_a_refused_one_changes_nothing() {
-        // Verifies: REN-node-content-and-hits, API-edits-report-division-moves
+        // Verifies: REN-node-content-and-outline-hits, API-edits-report-division-moves
         use crate::graph_data::tests::{TITLE, b_of, content, load_into, text};
         let mut engine = fonted();
         let nodes = b_of(&[&[TITLE]]);

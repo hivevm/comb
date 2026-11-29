@@ -1525,7 +1525,7 @@ mod node_rules {
 
     #[test]
     fn the_bridge_crate_puts_neither_a_node_s_height_nor_its_regions_top_together() {
-        // Verifies: ARCH-regions-are-container-slots, REN-node-content-and-hits
+        // Verifies: ARCH-regions-are-container-slots, REN-node-content-and-outline-hits
         // The engine computes both from the content it holds; the bridge crate hands it the
         // content and asks it (the maintainer's decision of 2026-11-27), and holds the boxes the
         // engine computes to the world's limit (the maintainer's decision of 2026-11-28). A node

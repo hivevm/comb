@@ -2,8 +2,8 @@
 // needs, and a node without content that height however small; a selected node whose `resizable`
 // is `true` shows eight resize handles in the overlay, and a drag of one resizes it, never smaller
 // than its content or the boxes of the nodes it holds, the content kept where it lies in the world
-// and told once in `nodeResized` (REN-node-shapes-cover-uml, REN-node-content-and-hits,
-// API-edits-report-division-moves, REN-moving-layer-moves-content).
+// and told once in `nodeResized` (REN-node-shapes-cover-uml, REN-node-content-and-outline-hits,
+// API-edits-report-division-moves, REN-moving-layer-uploads-each-change).
 import { expect, test, type Page } from "@playwright/test";
 import type { GraphData, NodeData } from "comb";
 import {
@@ -67,7 +67,7 @@ async function resized(page: Page) {
 test("a node is as high as its content with a height below it, as high as given above it, and heightOf answers its content", async ({
   page,
 }) => {
-  // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-hits
+  // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-outline-hits
   // Verifies: G-15
   await open(page);
   const graph: GraphData = {
@@ -97,7 +97,7 @@ test("a node is as high as its content with a height below it, as high as given 
 test("a container dragged at its left handle grows to the left, keeps what it holds in the world, and tells one nodeResized", async ({
   page,
 }) => {
-  // Verifies: API-edits-report-division-moves, REN-node-content-and-hits, G-15
+  // Verifies: API-edits-report-division-moves, REN-node-content-and-outline-hits, G-15
   await open(page);
   await loaded(page, HELD);
   // Selected by a press beside the node it holds; its handles drawn.
@@ -236,7 +236,7 @@ test("a resize released where pressed, or held at its least size, tells no nodeR
 test("a selected node that is not resizable draws no handle, and a press there hits what lies below", async ({
   page,
 }) => {
-  // Verifies: REN-node-content-and-hits, API-edits-report-division-moves
+  // Verifies: REN-node-content-and-outline-hits, API-edits-report-division-moves
   await open(page);
   const graph: GraphData = { nodes: [node("b", 100, 100)], edges: [] };
   await loaded(page, graph);
@@ -339,7 +339,7 @@ async function resizeFrames(page: Page, copies: number) {
 test("a resize at the middle level of 50,010 nodes queries in no frame before its release, and uploads per frame what it does at 15", async ({
   page,
 }) => {
-  // Verifies: REN-moving-layer-moves-content
+  // Verifies: REN-moving-layer-uploads-each-change
   test.setTimeout(180_000);
   const small = await resizeFrames(page, 1);
   const large = await resizeFrames(page, 3334);
@@ -361,7 +361,7 @@ test("a resize at the middle level of 50,010 nodes queries in no frame before it
 test("a handle is a square of 8 screen pixels at every scale, none at the far level, and its cursor shows its direction", async ({
   page,
 }) => {
-  // Verifies: API-edits-report-division-moves, REN-node-content-and-hits
+  // Verifies: API-edits-report-division-moves, REN-node-content-and-outline-hits
   await open(page);
   await loaded(page, HELD);
   await clickWorld(page, 600, 300);

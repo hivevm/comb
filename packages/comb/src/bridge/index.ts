@@ -89,7 +89,7 @@ export type {
 };
 
 /** The code of a separator's line among the elements a query placed
- *  (REN-node-content-and-hits, *Separator*). */
+ *  (REN-node-content-and-outline-hits, *Separator*). */
 export const SEPARATOR_KIND: number = KindCode.Separator;
 
 export {
@@ -168,9 +168,9 @@ const DETAILS: Record<MeshDetail, Detail> = {
 };
 
 /** Where the elements of the content of the nodes a query found lie and what they draw
- *  (REN-node-content-and-hits), at the near and the middle level: per found node, in their order,
- *  the boundaries of its elements in the other columns, one more than there are found nodes; per
- *  element, its node's elements in the order of its rows and theirs, its rectangle
+ *  (REN-node-content-and-outline-hits), at the near and the middle level: per found node, in their
+ *  order, the boundaries of its elements in the other columns, one more than there are found nodes;
+ *  per element, its node's elements in the order of its rows and theirs, its rectangle
  *  `x, y, width, height` relative to its node's top-left corner, its kind's code, the role whose
  *  font draws its text, body for an action, a badge, and a progress bar, its colour as `0xRRGGBB`,
  *  a badge's pill's and 0 for an element of no colour, and what is drawn of its text, the text or
@@ -242,9 +242,8 @@ export interface Visible {
 
 /** What `meshAt` meshed for the moving layer: the slots of the edges at the nodes a drag moves
  *  and of those an edit at the far level added, each once, in ascending order, their mesh
- *  relative to the last query's origin, and its detail (REN-moving-layer-moves-content). Fresh
- *  views; do not keep them
- *  across calls. */
+ *  relative to the last query's origin, and its detail (REN-moving-layer-uploads-each-change).
+ *  Fresh views; do not keep them across calls. */
 export interface Moving {
   edges: Uint32Array;
   mesh: EdgeMesh;
@@ -271,7 +270,7 @@ export interface DrawnEdges {
 
 /** The metrics of a font the shell draws the texts of a role with, in world units: the advance
  *  of the glyph of each code point of `codes` in `advances`, of every other character
- *  `fallback`, and the height of a line (REN-node-content-and-hits). */
+ *  `fallback`, and the height of a line (REN-node-content-and-outline-hits). */
 export interface FontMetrics {
   codes: Uint32Array;
   advances: Float64Array;
@@ -300,7 +299,7 @@ export interface Bridge {
   slide(slot: number, x: number, y: number): SidePlace;
   /** The height, in world units, the content of `node` lays out to at its width, checked as
    *  `addNode` checks a node and added to nothing; `api` names it `""` and puts it at the origin
-   *  (REN-node-content-and-hits). Throws a `GraphDataProblem`. */
+   *  (REN-node-content-and-outline-hits). Throws a `GraphDataProblem`. */
   heightOf(node: NodeSnapshot): number;
   /** Checks `edge` as a load checks an edge, refuses one from a node to itself unless `loops`
    *  allows loops (API-edges-dock-nodes-or-edges), and adds it between the node slots `source` and
@@ -314,10 +313,10 @@ export interface Bridge {
    *  `slot` holds no edge, the graph as it was. */
   updateEdge(slot: number, id: string, patch: PlainEdgePatch): void;
   /** Checks the patch of the node `id` in `slot` as a load checks a node's content and gives the
-   *  node its new content and the height it lays out to (REN-node-content-and-hits); a patch of
-   *  regions divides it anew, `kept` naming per region of the patch, depth first, the slot of the
-   *  region of its identifier the node has, or `NO_SLOT`, and returns what went with the regions
-   *  it had, those regions among it (ARCH-regions-are-container-slots). Throws a
+   *  node its new content and the height it lays out to (REN-node-content-and-outline-hits); a
+   *  patch of regions divides it anew, `kept` naming per region of the patch, depth first, the slot
+   *  of the region of its identifier the node has, or `NO_SLOT`, and returns what went with the
+   *  regions it had, those regions among it (ARCH-regions-are-container-slots). Throws a
    *  `GraphDataProblem`, and a `SlotError` where `slot` holds no node, the graph as it was. */
   updateNode(slot: number, id: string, patch: PlainPatch, kept: Uint32Array): Removal;
   /** The regions of the node or region in `slot`, at every depth, each followed by its own, in
@@ -343,9 +342,9 @@ export interface Bridge {
   /** The thickness of the band of a named region, the engine's. */
   bandThickness(): number;
   /** Hands over the metrics of the font the texts of `role` are drawn with, for every layout
-   *  from then on (REN-node-content-and-hits). Throws a `NumberError` `invalidFont` for metrics the
-   *  engine cannot take, and one `fontBeyondWorld`, naming the slot and the axis, for a font that
-   *  would lay a node or a region of the graph out past the world's limit
+   *  from then on (REN-node-content-and-outline-hits). Throws a `NumberError` `invalidFont` for
+   *  metrics the engine cannot take, and one `fontBeyondWorld`, naming the slot and the axis, for a
+   *  font that would lay a node or a region of the graph out past the world's limit
    *  (ARCH-one-workspace-per-example, *World*); a refused font changes nothing. `createComb` hands
    *  each font over before any graph exists, which no font can push past the limit. */
   setFont(role: TextRole, font: FontMetrics): void;
@@ -386,7 +385,7 @@ export interface Bridge {
   removalOf(slots: Uint32Array): Removal;
   /** Records the half width and half height of the pill of the label at `label` of the list of
    *  labels of the edge in `slot`, in world units, as the labels layer draws it; a label not
-   *  measured is not hit (REN-node-content-and-hits). Throws a `SlotError`. */
+   *  measured is not hit (REN-node-content-and-outline-hits). Throws a `SlotError`. */
   setLabelSize(slot: number, label: number, halfWidth: number, halfHeight: number): void;
   /** The world point of the label at `label` of the edge in `slot`, or none where it holds no edge
    *  with a label there. */
@@ -432,7 +431,7 @@ export interface Bridge {
   /** A fresh view on the positions buffer, `x, y` per slot. Do not keep it across calls. */
   positions(): Float32Array;
   /** The content of the node in `slot`, built when asked, since the shell keeps none
-   *  (REN-node-content-and-hits).
+   *  (REN-node-content-and-outline-hits).
    *  Throws a `SlotError` where `slot` holds no node. */
   content(slot: number): NodeContent;
   /** The inner rectangle of the node in `slot` that its content is laid out in, relative to its
@@ -445,8 +444,8 @@ export interface Bridge {
    *  a `SlotError` where `slot` holds no node. */
   shapeOf(slot: number): ShapePart[];
   /** Fresh views on the positions buffer and on the sizes buffer, `width, height` per slot, the
-   *  height each node's content lays out to (REN-node-content-and-hits), both read after the same
-   *  call. Do not
+   *  height each node's content lays out to (REN-node-content-and-outline-hits), both read after
+   *  the same call. Do not
    *  keep them across calls. */
   nodeBuffers(): { positions: Float32Array; sizes: Float32Array };
   /** The nodes and edges that meet `rect` and the mesh of the edges for `level`, where a screen
@@ -460,15 +459,15 @@ export interface Bridge {
    *  not, each once, and their mesh, stroked as `query` strokes the edges it finds in `rect` at
    *  `level` where a screen pixel is `pixel` world units, relative to the last query's origin:
    *  what a drag redraws of the nodes it moves and an edit at the far level of what it added,
-   *  each frame (REN-moving-layer-moves-content). Fresh views; do not keep them across calls.
+   *  each frame (REN-moving-layer-uploads-each-change). Fresh views; do not keep them across calls.
    *  Throws a `SlotError` where a slot of `slots` holds no node or of `also` no edge, and a
    *  `NumberError`
    *  `invalidPixel` as `query` does. */
   meshAt(slots: Uint32Array, also: Uint32Array, rect: Rect, level: Level, pixel: number): Moving;
   /** The edges the last query found and those the last `meshAt` meshed, each once, with their
    *  ends as they lie now, which after a move and before the next query are already moved: for
-   *  inspection, not for drawing (REN-moving-layer-moves-content). Fresh views; do not keep them
-   *  across calls. */
+   *  inspection, not for drawing (REN-moving-layer-uploads-each-change). Fresh views; do not keep
+   *  them across calls. */
   drawnEdges(): DrawnEdges;
   /** Resizes the node in `slot`, whose box was `from` at the press, by a
    *  drag of `handle` by `(dx, dy)` world units, never smaller than 8 a side, than its content, or
@@ -476,14 +475,23 @@ export interface Bridge {
    *  (API-edits-report-division-moves). Throws a `SlotError`, and a `NumberError`
    *  `nonFinitePoint` for a box or a drag that is not finite, before anything changes. */
   resizeNode(slot: number, handle: ResizeHandle, from: NodeBox, dx: number, dy: number): void;
+  /** The height the node in `slot` is given, by its data, a patch, or a resize, none where it is
+   *  given none or the slot holds no node (API-bridge-gives-height-back). */
+  givenHeight(slot: number): number | undefined;
+  /** Gives the node in `slot` the height `given`, or none, its box as it is: a resize released on
+   *  the box it began at gives back what `givenHeight` read at the press
+   *  (API-bridge-gives-height-back). Throws a `SlotError`, and a `NumberError` `invalidHeight`
+   *  for a height that is not a finite number above 0 and at most the world's limit, before
+   *  anything changes. */
+  giveHeight(slot: number, given: number | undefined): void;
   /** What a press at the world point `(x, y)` hits where a screen pixel is `pixel` world units,
    *  at `level`: at the near and the middle level a resize handle of the node in `selected`, the
    *  selected node, where it is resizable, within 6 screen pixels; else where `connectors` asks
    *  for them, at the near and middle level, a connector
    *  within 8 screen pixels, of the node drawn on top; else the node drawn on top there, else the
    *  edge drawn on top within 4 screen pixels of its path as the stroke flattens it, else nothing
-   *  (REN-node-content-and-hits). Throws a `NumberError`, `invalidPixel` for a pixel that is not a
-   *  finite number
+   *  (REN-node-content-and-outline-hits). Throws a `NumberError`, `invalidPixel` for a pixel that
+   *  is not a finite number
    *  above zero and `nonFinitePoint` for a point that is not finite
    *  (API-shell-mistake-refused-as-shells). */
   hit(
@@ -842,7 +850,8 @@ function viewsOn(memory: WebAssembly.Memory) {
 }
 
 /** The buffers of the edge mesh `of` of `engine` through `views`: the last query's, or the
- *  moving layer's of a drag and of edits, which `meshAt` wrote (REN-moving-layer-moves-content).
+ *  moving layer's of a drag and of edits, which `meshAt` wrote
+ *  (REN-moving-layer-uploads-each-change).
  */
 function meshOf(engine: Engine, views: ReturnType<typeof viewsOn>, of: MeshOf): EdgeMesh {
   const { u32, f32 } = views;
@@ -902,7 +911,7 @@ function borderCalls(engine: Engine): Pick<Bridge, "borderOf" | "slide"> {
 }
 
 /** The calls that build a node's content, its inner rectangle, and its node shape's parts when
- *  asked (REN-node-content-and-hits, REN-node-shapes-cover-uml,
+ *  asked (REN-node-content-and-outline-hits, REN-node-shapes-cover-uml,
  *  API-bridge-hands-node-shape-parts). */
 function contentCalls(engine: Engine): Pick<Bridge, "content" | "innerOf" | "shapeOf"> {
   return {
@@ -949,6 +958,8 @@ function engineBridge(memory: WebAssembly.Memory): Bridge {
     positions: () => f32(engine.positionsPtr(), engine.positionsLen()),
     nodeBuffers: () => nodeBuffersOf(engine, f32),
     resizeNode: (slot, handle, from, dx, dy) => engine.resizeNode(slot, handle, from, dx, dy),
+    givenHeight: (slot) => engine.givenHeight(slot),
+    giveHeight: (slot, given) => engine.giveHeight(slot, given),
     hit: (x, y, pixel, level, connectors, selected) =>
       engine.hit(x, y, pixel, LEVELS[level], connectors, selected),
     drawnEdges() {
@@ -967,7 +978,7 @@ function engineBridge(memory: WebAssembly.Memory): Bridge {
 
 /** The edges at the node slots `slots` and of the edge slots `also`, and their mesh, as `meshAt`
  *  of `engine` writes them, read through fresh views on `memory`
- *  (REN-moving-layer-moves-content). */
+ *  (REN-moving-layer-uploads-each-change). */
 function moving(
   engine: Engine,
   memory: WebAssembly.Memory,

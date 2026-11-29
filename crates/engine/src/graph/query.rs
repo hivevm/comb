@@ -140,12 +140,12 @@ impl Graph {
     }
 
     /// Writes into `edges` the slots of every edge at the node slots `slots`, of every edge that
-    /// ends on one of those (REN-moving-layer-moves-content), and of the edge slots `also`, found
-    /// by a query or not, each once, in ascending order, and into `out` their mesh,
+    /// ends on one of those (REN-moving-layer-uploads-each-change), and of the edge slots `also`,
+    /// found by a query or not, each once, in ascending order, and into `out` their mesh,
     /// stroked as `query` strokes the edges it found in `rect` at `level` where a screen pixel is
     /// `pixel` world units, relative to `origin`, within the mesh budget: what a drag redraws of
-    /// the nodes it moves and an edit of what it added (REN-moving-layer-moves-content). A slot
-    /// of `slots` that holds no node, or of `also` that holds no edge, refuses the call, and
+    /// the nodes it moves and an edit of what it added (REN-moving-layer-uploads-each-change). A
+    /// slot of `slots` that holds no node, or of `also` that holds no edge, refuses the call, and
     /// nothing is written.
     pub fn mesh_at(
         &mut self,
@@ -169,7 +169,7 @@ impl Graph {
     /// stroked for `at`'s level where a screen pixel is its pixel's world units, in its rectangle,
     /// relative to its origin, within `budget` vertices: the step from an edge slot to its stroke,
     /// which the query and the moving mesh both take (REN-virtualized-nested-scene,
-    /// REN-moving-layer-moves-content).
+    /// REN-moving-layer-uploads-each-change).
     fn mesh_edges(&mut self, edges: &[u32], at: &MeshAt, budget: u32, out: &mut Mesh) {
         let found = edges.iter().map(|&slot| {
             let slot = slot as usize;
@@ -190,7 +190,7 @@ impl Graph {
 /// Where an edge mesh is stroked: for `mesh_at`, the edges at the nodes a drag moves and the
 /// edges an edit at the far level added, in the rectangle, at the level, and where a screen pixel
 /// is the pixel's world units of the query the scene keeps, relative to its origin
-/// (REN-moving-layer-moves-content); for a query, its own.
+/// (REN-moving-layer-uploads-each-change); for a query, its own.
 #[derive(Clone, Copy, Debug)]
 pub struct MeshAt {
     pub rect: Rect,
@@ -263,7 +263,7 @@ mod tests {
 
     #[test]
     fn the_mesh_at_a_node_holds_every_edge_at_it_found_or_not_and_no_other() {
-        // Verifies: REN-moving-layer-moves-content
+        // Verifies: REN-moving-layer-uploads-each-change
         // Nodes 0 and 1 side by side, node 2 far off; edges 0–1, 1–2, and 0–2, then one between
         // 1 and 2 alone, which no edge at 0 is.
         let positions = vec![0.0, 0.0, 300.0, 0.0, 1e6, 1e6];
@@ -316,7 +316,7 @@ mod tests {
 
     #[test]
     fn the_mesh_of_edge_slots_holds_those_edges_and_the_ones_at_the_nodes_each_once() {
-        // Verifies: REN-moving-layer-moves-content
+        // Verifies: REN-moving-layer-uploads-each-change
         let positions = vec![0.0, 0.0, 300.0, 0.0, 600.0, 0.0];
         let sizes = vec![220.0, 64.0, 220.0, 64.0, 220.0, 64.0];
         let edge = |source, target| EdgeSpec {
