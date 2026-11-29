@@ -28,10 +28,11 @@ rule is a public interface nobody declared.
 The shell holds every slot's box already. A region takes a node slot, the shell's map from
 identifiers to slots holds nodes and regions alike (*Identifiers*), and the engine keeps each
 slot's world position and size in the buffers the shell reads as typed-array views
-([API-bridge-hands-node-shape-parts](API-bridge-hands-node-shape-parts.md)). `boxOf` in
-`packages/comb/src/interaction/resize.ts` reads a slot's box from them. A query needs no change of
-the engine or the bridge. A region's box in those buffers includes its own band; its regions and
-its nodes lie within it.
+([API-bridge-hands-node-shape-parts](API-bridge-hands-node-shape-parts.md)). The resize gesture
+of `packages/comb/src/interaction/resize.ts` read a slot's box from them; `boxAt` in
+`packages/comb/src/bridge/index.ts` now does, for the gesture and this query alike. A query needs
+no change of the engine or of what crosses the bridge. A region's box in those buffers includes
+its own band; its regions and its nodes lie within it.
 
 [REN-node-content-and-hits](REN-node-content-and-hits.md) is the model of a query a host
 application asks: a method of `Comb`, refusing as every method does once the engine is lost. The
@@ -121,9 +122,9 @@ None.
 
 - The engine and the shell in this tree: `BAND` and the layout of regions in
   `crates/engine/src/graph/regions.rs`, the positions and sizes buffers the engine owns
-  (`positions_ptr`, `sizes_ptr` in `crates/engine-wasm/src/lib.rs`), `boxOf` in
-  `packages/comb/src/interaction/resize.ts`, and the example's copy in
-  `examples/uml/src/diagram.ts`.
+  (`positions_ptr`, `sizes_ptr` in `crates/engine-wasm/src/lib.rs`), `boxAt` in
+  `packages/comb/src/bridge/index.ts`, and the copy `examples/uml/src/diagram.ts` had before
+  this decision.
 - API-host-asks-content-height, which rejected `Comb.nodeSize(id)` for a layout that needs every
   size before the first load; this method answers a different need, the box of what the graph
   already holds.
@@ -157,7 +158,8 @@ The tests of `packages/comb/src/api/boxes.test.ts` cite `Verifies: API-host-asks
   region, of the inner node, and of the border node. It asserts that each equals the box the
   engine keeps for its slot in its buffers, and checks the regions against the band's thickness.
   Another does so far from the origin, where `f32` rounds by more than a world unit.
-- One resizes the divided node and drags a line between its regions, as the user does. In a
+- One resizes the divided node and drags a line between its regions, as the user does. During
+  the resize, before any change is told, it asserts the box the gesture has given so far. In a
   listener of `onChange` it asks the boxes of regions and a node, and asserts those after the edit.
 - One asks an identifier the graph never held, one it removed, and values that are no string. It
   asserts `undefined`, no change told, and the store as it was.
@@ -165,6 +167,11 @@ The tests of `packages/comb/src/api/boxes.test.ts` cite `Verifies: API-host-asks
   were.
 - One loses the engine through the test seam of API-trapped-engine-is-lost, in a process of its
   own, and asserts `EngineLostError` for a held identifier and an unknown one.
+
+A browser test of `examples/metric-tree/e2e/box-of.spec.ts`, citing the same marker, asserts that
+`boxOf` answers the box the canvas draws, and that after `destroy` it answers as before it. The
+lost engine's browser test, `examples/metric-tree/e2e/engine-lost.spec.ts`, counts `boxOf` among
+the methods that need the engine.
 
 The browser tests of `examples/uml/e2e/notation-diagram.spec.ts` that drop into nested partitions
 stay green with the example placing its drops by `boxOf`. `examples/uml/src/diagram.ts` holds no
