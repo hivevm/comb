@@ -560,11 +560,13 @@ test("a parameter set dropped on the canvas is refused and the sidebar says why;
 });
 
 /** Selects node `id` by a click `inset` inside its top left corner at `scale`, clear of what it
- *  holds and of the connectors at the middles of its sides, and expects it selected. */
-async function select(page: Page, id: string, inset: number, scale = 1): Promise<void> {
+ *  holds and of the connectors at the middles of its sides, or in its middle, and expects it
+ *  selected. */
+async function select(page: Page, id: string, inset: number | "middle", scale = 1): Promise<void> {
   const node = (await boxesOf(page, [id]))[id]!;
   await setViewport(page, { x: 400 - node.x * scale, y: 300 - node.y * scale, scale });
-  await clickWorld(page, node.x + inset, node.y + inset);
+  const [dx, dy] = inset === "middle" ? [node.width / 2, node.height / 2] : [inset, inset];
+  await clickWorld(page, node.x + dx, node.y + dy);
   const highlighted = await page.evaluate(async () => {
     await window.uml.comb.whenRendered();
     return window.uml.inspect().highlighted;
@@ -579,8 +581,7 @@ test("the sidebar edits a value pin's value, the text beside it showing the new 
   await page.goto("/");
   await open(page);
   await chooseNotation(page);
-  // Near its corner: a press at the middle of so small a node starts a connection.
-  await select(page, "take-canvas-container", 3, 2);
+  await select(page, "take-canvas-container", "middle", 2);
   await expect(page.locator("#value")).toHaveValue("null");
   await expect(page.locator("#name")).toBeHidden();
   const before = (await drawnAt(page, "take-canvas-container-value"))!;
@@ -610,7 +611,7 @@ test("the sidebar's {stream} of a pin removes the text beside it, and adds it ag
   await page.goto("/");
   await open(page);
   await chooseNotation(page);
-  await select(page, "follow-point", 3, 2);
+  await select(page, "follow-point", "middle", 2);
   const stream = page.locator("#stream");
   await expect(stream).toBeChecked();
   await stream.uncheck();
@@ -904,4 +905,20 @@ test("an edit of the frame's form Comb takes clears every mark of the form, the 
   await partitions.fill("User\nComb\nShell\nEngine\nHost");
   await expect(name).not.toHaveAttribute("aria-invalid", "true");
   await expect(page.locator("#name-refusal")).toHaveText("");
+});
+
+test("a click in the middle of a pin, a streaming pin, a value pin, or a pin in a parameter set selects it, near and at the middle level", async ({
+  page,
+}) => {
+  // Verifies: REN-node-content-and-outline-hits, G-5, G-20
+  // Each lies beside the node of its name, its value, or `{stream}`, and the two in the set inside
+  // the set's outline: no connector of those takes the click.
+  await page.goto("/");
+  await open(page);
+  await chooseNotation(page);
+  for (const scale of [1, 0.6, 0.35])
+    for (const id of ["follow-point", "take-canvas-container", "move-x", "move-y"]) {
+      await select(page, id, "middle", scale);
+      await expect(page.locator("#empty")).toBeHidden();
+    }
 });

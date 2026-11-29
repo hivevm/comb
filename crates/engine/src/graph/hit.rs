@@ -50,7 +50,8 @@ impl Graph {
     /// innermost; else where
     /// `connectors` asks for them, at the near and middle level, a connector within
     /// `CONNECTOR_REACH` screen pixels, and inside its node's outline within a quarter of the
-    /// node's extent as well (`connector_at`), of the node of the highest rank; else at the near
+    /// node's extent as well (`connector_at`), of the node of the highest rank, and inside the
+    /// outline of a node that is no container that node's alone; else at the near
     /// level a label whose measured pill holds it, of the highest edge slot and of its labels the
     /// last, drawn on top; else a node that is
     /// no container whose outline holds it, the one of the highest rank; else an edge within
@@ -171,14 +172,18 @@ impl Graph {
     /// quarter of the node's extent across its side, its height for the top and the bottom, its
     /// width for the right and the left, so that the middle half of a node is the node's however
     /// thin it is on screen; beside the outline, within its rectangle too, the whole reach
-    /// (REN-node-content-and-hits, REN-node-shapes-cover-uml).
+    /// (REN-node-content-and-outline-hits, REN-node-shapes-cover-uml). Inside the outline of a
+    /// node that is no container only the connectors of the topmost such node count
+    /// (`holder_at`); a container, a region among them, keeps no connector out.
     fn connector_at(&mut self, point: Point, reach: f64) -> Option<(u32, Side)> {
+        let holder = self.holder_at(point);
         self.node_grid
             .candidates(&Rect::at(point).grown(reach), &mut self.scratch);
         let mut best: Option<(u32, Side, f64)> = None;
         for &slot in &self.scratch {
-            // A region has no connectors: no edge ends on it.
-            if self.is_region(slot) {
+            // A region has no connectors: no edge ends on it. Inside the outline of a node that is
+            // no container, no other node's connector is hit.
+            if self.is_region(slot) || holder.is_some_and(|held| held != slot) {
                 continue;
             }
             let bounds = self.node_bounds(slot);
@@ -213,6 +218,14 @@ impl Graph {
             }
         }
         best.map(|(slot, side, _)| (slot, side))
+    }
+
+    /// The node that is no container whose outline holds `point`, of those there the one drawn on
+    /// top, which keeps the connectors of every other node out of its outline
+    /// (REN-node-content-and-outline-hits, *Connector*). `node_at` puts such a node before every
+    /// container, a region among them, and a border node is never one.
+    fn holder_at(&mut self, point: Point) -> Option<u32> {
+        self.node_at(point).filter(|&slot| !self.is_container(slot))
     }
 
     /// The node at `point`: of the nodes whose outline holds it, the one drawn on top, a node
@@ -601,6 +614,143 @@ mod tests {
         }
     }
 
+    /// An action, 240 × 120 at (0, 0); a pin, 16 × 16, at the middle of its left side, and the node
+    /// of its name, 48 × 26 without an outline, 4 below it on that side, as the UML example places
+    /// them; and an expansion node's three rectangles, 16 × 16 side by side on its bottom side,
+    /// the outer two attached after the middle one. The action, the name's node, and the small
+    /// nodes by their slots.
+    fn small_border_nodes() -> (Graph, u32, u32, [u32; 4]) {
+        use crate::shape::Outline;
+        let mut graph = Graph::new(Vec::new(), Vec::new(), Vec::new()).unwrap();
+        let action = graph.add_node(0.0, 0.0, 240.0, 120.0).unwrap();
+        let ride = |graph: &mut Graph, side, offset, width, height| {
+            let slot = graph.add_node(0.0, 0.0, width, height).unwrap();
+            graph.attach(slot, action, side, offset).unwrap();
+            slot
+        };
+        let pin = ride(&mut graph, Side::Left, 60.0, 16.0, 16.0);
+        let name = ride(&mut graph, Side::Left, 60.0 + 8.0 + 4.0 + 13.0, 48.0, 26.0);
+        graph.set_outline(name, Outline::None).unwrap();
+        let middle = ride(&mut graph, Side::Bottom, 180.0, 16.0, 16.0);
+        let before = ride(&mut graph, Side::Bottom, 164.0, 16.0, 16.0);
+        let after = ride(&mut graph, Side::Bottom, 196.0, 16.0, 16.0);
+        (graph, action, name, [pin, middle, before, after])
+    }
+
+    #[test]
+    fn a_press_in_the_middle_half_of_a_small_border_node_hits_it_beside_other_nodes_connectors() {
+        // Verifies: REN-node-content-and-outline-hits, ARCH-border-nodes-ride-sides, G-5
+        // A press there lies on the action's connector, within 8 screen pixels of a connector
+        // of the name's node, or of the rectangle beside it: the small node holds the press.
+        let (mut graph, _, _, small) = small_border_nodes();
+        for slot in small {
+            let bounds = graph.node_bounds(slot);
+            let (width, height) = (bounds.max_x - bounds.min_x, bounds.max_y - bounds.min_y);
+            for pixel in [0.5, 1.0, 1.0 / 0.6, 1.0 / 0.3] {
+                for level in [Level::Near, Level::Middle] {
+                    for i in 0..=10 {
+                        for j in 0..=10 {
+                            let (fx, fy) =
+                                (0.26 + 0.048 * f64::from(i), 0.26 + 0.048 * f64::from(j));
+                            let p =
+                                Point::new(bounds.min_x + fx * width, bounds.min_y + fy * height);
+                            assert_eq!(
+                                graph.hit_at(p, pixel, level, true, None),
+                                Some(Target::Node(slot)),
+                                "{p:?} of node {slot}, pixel {pixel}, {level:?}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_connector_beside_a_small_border_node_outside_every_other_outline_is_hit_as_before() {
+        // Verifies: REN-node-content-and-outline-hits, G-3
+        let (mut graph, action, name, _) = small_border_nodes();
+        // The name's left connector and the action's top one, pressed outward from their point,
+        // where no other node's outline lies.
+        let cases = [
+            (name, Side::Left, (-1.0, 0.0)),
+            (action, Side::Top, (0.0, -1.0)),
+        ];
+        for (slot, side, (ox, oy)) in cases {
+            let c = side.connector(&graph.node_bounds(slot));
+            for pixel in [0.5, 1.0, 1.0 / 0.6, 1.0 / 0.3] {
+                let reach = CONNECTOR_REACH * pixel;
+                for level in [Level::Near, Level::Middle] {
+                    for d in [0.01 * reach, 0.5 * reach, 0.99 * reach] {
+                        let p = Point::new(c.x + ox * d, c.y + oy * d);
+                        assert_eq!(
+                            graph.hit_at(p, pixel, level, true, None),
+                            Some(Target::Connector(slot, side)),
+                            "{side:?} of node {slot} at {d}, pixel {pixel}, {level:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_container_and_a_region_keep_no_connector_of_a_node_in_them_out_of_their_outline() {
+        // Verifies: REN-node-content-and-outline-hits, ARCH-regions-are-container-slots, G-3
+        // A node 12 by 12 in a container and one in a region of a divided node: each connector
+        // pressed outward from its point, inside the container or the region, is hit.
+        use super::super::CANVAS;
+        let mut graph = Graph::new(Vec::new(), Vec::new(), Vec::new()).unwrap();
+        let container = graph
+            .add_node_in(CANVAS, true, [-2000.0, -2000.0, 600.0, 400.0])
+            .unwrap();
+        let in_container = graph
+            .add_node_in(container, false, [-1800.0, -1850.0, 12.0, 12.0])
+            .unwrap();
+        let divided = divided(&mut graph, &mut Lcg(7), 0.0, false);
+        let (region, bounds, _) = divided.regions[0];
+        let in_region = graph
+            .add_node_in(
+                region,
+                false,
+                [
+                    bounds.min_x as f32 + 12.0,
+                    bounds.min_y as f32 + 60.0,
+                    12.0,
+                    12.0,
+                ],
+            )
+            .unwrap();
+        let outward = [
+            (Side::Top, (0.0, -1.0)),
+            (Side::Right, (1.0, 0.0)),
+            (Side::Bottom, (0.0, 1.0)),
+            (Side::Left, (-1.0, 0.0)),
+        ];
+        for (slot, holds) in [(in_container, container), (in_region, region)] {
+            let held = graph.node_bounds(holds);
+            for (side, (ox, oy)) in outward {
+                let c = side.connector(&graph.node_bounds(slot));
+                // The first region is at least 40 wide, so the line after it lies beyond the
+                // reach of both and its own at these scales.
+                for pixel in [0.5, 1.0] {
+                    let reach = CONNECTOR_REACH * pixel;
+                    for level in [Level::Near, Level::Middle] {
+                        for d in [0.01 * reach, 0.5 * reach, 0.99 * reach] {
+                            let p = Point::new(c.x + ox * d, c.y + oy * d);
+                            assert!(held.contains(p), "{p:?} outside node {holds}");
+                            assert_eq!(
+                                graph.hit_at(p, pixel, level, true, None),
+                                Some(Target::Connector(slot, side)),
+                                "{side:?} of node {slot} at {d}, pixel {pixel}, {level:?}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// Thin nodes and a large one beside them, far apart: a bar of the shaped graph, 220 wide and
     /// `BAR_HEIGHT` high; a node as thin the other way; a node 6 by 6; and a node 220 by 64, the
     /// metric tree's. Each by its slot and rectangle.
@@ -777,7 +927,9 @@ mod tests {
     #[test]
     fn a_node_at_least_32_screen_pixels_high_and_wide_hits_as_it_did_before_the_reach_was_clipped()
     {
-        // Verifies: REN-node-content-and-hits
+        // Verifies: REN-node-content-and-outline-hits
+        // As before the reach was clipped, but where nodes overlap, inside the outline of the node
+        // on top only its connectors count.
         for seed in 1..=4 {
             let mut rng = Lcg(200 + seed);
             for pixel in [0.25, 1.0, 4.0] {
@@ -810,9 +962,13 @@ mod tests {
                     let c = side.connector(&model.bounds(rng.below(40)));
                     let off = 1.5 * reach;
                     let p = Point::new(c.x + rng.range(-off, off), c.y + rng.range(-off, off));
-                    // The hit of before: every connector within the reach, inside the node too.
+                    // The hit of before: every connector within the reach, inside the node too,
+                    // but inside the outline of a node only that node's, the one drawn on top
+                    // (REN-node-content-and-outline-hits, *Connector*).
+                    let holder = model.nodes().filter(|&n| graph.within_outline(n, p)).max();
                     let before = model
                         .nodes()
+                        .filter(|&n| holder.is_none_or(|held| held == n))
                         .filter_map(|n| {
                             let bounds = model.bounds(n);
                             SIDES
@@ -1258,7 +1414,9 @@ mod tests {
         }
         let reach = CONNECTOR_REACH * pixel;
         let asked = connectors && level != Level::Far;
-        if asked && model.connector_at(p, reach).is_none() {
+        // A divided node is a container, so its connectors count only outside the outline of
+        // every node of the model (REN-node-content-and-outline-hits, *Connector*).
+        if asked && model.connector_at(p, reach).is_none() && model.holder(p).is_none() {
             let found = divided
                 .iter()
                 .rev()

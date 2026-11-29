@@ -269,8 +269,12 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   the node of the highest rank, comes before them all. Inside its node's outline a connector reaches
   no further than a quarter of the node's height (top, bottom) or width (right, left), so that the
   middle half of a node, a bar's too, is the node's; beside the outline, in a corner of a circle's
-  rectangle too, it reaches the 8 pixels. At the near level a label whose pill, as the labels layer
-  measures and hands it over (`setLabelSize`), holds the point comes before a node, named by its
+  rectangle too, it reaches the 8 pixels. Inside the outline of a node that is no container only
+  that node's connectors count (`holder_at`,
+  [REN-node-content-and-outline-hits](adr/REN-node-content-and-outline-hits.md)), so that a small
+  node beside another's connector is still the node's; a container, a region among them, keeps no
+  connector out. At the near level a label whose pill, as the labels layer measures and hands it
+  over (`setLabelSize`), holds the point comes before a node, named by its
   edge's slot and its place in the edge's list of labels; `move_label` places the one dragged label
   at the path parameter nearest a point and its distance along the normal there; `mesh_at` meshes
   every edge at given node slots and of given edge slots, found by a query or not, as the query
