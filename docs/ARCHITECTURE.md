@@ -6,7 +6,7 @@
 > is updated in the same change as the structure it describes
 > ([NUC-documents-are-fixed](adr/NUC-documents-are-fixed.md)).
 >
-> **Last design revision:** 2026-11-28, due after 20 changes. The revision that took the count
+> **Last design revision:** 2026-11-29, due after 20 changes. The revision that took the count
 > moves the date; the number is this project's to set; a sensor counts the changes outside
 > `docs/` since the commit that set the date and says when the next is due
 > ([NUC-design-is-revised §4](adr/NUC-design-is-revised.md)).
@@ -1110,11 +1110,11 @@ and its one field (REN-webgl2-or-canvas-fallback). Its rule 6 holds the boundari
 as rows of a table, each a set of files and the modules they must not import, read by one reader of
 imports that knows every form of an import and a re-export, over one line or several: a render file
 imports nothing from interaction, a boundary no ADR decides, which the check holds as its own rule
-and this overview describes; no gesture imports another gesture's module
-(REN-moving-layer-uploads-each-change); and no diagram of the UML example imports another's, what
-the diagrams share and the generic modules import none, and `main.ts` takes a diagram's descriptor
-alone of a diagram's or a family's module (G-12). A row whose files match none fails, naming the
-row; a finding ends in `[structure/boundary:imports]` or `[structure/boundary:unread]`.
+and this overview describes; no gesture imports another gesture's module, which no ADR decides
+either; and no diagram of the UML example imports another's, what the diagrams share and the
+generic modules import none, and `main.ts` takes a diagram's descriptor alone of a diagram's or a
+family's module (G-12). A row whose files match none fails, naming the row; a finding ends in
+`[structure/boundary:imports]` or `[structure/boundary:unread]`.
 `scripts/check-overview.sh` fails, naming each, where this overview holds no code span of its own
 for a method or property of the `Comb` interface, an option of
 `CombOptions`, or a function or constant `comb/testing` exports (NUC-documents-are-fixed), and where

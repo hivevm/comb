@@ -69,6 +69,12 @@ skimmed. The design revision drops what prevented nothing
   test asserts that something is refused before it crosses into the engine, it counts the
   crossings (`bridgeCalls(name)` of `comb/testing`): a comparison of two timings holds only while
   the work either side happens to cost what it did, and fails on the same code another day.
+- **A test's timeout is sized to its work.** A test that runs many edits or gestures takes one of
+  two remedies. It sets a timeout of its own, with headroom for a loaded machine, as `HEAVY` of
+  `packages/comb/src/api/changes.test.ts` does. Or, where its cases are independent and share no
+  costly setup, it runs each case as a test of its own, as the tests of `canDelete` in
+  `examples/metric-tree/e2e/delete.spec.ts` do. A default timeout that a loaded machine runs past
+  fails on the same code another day. Speed is the benchmark's to measure.
 - **A number says where it was taken.** A test or a measurement whose verdict depends on the
   environment (the renderer, the GPU, the display) asserts that environment before it records
   anything, and fails rather than measure a fallback: a silent fallback looks like a result.
@@ -102,7 +108,9 @@ skimmed. The design revision drops what prevented nothing
 - **Cite the clause a test decides.** A `Verifies:` names the ADR or criterion whose text says what
   the test asserts, read in that text, not the one nearest the code; a test or check that decides
   none says so. A citation of a neighbour passes the traceability check and tells the next reader
-  that a decision holds which nothing tests.
+  that a decision holds which nothing tests. While a successor ADR is proposed, only the tests and
+  text of the clauses it changes or adds cite it. The rest keep citing the accepted ADR. The change
+  that accepts the successor moves them.
 - **A check fails on what it cannot read.** A check that reads its subjects from a source (names
   from an interface, files under a root, marks from the bridge) fails, naming the source, where it
   reads none or meets a shape it does not know, and its self-test plays that case; a check that
