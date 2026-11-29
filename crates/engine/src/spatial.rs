@@ -129,12 +129,20 @@ impl Grid {
         (((value - origin) / self.cell).floor() as usize).min(count - 1)
     }
 
+    /// The cells `bounds` meet, its columns and its rows each in their order: bounds whose minimum
+    /// lies past their maximum on an axis, as a box rounded to `f32` may have, meet the cells
+    /// between the two, so that a span never counts its cells by a subtraction that overflows (the
+    /// human's decision of 2026-11-29).
     fn span(&self, bounds: &Rect) -> Span {
+        let [x0, x1] =
+            [bounds.min_x, bounds.max_x].map(|x| self.index(x, self.origin_x, self.cols));
+        let [y0, y1] =
+            [bounds.min_y, bounds.max_y].map(|y| self.index(y, self.origin_y, self.rows));
         Span {
-            c0: self.index(bounds.min_x, self.origin_x, self.cols),
-            r0: self.index(bounds.min_y, self.origin_y, self.rows),
-            c1: self.index(bounds.max_x, self.origin_x, self.cols),
-            r1: self.index(bounds.max_y, self.origin_y, self.rows),
+            c0: x0.min(x1),
+            r0: y0.min(y1),
+            c1: x0.max(x1),
+            r1: y0.max(y1),
         }
     }
 
@@ -435,6 +443,32 @@ mod tests {
             r1: 12,
         };
         assert_eq!(span.cells(), 9 * 8);
+    }
+
+    #[test]
+    fn bounds_whose_minimum_lies_past_their_maximum_meet_the_cells_between_without_an_overflow() {
+        // Verifies: ARCH-engine-edits-nested-graph
+        // A box whose position rounds past its far side in `f32`: on each axis alone and on both,
+        // it lies in the cells between its two sides, as the box of its sides in order does.
+        let mut grid = Grid::new(Rect::new(0.0, 0.0, 100.0, 100.0), 10.0, 25);
+        let between: &[usize] = &[33, 34, 43, 44, 53, 54];
+        let cases = [
+            (Rect::new(48.0, 32.0, 32.0, 58.0), between),
+            (Rect::new(32.0, 58.0, 48.0, 32.0), between),
+            (Rect::new(48.0, 58.0, 32.0, 32.0), between),
+            (Rect::new(15.0, 5.0, 5.0, 5.0), &[0, 1]),
+        ];
+        for (bounds, cells) in cases {
+            grid.set(0, &bounds);
+            let holding: Vec<usize> = (0..grid.cells.len())
+                .filter(|&i| grid.cells[i].contains(&0))
+                .collect();
+            assert_eq!(holding, cells, "{bounds:?}");
+            assert_eq!(grid.span(&bounds).cells(), cells.len(), "{bounds:?}");
+            let mut out = Vec::new();
+            grid.candidates(&bounds, &mut out);
+            assert_eq!(out, [0], "{bounds:?}");
+        }
     }
 
     #[test]
