@@ -15,6 +15,7 @@ import type {
   NodePatch,
   RegionData,
   Side,
+  WorldBox,
 } from "comb";
 import { applyChange } from "comb";
 import {
@@ -47,14 +48,6 @@ import {
  *  a text longer than one may be, or an `EngineLostError` once its engine is lost. */
 export interface Refusal {
   error: unknown;
-}
-
-/** A box in the world: its top left corner and its size. */
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
 }
 
 /** Why a connection between two nodes is refused where one of them has no kind, as the node of a
@@ -126,7 +119,7 @@ export class Diagram {
   /** The world box of node or region `id` as Comb keeps it, a region within a region as the
    *  notation diagram's nested partitions among them (API-host-asks-world-box). None for a border
    *  node, which the example places by the node it rides, or an identifier Comb does not hold. */
-  box(id: string): Box | undefined {
+  box(id: string): WorldBox | undefined {
     if (this.node(id)?.attachedTo !== undefined) return undefined;
     return this.comb.boxOf(id);
   }
@@ -159,7 +152,7 @@ export class Diagram {
   /** The deepest node or region the world point (`x`, `y`) lies in, of those `holds` accepts by
    *  identifier, none where it lies in none. */
   deepestAt(x: number, y: number, holds: (id: string) => boolean): string | undefined {
-    const inside = (box: Box | undefined) =>
+    const inside = (box: WorldBox | undefined) =>
       box !== undefined &&
       x >= box.x &&
       x <= box.x + box.width &&
