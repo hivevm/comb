@@ -64,6 +64,9 @@ its self-test, as do the self-tests of the engine and the bundle checks.
   reads, than `Cargo.toml`, or than `Cargo.lock` (`scripts/check-engine.sh`), naming the file and
   `bun run build:engine`; so does `bun run dev`, which serves the example to Playwright
 - **Lint:** `bun run lint` — rustfmt, clippy, ESLint, and Prettier
+- **Corpus:** `bun run corpus` — writes the columns the shell writes of each case of
+  `packages/comb/src/bridge/corpus.ts` into `crates/engine-wasm/src/graph_data/corpus.rs.in`, which
+  the bridge crate's tests include; `bun test` fails while that file is stale
 - **Run:** `bun run example`, or the launch configuration **Example: metric tree** in VS Code,
   which opens the example in the host's browser; `?copies=3334` opens it with 50,010 nodes;
   `bun run example:uml`, or the launch configuration **Example: UML**, opens the UML example the

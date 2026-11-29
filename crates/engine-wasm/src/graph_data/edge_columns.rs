@@ -282,6 +282,7 @@ fn side_of(code: u8) -> Option<Dock> {
 /// label's place, or none; an arrowhead or a side whose string names none, a side beside an end on
 /// an edge or left out beside one on a node, and a path parameter outside 0 to 1 are no such
 /// value, and the first pass finds them.
+#[cfg_attr(test, derive(Debug))]
 pub struct EdgeColumns<'a> {
     pub ids: &'a [String],
     pub id_bounds: &'a [u32],

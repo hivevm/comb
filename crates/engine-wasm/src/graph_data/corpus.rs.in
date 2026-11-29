@@ -1,0 +1,3398 @@
+// Written by `bun run corpus` from `packages/comb/src/bridge/corpus.ts`; not edited by hand.
+// The bridge crate's tests include it in `corpus.rs` (API-bridge-hands-node-shape-parts).
+
+/// The cases of the corpus.
+const CASES: &[Case] = &[
+    Case {
+        name: "a load the bridge accepts",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::List(&[Data::Number(4.0), Data::Number(2.0)])), ("isContainer", Data::Bool(true)), ("height", Data::Number(40.0)), ("resizable", Data::Bool(true)), ("divide", Data::Text("across")), ("regions", Data::List(&[Data::Object(&[("id", Data::Text("r")), ("size", Data::Number(30.0)), ("line", Data::List(&[Data::Number(4.0), Data::Number(2.0)])), ("name", Data::Text("upper"))]), Data::Object(&[("id", Data::Text("s")), ("size", Data::Number(30.0)), ("line", Data::Text("solid")), ("divide", Data::Text("down"))]), Data::Object(&[("id", Data::Text("t")), ("size", Data::Number(30.0)), ("line", Data::Text("solid")), ("of", Data::Number(1.0))])]))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("ellipse")), ("content", Data::List(&[Data::List(&[Data::Object(&[("kind", Data::Text("text")), ("role", Data::Text("title")), ("text", Data::Text("Title 😀"))])]), Data::Text("separator"), Data::List(&[Data::Object(&[("kind", Data::Text("badge")), ("text", Data::Text("Done")), ("color", Data::Number(3368601.0))]), Data::Object(&[("kind", Data::Text("icon")), ("name", Data::Text("bet"))]), Data::Object(&[("kind", Data::Text("action")), ("text", Data::Text("Open")), ("id", Data::Text("open"))])]), Data::List(&[Data::Object(&[("kind", Data::Text("metric")), ("caption", Data::Text("Rate")), ("value", Data::Text("9")), ("trend", Data::Object(&[("text", Data::Text("+1")), ("direction", Data::Text("up")), ("color", Data::Number(3368601.0))]))])]), Data::List(&[Data::Object(&[("kind", Data::Text("progress")), ("segments", Data::List(&[Data::Object(&[("fraction", Data::Number(0.5)), ("color", Data::Number(3368601.0))])]))])])])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("container", Data::Text("r")), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("p")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("attachedTo", Data::Text("a")), ("side", Data::Text("top")), ("offset", Data::Number(0.5)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Number(3368601.0)), ("arrow", Data::Text("open")), ("source", Data::Text("a")), ("sourceSide", Data::Text("bottom")), ("target", Data::Text("b")), ("targetSide", Data::Text("top")), ("labels", Data::List(&[Data::Object(&[("id", Data::Text("m")), ("text", Data::Text("xxxxx")), ("t", Data::Number(0.5)), ("offset", Data::Number(30.0)), ("background", Data::Number(3368601.0))])])), ("dash", Data::List(&[Data::Number(4.0), Data::Number(2.0)])), ("lightning", Data::Bool(true))]),
+                Data::Object(&[("id", Data::Text("f")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("sourceEdge", Data::Text("e")), ("sourceT", Data::Number(0.5)), ("target", Data::Text("b")), ("targetSide", Data::Text("left"))]),
+            ])),
+        ]),
+        nodes: nodes_0,
+        edges: edges_0,
+        refusal: None,
+    },
+    Case {
+        name: "a node that is no border node and gives side",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("side", Data::Text("top")), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_1,
+        edges: edges_1,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidAttachment")), ("node", Data::Text("b")), ("field", Data::Text("side"))])),
+    },
+    Case {
+        name: "a node that is no border node and gives offset",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("offset", Data::Number(0.5)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_2,
+        edges: edges_2,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidAttachment")), ("node", Data::Text("b")), ("field", Data::Text("offset"))])),
+    },
+    Case {
+        name: "a node's Item",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Bool(false),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_3,
+        edges: edges_3,
+        refusal: Some(Data::Object(&[("kind", Data::Text("malformed")), ("message", Data::Text("the value does not have the shape the bridge expects"))])),
+    },
+    Case {
+        name: "a node's Id",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Bool(false)), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_4,
+        edges: edges_4,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("nodes")), ("index", Data::Number(0.0)), ("field", Data::Text("id")), ("expected", Data::Text("a well-formed string of at most 256 code units"))])),
+    },
+    Case {
+        name: "a node's X",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Bool(false)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_5,
+        edges: edges_5,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("nodes")), ("index", Data::Number(0.0)), ("id", Data::Text("a")), ("field", Data::Text("x")), ("expected", Data::Text("a finite number"))])),
+    },
+    Case {
+        name: "a node's Y",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Bool(false)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_6,
+        edges: edges_6,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("nodes")), ("index", Data::Number(0.0)), ("id", Data::Text("a")), ("field", Data::Text("y")), ("expected", Data::Text("a finite number"))])),
+    },
+    Case {
+        name: "a node's Width",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Bool(false)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_7,
+        edges: edges_7,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("nodes")), ("index", Data::Number(0.0)), ("id", Data::Text("a")), ("field", Data::Text("width")), ("expected", Data::Text("a finite number of 0 or more"))])),
+    },
+    Case {
+        name: "a node's Height",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid")), ("height", Data::Bool(false))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_8,
+        edges: edges_8,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("nodes")), ("index", Data::Number(0.0)), ("id", Data::Text("a")), ("field", Data::Text("height")), ("expected", Data::Text("a finite number above 0, or none"))])),
+    },
+    Case {
+        name: "a node's Shape",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Bool(false)), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_9,
+        edges: edges_9,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("nodes")), ("index", Data::Number(0.0)), ("id", Data::Text("a")), ("field", Data::Text("shape")), ("expected", Data::Text("\"rectangle\", \"rounded-rectangle\", \"ellipse\", \"circle\", \"ringed-circle\", \"diamond\", \"bar\", \"pentagon\", \"notched-rectangle\", \"note\", \"frame\", \"crossed-circle\", \"cross\", \"actor\", or \"hourglass\""))])),
+    },
+    Case {
+        name: "a node's Outline",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Bool(false))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_10,
+        edges: edges_10,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("nodes")), ("index", Data::Number(0.0)), ("id", Data::Text("a")), ("field", Data::Text("outline")), ("expected", Data::Text("\"solid\", \"none\", or a dash pattern, or none"))])),
+    },
+    Case {
+        name: "a node's Container",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("container", Data::Bool(false)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_11,
+        edges: edges_11,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("nodes")), ("index", Data::Number(0.0)), ("id", Data::Text("a")), ("field", Data::Text("container")), ("expected", Data::Text("the identifier of a container, or none"))])),
+    },
+    Case {
+        name: "a node's IsContainer",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid")), ("isContainer", Data::Text("yes"))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_12,
+        edges: edges_12,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("nodes")), ("index", Data::Number(0.0)), ("id", Data::Text("a")), ("field", Data::Text("isContainer")), ("expected", Data::Text("true or false, or none"))])),
+    },
+    Case {
+        name: "a node's Resizable",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid")), ("resizable", Data::Text("yes"))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_13,
+        edges: edges_13,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("nodes")), ("index", Data::Number(0.0)), ("id", Data::Text("a")), ("field", Data::Text("resizable")), ("expected", Data::Text("true or false, or none"))])),
+    },
+    Case {
+        name: "a node's Divide",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid")), ("divide", Data::Bool(true))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_14,
+        edges: edges_14,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("nodes")), ("index", Data::Number(0.0)), ("id", Data::Text("a")), ("field", Data::Text("divide")), ("expected", Data::Text("\"across\" or \"down\", or none where the node has no regions"))])),
+    },
+    Case {
+        name: "a node's Regions",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid")), ("regions", Data::Bool(false))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_15,
+        edges: edges_15,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("nodes")), ("index", Data::Number(0.0)), ("id", Data::Text("a")), ("field", Data::Text("regions")), ("expected", Data::Text("a list of regions, each with a string id, a size, a line, and a name of at most 1,000 code units or none, or none"))])),
+    },
+    Case {
+        name: "a node's AttachedTo",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("attachedTo", Data::Bool(false)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_16,
+        edges: edges_16,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("nodes")), ("index", Data::Number(1.0)), ("id", Data::Text("b")), ("field", Data::Text("attachedTo")), ("expected", Data::Text("the identifier of a node, or none"))])),
+    },
+    Case {
+        name: "a node's Side",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("attachedTo", Data::Text("a")), ("side", Data::Bool(false)), ("offset", Data::Number(0.5)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_17,
+        edges: edges_17,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("nodes")), ("index", Data::Number(1.0)), ("id", Data::Text("b")), ("field", Data::Text("side")), ("expected", Data::Text("\"top\", \"right\", \"bottom\", or \"left\""))])),
+    },
+    Case {
+        name: "a node's Offset",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("attachedTo", Data::Text("a")), ("side", Data::Text("top")), ("offset", Data::Bool(false)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_18,
+        edges: edges_18,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("nodes")), ("index", Data::Number(1.0)), ("id", Data::Text("b")), ("field", Data::Text("offset")), ("expected", Data::Text("a finite number"))])),
+    },
+    Case {
+        name: "a node's Content",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::Bool(false)), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_19,
+        edges: edges_19,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("nodes")), ("index", Data::Number(0.0)), ("id", Data::Text("a")), ("field", Data::Text("content")), ("expected", Data::Text("a list of rows"))])),
+    },
+    Case {
+        name: "a node's Row",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[Data::Bool(false)])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_20,
+        edges: edges_20,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidContentShape")), ("index", Data::Number(0.0)), ("id", Data::Text("a")), ("row", Data::Number(0.0)), ("expected", Data::Text("a list of elements"))])),
+    },
+    Case {
+        name: "a node's Element",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[Data::List(&[Data::Bool(false)])])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_21,
+        edges: edges_21,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidContentShape")), ("index", Data::Number(0.0)), ("id", Data::Text("a")), ("row", Data::Number(0.0)), ("column", Data::Number(0.0)), ("expected", Data::Text("an object"))])),
+    },
+    Case {
+        name: "a node's Segments",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[Data::List(&[Data::Object(&[("kind", Data::Text("progress")), ("segments", Data::Bool(false))])])])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_22,
+        edges: edges_22,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidContentShape")), ("index", Data::Number(0.0)), ("id", Data::Text("a")), ("row", Data::Number(0.0)), ("column", Data::Number(0.0)), ("expected", Data::Text("a list of segments"))])),
+    },
+    Case {
+        name: "a node's Segment",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[Data::List(&[Data::Object(&[("kind", Data::Text("progress")), ("segments", Data::List(&[Data::Bool(false)]))])])])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[])),
+        ]),
+        nodes: nodes_23,
+        edges: edges_23,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidContentShape")), ("index", Data::Number(0.0)), ("id", Data::Text("a")), ("row", Data::Number(0.0)), ("column", Data::Number(0.0)), ("expected", Data::Text("an object"))])),
+    },
+    Case {
+        name: "an edge's Item",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Bool(false),
+            ])),
+        ]),
+        nodes: nodes_24,
+        edges: edges_24,
+        refusal: Some(Data::Object(&[("kind", Data::Text("malformed")), ("message", Data::Text("the value does not have the shape the bridge expects"))])),
+    },
+    Case {
+        name: "an edge's Id",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Bool(false)), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("source", Data::Text("a")), ("sourceSide", Data::Text("right")), ("target", Data::Text("b")), ("targetSide", Data::Text("left"))]),
+            ])),
+        ]),
+        nodes: nodes_25,
+        edges: edges_25,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(0.0)), ("field", Data::Text("id")), ("expected", Data::Text("a well-formed string of at most 256 code units"))])),
+    },
+    Case {
+        name: "an edge's Source",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("source", Data::Bool(false)), ("sourceSide", Data::Text("right")), ("target", Data::Text("b")), ("targetSide", Data::Text("left"))]),
+            ])),
+        ]),
+        nodes: nodes_26,
+        edges: edges_26,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(0.0)), ("id", Data::Text("e")), ("field", Data::Text("source")), ("expected", Data::Text("a well-formed string of at most 256 code units"))])),
+    },
+    Case {
+        name: "an edge's SourceEdge",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("source", Data::Text("a")), ("sourceEdge", Data::Bool(false)), ("target", Data::Text("b")), ("targetSide", Data::Text("left"))]),
+            ])),
+        ]),
+        nodes: nodes_27,
+        edges: edges_27,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(0.0)), ("id", Data::Text("e")), ("field", Data::Text("sourceEdge")), ("expected", Data::Text("a well-formed string of at most 256 code units, where the end names no node"))])),
+    },
+    Case {
+        name: "an edge's SourceT",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("d")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("source", Data::Text("a")), ("sourceSide", Data::Text("right")), ("target", Data::Text("b")), ("targetSide", Data::Text("left"))]),
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("sourceEdge", Data::Text("d")), ("sourceT", Data::Bool(false)), ("target", Data::Text("b")), ("targetSide", Data::Text("left"))]),
+            ])),
+        ]),
+        nodes: nodes_28,
+        edges: edges_28,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(1.0)), ("id", Data::Text("e")), ("field", Data::Text("sourceT")), ("expected", Data::Text("a number from 0 to 1"))])),
+    },
+    Case {
+        name: "an edge's Target",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("source", Data::Text("a")), ("sourceSide", Data::Text("right")), ("target", Data::Bool(false)), ("targetSide", Data::Text("left"))]),
+            ])),
+        ]),
+        nodes: nodes_29,
+        edges: edges_29,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(0.0)), ("id", Data::Text("e")), ("field", Data::Text("target")), ("expected", Data::Text("a well-formed string of at most 256 code units"))])),
+    },
+    Case {
+        name: "an edge's TargetEdge",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("source", Data::Text("a")), ("sourceSide", Data::Text("right")), ("target", Data::Text("b")), ("targetEdge", Data::Bool(false))]),
+            ])),
+        ]),
+        nodes: nodes_30,
+        edges: edges_30,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(0.0)), ("id", Data::Text("e")), ("field", Data::Text("targetEdge")), ("expected", Data::Text("a well-formed string of at most 256 code units, where the end names no node"))])),
+    },
+    Case {
+        name: "an edge's TargetT",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("d")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("source", Data::Text("a")), ("sourceSide", Data::Text("right")), ("target", Data::Text("b")), ("targetSide", Data::Text("left"))]),
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("source", Data::Text("a")), ("sourceSide", Data::Text("right")), ("targetEdge", Data::Text("d")), ("targetT", Data::Bool(false))]),
+            ])),
+        ]),
+        nodes: nodes_31,
+        edges: edges_31,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(1.0)), ("id", Data::Text("e")), ("field", Data::Text("targetT")), ("expected", Data::Text("a number from 0 to 1"))])),
+    },
+    Case {
+        name: "an edge's Label",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("source", Data::Text("a")), ("sourceSide", Data::Text("right")), ("target", Data::Text("b")), ("targetSide", Data::Text("left")), ("label", Data::Bool(false))]),
+            ])),
+        ]),
+        nodes: nodes_32,
+        edges: edges_32,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(0.0)), ("id", Data::Text("e")), ("field", Data::Text("label")), ("expected", Data::Text("nothing: an edge carries labels, a list of edge labels, in its stead"))])),
+    },
+    Case {
+        name: "an edge's Labels",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("source", Data::Text("a")), ("sourceSide", Data::Text("right")), ("target", Data::Text("b")), ("targetSide", Data::Text("left")), ("labels", Data::Bool(false))]),
+            ])),
+        ]),
+        nodes: nodes_33,
+        edges: edges_33,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(0.0)), ("id", Data::Text("e")), ("field", Data::Text("labels")), ("expected", Data::Text("a list of edge labels, or none"))])),
+    },
+    Case {
+        name: "an edge's LabelItem",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("source", Data::Text("a")), ("sourceSide", Data::Text("right")), ("target", Data::Text("b")), ("targetSide", Data::Text("left")), ("labels", Data::List(&[Data::Bool(false)]))]),
+            ])),
+        ]),
+        nodes: nodes_34,
+        edges: edges_34,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(0.0)), ("id", Data::Text("e")), ("field", Data::Text("labels[0]")), ("expected", Data::Text("an object"))])),
+    },
+    Case {
+        name: "an edge's LabelId",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("source", Data::Text("a")), ("sourceSide", Data::Text("right")), ("target", Data::Text("b")), ("targetSide", Data::Text("left")), ("labels", Data::List(&[Data::Object(&[("id", Data::Bool(false)), ("text", Data::Text("x")), ("t", Data::Number(0.5)), ("offset", Data::Number(0.0))])]))]),
+            ])),
+        ]),
+        nodes: nodes_35,
+        edges: edges_35,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(0.0)), ("id", Data::Text("e")), ("field", Data::Text("labels[0].id")), ("expected", Data::Text("a well-formed string of at most 256 code units"))])),
+    },
+    Case {
+        name: "an edge's LabelT",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("source", Data::Text("a")), ("sourceSide", Data::Text("right")), ("target", Data::Text("b")), ("targetSide", Data::Text("left")), ("labels", Data::List(&[Data::Object(&[("id", Data::Text("m")), ("text", Data::Text("x")), ("t", Data::Bool(false)), ("offset", Data::Number(0.0))])]))]),
+            ])),
+        ]),
+        nodes: nodes_36,
+        edges: edges_36,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(0.0)), ("id", Data::Text("e")), ("field", Data::Text("labels[0].t")), ("expected", Data::Text("a finite number, or none"))])),
+    },
+    Case {
+        name: "an edge's LabelOffset",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("source", Data::Text("a")), ("sourceSide", Data::Text("right")), ("target", Data::Text("b")), ("targetSide", Data::Text("left")), ("labels", Data::List(&[Data::Object(&[("id", Data::Text("m")), ("text", Data::Text("x")), ("t", Data::Number(0.5)), ("offset", Data::Bool(false))])]))]),
+            ])),
+        ]),
+        nodes: nodes_37,
+        edges: edges_37,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(0.0)), ("id", Data::Text("e")), ("field", Data::Text("labels[0].offset")), ("expected", Data::Text("a finite number, or none"))])),
+    },
+    Case {
+        name: "an edge's Color",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Bool(false)), ("arrow", Data::Text("end")), ("source", Data::Text("a")), ("sourceSide", Data::Text("right")), ("target", Data::Text("b")), ("targetSide", Data::Text("left"))]),
+            ])),
+        ]),
+        nodes: nodes_38,
+        edges: edges_38,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(0.0)), ("id", Data::Text("e")), ("field", Data::Text("color")), ("expected", Data::Text("an integer from 0 to 0xFFFFFF"))])),
+    },
+    Case {
+        name: "an edge's Dash",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("source", Data::Text("a")), ("sourceSide", Data::Text("right")), ("target", Data::Text("b")), ("targetSide", Data::Text("left")), ("dash", Data::Bool(false))]),
+            ])),
+        ]),
+        nodes: nodes_39,
+        edges: edges_39,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(0.0)), ("id", Data::Text("e")), ("field", Data::Text("dash")), ("expected", Data::Text("a list of two finite numbers, or none"))])),
+    },
+    Case {
+        name: "an edge's Arrow",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Number(10133933.0)), ("arrow", Data::Bool(false)), ("source", Data::Text("a")), ("sourceSide", Data::Text("right")), ("target", Data::Text("b")), ("targetSide", Data::Text("left"))]),
+            ])),
+        ]),
+        nodes: nodes_40,
+        edges: edges_40,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(0.0)), ("id", Data::Text("e")), ("field", Data::Text("arrow")), ("expected", Data::Text("\"end\", \"open\", \"hollow\", or \"none\""))])),
+    },
+    Case {
+        name: "an edge's Lightning",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("source", Data::Text("a")), ("sourceSide", Data::Text("right")), ("target", Data::Text("b")), ("targetSide", Data::Text("left")), ("lightning", Data::Number(0.0))]),
+            ])),
+        ]),
+        nodes: nodes_41,
+        edges: edges_41,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(0.0)), ("id", Data::Text("e")), ("field", Data::Text("lightning")), ("expected", Data::Text("true or false, or none"))])),
+    },
+    Case {
+        name: "an edge's SourceSide",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("source", Data::Text("a")), ("sourceSide", Data::Bool(false)), ("target", Data::Text("b")), ("targetSide", Data::Text("left"))]),
+            ])),
+        ]),
+        nodes: nodes_42,
+        edges: edges_42,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(0.0)), ("id", Data::Text("e")), ("field", Data::Text("sourceSide")), ("expected", Data::Text("\"top\", \"right\", \"bottom\", \"left\", or \"outline\" where the end lies on a node, none where it lies on an edge"))])),
+    },
+    Case {
+        name: "an edge's TargetSide",
+        items: Data::Object(&[
+            ("nodes", Data::List(&[
+                Data::Object(&[("id", Data::Text("a")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+                Data::Object(&[("id", Data::Text("b")), ("width", Data::Number(40.0)), ("shape", Data::Text("rectangle")), ("content", Data::List(&[])), ("x", Data::Number(0.0)), ("y", Data::Number(0.0)), ("outline", Data::Text("solid"))]),
+            ])),
+            ("edges", Data::List(&[
+                Data::Object(&[("id", Data::Text("e")), ("color", Data::Number(10133933.0)), ("arrow", Data::Text("end")), ("source", Data::Text("a")), ("sourceSide", Data::Text("right")), ("target", Data::Text("b")), ("targetSide", Data::Bool(false))]),
+            ])),
+        ]),
+        nodes: nodes_43,
+        edges: edges_43,
+        refusal: Some(Data::Object(&[("kind", Data::Text("invalidField")), ("list", Data::Text("edges")), ("index", Data::Number(0.0)), ("id", Data::Text("e")), ("field", Data::Text("targetSide")), ("expected", Data::Text("\"top\", \"right\", \"bottom\", \"left\", or \"outline\" where the end lies on a node, none where it lies on an edge"))])),
+    },
+];
+
+/// The node columns of "a load the bridge accepts".
+fn nodes_0() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["abp"]),
+        id_bounds: vec![0, 1, 2, 3],
+        x: vec![0.0, 0.0, 0.0],
+        y: vec![0.0, 0.0, 0.0],
+        width: vec![40.0, 40.0, 40.0],
+        has_height: vec![1, 0, 0],
+        height: vec![40.0, 0.0, 0.0],
+        shape: vec![0, 2, 0],
+        outline: vec![2, 0, 0],
+        outline_dash: vec![4.0, 0.0, 0.0],
+        outline_gap: vec![2.0, 0.0, 0.0],
+        has_container: vec![0, 1, 0],
+        container: vec![0, 3, 0],
+        is_container: vec![1, 0, 0],
+        resizable: vec![1, 0, 0],
+        divide: vec![1, 0, 0],
+        regions: OwnedRegions {
+            ids: strings(&["rst"]),
+            id_bounds: vec![0, 1, 2, 3],
+            of: vec![0, 0, 4],
+            size: vec![30.0, 30.0, 30.0],
+            divide: vec![0, 2, 0],
+            has_dash: vec![1, 0, 0],
+            dash: vec![4.0, 0.0, 0.0],
+            gap: vec![2.0, 0.0, 0.0],
+            named: vec![1, 0, 0],
+            names: strings(&["upper"]),
+            name_bounds: vec![0, 5],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0, 1],
+        attached: vec![0, 0, 0],
+        side: vec![0, 0, 0],
+        offset: vec![0.0, 0.0, 0.5],
+        given: vec![3, 7, 24],
+        content: ContentData {
+            row_bounds: vec![0, 0, 5, 5],
+            element_bounds: vec![0, 1, 1, 4, 5, 6],
+            separators: vec![0, 1, 0, 0, 0],
+            kinds: vec![0, 2, 5, 1, 4, 3],
+            weights: vec![1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+            roles: vec![0, 0, 0, 0, 0, 0],
+            directions: vec![0, 0, 0, 0, 0, 0],
+            colors: vec![f64::NAN, 3368601.0, f64::NAN, f64::NAN, 3368601.0, f64::NAN],
+            segment_bounds: vec![0, 0, 0, 0, 0, 0, 1],
+            fractions: vec![0.5],
+            segment_colors: vec![3368601.0],
+            texts: strings(&["Title 😀DoneOpenRate9+1"]),
+            text_bounds: vec![0, 8, 12, 16, 20, 21, 23],
+            text_valid: vec![1, 1, 1, 1, 1, 1],
+            names: strings(&["betopen"]),
+            name_bounds: vec![0, 3, 7],
+            name_valid: vec![1, 1],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a load the bridge accepts".
+fn edges_0() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["ef"]),
+        id_bounds: vec![0, 1, 2],
+        sources: strings(&["ae"]),
+        source_bounds: vec![0, 1, 2],
+        source_on_edge: vec![0, 1],
+        source_t: vec![0.0, 0.5],
+        targets: strings(&["bb"]),
+        target_bounds: vec![0, 1, 2],
+        target_on_edge: vec![0, 0],
+        target_t: vec![0.0, 0.0],
+        label_bounds: vec![0, 1, 1],
+        label_ids: strings(&["m"]),
+        label_id_bounds: vec![0, 1],
+        label_texts: strings(&["xxxxx"]),
+        label_text_bounds: vec![0, 5],
+        label_texts_valid: vec![1],
+        label_t: vec![0.5],
+        label_offset: vec![30.0],
+        has_background: vec![1],
+        background: vec![3368601.0],
+        color: vec![3368601.0, 10133933.0],
+        has_dash: vec![1, 0],
+        dash: vec![4.0, 0.0],
+        gap: vec![2.0, 0.0],
+        arrow: vec![2, 0],
+        lightning: vec![1, 0],
+        source_side: vec![2, 6],
+        target_side: vec![0, 3],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node that is no border node and gives side".
+fn nodes_1() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 11],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node that is no border node and gives side".
+fn edges_1() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node that is no border node and gives offset".
+fn nodes_2() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 19],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node that is no border node and gives offset".
+fn edges_2() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's Item".
+fn nodes_3() -> OwnedColumns {
+    OwnedColumns {
+        id_bounds: vec![0, 0],
+        x: vec![0.0],
+        y: vec![0.0],
+        width: vec![0.0],
+        has_height: vec![0],
+        height: vec![0.0],
+        shape: vec![0],
+        outline: vec![0],
+        outline_dash: vec![0.0],
+        outline_gap: vec![0.0],
+        has_container: vec![0],
+        container: vec![0],
+        is_container: vec![0],
+        resizable: vec![0],
+        divide: vec![0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0],
+        attached: vec![0],
+        side: vec![0],
+        offset: vec![0.0],
+        given: vec![0],
+        content: ContentData {
+            row_bounds: vec![0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 0, field: NodeField::Item, row: None, column: None }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's Item".
+fn edges_3() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's Id".
+fn nodes_4() -> OwnedColumns {
+    OwnedColumns {
+        id_bounds: vec![0, 0],
+        x: vec![0.0],
+        y: vec![0.0],
+        width: vec![40.0],
+        has_height: vec![0],
+        height: vec![0.0],
+        shape: vec![0],
+        outline: vec![0],
+        outline_dash: vec![0.0],
+        outline_gap: vec![0.0],
+        has_container: vec![0],
+        container: vec![0],
+        is_container: vec![0],
+        resizable: vec![0],
+        divide: vec![0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0],
+        attached: vec![0],
+        side: vec![0],
+        offset: vec![0.0],
+        given: vec![3],
+        content: ContentData {
+            row_bounds: vec![0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 0, field: NodeField::Id, row: None, column: None }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's Id".
+fn edges_4() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's X".
+fn nodes_5() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["a"]),
+        id_bounds: vec![0, 1],
+        x: vec![0.0],
+        y: vec![0.0],
+        width: vec![40.0],
+        has_height: vec![0],
+        height: vec![0.0],
+        shape: vec![0],
+        outline: vec![0],
+        outline_dash: vec![0.0],
+        outline_gap: vec![0.0],
+        has_container: vec![0],
+        container: vec![0],
+        is_container: vec![0],
+        resizable: vec![0],
+        divide: vec![0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0],
+        attached: vec![0],
+        side: vec![0],
+        offset: vec![0.0],
+        given: vec![3],
+        content: ContentData {
+            row_bounds: vec![0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 0, field: NodeField::X, row: None, column: None }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's X".
+fn edges_5() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's Y".
+fn nodes_6() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["a"]),
+        id_bounds: vec![0, 1],
+        x: vec![0.0],
+        y: vec![0.0],
+        width: vec![40.0],
+        has_height: vec![0],
+        height: vec![0.0],
+        shape: vec![0],
+        outline: vec![0],
+        outline_dash: vec![0.0],
+        outline_gap: vec![0.0],
+        has_container: vec![0],
+        container: vec![0],
+        is_container: vec![0],
+        resizable: vec![0],
+        divide: vec![0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0],
+        attached: vec![0],
+        side: vec![0],
+        offset: vec![0.0],
+        given: vec![3],
+        content: ContentData {
+            row_bounds: vec![0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 0, field: NodeField::Y, row: None, column: None }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's Y".
+fn edges_6() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's Width".
+fn nodes_7() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["a"]),
+        id_bounds: vec![0, 1],
+        x: vec![0.0],
+        y: vec![0.0],
+        width: vec![0.0],
+        has_height: vec![0],
+        height: vec![0.0],
+        shape: vec![0],
+        outline: vec![0],
+        outline_dash: vec![0.0],
+        outline_gap: vec![0.0],
+        has_container: vec![0],
+        container: vec![0],
+        is_container: vec![0],
+        resizable: vec![0],
+        divide: vec![0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0],
+        attached: vec![0],
+        side: vec![0],
+        offset: vec![0.0],
+        given: vec![3],
+        content: ContentData {
+            row_bounds: vec![0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 0, field: NodeField::Width, row: None, column: None }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's Width".
+fn edges_7() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's Height".
+fn nodes_8() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["a"]),
+        id_bounds: vec![0, 1],
+        x: vec![0.0],
+        y: vec![0.0],
+        width: vec![40.0],
+        has_height: vec![0],
+        height: vec![0.0],
+        shape: vec![0],
+        outline: vec![0],
+        outline_dash: vec![0.0],
+        outline_gap: vec![0.0],
+        has_container: vec![0],
+        container: vec![0],
+        is_container: vec![0],
+        resizable: vec![0],
+        divide: vec![0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0],
+        attached: vec![0],
+        side: vec![0],
+        offset: vec![0.0],
+        given: vec![3],
+        content: ContentData {
+            row_bounds: vec![0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 0, field: NodeField::Height, row: None, column: None }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's Height".
+fn edges_8() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's Shape".
+fn nodes_9() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["a"]),
+        id_bounds: vec![0, 1],
+        x: vec![0.0],
+        y: vec![0.0],
+        width: vec![40.0],
+        has_height: vec![0],
+        height: vec![0.0],
+        shape: vec![0],
+        outline: vec![0],
+        outline_dash: vec![0.0],
+        outline_gap: vec![0.0],
+        has_container: vec![0],
+        container: vec![0],
+        is_container: vec![0],
+        resizable: vec![0],
+        divide: vec![0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0],
+        attached: vec![0],
+        side: vec![0],
+        offset: vec![0.0],
+        given: vec![3],
+        content: ContentData {
+            row_bounds: vec![0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 0, field: NodeField::Shape, row: None, column: None }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's Shape".
+fn edges_9() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's Outline".
+fn nodes_10() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["a"]),
+        id_bounds: vec![0, 1],
+        x: vec![0.0],
+        y: vec![0.0],
+        width: vec![40.0],
+        has_height: vec![0],
+        height: vec![0.0],
+        shape: vec![0],
+        outline: vec![0],
+        outline_dash: vec![0.0],
+        outline_gap: vec![0.0],
+        has_container: vec![0],
+        container: vec![0],
+        is_container: vec![0],
+        resizable: vec![0],
+        divide: vec![0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0],
+        attached: vec![0],
+        side: vec![0],
+        offset: vec![0.0],
+        given: vec![3],
+        content: ContentData {
+            row_bounds: vec![0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 0, field: NodeField::Outline, row: None, column: None }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's Outline".
+fn edges_10() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's Container".
+fn nodes_11() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["a"]),
+        id_bounds: vec![0, 1],
+        x: vec![0.0],
+        y: vec![0.0],
+        width: vec![40.0],
+        has_height: vec![0],
+        height: vec![0.0],
+        shape: vec![0],
+        outline: vec![0],
+        outline_dash: vec![0.0],
+        outline_gap: vec![0.0],
+        has_container: vec![0],
+        container: vec![0],
+        is_container: vec![0],
+        resizable: vec![0],
+        divide: vec![0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0],
+        attached: vec![0],
+        side: vec![0],
+        offset: vec![0.0],
+        given: vec![7],
+        content: ContentData {
+            row_bounds: vec![0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 0, field: NodeField::Container, row: None, column: None }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's Container".
+fn edges_11() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's IsContainer".
+fn nodes_12() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["a"]),
+        id_bounds: vec![0, 1],
+        x: vec![0.0],
+        y: vec![0.0],
+        width: vec![40.0],
+        has_height: vec![0],
+        height: vec![0.0],
+        shape: vec![0],
+        outline: vec![0],
+        outline_dash: vec![0.0],
+        outline_gap: vec![0.0],
+        has_container: vec![0],
+        container: vec![0],
+        is_container: vec![0],
+        resizable: vec![0],
+        divide: vec![0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0],
+        attached: vec![0],
+        side: vec![0],
+        offset: vec![0.0],
+        given: vec![3],
+        content: ContentData {
+            row_bounds: vec![0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 0, field: NodeField::IsContainer, row: None, column: None }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's IsContainer".
+fn edges_12() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's Resizable".
+fn nodes_13() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["a"]),
+        id_bounds: vec![0, 1],
+        x: vec![0.0],
+        y: vec![0.0],
+        width: vec![40.0],
+        has_height: vec![0],
+        height: vec![0.0],
+        shape: vec![0],
+        outline: vec![0],
+        outline_dash: vec![0.0],
+        outline_gap: vec![0.0],
+        has_container: vec![0],
+        container: vec![0],
+        is_container: vec![0],
+        resizable: vec![0],
+        divide: vec![0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0],
+        attached: vec![0],
+        side: vec![0],
+        offset: vec![0.0],
+        given: vec![3],
+        content: ContentData {
+            row_bounds: vec![0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 0, field: NodeField::Resizable, row: None, column: None }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's Resizable".
+fn edges_13() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's Divide".
+fn nodes_14() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["a"]),
+        id_bounds: vec![0, 1],
+        x: vec![0.0],
+        y: vec![0.0],
+        width: vec![40.0],
+        has_height: vec![0],
+        height: vec![0.0],
+        shape: vec![0],
+        outline: vec![0],
+        outline_dash: vec![0.0],
+        outline_gap: vec![0.0],
+        has_container: vec![0],
+        container: vec![0],
+        is_container: vec![0],
+        resizable: vec![0],
+        divide: vec![0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0],
+        attached: vec![0],
+        side: vec![0],
+        offset: vec![0.0],
+        given: vec![3],
+        content: ContentData {
+            row_bounds: vec![0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 0, field: NodeField::Divide, row: None, column: None }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's Divide".
+fn edges_14() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's Regions".
+fn nodes_15() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["a"]),
+        id_bounds: vec![0, 1],
+        x: vec![0.0],
+        y: vec![0.0],
+        width: vec![40.0],
+        has_height: vec![0],
+        height: vec![0.0],
+        shape: vec![0],
+        outline: vec![0],
+        outline_dash: vec![0.0],
+        outline_gap: vec![0.0],
+        has_container: vec![0],
+        container: vec![0],
+        is_container: vec![0],
+        resizable: vec![0],
+        divide: vec![0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0],
+        attached: vec![0],
+        side: vec![0],
+        offset: vec![0.0],
+        given: vec![3],
+        content: ContentData {
+            row_bounds: vec![0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 0, field: NodeField::Regions, row: None, column: None }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's Regions".
+fn edges_15() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's AttachedTo".
+fn nodes_16() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 1, field: NodeField::AttachedTo, row: None, column: None }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's AttachedTo".
+fn edges_16() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's Side".
+fn nodes_17() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 1],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.5],
+        given: vec![3, 24],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 1, field: NodeField::Side, row: None, column: None }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's Side".
+fn edges_17() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's Offset".
+fn nodes_18() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 1],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 24],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 1, field: NodeField::Offset, row: None, column: None }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's Offset".
+fn edges_18() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's Content".
+fn nodes_19() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["a"]),
+        id_bounds: vec![0, 1],
+        x: vec![0.0],
+        y: vec![0.0],
+        width: vec![40.0],
+        has_height: vec![0],
+        height: vec![0.0],
+        shape: vec![0],
+        outline: vec![0],
+        outline_dash: vec![0.0],
+        outline_gap: vec![0.0],
+        has_container: vec![0],
+        container: vec![0],
+        is_container: vec![0],
+        resizable: vec![0],
+        divide: vec![0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0],
+        attached: vec![0],
+        side: vec![0],
+        offset: vec![0.0],
+        given: vec![3],
+        content: ContentData {
+            row_bounds: vec![0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 0, field: NodeField::Content, row: None, column: None }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's Content".
+fn edges_19() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's Row".
+fn nodes_20() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["a"]),
+        id_bounds: vec![0, 1],
+        x: vec![0.0],
+        y: vec![0.0],
+        width: vec![40.0],
+        has_height: vec![0],
+        height: vec![0.0],
+        shape: vec![0],
+        outline: vec![0],
+        outline_dash: vec![0.0],
+        outline_gap: vec![0.0],
+        has_container: vec![0],
+        container: vec![0],
+        is_container: vec![0],
+        resizable: vec![0],
+        divide: vec![0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0],
+        attached: vec![0],
+        side: vec![0],
+        offset: vec![0.0],
+        given: vec![3],
+        content: ContentData {
+            row_bounds: vec![0, 1],
+            element_bounds: vec![0, 0],
+            separators: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 0, field: NodeField::Row, row: Some(0), column: None }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's Row".
+fn edges_20() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's Element".
+fn nodes_21() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["a"]),
+        id_bounds: vec![0, 1],
+        x: vec![0.0],
+        y: vec![0.0],
+        width: vec![40.0],
+        has_height: vec![0],
+        height: vec![0.0],
+        shape: vec![0],
+        outline: vec![0],
+        outline_dash: vec![0.0],
+        outline_gap: vec![0.0],
+        has_container: vec![0],
+        container: vec![0],
+        is_container: vec![0],
+        resizable: vec![0],
+        divide: vec![0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0],
+        attached: vec![0],
+        side: vec![0],
+        offset: vec![0.0],
+        given: vec![3],
+        content: ContentData {
+            row_bounds: vec![0, 1],
+            element_bounds: vec![0, 1],
+            separators: vec![0],
+            kinds: vec![6],
+            weights: vec![f64::NAN],
+            roles: vec![0],
+            directions: vec![0],
+            colors: vec![f64::NAN],
+            segment_bounds: vec![0, 0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 0, field: NodeField::Element, row: Some(0), column: Some(0) }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's Element".
+fn edges_21() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's Segments".
+fn nodes_22() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["a"]),
+        id_bounds: vec![0, 1],
+        x: vec![0.0],
+        y: vec![0.0],
+        width: vec![40.0],
+        has_height: vec![0],
+        height: vec![0.0],
+        shape: vec![0],
+        outline: vec![0],
+        outline_dash: vec![0.0],
+        outline_gap: vec![0.0],
+        has_container: vec![0],
+        container: vec![0],
+        is_container: vec![0],
+        resizable: vec![0],
+        divide: vec![0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0],
+        attached: vec![0],
+        side: vec![0],
+        offset: vec![0.0],
+        given: vec![3],
+        content: ContentData {
+            row_bounds: vec![0, 1],
+            element_bounds: vec![0, 1],
+            separators: vec![0],
+            kinds: vec![3],
+            weights: vec![1.0],
+            roles: vec![0],
+            directions: vec![0],
+            colors: vec![f64::NAN],
+            segment_bounds: vec![0, 0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 0, field: NodeField::Segments, row: Some(0), column: Some(0) }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's Segments".
+fn edges_22() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "a node's Segment".
+fn nodes_23() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["a"]),
+        id_bounds: vec![0, 1],
+        x: vec![0.0],
+        y: vec![0.0],
+        width: vec![40.0],
+        has_height: vec![0],
+        height: vec![0.0],
+        shape: vec![0],
+        outline: vec![0],
+        outline_dash: vec![0.0],
+        outline_gap: vec![0.0],
+        has_container: vec![0],
+        container: vec![0],
+        is_container: vec![0],
+        resizable: vec![0],
+        divide: vec![0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0],
+        attached: vec![0],
+        side: vec![0],
+        offset: vec![0.0],
+        given: vec![3],
+        content: ContentData {
+            row_bounds: vec![0, 1],
+            element_bounds: vec![0, 1],
+            separators: vec![0],
+            kinds: vec![3],
+            weights: vec![1.0],
+            roles: vec![0],
+            directions: vec![0],
+            colors: vec![f64::NAN],
+            segment_bounds: vec![0, 1],
+            fractions: vec![f64::NAN],
+            segment_colors: vec![f64::NAN],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        refused: Some(Refused { index: 0, field: NodeField::Segment, row: Some(0), column: Some(0) }),
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "a node's Segment".
+fn edges_23() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0],
+        source_bounds: vec![0],
+        target_bounds: vec![0],
+        label_bounds: vec![0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "an edge's Item".
+fn nodes_24() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's Item".
+fn edges_24() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0, 0],
+        source_bounds: vec![0, 0],
+        source_on_edge: vec![0],
+        source_t: vec![0.0],
+        target_bounds: vec![0, 0],
+        target_on_edge: vec![0],
+        target_t: vec![0.0],
+        label_bounds: vec![0, 0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        color: vec![0.0],
+        has_dash: vec![0],
+        dash: vec![0.0],
+        gap: vec![0.0],
+        arrow: vec![0],
+        lightning: vec![0],
+        source_side: vec![0],
+        target_side: vec![0],
+        refused: Some((0, EdgeField::Item, None)),
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "an edge's Id".
+fn nodes_25() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's Id".
+fn edges_25() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        id_bounds: vec![0, 0],
+        sources: strings(&["a"]),
+        source_bounds: vec![0, 1],
+        source_on_edge: vec![0],
+        source_t: vec![0.0],
+        targets: strings(&["b"]),
+        target_bounds: vec![0, 1],
+        target_on_edge: vec![0],
+        target_t: vec![0.0],
+        label_bounds: vec![0, 0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        color: vec![10133933.0],
+        has_dash: vec![0],
+        dash: vec![0.0],
+        gap: vec![0.0],
+        arrow: vec![0],
+        lightning: vec![0],
+        source_side: vec![1],
+        target_side: vec![3],
+        refused: Some((0, EdgeField::Id, None)),
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "an edge's Source".
+fn nodes_26() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's Source".
+fn edges_26() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["e"]),
+        id_bounds: vec![0, 1],
+        source_bounds: vec![0, 0],
+        source_on_edge: vec![0],
+        source_t: vec![0.0],
+        targets: strings(&["b"]),
+        target_bounds: vec![0, 1],
+        target_on_edge: vec![0],
+        target_t: vec![0.0],
+        label_bounds: vec![0, 0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        color: vec![10133933.0],
+        has_dash: vec![0],
+        dash: vec![0.0],
+        gap: vec![0.0],
+        arrow: vec![0],
+        lightning: vec![0],
+        source_side: vec![1],
+        target_side: vec![3],
+        refused: Some((0, EdgeField::Source, None)),
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "an edge's SourceEdge".
+fn nodes_27() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's SourceEdge".
+fn edges_27() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["e"]),
+        id_bounds: vec![0, 1],
+        source_bounds: vec![0, 0],
+        source_on_edge: vec![1],
+        source_t: vec![f64::NAN],
+        targets: strings(&["b"]),
+        target_bounds: vec![0, 1],
+        target_on_edge: vec![0],
+        target_t: vec![0.0],
+        label_bounds: vec![0, 0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        color: vec![10133933.0],
+        has_dash: vec![0],
+        dash: vec![0.0],
+        gap: vec![0.0],
+        arrow: vec![0],
+        lightning: vec![0],
+        source_side: vec![6],
+        target_side: vec![3],
+        refused: Some((0, EdgeField::SourceEdge, None)),
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "an edge's SourceT".
+fn nodes_28() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's SourceT".
+fn edges_28() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["de"]),
+        id_bounds: vec![0, 1, 2],
+        sources: strings(&["ad"]),
+        source_bounds: vec![0, 1, 2],
+        source_on_edge: vec![0, 1],
+        source_t: vec![0.0, f64::NAN],
+        targets: strings(&["bb"]),
+        target_bounds: vec![0, 1, 2],
+        target_on_edge: vec![0, 0],
+        target_t: vec![0.0, 0.0],
+        label_bounds: vec![0, 0, 0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        color: vec![10133933.0, 10133933.0],
+        has_dash: vec![0, 0],
+        dash: vec![0.0, 0.0],
+        gap: vec![0.0, 0.0],
+        arrow: vec![0, 0],
+        lightning: vec![0, 0],
+        source_side: vec![1, 6],
+        target_side: vec![3, 3],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "an edge's Target".
+fn nodes_29() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's Target".
+fn edges_29() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["e"]),
+        id_bounds: vec![0, 1],
+        sources: strings(&["a"]),
+        source_bounds: vec![0, 1],
+        source_on_edge: vec![0],
+        source_t: vec![0.0],
+        target_bounds: vec![0, 0],
+        target_on_edge: vec![0],
+        target_t: vec![0.0],
+        label_bounds: vec![0, 0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        color: vec![10133933.0],
+        has_dash: vec![0],
+        dash: vec![0.0],
+        gap: vec![0.0],
+        arrow: vec![0],
+        lightning: vec![0],
+        source_side: vec![1],
+        target_side: vec![3],
+        refused: Some((0, EdgeField::Target, None)),
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "an edge's TargetEdge".
+fn nodes_30() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's TargetEdge".
+fn edges_30() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["e"]),
+        id_bounds: vec![0, 1],
+        sources: strings(&["a"]),
+        source_bounds: vec![0, 1],
+        source_on_edge: vec![0],
+        source_t: vec![0.0],
+        target_bounds: vec![0, 0],
+        target_on_edge: vec![1],
+        target_t: vec![f64::NAN],
+        label_bounds: vec![0, 0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        color: vec![10133933.0],
+        has_dash: vec![0],
+        dash: vec![0.0],
+        gap: vec![0.0],
+        arrow: vec![0],
+        lightning: vec![0],
+        source_side: vec![1],
+        target_side: vec![6],
+        refused: Some((0, EdgeField::TargetEdge, None)),
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "an edge's TargetT".
+fn nodes_31() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's TargetT".
+fn edges_31() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["de"]),
+        id_bounds: vec![0, 1, 2],
+        sources: strings(&["aa"]),
+        source_bounds: vec![0, 1, 2],
+        source_on_edge: vec![0, 0],
+        source_t: vec![0.0, 0.0],
+        targets: strings(&["bd"]),
+        target_bounds: vec![0, 1, 2],
+        target_on_edge: vec![0, 1],
+        target_t: vec![0.0, f64::NAN],
+        label_bounds: vec![0, 0, 0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        color: vec![10133933.0, 10133933.0],
+        has_dash: vec![0, 0],
+        dash: vec![0.0, 0.0],
+        gap: vec![0.0, 0.0],
+        arrow: vec![0, 0],
+        lightning: vec![0, 0],
+        source_side: vec![1, 1],
+        target_side: vec![3, 6],
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "an edge's Label".
+fn nodes_32() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's Label".
+fn edges_32() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["e"]),
+        id_bounds: vec![0, 1],
+        sources: strings(&["a"]),
+        source_bounds: vec![0, 1],
+        source_on_edge: vec![0],
+        source_t: vec![0.0],
+        targets: strings(&["b"]),
+        target_bounds: vec![0, 1],
+        target_on_edge: vec![0],
+        target_t: vec![0.0],
+        label_bounds: vec![0, 0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        color: vec![10133933.0],
+        has_dash: vec![0],
+        dash: vec![0.0],
+        gap: vec![0.0],
+        arrow: vec![0],
+        lightning: vec![0],
+        source_side: vec![1],
+        target_side: vec![3],
+        refused: Some((0, EdgeField::Label, None)),
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "an edge's Labels".
+fn nodes_33() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's Labels".
+fn edges_33() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["e"]),
+        id_bounds: vec![0, 1],
+        sources: strings(&["a"]),
+        source_bounds: vec![0, 1],
+        source_on_edge: vec![0],
+        source_t: vec![0.0],
+        targets: strings(&["b"]),
+        target_bounds: vec![0, 1],
+        target_on_edge: vec![0],
+        target_t: vec![0.0],
+        label_bounds: vec![0, 0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        color: vec![10133933.0],
+        has_dash: vec![0],
+        dash: vec![0.0],
+        gap: vec![0.0],
+        arrow: vec![0],
+        lightning: vec![0],
+        source_side: vec![1],
+        target_side: vec![3],
+        refused: Some((0, EdgeField::Labels, None)),
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "an edge's LabelItem".
+fn nodes_34() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's LabelItem".
+fn edges_34() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["e"]),
+        id_bounds: vec![0, 1],
+        sources: strings(&["a"]),
+        source_bounds: vec![0, 1],
+        source_on_edge: vec![0],
+        source_t: vec![0.0],
+        targets: strings(&["b"]),
+        target_bounds: vec![0, 1],
+        target_on_edge: vec![0],
+        target_t: vec![0.0],
+        label_bounds: vec![0, 1],
+        label_id_bounds: vec![0, 0],
+        label_text_bounds: vec![0, 0],
+        label_texts_valid: vec![0],
+        label_t: vec![0.0],
+        label_offset: vec![0.0],
+        has_background: vec![0],
+        background: vec![0.0],
+        color: vec![10133933.0],
+        has_dash: vec![0],
+        dash: vec![0.0],
+        gap: vec![0.0],
+        arrow: vec![0],
+        lightning: vec![0],
+        source_side: vec![1],
+        target_side: vec![3],
+        refused: Some((0, EdgeField::LabelItem, Some(0))),
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "an edge's LabelId".
+fn nodes_35() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's LabelId".
+fn edges_35() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["e"]),
+        id_bounds: vec![0, 1],
+        sources: strings(&["a"]),
+        source_bounds: vec![0, 1],
+        source_on_edge: vec![0],
+        source_t: vec![0.0],
+        targets: strings(&["b"]),
+        target_bounds: vec![0, 1],
+        target_on_edge: vec![0],
+        target_t: vec![0.0],
+        label_bounds: vec![0, 1],
+        label_id_bounds: vec![0, 0],
+        label_texts: strings(&["x"]),
+        label_text_bounds: vec![0, 1],
+        label_texts_valid: vec![1],
+        label_t: vec![0.5],
+        label_offset: vec![0.0],
+        has_background: vec![0],
+        background: vec![0.0],
+        color: vec![10133933.0],
+        has_dash: vec![0],
+        dash: vec![0.0],
+        gap: vec![0.0],
+        arrow: vec![0],
+        lightning: vec![0],
+        source_side: vec![1],
+        target_side: vec![3],
+        refused: Some((0, EdgeField::LabelId, Some(0))),
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "an edge's LabelT".
+fn nodes_36() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's LabelT".
+fn edges_36() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["e"]),
+        id_bounds: vec![0, 1],
+        sources: strings(&["a"]),
+        source_bounds: vec![0, 1],
+        source_on_edge: vec![0],
+        source_t: vec![0.0],
+        targets: strings(&["b"]),
+        target_bounds: vec![0, 1],
+        target_on_edge: vec![0],
+        target_t: vec![0.0],
+        label_bounds: vec![0, 1],
+        label_ids: strings(&["m"]),
+        label_id_bounds: vec![0, 1],
+        label_texts: strings(&["x"]),
+        label_text_bounds: vec![0, 1],
+        label_texts_valid: vec![1],
+        label_t: vec![0.0],
+        label_offset: vec![0.0],
+        has_background: vec![0],
+        background: vec![0.0],
+        color: vec![10133933.0],
+        has_dash: vec![0],
+        dash: vec![0.0],
+        gap: vec![0.0],
+        arrow: vec![0],
+        lightning: vec![0],
+        source_side: vec![1],
+        target_side: vec![3],
+        refused: Some((0, EdgeField::LabelT, Some(0))),
+    }
+}
+
+/// The node columns of "an edge's LabelOffset".
+fn nodes_37() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's LabelOffset".
+fn edges_37() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["e"]),
+        id_bounds: vec![0, 1],
+        sources: strings(&["a"]),
+        source_bounds: vec![0, 1],
+        source_on_edge: vec![0],
+        source_t: vec![0.0],
+        targets: strings(&["b"]),
+        target_bounds: vec![0, 1],
+        target_on_edge: vec![0],
+        target_t: vec![0.0],
+        label_bounds: vec![0, 1],
+        label_ids: strings(&["m"]),
+        label_id_bounds: vec![0, 1],
+        label_texts: strings(&["x"]),
+        label_text_bounds: vec![0, 1],
+        label_texts_valid: vec![1],
+        label_t: vec![0.5],
+        label_offset: vec![0.0],
+        has_background: vec![0],
+        background: vec![0.0],
+        color: vec![10133933.0],
+        has_dash: vec![0],
+        dash: vec![0.0],
+        gap: vec![0.0],
+        arrow: vec![0],
+        lightning: vec![0],
+        source_side: vec![1],
+        target_side: vec![3],
+        refused: Some((0, EdgeField::LabelOffset, Some(0))),
+    }
+}
+
+/// The node columns of "an edge's Color".
+fn nodes_38() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's Color".
+fn edges_38() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["e"]),
+        id_bounds: vec![0, 1],
+        sources: strings(&["a"]),
+        source_bounds: vec![0, 1],
+        source_on_edge: vec![0],
+        source_t: vec![0.0],
+        targets: strings(&["b"]),
+        target_bounds: vec![0, 1],
+        target_on_edge: vec![0],
+        target_t: vec![0.0],
+        label_bounds: vec![0, 0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        color: vec![0.0],
+        has_dash: vec![0],
+        dash: vec![0.0],
+        gap: vec![0.0],
+        arrow: vec![0],
+        lightning: vec![0],
+        source_side: vec![1],
+        target_side: vec![3],
+        refused: Some((0, EdgeField::Color, None)),
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "an edge's Dash".
+fn nodes_39() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's Dash".
+fn edges_39() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["e"]),
+        id_bounds: vec![0, 1],
+        sources: strings(&["a"]),
+        source_bounds: vec![0, 1],
+        source_on_edge: vec![0],
+        source_t: vec![0.0],
+        targets: strings(&["b"]),
+        target_bounds: vec![0, 1],
+        target_on_edge: vec![0],
+        target_t: vec![0.0],
+        label_bounds: vec![0, 0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        color: vec![10133933.0],
+        has_dash: vec![0],
+        dash: vec![0.0],
+        gap: vec![0.0],
+        arrow: vec![0],
+        lightning: vec![0],
+        source_side: vec![1],
+        target_side: vec![3],
+        refused: Some((0, EdgeField::Dash, None)),
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "an edge's Arrow".
+fn nodes_40() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's Arrow".
+fn edges_40() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["e"]),
+        id_bounds: vec![0, 1],
+        sources: strings(&["a"]),
+        source_bounds: vec![0, 1],
+        source_on_edge: vec![0],
+        source_t: vec![0.0],
+        targets: strings(&["b"]),
+        target_bounds: vec![0, 1],
+        target_on_edge: vec![0],
+        target_t: vec![0.0],
+        label_bounds: vec![0, 0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        color: vec![10133933.0],
+        has_dash: vec![0],
+        dash: vec![0.0],
+        gap: vec![0.0],
+        arrow: vec![0],
+        lightning: vec![0],
+        source_side: vec![1],
+        target_side: vec![3],
+        refused: Some((0, EdgeField::Arrow, None)),
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "an edge's Lightning".
+fn nodes_41() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's Lightning".
+fn edges_41() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["e"]),
+        id_bounds: vec![0, 1],
+        sources: strings(&["a"]),
+        source_bounds: vec![0, 1],
+        source_on_edge: vec![0],
+        source_t: vec![0.0],
+        targets: strings(&["b"]),
+        target_bounds: vec![0, 1],
+        target_on_edge: vec![0],
+        target_t: vec![0.0],
+        label_bounds: vec![0, 0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        color: vec![10133933.0],
+        has_dash: vec![0],
+        dash: vec![0.0],
+        gap: vec![0.0],
+        arrow: vec![0],
+        lightning: vec![0],
+        source_side: vec![1],
+        target_side: vec![3],
+        refused: Some((0, EdgeField::Lightning, None)),
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "an edge's SourceSide".
+fn nodes_42() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's SourceSide".
+fn edges_42() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["e"]),
+        id_bounds: vec![0, 1],
+        sources: strings(&["a"]),
+        source_bounds: vec![0, 1],
+        source_on_edge: vec![0],
+        source_t: vec![0.0],
+        targets: strings(&["b"]),
+        target_bounds: vec![0, 1],
+        target_on_edge: vec![0],
+        target_t: vec![0.0],
+        label_bounds: vec![0, 0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        color: vec![10133933.0],
+        has_dash: vec![0],
+        dash: vec![0.0],
+        gap: vec![0.0],
+        arrow: vec![0],
+        lightning: vec![0],
+        source_side: vec![0],
+        target_side: vec![3],
+        refused: Some((0, EdgeField::SourceSide, None)),
+        ..OwnedEdgeColumns::default()
+    }
+}
+
+/// The node columns of "an edge's TargetSide".
+fn nodes_43() -> OwnedColumns {
+    OwnedColumns {
+        ids: strings(&["ab"]),
+        id_bounds: vec![0, 1, 2],
+        x: vec![0.0, 0.0],
+        y: vec![0.0, 0.0],
+        width: vec![40.0, 40.0],
+        has_height: vec![0, 0],
+        height: vec![0.0, 0.0],
+        shape: vec![0, 0],
+        outline: vec![0, 0],
+        outline_dash: vec![0.0, 0.0],
+        outline_gap: vec![0.0, 0.0],
+        has_container: vec![0, 0],
+        container: vec![0, 0],
+        is_container: vec![0, 0],
+        resizable: vec![0, 0],
+        divide: vec![0, 0],
+        regions: OwnedRegions {
+            id_bounds: vec![0],
+            name_bounds: vec![0],
+            ..OwnedRegions::default()
+        },
+        has_attached: vec![0, 0],
+        attached: vec![0, 0],
+        side: vec![0, 0],
+        offset: vec![0.0, 0.0],
+        given: vec![3, 3],
+        content: ContentData {
+            row_bounds: vec![0, 0, 0],
+            element_bounds: vec![0],
+            segment_bounds: vec![0],
+            text_bounds: vec![0],
+            name_bounds: vec![0],
+            ..ContentData::default()
+        },
+        ..OwnedColumns::default()
+    }
+}
+
+/// The edge columns of "an edge's TargetSide".
+fn edges_43() -> OwnedEdgeColumns {
+    OwnedEdgeColumns {
+        ids: strings(&["e"]),
+        id_bounds: vec![0, 1],
+        sources: strings(&["a"]),
+        source_bounds: vec![0, 1],
+        source_on_edge: vec![0],
+        source_t: vec![0.0],
+        targets: strings(&["b"]),
+        target_bounds: vec![0, 1],
+        target_on_edge: vec![0],
+        target_t: vec![0.0],
+        label_bounds: vec![0, 0],
+        label_id_bounds: vec![0],
+        label_text_bounds: vec![0],
+        color: vec![10133933.0],
+        has_dash: vec![0],
+        dash: vec![0.0],
+        gap: vec![0.0],
+        arrow: vec![0],
+        lightning: vec![0],
+        source_side: vec![1],
+        target_side: vec![0],
+        refused: Some((0, EdgeField::TargetSide, None)),
+        ..OwnedEdgeColumns::default()
+    }
+}

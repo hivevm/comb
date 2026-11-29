@@ -28,6 +28,7 @@ const PAST_ONE: f64 = 1e-9;
 /// is a text; and the names, every string an element names and does not show, an action's
 /// identifier and an icon's registered name, as the texts are.
 #[derive(Clone, Copy)]
+#[cfg_attr(test, derive(Debug))]
 pub struct ContentColumns<'a> {
     pub row_bounds: &'a [u32],
     pub element_bounds: &'a [u32],

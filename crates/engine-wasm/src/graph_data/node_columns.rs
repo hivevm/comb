@@ -111,6 +111,7 @@ pub struct Refused {
 /// as the columns of `ContentColumns`. `refused` is the first value the shell read that the first
 /// pass refuses, or none; a node shape that names none is no such value, and the first pass finds
 /// its code.
+#[cfg_attr(test, derive(Debug))]
 pub struct NodeColumns<'a> {
     pub ids: &'a [String],
     pub id_bounds: &'a [u32],

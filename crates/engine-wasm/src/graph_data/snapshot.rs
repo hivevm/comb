@@ -1,6 +1,7 @@
 //! The columns of a load the snapshot of `api` builds (API-bridge-columns-keep-no-size), written
 //! by the tests: a batch of nodes and edges as the tests write it, each string column cut into
-//! pieces as the shell's writer cuts it.
+//! pieces as the shell's writer cuts it. `corpus` asserts that it writes what the shell wrote of
+//! each case of the corpus (API-bridge-hands-node-shape-parts, *Columns*).
 
 use serde::Deserialize;
 
@@ -126,12 +127,12 @@ pub(crate) struct OwnedColumns {
     pub(super) given: Vec<u8>,
     pub(super) attached_missing: Option<String>,
     /// The identifier each border node names, resolved once every node is written.
-    attached_ids: Vec<Option<String>>,
+    pub(super) attached_ids: Vec<Option<String>>,
     /// The identifier each node's container names, resolved once every node is written.
-    container_ids: Vec<Option<String>>,
+    pub(super) container_ids: Vec<Option<String>>,
     /// Per node whether its identifier is a string, which alone a container or an `attachedTo`
     /// resolves to.
-    id_given: Vec<bool>,
+    pub(super) id_given: Vec<bool>,
     pub(crate) content: ContentData,
     pub(crate) refused: Option<Refused>,
 }
@@ -154,7 +155,7 @@ pub(crate) struct OwnedRegions {
     pub(super) names: Vec<String>,
     pub(super) name_bounds: Vec<u32>,
     /// Per region whether it divides a node, by its index, or a region, by its own.
-    parents: Vec<(bool, u32)>,
+    pub(super) parents: Vec<(bool, u32)>,
 }
 
 #[cfg(test)]
@@ -267,7 +268,7 @@ impl OwnedColumns {
                 columns.id_given.push(false);
                 push_value(&mut columns.ids, &mut columns.id_bounds, String::new());
                 for numbers in [&mut columns.x, &mut columns.y, &mut columns.width] {
-                    numbers.push(f64::NAN);
+                    numbers.push(0.0);
                 }
                 columns.has_height.push(0);
                 columns.height.push(0.0);
@@ -289,7 +290,7 @@ impl OwnedColumns {
             // A border node has no position; any other node's left out is refused.
             let bordered = matches!(node.attached_to.0, Some(Some(_)));
             let position = |value: Field<Option<f64>>| match value.0 {
-                Some(None) if bordered => Field(Some(f64::NAN)),
+                Some(None) if bordered => Field(Some(0.0)),
                 Some(value) => Field(value),
                 None => Field(None),
             };
@@ -307,7 +308,7 @@ impl OwnedColumns {
                         column: None,
                     });
                 }
-                column.push(value.0.unwrap_or(f64::NAN));
+                column.push(value.0.unwrap_or(0.0));
             }
             columns.push_height(index, node);
             // A node shape of another type or naming none crosses as the code of none, which the
@@ -438,7 +439,7 @@ impl OwnedColumns {
             Some(Some(offset)) => self.offset.push(offset),
             _ => {
                 self.refuse_at(index, NodeField::Offset);
-                self.offset.push(f64::NAN);
+                self.offset.push(0.0);
             }
         }
         self.given.push(given);
@@ -672,12 +673,12 @@ fn end_refused(
 #[cfg(test)]
 impl EdgeCells {
     /// The identifier the snapshot writes of an end: of the edge where it names one, else of the
-    /// node, and nothing where it is refused.
+    /// node, and nothing where it is refused, an edge beside a node among them.
     fn end_id(node: &Field<Option<String>>, edge: &Field<Option<String>>) -> String {
-        let named = if given(edge) && !given(node) {
-            edge
-        } else {
-            node
+        let named = match (given(edge), given(node)) {
+            (true, true) => return String::new(),
+            (true, false) => edge,
+            (false, _) => node,
         };
         named.0.clone().flatten().unwrap_or_default()
     }
@@ -863,7 +864,10 @@ impl OwnedEdgeColumns {
             if let Some((field, label)) = refused {
                 columns.refused.get_or_insert((index as u32, field, label));
             }
-            columns.push(edge.unwrap_or(&EdgeCells::default()));
+            match edge {
+                Some(edge) => columns.push(edge),
+                None => columns.no_object(),
+            }
         }
         for column in [
             &mut columns.ids,
@@ -875,6 +879,41 @@ impl OwnedEdgeColumns {
             *column = pieces_of(column, bound);
         }
         columns
+    }
+
+    /// Writes an edge that is no object as the shell does: every string empty, every number and
+    /// code 0, and no labels.
+    fn no_object(&mut self) {
+        for (column, bounds) in [
+            (&mut self.ids, &mut self.id_bounds),
+            (&mut self.sources, &mut self.source_bounds),
+            (&mut self.targets, &mut self.target_bounds),
+        ] {
+            push_value(column, bounds, String::new());
+        }
+        for column in [
+            &mut self.source_on_edge,
+            &mut self.target_on_edge,
+            &mut self.has_dash,
+        ] {
+            column.push(0);
+        }
+        for column in [&mut self.arrow, &mut self.lightning] {
+            column.push(0);
+        }
+        for column in [&mut self.source_side, &mut self.target_side] {
+            column.push(0);
+        }
+        for column in [
+            &mut self.source_t,
+            &mut self.target_t,
+            &mut self.color,
+            &mut self.dash,
+            &mut self.gap,
+        ] {
+            column.push(0.0);
+        }
+        self.label_bounds.push(numbered(self.label_t.len()));
     }
 
     /// Writes `edge` into the columns, each string column a value per edge or label until
@@ -896,13 +935,17 @@ impl OwnedEdgeColumns {
         ] {
             push_value(column, bounds, value);
         }
-        let t = |t: Field<Option<f64>>| t.0.flatten().unwrap_or(f64::NAN);
-        self.source_on_edge
-            .push(EdgeCells::on_edge(&edge.source_edge));
-        self.source_t.push(t(edge.source_t));
-        self.target_on_edge
-            .push(EdgeCells::on_edge(&edge.target_edge));
-        self.target_t.push(t(edge.target_t));
+        // The path parameter of an end on an edge, NaN where it is no number; 0 on a node.
+        let t = |on: u8, t: Field<Option<f64>>| match on {
+            0 => 0.0,
+            _ => t.0.flatten().unwrap_or(f64::NAN),
+        };
+        let on = EdgeCells::on_edge(&edge.source_edge);
+        self.source_on_edge.push(on);
+        self.source_t.push(t(on, edge.source_t));
+        let on = EdgeCells::on_edge(&edge.target_edge);
+        self.target_on_edge.push(on);
+        self.target_t.push(t(on, edge.target_t));
         for label in edge.labels() {
             let id = label.map(|label| text(&label.id)).unwrap_or_default();
             push_value(&mut self.label_ids, &mut self.label_id_bounds, id);
@@ -912,7 +955,7 @@ impl OwnedEdgeColumns {
             self.label_texts_valid.push(u8::from(text_length.is_some()));
             let number = |field: Option<Field<Option<f64>>>, absent: f64| match field {
                 Some(Field(Some(value))) => value.unwrap_or(absent),
-                _ => f64::NAN,
+                _ => 0.0,
             };
             self.label_t.push(number(label.map(|l| l.t), 0.5));
             self.label_offset.push(number(label.map(|l| l.offset), 0.0));
@@ -921,7 +964,7 @@ impl OwnedEdgeColumns {
             self.background.push(background.unwrap_or(0.0));
         }
         self.label_bounds.push(numbered(self.label_t.len()));
-        self.color.push(edge.color.0.unwrap_or(f64::NAN));
+        self.color.push(edge.color.0.unwrap_or(0.0));
         let dash = edge.dash.0.flatten();
         self.has_dash.push(u8::from(dash.is_some()));
         let [length, gap] = dash.map_or([0.0, 0.0], |Pair(pair)| pair);
@@ -942,9 +985,9 @@ impl OwnedEdgeColumns {
         self.lightning
             .push(u8::from(edge.lightning.0.flatten().unwrap_or(false)));
         // A side left out crosses as absent, which the bridge refuses beside an end on a node; one
-        // of another type the snapshot names, and its column holds the code it would default to.
-        let side = |side: &Field<Option<String>>, refused: SideCode| {
-            side.0.as_ref().map_or(refused, |side| {
+        // of another type the snapshot names, and its column holds 0, as the shell leaves it.
+        let side = |side: &Field<Option<String>>| {
+            side.0.as_ref().map_or(SideCode::Top, |side| {
                 side.as_deref().map_or(SideCode::Absent, |side| match side {
                     "top" => SideCode::Top,
                     "right" => SideCode::Right,
@@ -955,10 +998,8 @@ impl OwnedEdgeColumns {
                 })
             }) as u8
         };
-        self.source_side
-            .push(side(&edge.source_side, SideCode::Right));
-        self.target_side
-            .push(side(&edge.target_side, SideCode::Left));
+        self.source_side.push(side(&edge.source_side));
+        self.target_side.push(side(&edge.target_side));
     }
 
     pub(crate) fn view(&self) -> EdgeColumns<'_> {

@@ -11,12 +11,15 @@
 //! of each, `load` a load and `addNode`, `edit` `addEdge` and the patches, `update` a patch of
 //! `updateNode` given to the graph, answered with what the store takes, `regions` the regions a
 //! node is divided into, and `content` the node content; `snapshot` builds, for the tests, the
-//! columns the shell builds. This root keeps what the columns of both lists share: the first value
+//! columns the shell builds, and `corpus` holds it to the columns the shell wrote of a corpus of
+//! graph data. This root keeps what the columns of both lists share: the first value
 //! a load's first pass refuses.
 
 mod borders;
 mod checks;
 mod content;
+#[cfg(test)]
+mod corpus;
 mod edge_columns;
 mod edit;
 mod field;

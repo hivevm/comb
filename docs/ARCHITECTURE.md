@@ -462,16 +462,21 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   node's content, `data`, the content the engine keeps, `layout`, the content as the engine's
   layout and hit test read it, `node_content`, the content as the host application's type
   describes it, and `input`, the content of a single node read through serde-wasm-bindgen;
-  `snapshot`, built for the tests alone, writes the columns the shell writes, and `tests` holds the
-  builders the tests share. Its module `kept` holds what the bridge keeps of node content between
-  calls: the content of the nodes by slot (`ContentStore`) and the buffers of what a query places
-  of it (`Drawn`). `kept` reads the types of `graph_data`, and `graph_data` names no `kept`.
+  `snapshot`, built for the tests alone, writes the columns the shell writes, `corpus` holds it to
+  the columns the shell wrote of a corpus of graph data and loads those columns, and `tests` holds
+  the builders the tests share. Its module `kept` holds what the bridge keeps of node content
+  between calls: the content of the nodes by slot (`ContentStore`) and the buffers of what a query
+  places of it (`Drawn`). `kept` reads the types of `graph_data`, and `graph_data` names no `kept`.
   `packages/comb/src/bridge` is the one module that imports the WebAssembly package and reads those
   buffers through fresh typed-array views per read
   ([API-bridge-columns-keep-no-size](adr/API-bridge-columns-keep-no-size.md)): its
   `columns.ts` holds the writers of a load's columns and the codes they cross as, each by the name
   of a variant of the bridge crate's wasm-bindgen enumerations, `SideCode`, `DivideCode`, and the
-  bits of `GivenBit` among them, its `index.ts` the facade of the engine, which re-exports them.
+  bits of `GivenBit` among them, its `index.ts` the facade of the engine, which re-exports them,
+  and its `corpus.ts` a corpus of graph data whose columns `bun run corpus` writes into
+  `crates/engine-wasm/src/graph_data/corpus.rs.in`, which the bridge crate's tests include and
+  `bridge/corpus.test.ts` holds to what `columns.ts` writes now. The script is `api/corpus.ts`,
+  which hands the corpus the snapshot of `api`, so that the bridge imports nothing of `api`.
   Every answer of more than one value crosses as a generated type, `InnerRect`, `BorderPlace`,
   `SidePlace`, `WorldPoint`, `LabelPlace`, and `Removal`, and `resizeNode` takes its box at the
   press as a `NodeBox`, so that the bridge decodes nothing by index and holds no table of numbers

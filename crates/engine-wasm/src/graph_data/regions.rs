@@ -337,6 +337,7 @@ pub(crate) fn division_problem(error: DivideError) -> GraphDataProblem {
 /// identifier, as the nodes' are, the slot of the node or region it divides, its size, its own
 /// division as a code, the dash and the gap of the line after it where it is dashed, and its name
 /// where it has one, as the identifiers are.
+#[cfg_attr(test, derive(Debug))]
 pub struct RegionColumns<'a> {
     pub ids: &'a [String],
     pub id_bounds: &'a [u32],
