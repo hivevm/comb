@@ -1,5 +1,5 @@
-// The diagram the example edits (G-12, G-20): its copy of the graph, the classifier, the state, the
-// activity node, or the use case diagram's node of each node, the kind of each relationship, the
+// The diagram the example edits (G-12, G-20): its copy of the graph, the record of each node of a
+// kind, which the family of the diagram shown describes, the kind of each relationship, the
 // trigger, guard, and effect of each transition, and the guard and weight of each flow, kept from
 // every change Comb tells (API-edits-report-division-moves), as a host application that
 // persists keeps its own. An edge the user connected arrives without a kind; it becomes the kind a
@@ -7,17 +7,16 @@
 // The diagram also answers where a node lies in the world, from its copy, so that a drop lands in
 // the container under it or on the border of the node under it.
 import type {
-  BorderNodeData,
   Comb,
   EdgeData,
   EdgeLabelData,
   EdgePatch,
   GraphChange,
   GraphData,
-  NodeContent,
   NodeData,
   NodePatch,
   RegionData,
+  Side,
 } from "comb";
 import {
   KINDS,
@@ -31,31 +30,19 @@ import {
 } from "./relationships";
 import { refusal as ruleRefusal, transitionParts, type TransitionPart } from "./rules";
 import {
-  contentOf as activityContentOf,
-  companionsOf,
   flowLabelOf,
-  nameOf as activityNameOf,
-  streamNodeId,
-  streamNodeOf,
-} from "./activity";
-import {
-  contentOf,
-  nameNodeId,
-  nameOffsetOf,
-  nameWidth,
-  type ActivityNode,
+  transitionLabelOf,
   type AddedEdge,
-  type Classifier,
   type DiagramData,
   type DiagramDescriptor,
+  type Drop,
   type Flow,
   type NodeKind,
-  type State,
+  type NodeRecord,
+  type Place,
+  type Refused,
   type Transition,
-  type UseCaseNode,
 } from "./shared";
-import { labelTextOf, nameOf, contentOf as stateContentOf } from "./state-diagram";
-import { contentOf as useCaseContentOf } from "./use-case-diagram";
 
 /** An edit Comb refused, and what it threw: a `GraphDataError` for data past its limits, such as
  *  a text longer than one may be, or an `EngineLostError` once its engine is lost. */
@@ -82,12 +69,12 @@ const BAND = 24;
 const NO_KIND =
   "Only the example's elements connect; the name beside a point or a pin, and the outer rectangle of an expansion node, take no edge.";
 
+/** What a drop of the palette's partition changes: the partitions of the frame `frame`. */
+type Partitioned = { frame: string; regions: RegionData[] };
+
 export class Diagram {
   graph: GraphData = { nodes: [], edges: [] };
-  classifiers = new Map<string, Classifier>();
-  states = new Map<string, State>();
-  activities = new Map<string, ActivityNode>();
-  useCases = new Map<string, UseCaseNode>();
+  nodes = new Map<string, NodeRecord>();
   kinds = new Map<string, RelationshipKind>();
   transitions = new Map<string, Transition>();
   flows = new Map<string, Flow>();
@@ -99,29 +86,19 @@ export class Diagram {
     public descriptor: DiagramDescriptor,
   ) {}
 
-  /** Takes `data`, its graph, its classifiers, its states, its activity nodes, its use case
-   *  diagram's nodes, its kinds, its transitions, and its flows, as the diagram's own, described by
-   *  `descriptor`, and hands Comb the graph. */
+  /** Takes `data`, its graph, the records of its nodes, its kinds, its transitions, and its flows,
+   *  as the diagram's own, described by `descriptor`, and hands Comb the graph. */
   load(data: DiagramData, descriptor: DiagramDescriptor): void {
-    const { graph, classifiers, states, activities, useCases, kinds, transitions, flows } = data;
-    Object.assign(this, {
-      graph,
-      classifiers,
-      states,
-      activities,
-      useCases,
-      kinds,
-      transitions,
-      flows,
-    });
+    const { graph, nodes, kinds, transitions, flows } = data;
+    Object.assign(this, { graph, nodes, kinds, transitions, flows });
     this.descriptor = descriptor;
     this.comb.load(graph);
   }
 
   /** The diagram's own data, as `load` takes it. */
   data(): DiagramData {
-    const { graph, classifiers, states, activities, useCases, kinds, transitions, flows } = this;
-    return { graph, classifiers, states, activities, useCases, kinds, transitions, flows };
+    const { graph, nodes, kinds, transitions, flows } = this;
+    return { graph, nodes, kinds, transitions, flows };
   }
 
   node(id: string) {
@@ -132,15 +109,9 @@ export class Diagram {
     return this.graph.edges.find((each) => each.id === id);
   }
 
-  /** The kind of node `id`: its classifier's, its state's, its activity node's, or its use case
-   *  diagram's node's, none for a node of none. */
+  /** The kind of node `id`, its record's, none for a node of none. */
   kindOf(id: string): NodeKind | undefined {
-    return (
-      this.classifiers.get(id)?.kind ??
-      this.states.get(id)?.kind ??
-      this.activities.get(id)?.kind ??
-      this.useCases.get(id)?.kind
-    );
+    return this.nodes.get(id)?.kind;
   }
 
   /** The kind a connection of the user's from node `source` to node `target` adds: the
@@ -237,71 +208,108 @@ export class Diagram {
     return divided ? divided.path.length + this.depthOf(divided.node.id) : 0;
   }
 
-  /** Replaces the content of node `id` with what `next` shows, and its classifier with `next`
-   *  once Comb took the content; Comb lays it out anew, its height following. Returns Comb's
-   *  refusal where it refused the content. */
-  edit(id: string, next: Classifier): Refusal | undefined {
-    const refusal = this.patchNode(id, { content: contentOf(next) });
-    if (!refusal) this.classifiers.set(id, next);
-    return refusal;
-  }
-
-  /** Replaces the content of state `id` with what `next` shows, and its state with `next` once
-   *  Comb took the content, as `edit` does a classifier; a point's name is the content of the node
-   *  beside it. */
-  editState(id: string, next: State): Refusal | undefined {
-    const name = nameOf(next);
+  /** Replaces the content of node `id` with what `next`, its record, shows, and its record with
+   *  `next` once Comb took the content; Comb lays it out anew, its height following. Where the
+   *  family shows the record's name beside it, the node of the name takes the content in its
+   *  place. A border node's other nodes beside it follow what the family's `nodesOf` gives at its
+   *  place, and once Comb took the name or the content, the record holds what of `next` they show
+   *  as they stand (`held`), whatever Comb refused of them. Comb's refusal where it refused a
+   *  part. */
+  editNode(id: string, next: NodeRecord): Refusal | undefined {
+    const { family } = this.descriptor;
+    const named = family.nameOf?.(next);
+    const beside = this.besideOf(id, next);
+    // A record whose name stands beside it is a border node's, so the family gives the name's node.
+    const name = named && beside.find((node) => node.id === named.id);
     const refusal = name
-      ? this.rename(id, name, nameWidth(next.name ?? ""))
-      : this.patchNode(id, { content: stateContentOf(next) });
-    if (!refusal) this.states.set(id, next);
-    return refusal;
+      ? this.rename(name)
+      : this.patchNode(id, { content: family.contentOf(next) });
+    if (refusal) return refusal;
+    const previous = this.nodes.get(id);
+    const rest = beside.filter((node) => node.id !== named?.id);
+    const replaced =
+      this.node(id)?.attachedTo === undefined ? undefined : this.rebeside(previous, next, rest);
+    const stands = (each: string) => this.node(each) !== undefined;
+    this.nodes.set(id, family.held?.(next, stands) ?? next);
+    return replaced;
   }
 
-  /** Replaces the content of activity node `id` with what `next` shows, and its activity node with
-   *  `next` once Comb took the content, as `editState` does a state; a pin's name and a value
-   *  pin's value are the content of the node beside it, and `{stream}` stands beside either where
-   *  `next` streams. Once Comb took the name or the value, the activity node holds it, and streams
-   *  only where the node of `{stream}` stands, whatever Comb refused of it. */
-  editActivity(id: string, next: ActivityNode): Refusal | undefined {
-    const name = activityNameOf(next);
-    if (!name) {
-      const refusal = this.patchNode(id, { content: activityContentOf(next) });
-      if (!refusal) this.activities.set(id, next);
-      return refusal;
-    }
-    const renamed = this.rename(id, name, nameWidth(name.text));
-    if (renamed) return renamed;
-    const refusal = this.restream(next, name.id);
-    const held = { ...next };
-    if (this.node(streamNodeId(id))) held.stream = true;
-    else delete held.stream;
-    this.activities.set(id, held);
-    return refusal;
-  }
-
-  /** Gives the pin or the value pin `pin` the node of `{stream}` beside it, on the other side from
-   *  the node `beside` of its name or value, where it streams, and none where it does not: Comb
-   *  adds the node, or removes it, or replaces it where it stands on the wrong side. Comb's
-   *  refusal where it refused it. */
-  private restream(pin: ActivityNode, beside: string): Refusal | undefined {
-    const id = streamNodeId(pin.id);
-    const [current, own, name] = [this.node(id), this.node(pin.id), this.node(beside)];
-    // A pin and the node beside it ride the action, so both are border nodes.
+  /** The nodes the family gives `next` beside the border node `id`, at its side and offset on the
+   *  node it rides, as long as the copy's box of that node says; none where `id` is no border
+   *  node. */
+  private besideOf(id: string, next: NodeRecord): NodeData[] {
+    const own = this.node(id);
+    if (own?.attachedTo === undefined) return [];
+    const { attachedTo, side, offset } = own;
+    const owner = this.box(attachedTo);
+    const across = side === "top" || side === "bottom";
+    const length = owner && (across ? owner.width : owner.height);
+    const place = { attachedTo, side, offset, ...(length === undefined ? {} : { length }) };
+    // The nodes beside a border node ride the same node, so none has a node shape of its own.
     const heightOf: Comb["heightOf"] = (content, width) => this.comb.heightOf(content, width);
-    const wanted = pin.stream
-      ? streamNodeOf(own as BorderNodeData, name as BorderNodeData, heightOf)
-      : undefined;
-    if (current?.offset === wanted?.offset) return undefined;
+    const standing = (each: string) => this.node(each);
+    return this.descriptor.family
+      .nodesOf(next, place, heightOf, standing)
+      .filter((node) => node.id !== id);
+  }
+
+  /** Brings the nodes beside a border node but its name's, which went with `previous` or go with
+   *  `next`, to `wanted`: Comb removes those no longer wanted, gives one that stands where wanted
+   *  its content, and adds the others, or removes and adds them anew where they stand elsewhere.
+   *  Comb's refusal where it refused one; what Comb took of the change stands, and the copy holds
+   *  it, as Comb told it. */
+  private rebeside(
+    previous: NodeRecord | undefined,
+    next: NodeRecord,
+    wanted: readonly NodeData[],
+  ): Refusal | undefined {
+    const gone = this.goneBeside(previous, next, wanted);
     try {
-      if (current) this.comb.removeNodes([id]);
-      if (wanted) this.comb.addNode(wanted);
+      if (gone.length > 0) this.comb.removeNodes(gone);
+      for (const node of wanted) {
+        const refusal = this.placeBeside(node);
+        if (refusal) return refusal;
+      }
     } catch (error) {
       // A lost engine, or a node Comb refused: what Comb took of the change stands, and the copy
-      // holds it, as Comb told it; `editActivity` reads from the copy whether `{stream}` stands.
-      console.warn("uml: {stream} was not changed", error);
+      // holds it, as Comb told it; `editNode` reads from the copy which nodes beside stand.
+      console.warn("uml: the nodes beside were not changed", error);
       return { error };
     }
+    return undefined;
+  }
+
+  /** The nodes that stand beside a border node, went with `previous` or go with `next`, and are
+   *  neither among `wanted` nor the node of `next`'s name. */
+  private goneBeside(
+    previous: NodeRecord | undefined,
+    next: NodeRecord,
+    wanted: readonly NodeData[],
+  ): string[] {
+    const kept = new Set([
+      ...wanted.map(({ id }) => id),
+      this.descriptor.family.nameOf?.(next)?.id,
+    ]);
+    const went = previous ? this.companionsOfRecord(previous) : [];
+    const all = new Set([...went, ...this.companionsOfRecord(next)]);
+    return [...all].filter((each) => !kept.has(each) && this.node(each) !== undefined);
+  }
+
+  /** Gives the node beside a border node `node`'s content where it stands as `node` wants, Comb's
+   *  refusal where it refused it; else Comb removes it, where it stands elsewhere, and adds
+   *  `node`, throwing where it refuses either. */
+  private placeBeside(node: NodeData): Refusal | undefined {
+    const current = this.node(node.id);
+    if (
+      current?.width === node.width &&
+      current.side === node.side &&
+      current.offset === node.offset
+    ) {
+      const same = JSON.stringify(current.content) === JSON.stringify(node.content);
+      return same ? undefined : this.patchNode(node.id, { content: node.content });
+    }
+    if (current) this.comb.removeNodes([node.id]);
+    this.comb.addNode(node);
     return undefined;
   }
 
@@ -329,14 +337,6 @@ export class Diagram {
     return this.patchNode(id, { regions: named(regions) });
   }
 
-  /** Replaces the content of the use case diagram's node `id` with what `next` shows, and its node
-   *  with `next` once Comb took the content, as `edit` does a classifier. */
-  editUseCase(id: string, next: UseCaseNode): Refusal | undefined {
-    const refusal = this.patchNode(id, { content: useCaseContentOf(next) });
-    if (!refusal) this.useCases.set(id, next);
-    return refusal;
-  }
-
   /** Gives association `id` the multiplicities `next`, a label at each end that has one, each
    *  where its label stands; Comb's refusal where it refused the labels. */
   editMultiplicities(id: string, next: Multiplicities): Refusal | undefined {
@@ -351,27 +351,18 @@ export class Diagram {
     return undefined;
   }
 
-  /** Gives the node of the name of point `point`, `name`, its content, as wide as `width`: Comb
-   *  changes no node's width, so a name of another width replaces its node by one beside the point
-   *  again, as `nameOffsetOf` places it, and the old node comes back where Comb refuses the new
-   *  one. Comb's refusal where it refused it. */
-  private rename(
-    point: string,
-    name: { id: string; content: NodeContent },
-    width: number,
-  ): Refusal | undefined {
-    const [current, at] = [this.node(name.id), this.node(point)];
-    if (
-      current?.attachedTo === undefined ||
-      at?.attachedTo === undefined ||
-      current.width === width
-    )
-      return this.patchNode(name.id, { content: name.content });
+  /** Gives the node of a name, `name`, the content it wants: Comb changes no node's width, so a
+   *  name of another width replaces its node by `name`, beside its point again, and the old node
+   *  comes back where Comb refuses the new one. Comb's refusal where it refused it. */
+  private rename(name: NodeData): Refusal | undefined {
+    const current = this.node(name.id);
+    const { width, offset, content } = name;
+    if (current?.attachedTo === undefined || current.width === width)
+      return this.patchNode(name.id, { content });
     const kept = structuredClone(current);
-    const offset = this.nameOffsetBeside(at, width, name.content);
     try {
       this.comb.removeNodes([name.id]);
-      this.comb.addNode({ ...kept, width, content: name.content, offset });
+      this.comb.addNode({ ...kept, width, content, ...(offset === undefined ? {} : { offset }) });
     } catch (error) {
       // A name past Comb's limits: the old node where it stood, if Comb removed it.
       console.warn("uml: the name was not taken", error);
@@ -392,7 +383,7 @@ export class Diagram {
   /** Gives transition `id` the trigger, guard, and effect of `next`, its label showing them, and
    *  keeps `next` once Comb took the label; Comb's refusal where it refused it. */
   editTransition(id: string, next: Transition): Refusal | undefined {
-    const refusal = this.relabel(id, labelTextOf(next));
+    const refusal = this.relabel(id, transitionLabelOf(next));
     if (!refusal) this.transitions.set(id, next);
     return refusal;
   }
@@ -420,7 +411,7 @@ export class Diagram {
       this.comb.updateNode(id, patch);
     } catch (error) {
       // Content or a name past Comb's limits, such as a text longer than one may be: the node
-      // keeps its content and its regions, and its classifier or its state what it held.
+      // keeps its content and its regions, and its record what it held.
       console.warn("uml: the edit was not taken", error);
       return { error };
     }
@@ -485,6 +476,120 @@ export class Diagram {
     return undefined;
   }
 
+  /** What the palette drops of `kind` as node `id` with its centre at the world point (`x`, `y`),
+   *  as the family of the diagram shown describes it: the nodes Comb adds, and the records the
+   *  diagram keeps of them; none for a kind the family lacks, or for a node that rides a border
+   *  dropped on no node whose border it may ride; or why the example refuses it. A node lands on
+   *  the canvas where its family says so, a node that rides a border on the side of the node under
+   *  it nearest the point, at the point's offset along that side, and any other in the deepest
+   *  container or region under the point. A kind the family drops otherwise, as a parameter set
+   *  with its pins, takes that place as the family says. */
+  dropped(kind: string, id: string, x: number, y: number): Drop | Refused | undefined {
+    const { family } = this.descriptor;
+    const own = family.kinds.find((each) => each === kind);
+    if (own === undefined) return undefined;
+    const heightOf: Comb["heightOf"] = (content, width, shape) =>
+      this.comb.heightOf(content, width, shape);
+    const place = family.outside?.includes(own)
+      ? { x, y }
+      : this.placeOf(family.borders[own], x, y);
+    if (place && "refusal" in place) return place;
+    const custom = family.dropped?.[own];
+    if (custom) return custom(id, place, heightOf);
+    if (!place) return undefined;
+    const record = family.create(id, own);
+    return { nodes: family.nodesOf(record, place, heightOf), records: [record] };
+  }
+
+  /** Where a node dropped at the world point (`x`, `y`) lies: one that rides a node of `owners` on
+   *  the nearest side of the node of those under it, none where there is none; any other in the
+   *  deepest container or region under it, by its centre there, or refused as `centreOf` says. */
+  private placeOf(
+    owners: readonly NodeKind[] | undefined,
+    x: number,
+    y: number,
+  ): Place | Refused | undefined {
+    if (owners) {
+      const owner = this.deepestAt(x, y, (each) => {
+        const kind = this.kindOf(each);
+        return kind !== undefined && owners.includes(kind);
+      });
+      if (owner === undefined) return undefined;
+      const box = this.box(owner)!;
+      const sides: [Side, number, number][] = [
+        ["top", y - box.y, x - box.x],
+        ["bottom", box.y + box.height - y, x - box.x],
+        ["left", x - box.x, y - box.y],
+        ["right", box.x + box.width - x, y - box.y],
+      ];
+      const [side, , offset] = sides.reduce((nearest, each) =>
+        each[1] < nearest[1] ? each : nearest,
+      );
+      const length = side === "top" || side === "bottom" ? box.width : box.height;
+      return { attachedTo: owner, side, offset, length };
+    }
+    return this.centreOf(x, y);
+  }
+
+  /** Where a node dropped at the world point (`x`, `y`) lies that rides no border: in the deepest
+   *  container or region under it, by its centre there, or on the canvas; refused, and why, where
+   *  that is a region divided into regions, which holds its regions alone
+   *  (ARCH-regions-are-container-slots), as the band of the notation diagram's partition Comb is,
+   *  since no node lands in it, and the activity's veto keeps every node in the frame
+   *  (`canMoveInto`). */
+  private centreOf(x: number, y: number): Extract<Place, { x: number }> | Refused {
+    const holder = this.deepestAt(x, y, (each) => {
+      const node = this.node(each);
+      return node === undefined || (node.isContainer === true && node.regions === undefined);
+    });
+    if (holder === undefined) return { x, y };
+    const divided = this.dividedRegion(holder);
+    if (divided) return { refusal: holdsAlone(divided) };
+    const box = this.box(holder)!;
+    return { x: x - box.x, y: y - box.y, container: holder };
+  }
+
+  /** What the palette's partition dropped as `id` at the world point (`x`, `y`) changes, as the
+   *  descriptor of the diagram shown says and the human settled on 2026-11-19: on a frame's
+   *  heading, above its partitions, the frame takes one more; on an empty partition, it is divided
+   *  into two; refused, and why, on a partition that holds elements or partitions, or off every
+   *  frame. */
+  partitioned(id: string, x: number, y: number): Partitioned | Refused | undefined {
+    const { partition } = this.descriptor;
+    if (!partition) return undefined;
+    const frameOf = (each: string) => this.dividing(each)?.node ?? this.node(each);
+    const onto = this.deepestAt(x, y, (each) => {
+      const frame = frameOf(each);
+      return frame !== undefined && this.kindOf(frame.id) === partition.frame;
+    });
+    if (onto === undefined) return { refusal: partition.off };
+    const divided = this.dividedRegion(onto);
+    if (divided) return { refusal: holdsAlone(divided) };
+    const name = this.dividing(onto)?.path.at(-1)?.name ?? onto;
+    if (this.graph.nodes.some((node) => node.container === onto))
+      return { refusal: partition.holdsElements(name) };
+    // A frame or a region of one, so a box and a frame.
+    const frame = frameOf(onto)!;
+    const width = this.box(onto)!.width;
+    return { frame: frame.id, regions: partition.regionsOf(frame, onto, id, width) };
+  }
+
+  /** Adds the nodes of what the palette dropped, `added`, and keeps its records once Comb took
+   *  them. */
+  add(added: Drop): void {
+    try {
+      for (const node of added.nodes) this.comb.addNode(node);
+    } catch (error) {
+      // A lost engine, or a node past the limits of a load: the drop adds nothing, and what of it
+      // Comb took goes again.
+      console.warn("uml: the dropped node was not added", error);
+      const taken = added.nodes.filter((node) => this.node(node.id)).map((node) => node.id);
+      if (taken.length > 0) this.comb.removeNodes(taken);
+      return;
+    }
+    for (const record of added.records) this.nodes.set(record.id, record);
+  }
+
   /** Takes `change` into the diagram. */
   mirror(change: GraphChange): void {
     (MIRROR[change.kind] as (diagram: Diagram, change: GraphChange) => void)(this, change);
@@ -493,12 +598,16 @@ export class Diagram {
   /** The nodes that go with node `id` and with no other: a point's or a pin's name, an expansion
    *  node's outer rectangles. */
   private companionsOf(id: string): string[] {
-    const [state, activity] = [this.states.get(id), this.activities.get(id)];
-    if (state) return nameOf(state) ? [nameNodeId(id)] : [];
-    return activity ? companionsOf(activity) : [];
+    const record = this.nodes.get(id);
+    return record ? this.companionsOfRecord(record) : [];
   }
 
-  /** Drops the nodes, their classifiers, states, or activity nodes, and the edges a removal
+  /** The nodes that go with `record` and with no other, as its family says. */
+  private companionsOfRecord(record: NodeRecord): string[] {
+    return this.descriptor.family.companionsOf?.(record) ?? [];
+  }
+
+  /** Drops the nodes, their records, and the edges a removal
    *  names; and asks Comb, once the change is told, to remove what went with each node removed and
    *  is left, a point's or a pin's name and an expansion node's outer rectangles. */
   removed(nodes: readonly string[], edges: readonly string[]): void {
@@ -508,12 +617,7 @@ export class Diagram {
       .filter((name) => !goneNodes.has(name) && this.node(name));
     this.graph.nodes = this.graph.nodes.filter(({ id }) => !goneNodes.has(id));
     this.graph.edges = this.graph.edges.filter(({ id }) => !goneEdges.has(id));
-    for (const id of nodes) {
-      this.classifiers.delete(id);
-      this.states.delete(id);
-      this.activities.delete(id);
-      this.useCases.delete(id);
-    }
+    for (const id of nodes) this.nodes.delete(id);
     for (const id of edges) {
       this.kinds.delete(id);
       this.transitions.delete(id);
@@ -531,20 +635,11 @@ export class Diagram {
       });
   }
 
-  /** The offset of a name's node `width` wide showing `content` beside the point `point`, on the
-   *  side of the node it rides as long as the copy's box of that node says (`nameOffsetOf`). */
-  private nameOffsetBeside(point: BorderNodeData, width: number, content: NodeContent): number {
-    const owner = this.box(point.attachedTo);
-    const across = point.side === "top" || point.side === "bottom";
-    const length = owner && (across ? owner.width : owner.height);
-    return nameOffsetOf({ ...point, length }, width, this.comb.heightOf(content, width));
-  }
-
   /** Whether the user may delete `nodes`: what goes with a node, a point's or a pin's name and an
    *  expansion node's outer rectangles, goes only with it. */
   deletable(nodes: readonly string[]): boolean {
     const gone = new Set(nodes);
-    const owners = [...this.states.keys(), ...this.activities.keys()];
+    const owners = [...this.nodes.keys()];
     return nodes.every((id) => {
       const owner = owners.find((each) => this.companionsOf(each).includes(id));
       return owner === undefined || gone.has(owner);
@@ -564,6 +659,12 @@ export class Diagram {
     // The kind's style, adding what it draws and clearing nothing the edge brought.
     this.comb.updateEdge(edge.id, { ...styleOf(connected), ...docking?.(edge) });
   }
+}
+
+/** Why the example refuses a drop into `region`, which holds its regions alone. */
+function holdsAlone({ name, regions = [] }: RegionData): string {
+  const names = regions.map((each) => each.name ?? each.id);
+  return `${name} holds ${names.join(" and ")} alone; drop into ${names.join(" or ")}.`;
 }
 
 /** `edge` with `patch` merged, as Comb merges it: `null` clears a dash or the labels, which a

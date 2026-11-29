@@ -40,19 +40,25 @@ import { labelOf, styleOf, type RelationshipKind } from "./relationships";
 import { allows, flowBetween } from "./rules";
 import {
   ELLIPSIS,
+  flowLabelOf,
   namedBorderNodes,
   nameContentOf,
   nameNodeId,
   nameWidth,
   ROW_LIMIT,
   sided,
+  ACTIVITY_KINDS,
   type ActivityKind,
   type ActivityNode,
   type DiagramData,
   type DiagramDescriptor,
+  type Drop,
   type Flow,
+  type NodeFamily,
   type NodeKind,
   type Place,
+  type Refused,
+  type Standing,
 } from "./shared";
 
 /** The dash pattern of the outline of an interruptible and an expansion region, a structured,
@@ -149,7 +155,7 @@ export const ACTIVITY_SHAPES: Record<
 /** The kinds that ride the border of another node, and the kinds of node each may ride: a pin, a
  *  value pin, and a parameter set an action or a call behavior action, an expansion node an
  *  expansion region, an activity parameter node the frame. */
-export const ACTIVITY_BORDERS: Partial<Record<ActivityKind, readonly ActivityKind[]>> = {
+const ACTIVITY_BORDERS: Partial<Record<ActivityKind, readonly ActivityKind[]>> = {
   "input-pin": ["action", "call-behavior-action"],
   "output-pin": ["action", "call-behavior-action"],
   "value-pin": ["action", "call-behavior-action"],
@@ -160,7 +166,7 @@ export const ACTIVITY_BORDERS: Partial<Record<ActivityKind, readonly ActivityKin
 };
 
 /** The name of the icon of a call behavior action, the rake the example registers. */
-export const RAKE = "rake";
+const RAKE = "rake";
 
 const title = (text: string) => [{ kind: "text", role: "title", text } as const];
 const caption = (text: string) => [{ kind: "text", role: "caption", text } as const];
@@ -200,13 +206,13 @@ const CONTENT: Partial<Record<ActivityKind, (node: ActivityNode) => NodeContent>
 };
 
 /** The content of an activity node's node, as `CONTENT` gives it. */
-export const contentOf = (node: ActivityNode): NodeContent => CONTENT[node.kind]?.(node) ?? [];
+const contentOf = (node: ActivityNode): NodeContent => CONTENT[node.kind]?.(node) ?? [];
 
 /** The kinds whose name stands in a node beside them: the pins. */
 const NAMED_BESIDE: readonly ActivityKind[] = ["input-pin", "output-pin"];
 
 /** The identifier of the node that shows `{stream}` beside the streaming pin `id`. */
-export const streamNodeId = (id: string) => `${id}-stream`;
+const streamNodeId = (id: string) => `${id}-stream`;
 
 /** The identifier of the node that shows the value of the value pin `id` beside it. */
 const valueNodeId = (id: string) => `${id}-value`;
@@ -216,7 +222,7 @@ const STREAM = "{stream}";
 
 /** The node that shows the text beside `node`, a pin's name or a value pin's value, with that
  *  text and the content showing it; none for any other kind. */
-export function nameOf(
+function nameOf(
   node: ActivityNode,
 ): { id: string; text: string; content: NodeContent } | undefined {
   const [id, text] = NAMED_BESIDE.includes(node.kind)
@@ -233,7 +239,7 @@ const outerBoxesOf = (id: string) => [`${id}-before`, `${id}-after`];
 
 /** The nodes that go with `node` and with no other: a pin's name or a value pin's value, and
  *  `{stream}` beside either where it streams; an expansion node's outer rectangles. */
-export function companionsOf(node: ActivityNode): string[] {
+function companionsOf(node: ActivityNode): string[] {
   const beside = nameOf(node);
   if (beside) return [beside.id, ...(node.stream ? [streamNodeId(node.id)] : [])];
   return node.kind === "expansion-node" ? outerBoxesOf(node.id) : [];
@@ -262,18 +268,20 @@ interface Size {
  *  a node that holds others a container, and the frame, a conditional, and a loop node divided
  *  into their regions, each resizable and of `size`; a pin with the node of its name beside it,
  *  and of `{stream}` where it streams, a value pin with the node of its value, an expansion node
- *  with its outer rectangles, a parameter set of `size`. A node at a centre in `place` is centred
+ *  with its outer rectangles, a parameter set of `size`; the node of a name or a value where it
+ *  stands among `standing`, where it does. A node at a centre in `place` is centred
  *  on it. */
 export function nodesOf(
   node: ActivityNode,
   place: Place,
   heightOf: Comb["heightOf"],
   size?: Size,
+  standing?: Standing,
 ): NodeData[] {
   const block = ACTIVITY_SHAPES[node.kind];
   const own = ownOf(node, heightOf, size);
   const { width, content } = own;
-  if ("attachedTo" in place) return borderNodesOf(node, own, place, heightOf, size);
+  if ("attachedTo" in place) return borderNodesOf(node, own, place, heightOf, size, standing);
   const given = size?.height ?? block.height;
   const height = heightGiven(given, content, () => heightOf(content, width, block.shape));
   const placed: PlacedNodeData = {
@@ -356,7 +364,8 @@ function regionsOf(regions: readonly Region[], divide: Divide): RegionData[] {
 }
 
 /** The border nodes of `node` on the side `place` names: a pin and the node of its name beside
- *  it, or a value pin and the node of its value, with `{stream}` on its other side where it
+ *  it, or a value pin and the node of its value, each where it stands among `standing` where it
+ *  does, with `{stream}` on its other side where it
  *  streams; an expansion node, the middle of three rectangles side by side, each as wide as it;
  *  a parameter set as high as `size` gives it, and an activity parameter node, alone. */
 function borderNodesOf(
@@ -365,11 +374,12 @@ function borderNodesOf(
   place: Extract<Place, { attachedTo: string }>,
   heightOf: Comb["heightOf"],
   size: Size | undefined,
+  standing: Standing | undefined,
 ): BorderNodeData[] {
   const at = { attachedTo: place.attachedTo, side: place.side, offset: place.offset };
   const beside = nameOf(node);
   if (beside) {
-    const [pin, name] = namedBorderNodes(own, place, beside.text, heightOf, beside.id);
+    const [pin, name] = namedBorderNodes(own, place, beside.text, heightOf, beside.id, standing);
     return node.stream ? [pin!, name!, streamNodeOf(pin!, name!, heightOf)] : [pin!, name!];
   }
   if (node.kind === "parameter-set")
@@ -385,7 +395,7 @@ function borderNodesOf(
 
 /** The node of `{stream}` beside the pin `pin`, without an outline, 4 before it on its side where
  *  its name `name` stands after it, else 4 after it. */
-export function streamNodeOf(
+function streamNodeOf(
   pin: BorderNodeData,
   name: BorderNodeData,
   heightOf: Comb["heightOf"],
@@ -409,7 +419,7 @@ export function streamNodeOf(
  *  an expansion region iterative, a comment of one line, a control node, an expansion node, an
  *  interruptible region, a structured, a conditional, and a loop node, and a parameter set
  *  unnamed. */
-export function newActivityNode(id: string, kind: ActivityKind): ActivityNode {
+function newActivityNode(id: string, kind: ActivityKind): ActivityNode {
   const named: Partial<Record<ActivityKind, Partial<ActivityNode>>> = {
     action: { name: "NewAction" },
     "call-behavior-action": { name: "NewBehavior" },
@@ -433,7 +443,7 @@ export function newActivityNode(id: string, kind: ActivityKind): ActivityNode {
 }
 
 /** Why the example refuses a parameter set dropped on no action. */
-export const NO_ACTION = "A parameter set groups pins of an action; drop it on an action's side.";
+const NO_ACTION = "A parameter set groups pins of an action; drop it on an action's side.";
 
 /** How long a parameter set the palette drops is along its side, and how far each of its two pins
  *  stands from its middle. */
@@ -470,11 +480,23 @@ export function droppedParameterSet(
   return { nodes, activities: [set, ...pins] };
 }
 
+/** What the palette drops of the parameter set `id` at `place`, as `droppedParameterSet` says;
+ *  refused, and why, off every action's side. */
+function parameterSetAt(
+  id: string,
+  place: Place | undefined,
+  heightOf: Comb["heightOf"],
+): Drop | Refused {
+  if (place === undefined || !("attachedTo" in place)) return { refusal: NO_ACTION };
+  const { nodes, activities } = droppedParameterSet(id, place, heightOf);
+  return { nodes, records: activities };
+}
+
 /** Why the example refuses a partition the palette drops neither on the frame nor on a partition,
  *  and one dropped onto the partition `name`, which holds elements. */
-export const NO_PARTITION =
+const NO_PARTITION =
   "A partition divides an empty partition or adds one to the frame; drop it there.";
-export const holdsElements = (name: string) =>
+const holdsElements = (name: string) =>
   `${name} holds elements; only an empty partition is divided.`;
 
 /** The partitions of the frame `frame` once the partition the palette drops as `id` lands on
@@ -483,12 +505,7 @@ export const holdsElements = (name: string) =>
  *  palette drops, the last before it keeping the rest of the frame it took; on an empty
  *  partition, at any depth, that partition divided across into "Partition 1" and "Partition 2",
  *  `<id>-1` and `<id>-2`, an equal share each. */
-export function partitionedOf(
-  frame: NodeData,
-  onto: string,
-  id: string,
-  width: number,
-): RegionData[] {
+function partitionedOf(frame: NodeData, onto: string, id: string, width: number): RegionData[] {
   const regions = frame.regions ?? [];
   const partition = (own: string, name: string, size: number): RegionData => ({
     id: own,
@@ -517,13 +534,6 @@ export function partitionedOf(
         : { ...region, ...(region.regions ? { regions: divided(region.regions) } : {}) },
     );
   return divided(regions);
-}
-
-/** The label a flow shows: its guard in brackets and its weight in braces, each where it has one;
- *  none where it has neither. */
-export function flowLabelOf({ guard, weight }: Flow): string | null {
-  const text = [guard && `[${guard}]`, weight && `{weight=${weight}}`].filter(Boolean).join(" ");
-  return text === "" ? null : text;
 }
 
 /** The kind a connection adds between nodes of kinds `source` and `target`: from a comment its
@@ -583,10 +593,7 @@ export function activityData(
     nodes.push(...nodesOf(node, sided(place, nodes, heightOf), heightOf, size));
   return {
     graph: { nodes, edges: [...edges.map(({ edge }) => edge), ...others.map(([edge]) => edge)] },
-    classifiers: new Map(),
-    states: new Map(),
-    activities: new Map(seeds.map(({ node }) => [node.id, structuredClone(node)])),
-    useCases: new Map(),
+    nodes: new Map(seeds.map(({ node }) => [node.id, structuredClone(node)])),
     kinds: new Map([
       ...edges.map(({ edge, kind }) => [edge.id, kind] as const),
       ...others.map(([edge, kind]) => [edge.id, kind] as const),
@@ -596,6 +603,51 @@ export function activityData(
   };
 }
 
+/** The rake a call behavior action shows beside its name: three tines down from a bar, and a stem
+ *  up from its middle, drawn in the colour of a node's text. */
+function rake(): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  Object.assign(canvas, { width: 32, height: 32 });
+  const pen = canvas.getContext("2d")!;
+  pen.strokeStyle = "#1f2937";
+  pen.lineWidth = 3;
+  pen.beginPath();
+  for (const x of [6, 16, 26]) {
+    pen.moveTo(x, 14);
+    pen.lineTo(x, 28);
+  }
+  pen.moveTo(6, 14);
+  pen.lineTo(26, 14);
+  pen.moveTo(16, 4);
+  pen.lineTo(16, 14);
+  pen.stroke();
+  return canvas;
+}
+
+/** The family of an activity's nodes, whichever diagram shows it: a pin, a value pin, a parameter
+ *  set, an expansion node, and an activity parameter node ride a border, a pin's name and a value
+ *  pin's value in a node beside it, and `{stream}` beside either where it streams, which the
+ *  activity node holds only where its node stands; a parameter set drops with two pins, refused
+ *  off an action's side; every other node lands in the container or the region under its drop;
+ *  and a call behavior action names the rake. */
+const ACTIVITY_FAMILY: NodeFamily<ActivityNode> = {
+  kinds: ACTIVITY_KINDS,
+  create: newActivityNode,
+  contentOf,
+  nodesOf: (node, place, heightOf, standing) => nodesOf(node, place, heightOf, undefined, standing),
+  nameOf,
+  companionsOf,
+  held: (node, stands) => {
+    const held = { ...node };
+    if (stands(streamNodeId(node.id))) held.stream = true;
+    else delete held.stream;
+    return held;
+  },
+  borders: ACTIVITY_BORDERS,
+  dropped: { "parameter-set": parameterSetAt },
+  icons: { [RAKE]: rake },
+};
+
 /** How the example edits an activity diagram, whichever it shows: a connection adds a control or
  *  an object flow, from a comment an anchor, or from an action to an input pin an exception
  *  handler, docked on the outline at both ends; the sidebar
@@ -604,6 +656,13 @@ export function activityData(
  *  offered where the rules allow it between the flow's ends; the legend is hidden; and the user
  *  moves no node out of the frame. */
 export const ACTIVITY_EDITS = {
+  family: ACTIVITY_FAMILY,
+  partition: {
+    frame: "activity-frame",
+    off: NO_PARTITION,
+    holdsElements,
+    regionsOf: partitionedOf,
+  },
   connected: "control-flow",
   connectedOf,
   docking: () => ({ sourceSide: "outline", targetSide: "outline" }),

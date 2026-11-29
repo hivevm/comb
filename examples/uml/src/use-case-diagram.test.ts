@@ -6,7 +6,10 @@
 import { expect, test } from "bun:test";
 import type { NodeShape } from "comb";
 import { multiplicitiesIn, multiplicityLabelsOf, styleOf } from "./relationships";
-import { contentOf, USE_CASE_DIAGRAM, USE_CASE_SHAPES } from "./use-case-diagram";
+import { USE_CASE_DIAGRAM, USE_CASE_SHAPES } from "./use-case-diagram";
+
+/** The content of a node, as the family of the diagram's descriptor gives it. */
+const contentOf = USE_CASE_DIAGRAM.family.contentOf;
 
 /** The veto of a move and the kind a connection adds, as the diagram's descriptor hands them on. */
 const canMoveInto = USE_CASE_DIAGRAM.canMoveInto!;

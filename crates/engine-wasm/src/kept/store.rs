@@ -145,10 +145,11 @@ impl ContentStore {
     }
 }
 
-// The malformed-data tests of graph data verify API-bridge-columns-keep-no-size (see
-// `graph_data::tests`). Verifies: API-bridge-columns-keep-no-size
+// The malformed-data tests of graph data verify API-bridge-hands-node-shape-parts (see
+// `graph_data::tests`). Verifies: API-bridge-hands-node-shape-parts
 #[cfg(test)]
 mod tests {
+    use crate::Removal;
     use crate::graph_data::tests::{
         action, batch, content, load_into, named_content, text, titled,
     };
@@ -209,7 +210,7 @@ mod tests {
 
     #[test]
     fn a_node_added_to_a_graph_at_the_budget_is_refused_naming_it_and_the_graph_kept() {
-        // Verifies: REN-node-content-and-hits, API-bridge-columns-keep-no-size, Q-7
+        // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts, Q-7
         let mut engine = at_the_budget();
         let one = node_of("c", content(&[&[text(RoleCode::Title, "x")]]));
         let added = engine.add(&one, (None, None));
@@ -225,7 +226,7 @@ mod tests {
 
     #[test]
     fn an_update_past_the_budget_is_refused_and_one_of_as_many_code_units_or_fewer_taken() {
-        // Verifies: REN-node-content-and-hits, API-bridge-columns-keep-no-size, Q-7
+        // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts, Q-7
         let mut engine = at_the_budget();
         let sizes = engine.graph.sizes().to_vec();
         // `b`'s action of 3 code units grows to 4: refused, and nothing changes.
@@ -270,14 +271,14 @@ mod tests {
 
     #[test]
     fn a_deleted_nodes_code_units_are_free_for_a_node_added_after_it() {
-        // Verifies: REN-node-content-and-hits, API-bridge-columns-keep-no-size, Q-7
+        // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts, Q-7
         let mut engine = at_the_budget();
         // A removal that names a slot holding no node is refused and leaves the count.
         let no_node = Err(crate::SlotError::NoNode { slot: 99 });
-        assert_eq!(engine.remove_nodes(&[0, 99]), no_node);
+        assert_eq!(engine.nodes_removed(&[0, 99]), no_node);
         assert_eq!(engine.content.units(), 6);
         // `a` named twice leaves the count once; the removal names one node, slot 0, and no edge.
-        assert_eq!(engine.remove_nodes(&[0, 0]), Ok(vec![1, 0]));
+        assert_eq!(engine.nodes_removed(&[0, 0]), Ok(Removal::of(&[0], &[])));
         let units = engine.content.units();
         let three = engine.add(
             &node_of("c", content(&[&[text(RoleCode::Title, "xyz")]])),
@@ -288,7 +289,7 @@ mod tests {
             (None, None),
         );
         // An added node deleted frees its code units too.
-        assert_eq!(engine.remove_nodes(&[0]), Ok(vec![1, 0]));
+        assert_eq!(engine.nodes_removed(&[0]), Ok(Removal::of(&[0], &[])));
         let again = engine.add(
             &node_of("e", content(&[&[text(RoleCode::Title, "x")]])),
             (None, None),

@@ -1,6 +1,6 @@
-//! The hit test (REN-node-content-and-hits): what a press at a point hits, a connector before an
-//! edge label, a node that is no container, an edge, and a container
-//! (ARCH-engine-edits-nested-graph).
+//! The hit test (REN-node-content-and-hits): what a press at a point hits, a resize handle of the
+//! selected node before a line between regions, a connector before an edge label, a node that is
+//! no container, an edge, and a container (ARCH-engine-edits-nested-graph).
 
 use super::regions::LINE_REACH;
 use super::{Graph, Handle, Level};
@@ -22,11 +22,14 @@ const HANDLE_REACH: f64 = 6.0;
 /// (REN-node-content-and-hits).
 const CONNECTOR_REACH: f64 = 8.0;
 
-/// What a press hits (REN-node-content-and-hits): a connector by its node's slot and side, a label
+/// What a press hits (REN-node-content-and-hits): a resize handle by its node's slot, a line by
+/// the slot of the region before it, a connector by its node's slot and side, a label
 /// by its edge's slot and its place in that edge's list of labels, a node, or an edge, by its
 /// slot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Target {
+    /// A resize handle of the selected node in a slot (REN-node-content-and-hits, *Resize handle*).
+    Handle(u32, Handle),
     /// The connector of a side of the node in a slot (API-edges-dock-nodes-or-edges).
     Connector(u32, Side),
     /// The line after the region in a slot, between it and the next region
@@ -41,7 +44,9 @@ pub enum Target {
 
 impl Graph {
     /// What a press at `point` hits where a screen pixel is `pixel` world units, at `level`: at the
-    /// near and middle level a line between two regions within `LINE_REACH` screen pixels, the
+    /// near and middle level a resize handle of the node in `selected`, the selected node, where
+    /// it is resizable, within `HANDLE_REACH` screen pixels (`handle_at`); else at the near and
+    /// middle level a line between two regions within `LINE_REACH` screen pixels, the
     /// innermost; else where
     /// `connectors` asks for them, at the near and middle level, a connector within
     /// `CONNECTOR_REACH` screen pixels, and inside its node's outline within a quarter of the
@@ -60,7 +65,13 @@ impl Graph {
         pixel: f64,
         level: Level,
         connectors: bool,
+        selected: Option<u32>,
     ) -> Option<Target> {
+        if let Some(slot) = selected
+            && let Some(handle) = self.handle_at(point, pixel, level, slot)
+        {
+            return Some(Target::Handle(slot, handle));
+        }
         let pixel = bounded_pixel(pixel);
         if level != Level::Far
             && let Some(slot) = self.line_at(point, LINE_REACH * pixel)
@@ -112,14 +123,9 @@ impl Graph {
     /// The resize handle of the selected node in `selected` within `HANDLE_REACH` screen pixels
     /// of `point` on each axis, the nearest of them, where a screen pixel is `pixel` world units;
     /// none at the far level, for a node that is not resizable, or for a slot that holds none
-    /// (REN-node-content-and-hits, *Resize handle*). A press there comes before every other hit.
-    pub fn handle_at(
-        &self,
-        point: Point,
-        pixel: f64,
-        level: Level,
-        selected: u32,
-    ) -> Option<Handle> {
+    /// (REN-node-content-and-hits, *Resize handle*). A press there comes before every other hit
+    /// (`hit_at`).
+    fn handle_at(&self, point: Point, pixel: f64, level: Level, selected: u32) -> Option<Handle> {
         if level == Level::Far || !self.holds_node(selected) || !self.is_resizable(selected) {
             return None;
         }
@@ -269,15 +275,15 @@ mod tests {
             (far, false, Level::Middle),
             (far, false, Level::Far),
         ] {
-            let largest = graph.hit_at(point, PIXEL_LIMIT, level, connectors);
-            let beyond = graph.hit_at(point, 1e308, level, connectors);
+            let largest = graph.hit_at(point, PIXEL_LIMIT, level, connectors, None);
+            let beyond = graph.hit_at(point, 1e308, level, connectors, None);
             assert_eq!(beyond, largest, "{point:?}, {level:?}");
         }
         assert!(matches!(
-            graph.hit_at(near, 1e308, Level::Near, true),
+            graph.hit_at(near, 1e308, Level::Near, true, None),
             Some(Target::Connector(..))
         ));
-        assert_eq!(graph.hit_at(far, 1e308, Level::Middle, false), None);
+        assert_eq!(graph.hit_at(far, 1e308, Level::Middle, false, None), None);
         assert!(bounded_pixel(1e308) * CONNECTOR_REACH < f64::MAX);
     }
 
@@ -352,7 +358,7 @@ mod tests {
             .set_shape(2, crate::shape::NodeShape::Ellipse)
             .unwrap();
         let at = |graph: &mut Graph, x: f64, y: f64| {
-            graph.hit_at(Point::new(x, y), 1.0, Level::Middle, false)
+            graph.hit_at(Point::new(x, y), 1.0, Level::Middle, false, None)
         };
         // Within the diamond: the diamond, which lies above.
         assert_eq!(at(&mut graph, 50.0, 30.0), Some(Target::Node(1)));
@@ -388,8 +394,9 @@ mod tests {
         graph.set_outline(1, Outline::None).unwrap();
         assert_eq!(graph.outline(1), Outline::None);
         for level in [Level::Near, Level::Middle] {
-            let mut at =
-                |x: f64, y: f64| graph.hit_at(Point::new(5e6 + x, 5e6 + y), 1.0, level, false);
+            let mut at = |x: f64, y: f64| {
+                graph.hit_at(Point::new(5e6 + x, 5e6 + y), 1.0, level, false, None)
+            };
             // Within the outline it leaves out: the pentagon, which lies above.
             assert_eq!(at(100.0, 32.0), Some(Target::Node(1)));
             assert_eq!(at(215.0, 32.0), Some(Target::Node(1)));
@@ -508,7 +515,7 @@ mod tests {
                     Point::new(rng.range(-2500.0, 2500.0), rng.range(-2500.0, 2500.0))
                 };
                 let node = model.nodes().filter(|&n| model.bounds(n).contains(p)).max();
-                let hit = graph.hit_at(p, pixel, level, false);
+                let hit = graph.hit_at(p, pixel, level, false, None);
                 if let Some(slot) = node {
                     assert_eq!(hit, Some(Target::Node(slot)), "a node before any edge");
                     continue;
@@ -537,7 +544,8 @@ mod tests {
                         Target::Node(_)
                         | Target::Connector(..)
                         | Target::Label(_, _)
-                        | Target::Line(_),
+                        | Target::Line(_)
+                        | Target::Handle(..),
                     ) => {
                         panic!("{hit:?} where a scan finds none")
                     }
@@ -580,8 +588,8 @@ mod tests {
                 // the node's outline, the one of the highest rank, the highest slot, and its
                 // nearest connector.
                 let scan = model.connector_at(p, reach);
-                let without = graph.hit_at(p, pixel, level, false);
-                let with = graph.hit_at(p, pixel, level, true);
+                let without = graph.hit_at(p, pixel, level, false, None);
+                let with = graph.hit_at(p, pixel, level, true, None);
                 match scan {
                     Some((n, side, _)) if level != Level::Far => {
                         assert_eq!(with, Some(Target::Connector(n, side)), "at {p:?}");
@@ -626,7 +634,7 @@ mod tests {
                                 (0.26 + 0.048 * f64::from(i), 0.26 + 0.048 * f64::from(j));
                             let p =
                                 Point::new(bounds.min_x + fx * width, bounds.min_y + fy * height);
-                            let hit = graph.hit_at(p, pixel, level, true);
+                            let hit = graph.hit_at(p, pixel, level, true, None);
                             assert_eq!(
                                 hit,
                                 Some(Target::Node(slot)),
@@ -667,7 +675,7 @@ mod tests {
                         // within a quarter of it: the connector.
                         for d in [0.0, 0.5 * reach, 0.99 * reach, -0.99 * quarter] {
                             assert_eq!(
-                                graph.hit_at(at(d), pixel, level, true),
+                                graph.hit_at(at(d), pixel, level, true, None),
                                 Some(Target::Connector(slot, side)),
                                 "{side:?} of node {slot} at {d}, pixel {pixel}, {level:?}"
                             );
@@ -676,7 +684,7 @@ mod tests {
                         if quarter < reach {
                             let d = -(quarter + 0.01 * (reach - quarter).min(across / 4.0));
                             assert_eq!(
-                                graph.hit_at(at(d), pixel, level, true),
+                                graph.hit_at(at(d), pixel, level, true, None),
                                 Some(Target::Node(slot)),
                                 "{side:?} of node {slot} at {d}, pixel {pixel}, {level:?}"
                             );
@@ -734,7 +742,7 @@ mod tests {
                         let nearest = distances.iter().map(|d| d.1).fold(f64::MAX, f64::min);
                         let at = format!("{shape:?} {width} × {height} at {p:?}, pixel {pixel}");
                         for level in [Level::Near, Level::Middle] {
-                            let hit = graph.hit_at(p, pixel, level, true);
+                            let hit = graph.hit_at(p, pixel, level, true, None);
                             if nearest > reach {
                                 assert_eq!(hit, None, "{at}, {level:?}");
                                 continue;
@@ -819,10 +827,12 @@ mod tests {
                         .max_by_key(|&(n, _, _)| n)
                         .map(|(n, side, _)| Target::Connector(n, side));
                     let level = [Level::Near, Level::Middle][rng.below(2) as usize];
-                    let hit = graph.hit_at(p, pixel, level, true);
+                    let hit = graph.hit_at(p, pixel, level, true, None);
                     match before {
                         Some(target) => assert_eq!(hit, Some(target), "at {p:?}, pixel {pixel}"),
-                        None => assert_eq!(hit, graph.hit_at(p, pixel, level, false), "at {p:?}"),
+                        None => {
+                            assert_eq!(hit, graph.hit_at(p, pixel, level, false, None), "at {p:?}")
+                        }
                     }
                 }
             }
@@ -968,6 +978,7 @@ mod tests {
             Target::Label(_, _) => 1,
             Target::Node(_) => 2,
             Target::Edge(_) => 3,
+            Target::Handle(..) => panic!("a handle where a scan finds none, {at}"),
         };
         match found {
             Scan::Exactly(target) => {
@@ -1026,7 +1037,7 @@ mod tests {
                     both += 1;
                 }
                 for connectors in [false, true] {
-                    let hit = graph.hit_at(p, pixel, level, connectors);
+                    let hit = graph.hit_at(p, pixel, level, connectors, None);
                     let at = format!("{p:?}, {pixel}, {level:?}, connectors {connectors}");
                     let scanned = scan(&model, p, pixel, level, connectors);
                     let stroke = (pixel, Stroke::at(level, pixel));
@@ -1070,13 +1081,13 @@ mod tests {
                 p
             };
             let scan = model.label_at(p);
-            let near = graph.hit_at(p, 1.0, Level::Near, false);
+            let near = graph.hit_at(p, 1.0, Level::Near, false, None);
             match scan {
                 Some((e, i)) => assert_eq!(near, Some(Target::Label(e, i)), "at {p:?}"),
                 None => assert!(!matches!(near, Some(Target::Label(_, _))), "at {p:?}"),
             }
             assert!(!matches!(
-                graph.hit_at(p, 1.0, Level::Middle, false),
+                graph.hit_at(p, 1.0, Level::Middle, false, None),
                 Some(Target::Label(_, _))
             ));
         }
@@ -1098,12 +1109,15 @@ mod tests {
 
     /// Adds a resizable divided node to `graph` at a random place right of `from` and below
     /// -1,500, at most 1,500 wide and 300 high, in whole world units, so that `f32` holds every
-    /// side; asserts that the graph gives its regions the boxes the model writes.
-    fn divided(graph: &mut Graph, rng: &mut Lcg, from: f64) -> Divided {
+    /// side; asserts that the graph gives its regions the boxes the model writes. Where `meets`
+    /// asks for it, the line after the middle region stands at the middle of the node's width,
+    /// where it meets the top and the bottom resize handles.
+    fn divided(graph: &mut Graph, rng: &mut Lcg, from: f64, meets: bool) -> Divided {
         let mut whole = |a: f64, b: f64| rng.range(a, b).round();
         let (x, y) = (whole(from, from + 1000.0), whole(-1500.0, 1200.0));
         let (w, h) = (whole(300.0, 500.0), whole(150.0, 300.0));
         let (first, middle, upper) = (whole(40.0, 120.0), whole(40.0, 120.0), whole(30.0, 100.0));
+        let middle = if meets { w / 2.0 - first } else { middle };
         #[expect(
             clippy::cast_possible_truncation,
             reason = "whole numbers within 2,000, which f32 holds exactly"
@@ -1308,12 +1322,25 @@ mod tests {
         }
     }
 
+    /// Asserts that a press on the line after the middle region of `divided`, where it meets the
+    /// bottom resize handle, hits the line, and the handle where the node is selected.
+    fn handle_over_line(graph: &mut Graph, divided: &Divided) {
+        let (node, (middle, region, _)) = (divided.node, divided.regions[1]);
+        let p = Point::new(region.max_x, region.max_y - 1.0);
+        let line = graph.hit_at(p, 1.0, Level::Near, true, None);
+        assert_eq!(line, Some(Target::Line(middle)), "{p:?}");
+        let handle = graph.hit_at(p, 1.0, Level::Near, true, Some(node));
+        assert_eq!(handle, Some(Target::Handle(node, Handle::Bottom)), "{p:?}");
+    }
+
     #[test]
     fn a_hit_finds_what_a_scan_finds_with_resize_handles_and_lines_between_regions_first() {
         // Verifies: REN-node-content-and-hits
         // How often each kind was found: handle, line, connector, label, node, edge, and the
         // divided node below the edges.
         let mut found = [0; 7];
+        // How often a handle was hit where a line between regions lies too.
+        let mut over_line = 0;
         for seed in 1..=3 {
             let mut rng = Lcg(200 + seed);
             let (model, mut graph) = scanned_graph(&mut rng);
@@ -1324,10 +1351,11 @@ mod tests {
                 graph.set_sizing(n, None, true).unwrap();
             }
             let divided = [
-                divided(&mut graph, &mut rng, -2000.0),
-                divided(&mut graph, &mut rng, 0.0),
+                divided(&mut graph, &mut rng, -2000.0, false),
+                divided(&mut graph, &mut rng, 0.0, true),
             ];
             assert_eq!(divided[0].node, 4);
+            handle_over_line(&mut graph, &divided[1]);
             let (plain, fixed) = (resizable[rng.below(resizable.len()) as usize], 1);
             for _ in 0..400 {
                 // The selected node: none, a divided node, a resizable node, or one that is not,
@@ -1347,15 +1375,20 @@ mod tests {
                 let handle = bounds
                     .filter(|_| resizes && level != Level::Far)
                     .and_then(|b| handle_near(&b, p, HANDLE_REACH * pixel));
-                let hit = selected.and_then(|s| graph.handle_at(p, pixel, level, s));
-                assert_eq!(hit, handle, "handle, {at}");
-                if handle.is_some() {
-                    found[0] += 1;
-                    continue;
-                }
+                // Each press on a handle counted once, and apart those where a line lies too.
+                let below = scan_divided(&model, &divided, p, (pixel, level, false));
+                let on_line = matches!(below, Scan::Exactly(Target::Line(_)));
+                found[0] += usize::from(handle.is_some());
+                over_line += usize::from(handle.is_some() && on_line);
                 for connectors in [false, true] {
-                    let hit = graph.hit_at(p, pixel, level, connectors);
+                    // One call answers the handle, else what lies below it.
+                    let hit = graph.hit_at(p, pixel, level, connectors, selected);
                     let at = format!("{at}, connectors {connectors}");
+                    if let Some(handle) = handle {
+                        let expected = selected.map(|s| Target::Handle(s, handle));
+                        assert_eq!(hit, expected, "handle, {at}");
+                        continue;
+                    }
                     let scanned = scan_divided(&model, &divided, p, (pixel, level, connectors));
                     let stroke = (pixel, Stroke::at(level, pixel));
                     let line = matches!(hit, Some(Target::Line(_)));
@@ -1366,5 +1399,6 @@ mod tests {
             }
         }
         assert!(found.iter().all(|&n| n > 20), "{found:?}");
+        assert!(over_line > 0, "{over_line}");
     }
 }

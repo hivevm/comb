@@ -33,10 +33,14 @@ import {
   nameNodeId,
   ROW_LIMIT,
   sided,
+  transitionLabelOf,
   type AddedEdge,
   type DiagramData,
   type DiagramDescriptor,
+  type NodeFamily,
   type Place,
+  type Standing,
+  STATE_KINDS,
   type State,
   type StateKind,
   type Transition,
@@ -72,7 +76,7 @@ const STATE_SHAPES: Record<StateKind, { shape: NodeShape; width: number }> = {
 /** The kinds that ride the border of another node, and the kinds of node each may ride: an entry
  *  or an exit point a composite state or the frame of the state machine, a connection point
  *  reference a submachine state. */
-export const BORDER_KINDS: Partial<Record<StateKind, readonly StateKind[]>> = {
+const BORDER_KINDS: Partial<Record<StateKind, readonly StateKind[]>> = {
   "entry-point": ["composite", "frame"],
   "exit-point": ["composite", "frame"],
   "entry-reference": ["submachine"],
@@ -133,13 +137,13 @@ const CONTENT: Partial<Record<StateKind, (state: State) => NodeContent>> = {
 
 /** The content of a state's node, as `CONTENT` gives it; a pseudostate and a point, whose name
  *  stands beside it, show none. */
-export const contentOf = (state: State): NodeContent => CONTENT[state.kind]?.(state) ?? [];
+const contentOf = (state: State): NodeContent => CONTENT[state.kind]?.(state) ?? [];
 
 /** Whether `kind` rides a border and shows its name in a node beside it. */
 const isPoint = (kind: StateKind) => BORDER_KINDS[kind] !== undefined;
 
 /** The node that shows the name of `state`, a point, and its content, none for any other kind. */
-export function nameOf(state: State): { id: string; content: NodeContent } | undefined {
+function nameOf(state: State): { id: string; content: NodeContent } | undefined {
   if (!isPoint(state.kind)) return undefined;
   return { id: nameNodeId(state.id), content: nameContentOf(state.name) };
 }
@@ -178,22 +182,24 @@ function holderOf(state: State, size: Size, contentHeight: number): Partial<Plac
   return { height, resizable: true, divide, regions };
 }
 
-/** The nodes of `state` placed at `place`: its own node, as high as `heightOf` gives it, history
- *  as wide as that, a composite state divided into its regions, the frame a container, and a point
- *  the node of its name beside it. The size of a composite state or a frame is `size`, where
- *  given, else a frame the palette drops is 400 high. A node at a centre in `place` is centred on
- *  it. */
-export function nodesOf(
+/** The nodes of `state` placed at `place`: its own node, as high as `heightOf` gives it, history as
+ *  wide as that, a composite state divided into its regions, the frame a container, and a point the
+ *  node of its name beside it, where it stands among `standing` where it does. The size of a
+ *  composite state or a frame is `size`, where given, else a frame the palette drops is 400 high. A
+ *  node at a centre in `place` is centred on it. */
+function nodesOf(
   state: State,
   place: Place,
   heightOf: Comb["heightOf"],
   size: Size = { width: STATE_SHAPES[state.kind].width, height: state.kind === "frame" ? 400 : 0 },
+  standing?: Standing,
 ): NodeData[] {
   const { shape } = STATE_SHAPES[state.kind];
   const content = contentOf(state);
   const width = ROUND.includes(state.kind) ? heightOf(content, size.width, shape) : size.width;
   const own = { id: state.id, width, shape, content };
-  if ("attachedTo" in place) return namedBorderNodes(own, place, state.name, heightOf);
+  if ("attachedTo" in place)
+    return namedBorderNodes(own, place, state.name, heightOf, undefined, standing);
   const holder = HOLDERS.includes(state.kind)
     ? holderOf(state, size, heightOf(content, width, shape))
     : {};
@@ -211,7 +217,7 @@ export function nodesOf(
 /** The state of `kind` the palette drops: a state, a composite or a submachine state, a state
  *  list, a point, a signal, a comment, or a frame with a name of its kind; a pseudostate
  *  unnamed. */
-export function newState(id: string, kind: StateKind): State {
+function newState(id: string, kind: StateKind): State {
   const named: Partial<Record<StateKind, Partial<State>>> = {
     state: { name: "NewState" },
     composite: { name: "NewComposite" },
@@ -227,13 +233,6 @@ export function newState(id: string, kind: StateKind): State {
     frame: { name: "NewMachine" },
   };
   return { id, kind, ...named[kind] };
-}
-
-/** The label a transition shows: its trigger, its guard in brackets, and its effect after a slash,
- *  each where it has one; none where it has none of them. */
-export function labelTextOf({ trigger, guard, effect }: Transition): string | null {
-  const text = [trigger, guard && `[${guard}]`, effect && `/ ${effect}`].filter(Boolean).join(" ");
-  return text === "" ? null : text;
 }
 
 /** The sides of a transition the user connected: docked on the outline at both ends, or for a
@@ -407,7 +406,7 @@ const TRANSITIONS: [string, string, Transition?][] = [
  *  state, labelled where it has a trigger, a guard, or an effect. */
 function edgeOf([source, target, transition = {}]: (typeof TRANSITIONS)[number]): EdgeData {
   const side = source === target ? "left" : "outline";
-  const text = labelTextOf(transition);
+  const text = transitionLabelOf(transition);
   return {
     id: `${source}-${target}`,
     source,
@@ -451,10 +450,7 @@ function stateDiagram(heightOf: Comb["heightOf"]): DiagramData {
     nodes.push(...nodesOf(state, sided(place, nodes, heightOf), heightOf, size));
   return {
     graph: { nodes, edges },
-    classifiers: new Map(),
-    states: new Map(SEEDS.map(({ state }) => [state.id, structuredClone(state)])),
-    activities: new Map(),
-    useCases: new Map(),
+    nodes: new Map(SEEDS.map(({ state }) => [state.id, structuredClone(state)])),
     kinds: new Map([
       ...transitions.map(({ id }) => [id, "transition"] as const),
       ...ANCHORS.map(({ id }) => [id, "anchor"] as const),
@@ -466,6 +462,20 @@ function stateDiagram(heightOf: Comb["heightOf"]): DiagramData {
   };
 }
 
+/** The family of the state diagram's nodes: a point rides a composite state, a submachine state,
+ *  or the frame, its name in a node beside it; every other node lands in the container or the
+ *  region under its drop. */
+const STATE_FAMILY: NodeFamily<State> = {
+  kinds: STATE_KINDS,
+  create: newState,
+  contentOf,
+  nodesOf: (state, place, heightOf, standing) =>
+    nodesOf(state, place, heightOf, undefined, standing),
+  nameOf,
+  companionsOf: (state) => (nameOf(state) ? [nameNodeId(state.id)] : []),
+  borders: BORDER_KINDS,
+};
+
 /** The state diagram as the host application chooses it: the palette drops every kind, each
  *  edited as its notation shows it, a connection adds a transition, or from a comment an anchor,
  *  docked as `dockingOf` says,
@@ -476,6 +486,7 @@ export const STATE_DIAGRAM: DiagramDescriptor = {
   name: "State diagram",
   build: stateDiagram,
   nouns: ["elements", "edges"],
+  family: STATE_FAMILY,
   nodes: [
     { kind: "state", name: "State", form: "behaviours" },
     { kind: "composite", name: "Composite state", form: "behaviours" },

@@ -6,12 +6,12 @@
 
 use std::collections::HashMap;
 
-use super::{CANVAS, Graph, SlotError, TooManySlots};
-use crate::geometry::{Point, Rect, WORLD_LIMIT};
+use super::{CANVAS, Graph, SlotError, TooManySlots, height_of_node};
+use crate::geometry::{Point, Rect};
 use crate::shape::{BAR_HEIGHT, NodeShape};
 
 /// The least extent of a region along the direction of its division, the height of a bar.
-pub const LEAST_REGION: f64 = BAR_HEIGHT;
+pub(crate) const LEAST_REGION: f64 = BAR_HEIGHT;
 
 /// The thickness of the band a region's name stands in, in world units: at the top of a region
 /// side by side with others, at the left of one above or below others.
@@ -179,10 +179,11 @@ const fn with_span(rect: Rect, axis: usize, ends: [f64; 2]) -> Rect {
     }
 }
 
-/// `value`, a coordinate or an extent within the world's limit, as the `f32` the engine keeps.
+/// `value`, a coordinate or an extent, as the `f32` the engine keeps.
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "a coordinate or an extent within the world's limit, far within f32"
+    reason = "a coordinate or an extent within a few times the world's limit, far within f32, or \
+              one past f32 as infinity, which the world's limit then refuses"
 )]
 const fn kept(value: f64) -> f32 {
     value as f32
@@ -193,8 +194,8 @@ const fn kept(value: f64) -> f32 {
 /// *Division*): a region its band where it is named, at the start of what it divides, and what
 /// its own parts need, at least `LEAST_REGION` a side; what is divided, along its division the sum
 /// of its parts in their order, each at least its size, and across it the most of them. The one
-/// computation of what a division grows a node to, which `arrange` lays out by and
-/// `division_within` checks against the world's limit. Parts that `check_order` refuses refuse it.
+/// computation of what a division grows a node to, which `arrange` lays out by and `laid_out` and
+/// `divided_layout` compute boxes by. Parts that `check_order` refuses refuse it.
 /// `top` must be finite and not negative: the old `needs()` held the node's need at 0 or more,
 /// which this sum keeps only for such a `top`; `NodeShape::top` never yields another.
 pub(super) fn division_needs(
@@ -242,49 +243,134 @@ pub(super) fn division_needs(
     Ok((needs, [node[0], f64::from(top) + node[1]]))
 }
 
-/// A side of a node's box past the world's limit: its far side across, `x + width`, or down,
-/// `y + height` (ARCH-one-workspace-per-example, *World*).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Beyond {
-    Width,
-    Height,
+/// The box of a node or a region as the engine keeps it: its world position, `x, y`, and its
+/// size, `width, height`.
+pub type Laid = ([f32; 2], [f32; 2]);
+
+/// `size`, `width, height`, grown to `need`, what a division needs, as the engine keeps it, in
+/// `f32`: sizes `f32` holds one by one may sum past it, to infinity, which the world's limit
+/// refuses.
+fn grown(size: [f32; 2], need: [f64; 2]) -> [f32; 2] {
+    [0, 1].map(|axis| kept(f64::from(size[axis]).max(need[axis])))
 }
 
-/// Why `division_within` refused a division: parts `division_needs` refuses, or a node they would
-/// grow past the world's limit.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum WithinError {
-    Divide(DivideError),
-    Beyond(Beyond),
+/// The boxes an edit of a node would lay out, computed before anything changes
+/// (`Graph::laid_out`, `divided_layout`): the node's own box, the boxes of its regions in the order
+/// of the parts of its division, and the box of each node the edit moves, with its slot. A region
+/// lies in the box of what it divides, but `f32` may round its far side past that box's, so that
+/// each box is held to the world's limit (ARCH-one-workspace-per-example, *World*).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Layout {
+    pub node: Laid,
+    pub regions: Vec<Laid>,
+    pub moved: Vec<(u32, Laid)>,
 }
 
-/// Refuses the division `divide` into `parts` of a node of node shape `shape` whose content is
-/// `content` as `Graph::set_content` takes it, at the world position `at` and of `size`, `width,
-/// height`, where the regions would grow it past the world's limit, naming the first side whose
-/// far side would pass it, and changes nothing (ARCH-regions-are-container-slots, *Division*;
-/// ARCH-one-workspace-per-example, *World*). The regions lie below the top `NodeShape::top` gives
-/// at its width, and the node grows to what `division_needs` computes, as the engine keeps it, in
-/// `f32`: sizes `f32` holds one by one may sum past it. A caller asks it before it divides, so
-/// that a refused edit changes nothing.
-pub fn division_within(
+/// The boxes a node of node shape `shape` whose content is `content` as `Graph::set_content` takes
+/// it, at `at` and of `size` as its data and its content give it, lays out once it is divided by
+/// `divide` into `parts` and holds nothing yet: its box grown as `arrange` grows it, below the top
+/// `NodeShape::top` gives at its width, to what `division_needs` computes, and its regions' boxes
+/// as `laid_parts` lays them out (ARCH-regions-are-container-slots, *Division*). Nothing moves. A
+/// caller holds the boxes to the world's limit before it divides
+/// (ARCH-one-workspace-per-example, *World*). Parts that `check_order` refuses refuse it.
+pub fn divided_layout(
     shape: NodeShape,
     content: Option<f64>,
     (divide, parts): (Axis, &[Part]),
     [at, size]: [[f32; 2]; 2],
-) -> Result<(), WithinError> {
+) -> Result<Layout, DivideError> {
     let top = kept(shape.top(f64::from(size[0]), content));
-    let (_, need) = division_needs(divide, top, parts).map_err(WithinError::Divide)?;
-    // The need as the engine keeps it, the nearest `f32`, which may lie past the `f64` it rounds;
-    // one past `f32` is infinite, and refused. Compared as `height_within` compares:
-    // `size > limit - at`.
-    let kept = need.map(|need| f64::from(kept(need)));
-    let beyond = [Beyond::Width, Beyond::Height]
-        .into_iter()
-        .zip(0..)
-        .find(|&(_, axis)| {
-            f64::from(size[axis]).max(kept[axis]) > WORLD_LIMIT - f64::from(at[axis])
-        });
-    beyond.map_or(Ok(()), |(side, _)| Err(WithinError::Beyond(side)))
+    let (needs, need) = division_needs(divide, top, parts)?;
+    let node = (at, grown(size, need));
+    Ok(Layout {
+        node,
+        regions: laid_parts(divide, top, node, parts, &needs),
+        moved: Vec::new(),
+    })
+}
+
+/// The boxes of `parts`, the parts of the division `divide` of a node whose box is `node`, grown
+/// to what they need, `needs` as `division_needs` gives them, its regions `top` below its top, in
+/// their order, as the engine keeps them (ARCH-regions-are-container-slots, *Division*): one after
+/// another from the start of what each divides, after its band or the node's top, each its size,
+/// or more where its own parts need it, the last of each division the rest, and across it the
+/// whole of what it divides. The one layout of regions, which `arrange` writes and `laid_out`
+/// reads. A part lies after the part it lies in, as `check_order` holds them.
+fn laid_parts(divide: Axis, top: f32, node: Laid, parts: &[Part], needs: &[[f64; 2]]) -> Vec<Laid> {
+    let mut boxes: Vec<Laid> = vec![([0.0; 2], [0.0; 2]); parts.len()];
+    let in_node: Vec<usize> = (0..parts.len())
+        .filter(|&k| parts[k].of.is_none())
+        .collect();
+    lay_out_in(
+        &mut boxes,
+        (node, [0.0, f64::from(top)]),
+        divide,
+        &in_node,
+        (parts, needs),
+    );
+    for index in 0..parts.len() {
+        let Some(axis) = parts[index].divide else {
+            continue;
+        };
+        let inner: Vec<usize> = (index + 1..parts.len())
+            .filter(|&k| parts[k].of == Some(index))
+            .collect();
+        if inner.is_empty() {
+            continue;
+        }
+        // A named part's band stands at its start: at the top of one side by side with others, at
+        // the left of one above or below others.
+        let along = parts[index]
+            .of
+            .and_then(|of| parts[of].divide)
+            .unwrap_or(divide);
+        let inset = match (parts[index].named, along) {
+            (false, _) => [0.0; 2],
+            (true, Axis::Down) => [BAND, 0.0],
+            (true, Axis::Across) => [0.0, BAND],
+        };
+        let within = boxes[index];
+        lay_out_in(&mut boxes, (within, inset), axis, &inner, (parts, needs));
+    }
+    boxes
+}
+
+/// Lays the parts `inner` of `parts` out in `boxes`, one after another along `axis` in the box
+/// `within` past its `inset`, as `laid_parts` says.
+fn lay_out_in(
+    boxes: &mut [Laid],
+    ((at, size), inset): (Laid, [f64; 2]),
+    axis: Axis,
+    inner: &[usize],
+    (parts, needs): (&[Part], &[[f64; 2]]),
+) {
+    let (a, b) = (axis.index(), 1 - axis.index());
+    let low = at.map(f64::from);
+    let high = [0, 1].map(|k| low[k] + f64::from(size[k]));
+    let lo = [low[0] + inset[0], low[1] + inset[1]];
+    let mut sizes: Vec<f64> = inner
+        .iter()
+        .map(|&k| f64::from(parts[k].size).max(LEAST_REGION).max(needs[k][a]))
+        .collect();
+    let rest = high[a] - lo[a] - sizes.iter().sum::<f64>();
+    if let Some(last) = sizes.last_mut()
+        && rest > 0.0
+    {
+        *last += rest;
+    }
+    let mut start = lo[a];
+    for (&k, along) in inner.iter().zip(sizes) {
+        let mut lo_r = [0.0; 2];
+        let mut hi_r = [0.0; 2];
+        (lo_r[a], hi_r[a]) = (start, start + along);
+        (lo_r[b], hi_r[b]) = (lo[b], high[b]);
+        let at = lo_r.map(kept);
+        boxes[k] = (
+            at,
+            [0, 1].map(|axis| kept(hi_r[axis] - f64::from(at[axis]))),
+        );
+        start += along;
+    }
 }
 
 /// Refuses `parts` where one lies in no part before it, or in a part that is divided in no
@@ -344,7 +430,7 @@ impl Graph {
 
     /// The node a region in `slot` divides at its outermost, through every region it lies in; the
     /// slot itself where it is no region.
-    pub fn divided_node(&self, slot: u32) -> u32 {
+    pub(crate) fn divided_node(&self, slot: u32) -> u32 {
         let mut at = slot;
         while self.is_region(at) {
             let up = self.container(at);
@@ -649,7 +735,7 @@ impl Graph {
     /// The width the node in `slot` lays its content out at: of a divided node the width its data
     /// gives, or a resize left, from which `arrange` grows it; of any other its width; 0 for a
     /// slot past the list.
-    pub fn own_width(&self, slot: u32) -> f32 {
+    pub(crate) fn own_width(&self, slot: u32) -> f32 {
         let division = self.division(slot);
         if division.divide.is_some() {
             return division.width;
@@ -721,12 +807,14 @@ impl Graph {
         }
     }
 
-    /// The least box each of the node or region in `slot` and its regions, at every depth, needs,
-    /// `width, height`, by slot, as `division_needs` computes it from the regions as they stand.
-    pub(super) fn needs(&self, slot: u32) -> HashMap<u32, [f64; 2]> {
+    /// The regions of the node or region in `slot`, at every depth, in the order of `regions_of`,
+    /// and each as a part of a division, as `division_needs` and `laid_parts` take them: its size
+    /// along the division it lies in, its band, its own division, and the index of the region it
+    /// lies in, none for one of the node.
+    fn parts_now(&self, slot: u32) -> (Vec<u32>, Vec<Part>) {
         let regions = self.regions_of(slot);
         let index: HashMap<u32, usize> = regions.iter().enumerate().map(|(i, &r)| (r, i)).collect();
-        let parts: Vec<Part> = regions
+        let parts = regions
             .iter()
             .map(|&region| {
                 let container = self.container(region);
@@ -739,89 +827,47 @@ impl Graph {
                 }
             })
             .collect();
-        let divide = self.divided(slot).unwrap_or(Axis::Across);
-        let (each, node) = division_needs(divide, self.top(slot), &parts)
-            .unwrap_or_else(|_| unreachable!("each region lies after the divided one it lies in"));
-        regions
-            .into_iter()
-            .zip(each)
-            .chain([(slot, node)])
-            .collect()
+        (regions, parts)
     }
 
     /// Lays out the regions of the divided node in `slot` from their sizes, as the engine holds
     /// them apart from their extents (ARCH-regions-are-container-slots, *Division*): the node
     /// grows from the width its data gives and the height its content and its data give
-    /// (`set_divided_size`) to what its regions need, each region takes its size, or more where
-    /// its own regions need it, the last of them the rest, and what each region holds moves with
-    /// it, its position relative to the region kept. A slot that holds no divided node changes
-    /// nothing.
+    /// (`set_divided_size`) to what its regions need, each region takes its box from `laid_parts`,
+    /// and what each region holds moves with it, its position relative to the region kept. A slot
+    /// that holds no divided node changes nothing.
     pub(super) fn arrange(&mut self, slot: u32) {
-        if !self.holds_node(slot) || self.divided(slot).is_none() {
+        if !self.holds_node(slot) {
             return;
         }
-        let needs = self.needs(slot);
-        let need = needs[&slot];
+        let Some(divide) = self.divided(slot) else {
+            return;
+        };
+        let (regions, parts) = self.parts_now(slot);
+        let top = self.top(slot);
+        let (needs, need) = division_needs(divide, top, &parts)
+            .unwrap_or_else(|_| unreachable!("each region lies after the divided one it lies in"));
         let i = slot as usize * 2;
         let division = self.division(slot);
-        let size = [division.width, division.height];
-        let grown = [0, 1].map(|axis| f64::from(size[axis]).max(need[axis]));
-        if grown != [f64::from(self.sizes[i]), f64::from(self.sizes[i + 1])] {
-            self.sizes[i] = kept(grown[0]);
-            self.sizes[i + 1] = kept(grown[1]);
+        let size = grown([division.width, division.height], need);
+        if size != [self.sizes[i], self.sizes[i + 1]] {
+            self.sizes[i] = size[0];
+            self.sizes[i + 1] = size[1];
             self.reboxed(slot);
         }
-        self.lay_out_regions(slot, &needs);
-    }
-
-    /// Places the regions of the node in `slot`, whose box holds what they need, one after another
-    /// from the start of the part they divide, at every depth, each what divides it first, as
-    /// `arrange` says; then what each holds at its position relative to it.
-    fn lay_out_regions(&mut self, slot: u32, needs: &HashMap<u32, [f64; 2]>) {
-        let mut stack = vec![slot];
-        while let Some(at) = stack.pop() {
-            let Some(axis) = self.divided(at) else {
-                continue;
-            };
-            let (a, b) = (axis.index(), 1 - axis.index());
-            let bounds = self.node_bounds(at);
-            let inset = self.inset(at);
-            let lo = [bounds.min_x + inset[0], bounds.min_y + inset[1]];
-            let (along, across) = (span(&bounds, a), span(&bounds, b));
-            let regions: Vec<u32> = self.regions_in(at).collect();
-            let mut sizes: Vec<f64> = regions
-                .iter()
-                .map(|&r| {
-                    let size = f64::from(self.division(r).size);
-                    size.max(LEAST_REGION).max(needs[&r][a])
-                })
-                .collect();
-            let rest = along[1] - lo[a] - sizes.iter().sum::<f64>();
-            if let Some(last) = sizes.last_mut()
-                && rest > 0.0
-            {
-                *last += rest;
-            }
-            let mut start = lo[a];
-            for (&region, size) in regions.iter().zip(sizes) {
-                let mut lo_r = [0.0; 2];
-                let mut hi_r = [0.0; 2];
-                (lo_r[a], hi_r[a]) = (start, start + size);
-                (lo_r[b], hi_r[b]) = (lo[b], across[1]);
-                let r = region as usize * 2;
-                for axis in 0..2 {
-                    self.positions[r + axis] = kept(lo_r[axis]);
-                    let from = f64::from(self.positions[r + axis]);
-                    self.sizes[r + axis] = kept(hi_r[axis] - from);
-                }
-                self.keep_relative(region);
-                self.reboxed(region);
-                start += size;
-                stack.push(region);
-            }
+        let at = [self.positions[i], self.positions[i + 1]];
+        let boxes = laid_parts(divide, top, (at, size), &parts, &needs);
+        // Each region after the one it lies in, so that it keeps its position relative to where
+        // that one now is.
+        for (&region, (at, size)) in regions.iter().zip(boxes) {
+            let r = region as usize * 2;
+            self.positions[r..r + 2].copy_from_slice(&at);
+            self.sizes[r..r + 2].copy_from_slice(&size);
+            self.keep_relative(region);
+            self.reboxed(region);
         }
         // What each region holds, at its position relative to the region, which it kept.
-        for region in self.regions_of(slot) {
+        for region in regions {
             for held in self.held_by(region) {
                 if self.is_region(held) {
                     continue;
@@ -829,6 +875,206 @@ impl Graph {
                 let [x, y] = self.summed(held);
                 self.place(held, x, y)
                     .unwrap_or_else(|_| unreachable!("a held node stays at its finite position"));
+            }
+        }
+    }
+
+    /// The boxes an edit of the node in `slot` would lay out, computed before anything changes by
+    /// the layout `set_content` and `divide` then apply (`laid_parts`;
+    /// ARCH-one-workspace-per-example, *World*): the node given the content `content`, as
+    /// `set_content` takes it, and the height its data gives, `given`, and, where `division` is
+    /// some, divided anew into its parts, as `divide` takes them. Its own box, its regions' boxes,
+    /// and the box of each node that moves, with its slot: what each region of the node holds, at
+    /// every depth, where that region moves; for a division anew, only what a kept region holds
+    /// that lands in its part at its position relative to it, since the rest lands at its world
+    /// position; and each border node that rides the node or a node it moves, where it rides on
+    /// the new box (ARCH-border-nodes-ride-sides). A slot that holds no node or a region, or parts
+    /// that `check_order` refuses, refuse the call.
+    pub fn laid_out(
+        &self,
+        slot: u32,
+        (content, given): (Option<f64>, Option<f32>),
+        division: Option<(Option<Axis>, &[Part])>,
+    ) -> Result<Layout, DivideError> {
+        self.nodes_held(&[slot])?;
+        if self.is_region(slot) {
+            return Err(DivideError::Region { slot });
+        }
+        let i = slot as usize * 2;
+        let at = [self.positions[i], self.positions[i + 1]];
+        let shape = self.shape(slot);
+        let width = self.own_width(slot);
+        let height = height_of_node(shape, width, content, given);
+        let (regions, now) = self.parts_now(slot);
+        let (divide, parts) = match division {
+            Some((divide, parts)) => {
+                check_order(parts)?;
+                (divide.filter(|_| !parts.is_empty()), parts)
+            }
+            None => (self.divided(slot), now.as_slice()),
+        };
+        let Some(divide) = divide else {
+            return Ok(self.with_riders_of(
+                slot,
+                Layout {
+                    node: (at, [width, height]),
+                    ..Layout::default()
+                },
+            ));
+        };
+        let mut layout = divided_layout(shape, content, (divide, parts), [at, [width, height]])?;
+        let mut moved = Vec::new();
+        if division.is_none() {
+            // `arrange` puts what each region holds at its position relative to the region.
+            for (&region, &(origin, _)) in regions.iter().zip(&layout.regions) {
+                for held in self.held_by(region) {
+                    if !self.is_region(held) {
+                        let relative = self.relative_of(held);
+                        let world = [0, 1].map(|axis| f64::from(origin[axis]) + relative[axis]);
+                        self.laid_with_held(held, world, &mut moved);
+                    }
+                }
+            }
+            layout.moved = moved;
+            return Ok(self.with_riders_of(slot, layout));
+        }
+        // `set_content` first lays the regions the node has out below its new top, what they hold
+        // at its position relative to them; `divide` then puts what a kept region holds at its
+        // position relative to that region, from the world positions both then have, where it
+        // lands in the part that keeps the region.
+        let between = match self.divided(slot) {
+            Some(now_divide) => {
+                let size = [width, height];
+                divided_layout(shape, content, (now_divide, &now), [at, size])?.regions
+            }
+            None => Vec::new(),
+        };
+        let holds = holding(parts);
+        for (index, part) in parts.iter().enumerate() {
+            let Some(from) = part.keeps.filter(|from| regions.contains(from)) else {
+                continue;
+            };
+            if first_leaf(parts, &holds, index) != index {
+                continue;
+            }
+            let (origin, _) = layout.regions[index];
+            let k = regions.iter().position(|&r| r == from).unwrap_or_default();
+            let (mid, _) = between[k];
+            for held in self.held_by(from) {
+                if !self.is_region(held) {
+                    let relative = self.relative_of(held);
+                    let world = [0, 1].map(|axis| {
+                        let mid = f64::from(mid[axis]);
+                        let landed = f64::from(kept(mid + relative[axis]));
+                        f64::from(origin[axis]) + (landed - mid)
+                    });
+                    self.laid_with_held(held, world, &mut moved);
+                }
+            }
+        }
+        layout.moved = moved;
+        Ok(self.with_riders_of(slot, layout))
+    }
+
+    /// `layout` of an edit of the node in `slot`, with the boxes of the border nodes that ride it
+    /// and each node it moves, where they ride on the new boxes, uncut (`riders_laid`).
+    fn with_riders_of(&self, slot: u32, mut layout: Layout) -> Layout {
+        let mut riders = Vec::new();
+        self.riders_laid(slot, layout.node, &mut riders);
+        for &(moved, laid) in &layout.moved {
+            self.riders_laid(moved, laid, &mut riders);
+        }
+        layout.moved.extend(riders);
+        layout
+    }
+
+    /// The boxes a load's divisions lay out, by slot, computed before any division is applied, and
+    /// the order `divisions` are to be applied in, each after what it lies in, so that the boxes
+    /// are those that `divide` then gives (ARCH-one-workspace-per-example, *World*). `divisions`
+    /// names, per divided node, its slot, its direction, its parts, and the slots a load built for
+    /// them, each region at its node's top left corner, in what its part divides. From the
+    /// canvas down, each node lies at its container's place and its position relative to it, a
+    /// divided node grows as `arrange` grows it, and its regions lie where `laid_parts` puts them.
+    /// Parts that `check_order` refuses, or built slots that do not fit them, refuse the call.
+    pub fn laid_out_load(
+        &self,
+        divisions: &[(u32, Axis, &[Part], &[u32])],
+    ) -> Result<(Vec<Laid>, Vec<usize>), DivideError> {
+        let count = self.positions.len() / 2;
+        let mut boxes: Vec<Laid> = (0..count)
+            .map(|i| {
+                let at = [self.positions[i * 2], self.positions[i * 2 + 1]];
+                (at, [self.sizes[i * 2], self.sizes[i * 2 + 1]])
+            })
+            .collect();
+        let by_node: HashMap<u32, usize> = divisions
+            .iter()
+            .enumerate()
+            .map(|(k, division)| (division.0, k))
+            .collect();
+        let mut laid_region = vec![false; count];
+        let mut order = Vec::with_capacity(divisions.len());
+        let mut stack: Vec<u32> = (0..count)
+            .map(super::containers::slot32)
+            .filter(|&s| self.holds_node(s) && self.container(s) == CANVAS)
+            .rev()
+            .collect();
+        while let Some(slot) = stack.pop() {
+            let container = self.container(slot);
+            if container != CANVAS && !laid_region[slot as usize] {
+                let relative = self.relative_of(slot);
+                let origin = boxes[container as usize].0;
+                boxes[slot as usize].0 =
+                    [0, 1].map(|axis| kept(f64::from(origin[axis]) + relative[axis]));
+            }
+            if let Some(&k) = by_node.get(&slot) {
+                let (_, divide, parts, slots) = divisions[k];
+                if slots.len() != parts.len() {
+                    return Err(DivideError::Part {
+                        index: slots.len().min(parts.len()),
+                    });
+                }
+                check_order(parts)?;
+                let top = self.top(slot);
+                let (needs, need) = division_needs(divide, top, parts)?;
+                let (at, size) = boxes[slot as usize];
+                let node = (at, grown(size, need));
+                boxes[slot as usize] = node;
+                for (&region, laid) in slots
+                    .iter()
+                    .zip(laid_parts(divide, top, node, parts, &needs))
+                {
+                    boxes[region as usize] = laid;
+                    laid_region[region as usize] = true;
+                }
+                order.push(k);
+            }
+            stack.extend(self.held(slot).iter().rev());
+        }
+        Ok((boxes, order))
+    }
+
+    /// The position of the node in `slot` relative to its container, none read for one on the
+    /// canvas.
+    fn relative_of(&self, slot: u32) -> [f64; 2] {
+        self.relative
+            .get(slot as usize)
+            .copied()
+            .unwrap_or_default()
+    }
+
+    /// Pushes onto `laid` the box of the node in `slot` put at `world`, and of what it holds, at
+    /// every depth, each at its container's new place and its position relative to it, as `place`
+    /// moves them.
+    fn laid_with_held(&self, slot: u32, world: [f64; 2], laid: &mut Vec<(u32, Laid)>) {
+        let mut stack = vec![(slot, world.map(kept))];
+        while let Some((at_slot, at)) = stack.pop() {
+            let i = at_slot as usize * 2;
+            laid.push((at_slot, (at, [self.sizes[i], self.sizes[i + 1]])));
+            for &held in self.held(at_slot) {
+                let relative = self.relative_of(held);
+                let world = [0, 1].map(|axis| kept(f64::from(at[axis]) + relative[axis]));
+                stack.push((held, world));
             }
         }
     }
@@ -1037,6 +1283,7 @@ mod tests {
     use super::super::tests::Lcg;
     use super::super::{Handle, Level, MoveIntoError, Target, Visible};
     use super::*;
+    use crate::geometry::Side;
 
     /// A part of `size`, unnamed and undivided, in the part at `of`, or in the node for none.
     fn part(size: f32, of: Option<usize>) -> Part {
@@ -1651,7 +1898,7 @@ mod tests {
         // Verifies: ARCH-regions-are-container-slots
         let (mut graph, r, node) = activity();
         let hit = |graph: &mut Graph, x: f64, y: f64, level: Level| {
-            graph.hit_at(Point::new(x, y), 1.0, level, false)
+            graph.hit_at(Point::new(x, y), 1.0, level, false, None)
         };
         assert_eq!(
             hit(&mut graph, 200.0, 284.0, Level::Near),
@@ -1938,7 +2185,7 @@ mod tests {
             .copied()
             .find(|&s| !graph.is_container(s))
             .or_else(|| holding.iter().copied().find(|&s| !graph.is_region(s)));
-        let hit = graph.hit_at(point, 1.0, Level::Far, false);
+        let hit = graph.hit_at(point, 1.0, Level::Far, false, None);
         assert_eq!(hit, expected.map(Target::Node), "{point:?}");
         counts.hits += u32::from(expected.is_some());
         // At the near level a line within reach comes first, the innermost of them.
@@ -1951,7 +2198,7 @@ mod tests {
             .filter(|(_, _, line)| near_line(line, point))
             .map(|&(slot, depth, _)| (depth, slot))
             .collect();
-        match graph.hit_at(point, 1.0, Level::Near, false) {
+        match graph.hit_at(point, 1.0, Level::Near, false, None) {
             Some(Target::Line(slot)) => {
                 let deepest = on.iter().map(|&(depth, _)| depth).max();
                 assert!(on.contains(&(deepest.unwrap(), slot)), "{point:?}");
@@ -1993,5 +2240,233 @@ mod tests {
         assert!(tiled > 1000 && lines > 200 && stopped > 50 && resized > 200);
         assert!(hits > 200 && found > 200, "{hits} hits, {found} found");
         assert!(on_lines > 20, "{on_lines} lines hit");
+    }
+
+    /// Asserts that each box `layout` holds is the one `graph` now keeps: the node's in `slot`,
+    /// its regions' in their order, and each moved node's by its slot.
+    fn assert_laid(graph: &Graph, slot: u32, layout: &Layout) {
+        let kept = |s: u32| {
+            let i = s as usize * 2;
+            let at = [graph.positions()[i], graph.positions()[i + 1]];
+            (at, [graph.sizes()[i], graph.sizes()[i + 1]])
+        };
+        assert_eq!(kept(slot), layout.node, "the box of {slot}");
+        let regions: Vec<Laid> = graph.regions_of(slot).into_iter().map(kept).collect();
+        assert_eq!(regions, layout.regions, "the regions of {slot}");
+        for &(moved, laid) in &layout.moved {
+            assert_eq!(kept(moved), laid, "the box of {moved}");
+        }
+    }
+
+    #[test]
+    fn the_boxes_an_edit_would_lay_out_are_those_set_content_and_a_division_anew_lay_out() {
+        // Verifies: ARCH-one-workspace-per-example, ARCH-regions-are-container-slots
+        let mut rng = Lcg(11);
+        let (mut content_moves, mut division_moves, mut both_moves) = (0, 0, 0);
+        for round in 0..40 {
+            let (mut graph, nodes) = random_round(&mut rng, round);
+            for d in &nodes {
+                // A container in a region, holding a node, so that what moves moves at depth.
+                if let Some(&leaf) = d.regions.iter().find(|&&r| graph.divided(r).is_none()) {
+                    let r = graph.node_bounds(leaf);
+                    let [x, y] = [r.min_x as f32, r.min_y as f32];
+                    let held = graph
+                        .add_node_in(leaf, true, [x + 1.0, y + 1.0, 20.0, 20.0])
+                        .unwrap();
+                    graph
+                        .add_node_in(held, false, [x + 3.0, y + 3.0, 4.0, 4.0])
+                        .unwrap();
+                    // A border node on the container, which rides it where its region moves it.
+                    let pin = graph.add_node(0.0, 0.0, 6.0, 6.0).unwrap();
+                    graph.attach(pin, held, Side::Right, 7.0).unwrap();
+                }
+                // A border node on the node's bottom, which rides it as it grows.
+                let pin = graph.add_node(0.0, 0.0, 6.0, 6.0).unwrap();
+                graph
+                    .attach(pin, d.node, Side::Bottom, rng.range(0.0, 40.0))
+                    .unwrap();
+                // A patch of content, and of the height the node's data gives, alone.
+                let content = [None, Some(rng.range(0.0, 400.0))][rng.below(2) as usize];
+                let given = [None, Some(rng.range(8.0, 600.0) as f32)][rng.below(2) as usize];
+                let laid = graph.laid_out(d.node, (content, given), None).unwrap();
+                content_moves += laid.moved.len();
+                graph.set_sizing(d.node, given, true).unwrap();
+                graph.set_content(d.node, content).unwrap();
+                assert_laid(&graph, d.node, &laid);
+                // A division anew whose parts keep distinct regions of the node, the first now and
+                // then divided into a part of its own, which what it keeps then lands in.
+                let mut regions = graph.regions_of(d.node);
+                let count = 1 + rng.below(3) as usize;
+                let mut parts: Vec<Part> = (0..count)
+                    .map(|_| {
+                        let keeps = (!regions.is_empty() && rng.next() < 0.8)
+                            .then(|| regions.swap_remove(rng.below(regions.len()) as usize));
+                        Part {
+                            size: rng.range(8.0, 200.0) as f32,
+                            named: rng.next() < 0.5,
+                            keeps,
+                            ..Part::default()
+                        }
+                    })
+                    .collect();
+                if rng.next() < 0.3 {
+                    parts[0].divide = Some(Axis::Down);
+                    parts.insert(1, part(40.0, Some(0)));
+                }
+                let axis = [Axis::Across, Axis::Down][rng.below(2) as usize];
+                let division = Some((Some(axis), parts.as_slice()));
+                let laid = graph.laid_out(d.node, (content, given), division).unwrap();
+                division_moves += laid.moved.len();
+                graph
+                    .divide(d.node, Some(axis), &parts, RegionSlots::Added)
+                    .unwrap();
+                assert_laid(&graph, d.node, &laid);
+                // As `updateNode` asks it: new content and a new division at once, on the state
+                // before either, which `set_content` and then `divide` apply.
+                let content = [None, Some(rng.range(0.0, 400.0))][rng.below(2) as usize];
+                let regions = graph.regions_of(d.node);
+                let parts: Vec<Part> = regions
+                    .iter()
+                    .map(|&region| Part {
+                        size: rng.range(8.0, 200.0) as f32,
+                        keeps: (rng.next() < 0.8).then_some(region),
+                        ..Part::default()
+                    })
+                    .collect();
+                let division = Some((Some(axis), parts.as_slice()));
+                let laid = graph.laid_out(d.node, (content, given), division).unwrap();
+                both_moves += laid.moved.len();
+                graph.set_content(d.node, content).unwrap();
+                graph
+                    .divide(d.node, Some(axis), &parts, RegionSlots::Added)
+                    .unwrap();
+                assert_laid(&graph, d.node, &laid);
+            }
+        }
+        assert!(
+            content_moves > 200 && division_moves > 100 && both_moves > 100,
+            "{content_moves} {division_moves} {both_moves}"
+        );
+    }
+
+    /// A graph as a load builds it, its regions at their node's corner, extending along its
+    /// division, at random places and of random sizes by `rng`, and the sizes of its six regions:
+    /// `inner`, slot 0, divided down into a named region and another, lies in `outer`'s second
+    /// region; `outer`, slot 1, divided across into a named region divided down into one of its
+    /// own, and two more; a container in that region of its own, holding a node; a node in
+    /// `inner`'s second region; a node on the canvas.
+    fn load_like(rng: &mut Lcg) -> (Graph, [f32; 6]) {
+        use super::super::Nesting;
+        let mut at = |spread: f64| [rng.range(-spread, spread), rng.range(-spread, spread)];
+        let outer = at(1e4).map(|v| v as f32);
+        let inner = at(300.0).map(|v| v as f32);
+        let near = [at(200.0), at(200.0), at(200.0)].map(|p| p.map(|v| v as f32));
+        let canvas = at(1e4).map(|v| v as f32);
+        let mut sizes_of = || rng.range(8.0, 300.0) as f32;
+        let (s0, s1, s2, s3, s4, s5) = (
+            sizes_of(),
+            sizes_of(),
+            sizes_of(),
+            sizes_of(),
+            sizes_of(),
+            sizes_of(),
+        );
+        // Slots: 0 inner, 1 outer, 2 container, 3 its node, 4 a node in inner, 5 on the
+        // canvas, 6 to 9 outer's regions (6 holds 7), 10 and 11 inner's.
+        let world_of_inner = [outer[0] + inner[0], outer[1] + inner[1]];
+        let positions = [
+            world_of_inner,
+            outer,
+            [outer[0] + near[0][0], outer[1] + near[0][1]],
+            [outer[0] + near[0][0] + 5.0, outer[1] + near[0][1] + 5.0],
+            [
+                world_of_inner[0] + near[1][0],
+                world_of_inner[1] + near[1][1],
+            ],
+            canvas,
+            outer,
+            outer,
+            outer,
+            outer,
+            world_of_inner,
+            world_of_inner,
+        ];
+        let sizes = [
+            [60.0, 40.0],
+            [100.0, 50.0],
+            [30.0, 30.0],
+            [8.0, 8.0],
+            [10.0, near[2][0].abs()],
+            [20.0, 20.0],
+            [s0, 0.0],
+            [0.0, s1],
+            [s2, 0.0],
+            [s3, 0.0],
+            [0.0, s4],
+            [0.0, s5],
+        ];
+        let containers = [8, CANVAS, 7, 2, 11, CANVAS, 1, 6, 1, 1, 0, 0];
+        let is_container = [
+            true, true, true, false, false, false, true, true, true, true, true, true,
+        ];
+        let graph = Graph::nested(
+            positions.concat(),
+            sizes.concat(),
+            Vec::new(),
+            Nesting {
+                containers: containers.to_vec(),
+                is_container: is_container.to_vec(),
+            },
+        )
+        .unwrap();
+        (graph, [s0, s1, s2, s3, s4, s5])
+    }
+
+    #[test]
+    fn the_boxes_a_load_s_divisions_would_lay_out_are_those_its_divisions_applied_in_order_give() {
+        // Verifies: ARCH-one-workspace-per-example, ARCH-regions-are-container-slots
+        // Divided as a load divides them, in the order `laid_out_load` gives: `outer` first.
+        let mut rng = Lcg(23);
+        for _ in 0..200 {
+            let (mut graph, [s0, s1, s2, s3, s4, s5]) = load_like(&mut rng);
+            graph.set_content(1, Some(rng.range(0.0, 80.0))).unwrap();
+            let named = |size: f32| Part {
+                size,
+                named: true,
+                ..Part::default()
+            };
+            let outer_parts = [
+                Part {
+                    divide: Some(Axis::Down),
+                    ..named(s0)
+                },
+                part(s1, Some(0)),
+                part(s2, None),
+                part(s3, None),
+            ];
+            let inner_parts = [named(s4), part(s5, None)];
+            let divisions: [(u32, Axis, &[Part], &[u32]); 2] = [
+                (0, Axis::Down, &inner_parts, &[10, 11]),
+                (1, Axis::Across, &outer_parts, &[6, 7, 8, 9]),
+            ];
+            let (boxes, order) = graph.laid_out_load(&divisions).unwrap();
+            assert_eq!(order, [1, 0], "each division after what it lies in");
+            for k in order {
+                let (slot, divide, parts, slots) = divisions[k];
+                let built = RegionSlots::Built {
+                    slots,
+                    marked: true,
+                };
+                graph.divide(slot, Some(divide), parts, built).unwrap();
+            }
+            for (slot, &(at, size)) in (0..).zip(&boxes) {
+                let i = slot as usize * 2;
+                let kept = (
+                    [graph.positions()[i], graph.positions()[i + 1]],
+                    [graph.sizes()[i], graph.sizes()[i + 1]],
+                );
+                assert_eq!(kept, (at, size), "the box of {slot}");
+            }
+        }
     }
 }

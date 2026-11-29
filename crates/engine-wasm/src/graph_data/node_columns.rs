@@ -1,4 +1,4 @@
-//! The nodes of a load as columns (API-bridge-columns-keep-no-size): the codes of their node
+//! The nodes of a load as columns (API-bridge-hands-node-shape-parts): the codes of their node
 //! shapes, whether they fit together, the first value refused by its type, and the nodes read off
 //! them.
 
@@ -6,6 +6,7 @@ use comb_engine::graph::{CANVAS, Nesting};
 use comb_engine::shape::NodeShape;
 use wasm_bindgen::prelude::wasm_bindgen;
 
+use super::checks::GivenBit;
 use super::edge_columns::SideCode;
 use super::item::{Border, Item, Node};
 use super::problem::{
@@ -16,10 +17,10 @@ use super::{
     ContentColumns, Field, GraphDataProblem, GraphList, RegionColumns, Unflat, bounds_fit,
     malformed, numbered, refused_by, unshaped, value_at, values,
 };
-use super::{Outline, Pair, Side};
+use super::{Outline, Pair};
 
 /// A field of a node that a load's first pass refuses by its type
-/// (API-bridge-columns-keep-no-size), in the order a node's fields are read, as the shell names
+/// (API-bridge-hands-node-shape-parts), in the order a node's fields are read, as the shell names
 /// the first such value it reads: `Item` for a node that is no object, refused as malformed;
 /// `Content` for content that is no list; and of the shapes of content the snapshot cannot flatten,
 /// `Row` for a row that is no list, `Element` for an element that is no object, `Segments` for a
@@ -52,7 +53,7 @@ pub enum NodeField {
     Segment,
 }
 
-/// The code of a node's node shape in its column (API-bridge-columns-keep-no-size): the place of
+/// The code of a node's node shape in its column (API-bridge-hands-node-shape-parts): the place of
 /// the node shape in `NodeShape::ALL`, and `Unnamed` for a value that names none, which the first
 /// pass refuses at its place.
 #[wasm_bindgen]
@@ -76,7 +77,7 @@ pub enum NodeShapeCode {
     Unnamed,
 }
 
-/// The code of how a node's outline is drawn in its column (API-bridge-columns-keep-no-size):
+/// The code of how a node's outline is drawn in its column (API-bridge-hands-node-shape-parts):
 /// solid, which a node that leaves it out is, none, dashed by the dash and the gap of its columns,
 /// and `Unnamed` for a string that names none, which the first pass refuses at its place.
 #[wasm_bindgen]
@@ -98,18 +99,19 @@ pub struct Refused {
     pub column: Option<u32>,
 }
 
-/// The nodes of one load as columns (API-bridge-columns-keep-no-size), each in slot order. The
+/// The nodes of one load as columns (API-bridge-hands-node-shape-parts), each in slot order. The
 /// identifiers are the values concatenated and cut into pieces, each ending where a value ends,
 /// with their boundaries in UTF-16 code units across all pieces, one more than there are nodes, a
 /// refused value empty. The numbers are as the host application handed them; the node shapes as
 /// their codes; a node's container as whether it names one, 1 or 0, and the slot of the node it
 /// names, which the snapshot found by its identifier, or one past the slots where it names none,
-/// and its mark as a container as 1 or 0 (API-bridge-columns-keep-no-size); its height as whether
+/// and its mark as a container as 1 or 0 (API-bridge-hands-node-shape-parts); its height as whether
 /// its data gives one, 1 or 0, and the number given, and whether it is resizable as 1 or 0
 /// (API-edits-report-division-moves); the content crosses
 /// as the columns of `ContentColumns`. `refused` is the first value the shell read that the first
 /// pass refuses, or none; a node shape that names none is no such value, and the first pass finds
 /// its code.
+#[cfg_attr(test, derive(Debug))]
 pub struct NodeColumns<'a> {
     pub ids: &'a [String],
     pub id_bounds: &'a [u32],
@@ -148,10 +150,6 @@ pub struct NodeColumns<'a> {
     pub content: ContentColumns<'a>,
     pub refused: Option<Refused>,
 }
-
-/// The bits of the column `given`: `x`, `y`, `container`, `side`, and `offset`, which `Given`
-/// reads.
-const GIVEN_BITS: u8 = 0b1_1111;
 
 /// Columns of the nodes that do not fit together, which the shell never hands over.
 pub(super) fn unfit() -> GraphDataProblem {
@@ -265,8 +263,8 @@ impl NodeColumns<'_> {
             && self
                 .side
                 .iter()
-                .all(|&code| code <= SideCode::Unnamed as u8)
-            && self.given.iter().all(|&bits| bits & !GIVEN_BITS == 0)
+                .all(|&code| SideCode::of(code).is_some_and(|code| code != SideCode::Absent))
+            && self.given.iter().all(|&bits| bits & !GivenBit::EVERY == 0)
             && missing == self.attached_missing.is_some();
         let fit = bordered
             && numbers.iter().all(|&len| len == count)
@@ -309,7 +307,8 @@ impl NodeColumns<'_> {
                 Some(self.code_at(index, NodeField::Shape))
             } else if self.outline_at(index).is_err() {
                 Some(self.code_at(index, NodeField::Outline))
-            } else if self.has_attached[index] == 1 && self.side[index] > SideCode::Left as u8 {
+            } else if self.has_attached[index] == 1 && SideCode::side_of(self.side[index]).is_none()
+            {
                 Some(self.code_at(index, NodeField::Side))
             } else {
                 None
@@ -423,9 +422,9 @@ impl NodeColumns<'_> {
                 // The first pass refused every side of a border node that names none.
                 let border = (self.has_attached[i] == 1)
                     .then(|| {
-                        let side = Side::ALL.get(usize::from(self.side[i])).ok_or_else(unfit)?;
+                        let side = SideCode::side_of(self.side[i]).ok_or_else(unfit)?;
                         Ok::<_, GraphDataProblem>(Border {
-                            side: (*side).into(),
+                            side,
                             offset: self.offset[i],
                         })
                     })
@@ -450,8 +449,8 @@ impl NodeColumns<'_> {
     }
 }
 
-// The malformed-data tests of graph data verify API-bridge-columns-keep-no-size (see
-// `graph_data::tests`). Verifies: API-bridge-columns-keep-no-size
+// The malformed-data tests of graph data verify API-bridge-hands-node-shape-parts (see
+// `graph_data::tests`). Verifies: API-bridge-hands-node-shape-parts
 #[cfg(test)]
 mod tests {
     use super::super::tests::{TITLE, a_and, add, added, b_of, batch, beyond, load_columns};
@@ -465,7 +464,7 @@ mod tests {
     #[test]
     fn a_progress_bar_s_segments_that_are_no_list_or_a_segment_that_is_no_object_are_refused_where_they_lie()
      {
-        // Verifies: API-bridge-columns-keep-no-size
+        // Verifies: API-bridge-hands-node-shape-parts
         let shape = |column, expected: &str| GraphDataProblem::InvalidContentShape {
             index: 1,
             id: Some("b".into()),
@@ -540,7 +539,7 @@ mod tests {
 
     #[test]
     fn every_refusal_of_a_node_crosses_as_columns_with_its_kind_and_names() {
-        // Verifies: API-bridge-columns-keep-no-size
+        // Verifies: API-bridge-hands-node-shape-parts
         let b = || "b".to_owned();
         let field =
             |field: &str, id: Option<String>, expected: &str| GraphDataProblem::InvalidField {
@@ -615,7 +614,7 @@ mod tests {
 
     #[test]
     fn a_shape_of_content_the_snapshot_cannot_flatten_is_refused_where_it_lies() {
-        // Verifies: API-bridge-columns-keep-no-size
+        // Verifies: API-bridge-hands-node-shape-parts
         let shape = |row, column: Option<u32>| GraphDataProblem::InvalidContentShape {
             index: 1,
             id: Some("b".into()),
@@ -659,7 +658,7 @@ mod tests {
 
     #[test]
     fn columns_that_do_not_fit_together_are_refused_as_malformed() {
-        // Verifies: API-bridge-columns-keep-no-size
+        // Verifies: API-bridge-hands-node-shape-parts
         let fits = || a_and(|_| {});
         let changes: [fn(&mut OwnedColumns); 17] = [
             |c| _ = c.x.pop(),

@@ -9,8 +9,8 @@
 # option, a declared testing function, a `const` one, or one exported by name fails naming it; a
 # renamed method fails naming the new name, though the old one is still in the overview; a name
 # only inside a longer word, inside a path, outside a code span, in a fenced block, or in an HTML
-# comment, over paragraphs too, counts as missing, as does one only in a backquote fence a tilde line
-# does not close; a stray backquote in a heading and an escaped one shift no later span. The
+# comment, over paragraphs too, counts as missing, as does one only in a backquote fence a tilde
+# line does not close; a stray backquote in a heading and an escaped one shift no later span. The
 # sources may have an interface that extends another, carriage returns, a getter, comments between
 # members, a generic arrow constant, and an `export { … }` over lines with a comment that renames
 # with `as`, exports a default, and holds a `type` specifier, which is left out. An export of a

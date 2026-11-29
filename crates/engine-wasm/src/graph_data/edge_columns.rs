@@ -1,4 +1,4 @@
-//! The edges of a load as columns (API-bridge-columns-keep-no-size): the fields an edge reads in
+//! The edges of a load as columns (API-bridge-hands-node-shape-parts): the fields an edge reads in
 //! their order, the codes of its arrowhead and sides, whether the columns fit together, the first
 //! value refused by its type, and the edges read off them, each with its list of edge labels
 //! (API-edges-dock-nodes-or-edges).
@@ -48,7 +48,7 @@ pub(crate) fn edge_refused_of(
 }
 
 /// A field of an edge that a load's first pass refuses by its type
-/// (API-bridge-columns-keep-no-size), in the order an edge's fields are read, as the shell names
+/// (API-bridge-hands-node-shape-parts), in the order an edge's fields are read, as the shell names
 /// the first such value it reads: `Item` for an edge that is no object, refused as malformed;
 /// `SourceEdge` and `TargetEdge` for an end that names an edge of another type or beside a node,
 /// and `SourceT` and `TargetT` for its path parameter, which the bridge refuses itself
@@ -156,7 +156,7 @@ impl From<EdgeField> for u32 {
     }
 }
 
-/// The code of an edge's arrowhead in its column (API-bridge-columns-keep-no-size): `Unnamed`
+/// The code of an edge's arrowhead in its column (API-bridge-hands-node-shape-parts): `Unnamed`
 /// for a string that names none, which the first pass refuses at its place.
 #[wasm_bindgen]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -169,7 +169,7 @@ pub enum ArrowCode {
 }
 
 /// The code of a side of an edge, or its outline, in its column
-/// (API-bridge-columns-keep-no-size, API-edges-dock-nodes-or-edges): `Unnamed` for a string
+/// (API-bridge-hands-node-shape-parts, API-edges-dock-nodes-or-edges): `Unnamed` for a string
 /// that names none of the five, which the first pass refuses at its place, and `Absent` for a side
 /// left out, which an end on an edge takes and an end on a node is refused for
 /// (API-edges-dock-nodes-or-edges).
@@ -198,21 +198,72 @@ fn arrow_of(code: u8) -> Option<Arrow> {
     .map(|(_, arrow)| arrow)
 }
 
-/// Where the end of `code` docks, or none for `Unnamed`, `Absent`, and a code no side has.
-fn side_of(code: u8) -> Option<Dock> {
-    [
-        (SideCode::Top, Side::Top.into()),
-        (SideCode::Right, Side::Right.into()),
-        (SideCode::Bottom, Side::Bottom.into()),
-        (SideCode::Left, Side::Left.into()),
-        (SideCode::Outline, Dock::Outline),
-    ]
-    .into_iter()
-    .find(|&(of, _)| of as u8 == code)
-    .map(|(_, dock)| dock)
+impl SideCode {
+    /// The variant after this one, none after the last: a match on every variant, so that a new
+    /// one does not compile until it is placed here, and `of` reads it.
+    const fn after(self) -> Option<Self> {
+        match self {
+            Self::Top => Some(Self::Right),
+            Self::Right => Some(Self::Bottom),
+            Self::Bottom => Some(Self::Left),
+            Self::Left => Some(Self::Outline),
+            Self::Outline => Some(Self::Unnamed),
+            Self::Unnamed => Some(Self::Absent),
+            Self::Absent => None,
+        }
+    }
+
+    /// The variant of `code`, by every variant `after` reaches, never by its place; none for a code
+    /// no variant has.
+    pub(crate) const fn of(code: u8) -> Option<Self> {
+        let mut each = Some(Self::Top);
+        while let Some(side) = each {
+            if side as u8 == code {
+                return Some(side);
+            }
+            each = side.after();
+        }
+        None
+    }
+
+    /// Where an end of this code docks, or none for `Unnamed` and `Absent`.
+    pub(crate) const fn dock(self) -> Option<Dock> {
+        match self {
+            Self::Top => Some(Dock::Side(Side::Top)),
+            Self::Right => Some(Dock::Side(Side::Right)),
+            Self::Bottom => Some(Dock::Side(Side::Bottom)),
+            Self::Left => Some(Dock::Side(Side::Left)),
+            Self::Outline => Some(Dock::Outline),
+            Self::Unnamed | Self::Absent => None,
+        }
+    }
+
+    /// The side of a box of `code`, which a border node rides, or none for a code of no side.
+    pub(crate) fn side_of(code: u8) -> Option<Side> {
+        match Self::of(code)?.dock()? {
+            Dock::Side(side) => Some(side),
+            Dock::Outline => None,
+        }
+    }
+
+    /// The code of the side `side`.
+    #[cfg(test)]
+    pub(crate) const fn of_side(side: Side) -> Self {
+        match side {
+            Side::Top => Self::Top,
+            Side::Right => Self::Right,
+            Side::Bottom => Self::Bottom,
+            Side::Left => Self::Left,
+        }
+    }
 }
 
-/// The edges of one load as columns (API-bridge-columns-keep-no-size), each in slot order. The
+/// Where the end of `code` docks, or none for `Unnamed`, `Absent`, and a code no side has.
+fn side_of(code: u8) -> Option<Dock> {
+    SideCode::of(code)?.dock()
+}
+
+/// The edges of one load as columns (API-bridge-hands-node-shape-parts), each in slot order. The
 /// identifiers, sources, and targets are each the values concatenated and cut into pieces, each
 /// ending where a value ends, with their boundaries in UTF-16 code units across all pieces, one
 /// more than there are edges, a refused value empty. `label_bounds` holds the boundaries of each
@@ -231,6 +282,7 @@ fn side_of(code: u8) -> Option<Dock> {
 /// label's place, or none; an arrowhead or a side whose string names none, a side beside an end on
 /// an edge or left out beside one on a node, and a path parameter outside 0 to 1 are no such
 /// value, and the first pass finds them.
+#[cfg_attr(test, derive(Debug))]
 pub struct EdgeColumns<'a> {
     pub ids: &'a [String],
     pub id_bounds: &'a [u32],
@@ -311,7 +363,7 @@ impl EdgeColumns<'_> {
                 .all(|&code| code <= ArrowCode::Unnamed as u8)
             && [self.source_side, self.target_side]
                 .iter()
-                .all(|column| column.iter().all(|&code| code <= SideCode::Absent as u8))
+                .all(|column| column.iter().all(|&code| SideCode::of(code).is_some()))
             && self.refused.is_none_or(|(index, _, label)| {
                 (index as usize) < count
                     && label.is_none_or(|label| {
@@ -484,8 +536,8 @@ impl EdgeColumns<'_> {
     }
 }
 
-// The malformed-data tests of graph data verify API-bridge-columns-keep-no-size (see
-// `graph_data::tests`). Verifies: API-bridge-columns-keep-no-size
+// The malformed-data tests of graph data verify API-bridge-hands-node-shape-parts (see
+// `graph_data::tests`). Verifies: API-bridge-hands-node-shape-parts
 #[cfg(test)]
 mod tests {
     use super::super::tests::{d_and, label_in, label_named, labelled, labels_in, load_edges};
@@ -493,8 +545,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn side_code_of_reads_every_variant_by_its_code_and_none_for_a_code_none_has() {
+        // Verifies: API-bridge-hands-node-shape-parts
+        // `after` reaches every variant, so that `of` reads each by its code, whatever its place.
+        let read: Vec<(u8, SideCode)> = (0..=u8::MAX)
+            .filter_map(|code| SideCode::of(code).map(|side| (code, side)))
+            .collect();
+        assert_eq!(read.len(), 7);
+        assert!(read.iter().all(|&(code, side)| side as u8 == code));
+        assert_eq!(SideCode::of(SideCode::Absent as u8), Some(SideCode::Absent));
+    }
+
+    #[test]
     fn every_refusal_of_an_edge_crosses_as_columns_with_its_kind_and_names() {
-        // Verifies: API-bridge-columns-keep-no-size
+        // Verifies: API-bridge-hands-node-shape-parts
         let e = || "e".to_owned();
         let field =
             |field: &str, id: Option<String>, expected: &str| GraphDataProblem::InvalidField {
@@ -576,7 +640,7 @@ mod tests {
 
     #[test]
     fn a_stale_label_and_each_label_refused_by_its_type_cross_named_by_its_place() {
-        // Verifies: API-edges-dock-nodes-or-edges, API-bridge-columns-keep-no-size
+        // Verifies: API-edges-dock-nodes-or-edges, API-bridge-hands-node-shape-parts
         let field = |field: &str, expected: &str| GraphDataProblem::InvalidField {
             list: GraphList::Edges,
             index: 1,
@@ -656,7 +720,7 @@ mod tests {
 
     #[test]
     fn edge_columns_that_do_not_fit_together_are_refused_as_malformed() {
-        // Verifies: API-bridge-columns-keep-no-size
+        // Verifies: API-bridge-hands-node-shape-parts
         let changes: [fn(&mut OwnedEdgeColumns); 27] = [
             |c| _ = c.color.pop(),
             // A presence or validity byte is 1 or 0.
@@ -731,7 +795,7 @@ mod tests {
 
     #[test]
     fn a_later_edge_refused_by_its_type_is_named_before_an_earlier_one_refused_by_a_rule() {
-        // Verifies: API-bridge-columns-keep-no-size
+        // Verifies: API-bridge-hands-node-shape-parts
         // Edge `d`'s label text holds a lone surrogate, which the snapshot hands over as no text
         // and its rule refuses; edge `e`'s colour is of another type, which the first pass
         // refuses, before any rule.

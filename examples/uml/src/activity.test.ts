@@ -5,19 +5,17 @@
 // Verifies: G-20
 import { expect, test } from "bun:test";
 import type { BorderNodeData, Comb, Divide, NodeData, NodeShape } from "comb";
-import {
-  ACTIVITY_BORDERS,
-  ACTIVITY_EDITS,
-  ACTIVITY_SHAPES,
-  droppedParameterSet,
-  flowLabelOf,
-  nodesOf,
-  partitionedOf,
-} from "./activity";
+import { ACTIVITY_EDITS, ACTIVITY_SHAPES, droppedParameterSet, nodesOf } from "./activity";
 import { styleOf } from "./relationships";
+import { flowLabelOf } from "./shared";
 
 /** The veto of a move and the kind a connection adds, as the diagram's descriptor hands them on. */
 const { canMoveInto, connectedOf } = ACTIVITY_EDITS;
+
+/** The kinds that ride a border and the partitions a dropped partition leaves, as the family and
+ *  the partition of the diagram's descriptor give them. */
+const ACTIVITY_BORDERS = ACTIVITY_EDITS.family.borders;
+const partitionedOf = ACTIVITY_EDITS.partition.regionsOf;
 
 /** Each kind's node shape, its outline where dashed, whether it holds nodes, a height where it
  *  is given one, and the direction it is divided in: a send signal action a pentagon, an accept

@@ -11,33 +11,38 @@ use crate::geometry::Side;
 
 /// The radius of the corners of a rounded rectangle, which lies within the padding of content,
 /// so that a rounded rectangle lays its content out as a rectangle does.
-pub const ROUNDED_RADIUS: f64 = 10.0;
+pub(crate) const ROUNDED_RADIUS: f64 = 10.0;
 /// The radius of the corners of a rectangle as the shell draws them, which its dashes follow;
 /// the engine hits a rectangle as its bounding rectangle, its corners included.
-pub const RECTANGLE_RADIUS: f64 = 6.0;
+pub(crate) const RECTANGLE_RADIUS: f64 = 6.0;
 /// The height of a bar.
-pub const BAR_HEIGHT: f64 = 8.0;
+pub(crate) const BAR_HEIGHT: f64 = 8.0;
 /// How far a note's top right corner is folded down, at most its width and its height.
-pub const NOTE_FOLD: f64 = 12.0;
-/// How far the lower right corner of a frame's tab is cut, which the shell draws.
-pub const FRAME_CUT: f64 = 8.0;
+pub(crate) const NOTE_FOLD: f64 = 12.0;
+/// How wide a ringed circle's ring is.
+const RING_WIDTH: f64 = 2.0;
+/// How wide the lines of a crossed circle, a cross, an actor, and an hourglass are, the border's
+/// width.
+const INK_WIDTH: f64 = 1.0;
+/// How far the lower right corner of a frame's tab is cut.
+const FRAME_CUT: f64 = 8.0;
 /// The most a captioned node shape's drawing is high, in world units (`NodeShape::drawing`).
-pub const DRAWING_LIMIT: f64 = 48.0;
+pub(crate) const DRAWING_LIMIT: f64 = 48.0;
 /// How far a dashed outline's flattened curves may lie from the curves, in world units: a
 /// quarter of a screen pixel at the largest scale of 4 a viewport takes, within Q-4.
-pub const OUTLINE_TOLERANCE: f64 = 1.0 / 16.0;
+pub(crate) const OUTLINE_TOLERANCE: f64 = 1.0 / 16.0;
 /// The most chords a curve of a dashed outline is flattened into: a full ellipse's, so that its
 /// work stays bounded however large its node. A chord then lies at most about 2.94e-7 of the
 /// ellipse's larger half axis off it: within `OUTLINE_TOLERANCE` up to some 4 × 10^5 world units
 /// across, and within Q-4's half pixel at the largest scale of 4, an eighth of a world unit, up to
 /// some 8.5 × 10^5; a larger ellipse's dashes stray further, which no criterion tests.
-pub const MAX_CURVE_STEPS: usize = 4096;
+pub(crate) const MAX_CURVE_STEPS: usize = 4096;
 /// The most dash segments a node's outline is laid in within a query's rectangle; a pattern that
 /// would need more there is laid solid. The bound is a count, not a size on screen: within a
 /// query of a viewport of up to some 4,000 pixels it lays solid only a pattern whose period is
 /// below about half a pixel, which no screen tells from a solid line, but a larger rectangle
 /// reaches it with a coarser pattern.
-pub const MAX_DASH_SEGMENTS: usize = 1 << 15;
+pub(crate) const MAX_DASH_SEGMENTS: usize = 1 << 15;
 
 /// A node's shape. The code of each is its place in `ALL`, the order the bridge hands it over in.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -92,6 +97,55 @@ pub enum Outline {
     Dashed([f32; 2]),
 }
 
+/// A primitive of a node shape's drawing, in the node's own coordinates, which the shell draws as
+/// the PixiJS primitive of its kind (API-bridge-hands-node-shape-parts).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Primitive {
+    RoundedRectangle {
+        x: f64,
+        y: f64,
+        width: f64,
+        height: f64,
+        radius: f64,
+    },
+    Rectangle {
+        x: f64,
+        y: f64,
+        width: f64,
+        height: f64,
+    },
+    /// An ellipse about its centre `(x, y)`.
+    Ellipse {
+        x: f64,
+        y: f64,
+        half_width: f64,
+        half_height: f64,
+    },
+    /// A circle about its centre `(x, y)`.
+    Circle { x: f64, y: f64, radius: f64 },
+    /// A polygon of the points `x0, y0, x1, y1, …`, closed or an open line.
+    Polygon { points: Vec<f64>, closed: bool },
+}
+
+/// How the shell paints a part of a node shape (API-bridge-hands-node-shape-parts): as a content
+/// node shape's outline, filled and bordered or dashed; as a line inside it, stroked in the border
+/// where the outline is drawn; filled in the near-black of a node's texts; or stroked in it, with
+/// the width it names.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Paint {
+    Outline,
+    Inside,
+    Fill,
+    Stroke(f64),
+}
+
+/// A part of a node shape's drawing: a primitive and how it is painted.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Part {
+    pub paint: Paint,
+    pub primitive: Primitive,
+}
+
 /// A rectangle in a node's own coordinates.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Inner {
@@ -105,14 +159,14 @@ pub struct Inner {
 /// into it: half its height, cut at a quarter of its width, so that its centre lies within its
 /// outline and a loop's two ends on its top or its bottom meet the outline where it runs along
 /// the side.
-pub fn depth(width: f64, height: f64) -> f64 {
+pub(crate) fn depth(width: f64, height: f64) -> f64 {
     (height / 2.0).min(width / 4.0).max(0.0)
 }
 
 /// How far the corner of a note `width` × `height` is folded down: `NOTE_FOLD`, at most a quarter
 /// of its width and of its height, so that a loop's two ends on its top or its right side meet the
 /// outline beside the fold.
-pub fn fold(width: f64, height: f64) -> f64 {
+pub(crate) fn fold(width: f64, height: f64) -> f64 {
     NOTE_FOLD.min(width / 4.0).min(height / 4.0).max(0.0)
 }
 
@@ -150,7 +204,7 @@ impl NodeShape {
     /// (REN-node-shapes-cover-uml, *Content and node shape*): at its top, of the drawing's
     /// proportion, as wide as the node until it is `DRAWING_LIMIT` high, and above that
     /// `DRAWING_LIMIT` high and centred; none for another node shape.
-    pub fn drawing(self, width: f64) -> Option<Inner> {
+    pub(crate) fn drawing(self, width: f64) -> Option<Inner> {
         let proportion = self.proportion()?;
         let height = (width.max(0.0) * proportion).min(DRAWING_LIMIT);
         let drawn = height / proportion;
@@ -252,7 +306,7 @@ impl NodeShape {
     /// A `given` of 0, which every other height raises, gives the least height a resize may leave
     /// of a node that is no circle: for a node without content of a content node shape 0, not its
     /// width, as `None` would give.
-    pub fn height(self, width: f64, content: Option<f64>, given: Option<f64>) -> f64 {
+    pub(crate) fn height(self, width: f64, content: Option<f64>, given: Option<f64>) -> f64 {
         match (self, content) {
             (Self::Circle | Self::RingedCircle | Self::CrossedCircle | Self::Cross, _) => width,
             (Self::Bar, _) => given.unwrap_or(BAR_HEIGHT),
@@ -335,6 +389,142 @@ impl NodeShape {
         }
     }
 
+    /// Pushes onto `out`, cleared first, the parts the shell draws of a node of this shape and
+    /// `width` × `height`, `tab` the natural size of a frame's content as `inner` takes it
+    /// (REN-node-shapes-cover-uml, *Drawing*; API-bridge-hands-node-shape-parts).
+    ///
+    /// - a content node shape its outline, then a note's fold and a frame's tab inside it, the
+    ///   tab's lower right corner cut by `FRAME_CUT`;
+    /// - a circle filled; a ringed circle a ring `RING_WIDTH` wide, then a filled circle of half
+    ///   the radius; a crossed circle a ring, then its X; a cross its X; a bar filled; each ring's
+    ///   and each X's line `INK_WIDTH` wide, a ring's outer edge on the outline;
+    /// - an actor's head, body, arms, and legs and an hourglass's two triangles, `INK_WIDTH` wide,
+    ///   in the box of its drawing (`drawing`), held to the node's height.
+    pub fn parts(self, width: f64, height: f64, tab: [f64; 2], out: &mut Vec<Part>) {
+        out.clear();
+        match self {
+            Self::Actor | Self::Hourglass => self.drawing_parts(width, height, out),
+            _ if self.holds_content() => self.outline_parts(width, height, tab, out),
+            _ => self.filled_parts(width, height, out),
+        }
+    }
+
+    /// Pushes onto `out` a content node shape's outline and the lines inside it, as `parts` says.
+    fn outline_parts(self, width: f64, height: f64, tab: [f64; 2], out: &mut Vec<Part>) {
+        let (a, b) = (width / 2.0, height / 2.0);
+        let rounded = |radius: f64| Primitive::RoundedRectangle {
+            x: 0.0,
+            y: 0.0,
+            width,
+            height,
+            radius: radius.min(a).min(b).max(0.0),
+        };
+        let outline = match self {
+            Self::Rectangle => rounded(RECTANGLE_RADIUS),
+            Self::RoundedRectangle => rounded(ROUNDED_RADIUS),
+            Self::Ellipse => Primitive::Ellipse {
+                x: a,
+                y: b,
+                half_width: a,
+                half_height: b,
+            },
+            Self::Diamond => Primitive::Polygon {
+                points: vec![a, 0.0, width, b, a, height, 0.0, b],
+                closed: true,
+            },
+            Self::Frame => boxed(width, height),
+            _ => Primitive::Polygon {
+                points: (self.polygon(width, height).unwrap_or_default())
+                    .iter()
+                    .flat_map(|&(x, y)| [x, y])
+                    .collect(),
+                closed: true,
+            },
+        };
+        push(out, Paint::Outline, outline);
+        let c = fold(width, height);
+        if self == Self::Note && c > 0.0 {
+            push(
+                out,
+                Paint::Inside,
+                line(&[width - c, 0.0, width - c, c, width, c]),
+            );
+        }
+        if self == Self::Frame {
+            let Inner {
+                width: w,
+                height: h,
+                ..
+            } = self.inner(width, height, tab);
+            let cut = FRAME_CUT.min(w).min(h);
+            let edge = line(&[0.0, h, w - cut, h, w, h - cut, w, 0.0]);
+            push(out, Paint::Inside, edge);
+        }
+    }
+
+    /// Pushes onto `out` a filled node shape's fills and strokes, as `parts` says.
+    fn filled_parts(self, width: f64, height: f64, out: &mut Vec<Part>) {
+        let (a, b) = (width / 2.0, height / 2.0);
+        let ink = Paint::Stroke(INK_WIDTH);
+        let circle = |radius: f64| Primitive::Circle { x: a, y: b, radius };
+        match self {
+            Self::Bar => push(out, Paint::Fill, boxed(width, height)),
+            Self::Circle => push(out, Paint::Fill, circle(a)),
+            Self::RingedCircle => {
+                let ring = (a - RING_WIDTH / 2.0).max(0.0);
+                push(out, Paint::Stroke(RING_WIDTH), circle(ring));
+                push(out, Paint::Fill, circle(a / 2.0));
+            }
+            Self::CrossedCircle => {
+                let ring = (a - INK_WIDTH / 2.0).max(0.0);
+                let d = ring * core::f64::consts::FRAC_1_SQRT_2;
+                push(out, ink, circle(ring));
+                push(out, ink, line(&[a - d, b - d, a + d, b + d]));
+                push(out, ink, line(&[a + d, b - d, a - d, b + d]));
+            }
+            _ => {
+                push(out, ink, line(&[0.0, 0.0, width, height]));
+                push(out, ink, line(&[width, 0.0, 0.0, height]));
+            }
+        }
+    }
+
+    /// Pushes onto `out` the strokes of an actor's or an hourglass's drawing, as `parts` says.
+    fn drawing_parts(self, width: f64, height: f64, out: &mut Vec<Part>) {
+        let (Some(drawing), Some(proportion)) = (self.drawing(width), self.proportion()) else {
+            return;
+        };
+        // Held to the node's height, which a node no lower than its drawing never cuts.
+        let h = drawing.height.min(height);
+        if h <= 0.0 {
+            return;
+        }
+        let ink = Paint::Stroke(INK_WIDTH);
+        let w = h / proportion;
+        let x = (width.max(0.0) - w) / 2.0;
+        let middle = x + w / 2.0;
+        if self == Self::Actor {
+            // A head a quarter of the drawing high, the body to 0.65 of it, the arms across at
+            // 0.35.
+            let head = h / 8.0;
+            let circle = Primitive::Circle {
+                x: middle,
+                y: head,
+                radius: head,
+            };
+            push(out, ink, circle);
+            push(out, ink, line(&[middle, 2.0 * head, middle, 0.65 * h]));
+            push(out, ink, line(&[x, 0.35 * h, x + w, 0.35 * h]));
+            push(out, ink, line(&[x, h, middle, 0.65 * h, x + w, h]));
+        } else {
+            for base in [0.0, h] {
+                let points = vec![x, base, x + w, base, middle, h / 2.0];
+                let closed = true;
+                push(out, ink, Primitive::Polygon { points, closed });
+            }
+        }
+    }
+
     /// The five corners of the outline of a pentagon, a notched rectangle, or a note of `width` ×
     /// `height`, clockwise from its top left; none for another node shape.
     fn polygon(self, width: f64, height: f64) -> Option<[(f64, f64); 5]> {
@@ -373,7 +563,7 @@ impl NodeShape {
 
     /// Whether the point `(x, y)` of a node of this shape and `width` × `height` lies within its
     /// outline, the outline included; a note and a frame within their bounding rectangle.
-    pub fn contains(self, width: f64, height: f64, x: f64, y: f64) -> bool {
+    pub(crate) fn contains(self, width: f64, height: f64, x: f64, y: f64) -> bool {
         let (a, b) = (width / 2.0, height / 2.0);
         let (dx, dy) = ((x - a).abs(), (y - b).abs());
         if dx > a || dy > b {
@@ -412,7 +602,7 @@ impl NodeShape {
     /// The point of the outline of a node of this shape and `width` × `height` where the line
     /// from its centre in the direction `(dx, dy)` crosses it; the centre for no direction or an
     /// empty node. A note's outline is cut at its folded corner.
-    pub fn crossing(self, width: f64, height: f64, dx: f64, dy: f64) -> (f64, f64) {
+    pub(crate) fn crossing(self, width: f64, height: f64, dx: f64, dy: f64) -> (f64, f64) {
         let (a, b) = (width / 2.0, height / 2.0);
         let length = crate::geometry::length(dx, dy);
         if length == 0.0 || a <= 0.0 || b <= 0.0 {
@@ -443,7 +633,7 @@ impl NodeShape {
     /// × `height` lies from that side, at `at` from the side's start, its left end or its top end,
     /// within the side's length. It is nil for a rectangle, a bar, and a frame, for an empty
     /// node, and wherever the outline runs along the side.
-    pub fn inset(self, side: Side, width: f64, height: f64, at: f64) -> f64 {
+    pub(crate) fn inset(self, side: Side, width: f64, height: f64, at: f64) -> f64 {
         let along = side_length(width, height, side);
         let (a, b) = (along / 2.0, (width + height - along) / 2.0);
         if a <= 0.0 || b <= 0.0 {
@@ -499,7 +689,7 @@ impl NodeShape {
 
 /// The length of `side` of a box `width` × `height`: its width for the top and the bottom, its
 /// height for the right and the left.
-pub fn side_length(width: f64, height: f64, side: Side) -> f64 {
+pub(crate) fn side_length(width: f64, height: f64, side: Side) -> f64 {
     match side {
         Side::Top | Side::Bottom => width,
         Side::Right | Side::Left => height,
@@ -540,13 +730,13 @@ fn along(width: f64, height: f64, side: Side, (x, y): (f64, f64)) -> f64 {
 /// in the order top, right, bottom, left, and the point's offset along it, its distance from the
 /// side's start, its left end or its top end, held within the side's length
 /// (ARCH-border-nodes-ride-sides, *Drag*).
-pub fn side_of(width: f64, height: f64, x: f64, y: f64) -> (Side, f64) {
+pub(crate) fn side_of(width: f64, height: f64, x: f64, y: f64) -> (Side, f64) {
     let side = sides_by_distance(width, height, x, y)[0].0;
     (side, along(width, height, side, (x, y)))
 }
 
 /// `offset` held within a side `length` long: from 0 to the length, 0 for a side of none.
-pub fn held(offset: f64, length: f64) -> f64 {
+pub(crate) fn held(offset: f64, length: f64) -> f64 {
     offset.min(length).max(0.0)
 }
 
@@ -555,7 +745,7 @@ impl NodeShape {
     /// `offset` from the side's start, held within its length: where the line through that point
     /// at right angles to the side meets the outline, at the meeting point nearer the side
     /// (ARCH-border-nodes-ride-sides, *Place*).
-    pub fn on_side(self, width: f64, height: f64, side: Side, offset: f64) -> (f64, f64) {
+    pub(crate) fn on_side(self, width: f64, height: f64, side: Side, offset: f64) -> (f64, f64) {
         let at = held(offset, side_length(width, height, side));
         let inset = self.inset(side, width, height, at);
         match side {
@@ -572,7 +762,7 @@ impl NodeShape {
     /// order top, right, bottom, left; the nearest side of the box where none does, as for a point
     /// off the outline (ARCH-border-nodes-ride-sides, *Drag*). A point of a notch, which no
     /// perpendicular from the top or the bottom reaches, takes the left side.
-    pub fn side_of(self, width: f64, height: f64, x: f64, y: f64) -> (Side, f64) {
+    pub(crate) fn side_of(self, width: f64, height: f64, x: f64, y: f64) -> (Side, f64) {
         let sides = sides_by_distance(width, height, x, y);
         let reach = 1e-9 * width.max(height).max(1.0);
         for (side, _) in sides {
@@ -588,7 +778,7 @@ impl NodeShape {
 
     /// The point of the outline of a node of this shape and `width` × `height` nearest the point
     /// `(x, y)`, inside the node or outside it (ARCH-border-nodes-ride-sides, *Drag*).
-    pub fn nearest(self, width: f64, height: f64, x: f64, y: f64) -> (f64, f64) {
+    pub(crate) fn nearest(self, width: f64, height: f64, x: f64, y: f64) -> (f64, f64) {
         let (a, b) = (width / 2.0, height / 2.0);
         if a <= 0.0 || b <= 0.0 {
             return (x.clamp(0.0, width), y.clamp(0.0, height));
@@ -623,7 +813,7 @@ impl NodeShape {
     /// corners rounded by `RECTANGLE_RADIUS`, a rounded rectangle's by `ROUNDED_RADIUS`, and an
     /// ellipse's curve, each flattened within `OUTLINE_TOLERANCE` and at most `MAX_CURVE_STEPS`
     /// chords. A node shape that is not `outlined` has none, nor has an empty node.
-    pub fn outline(self, width: f64, height: f64, out: &mut Vec<(f64, f64)>) {
+    pub(crate) fn outline(self, width: f64, height: f64, out: &mut Vec<(f64, f64)>) {
         out.clear();
         let (a, b) = (width / 2.0, height / 2.0);
         if !self.outlined() || a <= 0.0 || b <= 0.0 {
@@ -713,6 +903,29 @@ impl NodeShape {
             }
             walked += length;
         }
+    }
+}
+
+/// Pushes onto `out` the part of `primitive` painted as `paint`.
+fn push(out: &mut Vec<Part>, paint: Paint, primitive: Primitive) {
+    out.push(Part { paint, primitive });
+}
+
+/// The open line through the points `x0, y0, x1, y1, …`.
+fn line(points: &[f64]) -> Primitive {
+    Primitive::Polygon {
+        points: points.to_vec(),
+        closed: false,
+    }
+}
+
+/// The rectangle of a node `width` × `height`.
+const fn boxed(width: f64, height: f64) -> Primitive {
+    Primitive::Rectangle {
+        x: 0.0,
+        y: 0.0,
+        width,
+        height,
     }
 }
 
@@ -1009,6 +1222,7 @@ fn rounded_distance(a: f64, b: f64, ux: f64, uy: f64) -> f64 {
 pub(crate) mod tests {
     // Verifies: REN-node-shapes-cover-uml
     use super::*;
+    use crate::tests::{Public, classify, module_of, shipped};
 
     /// Directions around the full turn, the axes and the diagonals among them.
     fn directions() -> impl Iterator<Item = (f64, f64)> {
@@ -1984,27 +2198,446 @@ pub(crate) mod tests {
         );
     }
 
-    #[test]
-    fn a_node_shape_has_one_public_function_of_a_node_s_height() {
-        // Verifies: REN-node-shapes-cover-uml
-        // The public functions of `NodeShape` that give a height, read from this source: those
-        // named for a height and those of the least height a node needs or is sized to.
-        let source = include_str!("shape.rs");
-        let blocks: Vec<&str> = source
-            .split("\nimpl NodeShape {")
-            .skip(1)
-            .map(|block| block.split("\n}\n").next().unwrap())
-            .collect();
-        assert!(!blocks.is_empty());
-        let heights: Vec<&str> = blocks
-            .iter()
-            .flat_map(|block| block.lines())
-            .filter_map(|line| {
-                let line = line.trim_start();
-                line.strip_prefix("pub fn ")
-                    .or_else(|| line.strip_prefix("pub const fn "))
+    /// Points along `primitive`, `n` along each side and each curve, an open polygon's closing
+    /// side left out, written here apart from the code under test.
+    fn points_of(primitive: &Primitive, n: usize) -> Vec<(f64, f64)> {
+        let along = |p: (f64, f64), q: (f64, f64)| {
+            (0..=n).map(move |i| {
+                let t = i as f64 / n as f64;
+                (p.0 + (q.0 - p.0) * t, p.1 + (q.1 - p.1) * t)
             })
-            .filter_map(|rest| rest.split('(').next())
+        };
+        let turn = |i: usize| i as f64 * core::f64::consts::TAU / n as f64;
+        match *primitive {
+            Primitive::RoundedRectangle {
+                x,
+                y,
+                width,
+                height,
+                radius: r,
+            } => {
+                let mut points: Vec<(f64, f64)> = Vec::new();
+                let (right, bottom) = (x + width, y + height);
+                points.extend(along((x + r, y), (right - r, y)));
+                points.extend(along((right, y + r), (right, bottom - r)));
+                points.extend(along((x + r, bottom), (right - r, bottom)));
+                points.extend(along((x, y + r), (x, bottom - r)));
+                for (cx, cy, sx, sy) in [
+                    (right - r, y + r, 1.0, -1.0),
+                    (right - r, bottom - r, 1.0, 1.0),
+                    (x + r, bottom - r, -1.0, 1.0),
+                    (x + r, y + r, -1.0, -1.0),
+                ] {
+                    points.extend((0..=n).map(|i| {
+                        let angle = i as f64 / n as f64 * core::f64::consts::FRAC_PI_2;
+                        (cx + sx * r * angle.cos(), cy + sy * r * angle.sin())
+                    }));
+                }
+                points
+            }
+            Primitive::Rectangle {
+                x,
+                y,
+                width,
+                height,
+            } => points_of(
+                &Primitive::RoundedRectangle {
+                    x,
+                    y,
+                    width,
+                    height,
+                    radius: 0.0,
+                },
+                n,
+            ),
+            Primitive::Ellipse {
+                x,
+                y,
+                half_width,
+                half_height,
+            } => (0..n)
+                .map(|i| {
+                    (
+                        x + half_width * turn(i).cos(),
+                        y + half_height * turn(i).sin(),
+                    )
+                })
+                .collect(),
+            Primitive::Circle { x, y, radius } => (0..n)
+                .map(|i| (x + radius * turn(i).cos(), y + radius * turn(i).sin()))
+                .collect(),
+            Primitive::Polygon { ref points, closed } => {
+                let corners: Vec<(f64, f64)> = points.chunks(2).map(|p| (p[0], p[1])).collect();
+                let sides = if closed {
+                    corners.len()
+                } else {
+                    corners.len() - 1
+                };
+                (0..sides)
+                    .flat_map(|i| along(corners[i], corners[(i + 1) % corners.len()]))
+                    .collect()
+            }
+        }
+    }
+
+    /// The distance from `p` to the closed polyline `points`.
+    fn off_polyline(points: &[(f64, f64)], p: (f64, f64)) -> f64 {
+        (0..points.len())
+            .map(|i| {
+                let q = nearest_on_segment(points[i], points[(i + 1) % points.len()], p);
+                (q.0 - p.0).hypot(q.1 - p.1)
+            })
+            .fold(f64::INFINITY, f64::min)
+    }
+
+    /// The parts of a node of `shape` and `width` × `height`, a frame's content 100 × 30.
+    fn parts_of(shape: NodeShape, width: f64, height: f64) -> Vec<Part> {
+        let mut out = vec![Part {
+            paint: Paint::Fill,
+            primitive: Primitive::Circle {
+                x: 0.0,
+                y: 0.0,
+                radius: 0.0,
+            },
+        }];
+        shape.parts(width, height, [100.0, 30.0], &mut out);
+        out
+    }
+
+    #[test]
+    fn a_content_node_shape_is_drawn_in_the_outline_it_is_hit_crossed_and_dashed_by() {
+        // Verifies: REN-node-shapes-cover-uml, API-bridge-hands-node-shape-parts
+        let (mut drawn, mut points) = (Vec::new(), Vec::new());
+        for shape in NodeShape::ALL.into_iter().filter(|shape| shape.outlined()) {
+            for (width, height) in SIZES {
+                let context = format!("{shape:?} {width}x{height}");
+                let parts = parts_of(shape, width, height);
+                let outlines: Vec<&Part> = parts
+                    .iter()
+                    .filter(|part| part.paint == Paint::Outline)
+                    .collect();
+                assert_eq!(outlines.len(), 1, "{context}: {parts:?}");
+                assert_eq!(parts[0].paint, Paint::Outline, "{context}: drawn first");
+                let outline = &outlines[0].primitive;
+                // Every point of the outline drawn lies on the outline its hit test and its
+                // crossing take, a rectangle's corners rounded by 6 as its dashes are.
+                let scale = 1e-9 * (width + height);
+                for (x, y) in points_of(outline, 64) {
+                    let off = off_drawn(shape, width, height, x, y);
+                    assert!(off <= scale, "{context}: ({x}, {y}) {off} off");
+                }
+                // The crossing of every direction lies on it, but a rectangle's near a corner,
+                // which is crossed as its bounding rectangle.
+                points_of(outline, 20_000).clone_into(&mut drawn);
+                if shape != NodeShape::Rectangle {
+                    for (dx, dy) in directions() {
+                        let crossing = shape.crossing(width, height, dx, dy);
+                        let off = off_polyline(&drawn, crossing);
+                        assert!(off <= OUTLINE_TOLERANCE, "{context}: crossing {crossing:?}");
+                    }
+                }
+                // And every point of the outline the dashes are laid along.
+                shape.outline(width, height, &mut points);
+                assert!(!points.is_empty(), "{context}");
+                for &p in &points {
+                    let off = off_polyline(&drawn, p);
+                    assert!(
+                        off <= OUTLINE_TOLERANCE,
+                        "{context}: dashed {p:?} {off} off"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_filled_node_shape_is_drawn_within_its_outline() {
+        // Verifies: REN-node-shapes-cover-uml, API-bridge-hands-node-shape-parts
+        for (width, height) in SIZES {
+            let (a, b) = (width / 2.0, width / 2.0);
+            let circle = |x, y, radius| Primitive::Circle { x, y, radius };
+            let line = |points: [f64; 4]| Primitive::Polygon {
+                points: points.to_vec(),
+                closed: false,
+            };
+            // A circle filled to its outline; a ringed circle's ring of 2 its outer edge on the
+            // outline, its filled circle of half the radius; a crossed circle's ring of 1 so, its
+            // X between the ring's diagonal points; a bar filled; a cross from corner to corner.
+            let fill = |primitive| Part {
+                paint: Paint::Fill,
+                primitive,
+            };
+            let stroke = |width, primitive| Part {
+                paint: Paint::Stroke(width),
+                primitive,
+            };
+            assert_eq!(
+                parts_of(NodeShape::Circle, width, width),
+                [fill(circle(a, b, a))]
+            );
+            assert_eq!(
+                parts_of(NodeShape::RingedCircle, width, width),
+                [
+                    stroke(2.0, circle(a, b, (a - 1.0).max(0.0))),
+                    fill(circle(a, b, a / 2.0))
+                ]
+            );
+            let r = (a - 0.5).max(0.0);
+            let d = r * core::f64::consts::FRAC_1_SQRT_2;
+            assert_eq!(
+                parts_of(NodeShape::CrossedCircle, width, width),
+                [
+                    stroke(1.0, circle(a, b, r)),
+                    stroke(1.0, line([a - d, b - d, a + d, b + d])),
+                    stroke(1.0, line([a + d, b - d, a - d, b + d])),
+                ]
+            );
+            let bar = Primitive::Rectangle {
+                x: 0.0,
+                y: 0.0,
+                width,
+                height,
+            };
+            assert_eq!(parts_of(NodeShape::Bar, width, height), [fill(bar)]);
+            assert_eq!(
+                parts_of(NodeShape::Cross, width, width),
+                [
+                    stroke(1.0, line([0.0, 0.0, width, width])),
+                    stroke(1.0, line([width, 0.0, 0.0, width])),
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn a_captioned_node_shape_is_drawn_in_the_box_of_its_drawing() {
+        // Verifies: REN-node-shapes-cover-uml, API-bridge-hands-node-shape-parts
+        // An actor's and an hourglass's strokes span the box of its drawing, every point within
+        // it.
+        for (width, height) in SIZES {
+            for shape in [NodeShape::Actor, NodeShape::Hourglass] {
+                let context = format!("{shape:?} {width}x{height}");
+                let drawing = shape.drawing(width).unwrap();
+                let tall = height.max(drawing.height);
+                let parts = parts_of(shape, width, tall);
+                assert!(!parts.is_empty(), "{context}");
+                let mut span = [
+                    f64::INFINITY,
+                    f64::INFINITY,
+                    f64::NEG_INFINITY,
+                    f64::NEG_INFINITY,
+                ];
+                for part in &parts {
+                    assert_eq!(part.paint, Paint::Stroke(1.0), "{context}");
+                    for (x, y) in points_of(&part.primitive, 16) {
+                        span = [
+                            span[0].min(x),
+                            span[1].min(y),
+                            span[2].max(x),
+                            span[3].max(y),
+                        ];
+                    }
+                }
+                let near = |p: f64, q: f64| (p - q).abs() <= 1e-9 * (width + tall);
+                let expected = [
+                    drawing.x,
+                    drawing.y,
+                    drawing.x + drawing.width,
+                    drawing.y + drawing.height,
+                ];
+                assert!(
+                    span.iter().zip(expected).all(|(&p, q)| near(p, q)),
+                    "{context}: {span:?} against {expected:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_note_s_fold_and_a_frame_s_tab_are_drawn_inside_their_outline_by_the_engine_s_numbers() {
+        // Verifies: REN-node-shapes-cover-uml, API-bridge-hands-node-shape-parts
+        let inside = |points: Vec<f64>| Part {
+            paint: Paint::Inside,
+            primitive: Primitive::Polygon {
+                points,
+                closed: false,
+            },
+        };
+        // The fold 12 down and 12 in, at most a quarter of the width and of the height: the
+        // corners written apart from the code (`corners_of`), so that a change of the fold in this
+        // source changes the parts and fails here.
+        for (width, height) in SIZES {
+            let parts = parts_of(NodeShape::Note, width, height);
+            let corners = corners_of(NodeShape::Note, width, height);
+            let c = width - corners[1].0;
+            let outline = Part {
+                paint: Paint::Outline,
+                primitive: Primitive::Polygon {
+                    points: corners.iter().flat_map(|&(x, y)| [x, y]).collect(),
+                    closed: true,
+                },
+            };
+            let fold = inside(vec![width - c, 0.0, width - c, c, width, c]);
+            assert_eq!(parts, [outline, fold], "{width}x{height}");
+        }
+        // A frame's tab of its content, 100 × 30, its lower right corner cut by 8, cut to the
+        // frame where the frame is smaller.
+        let frame = |width: f64, height: f64| Part {
+            paint: Paint::Outline,
+            primitive: Primitive::Rectangle {
+                x: 0.0,
+                y: 0.0,
+                width,
+                height,
+            },
+        };
+        assert_eq!(
+            parts_of(NodeShape::Frame, 300.0, 200.0),
+            [
+                frame(300.0, 200.0),
+                inside(vec![0.0, 30.0, 92.0, 30.0, 100.0, 22.0, 100.0, 0.0])
+            ]
+        );
+        assert_eq!(
+            parts_of(NodeShape::Frame, 60.0, 20.0),
+            [
+                frame(60.0, 20.0),
+                inside(vec![0.0, 20.0, 52.0, 20.0, 60.0, 12.0, 60.0, 0.0])
+            ]
+        );
+    }
+
+    /// The functions and constants this source declares outside its tests (`shipped`, the
+    /// reader `lib.rs`'s tests share), each with its visibility (`pub`, `pub(crate)`, or empty for
+    /// a private one) and its name, a method or an associated constant as its type's
+    /// (`NodeShape::name`). A public declaration it does not read, such as a `static`, a `trait`,
+    /// or a re-export, and any module fail, naming the line, rather than drop out of the count;
+    /// public types are read and left out of it.
+    fn declared() -> Vec<(&'static str, String)> {
+        let mut owner = String::new();
+        let mut found = Vec::new();
+        for line in shipped(include_str!("shape.rs")) {
+            if let Some(module) = module_of("shape/", line) {
+                panic!("shape.rs declares a module this test does not read: {module}");
+            }
+            if let Some(header) = line.strip_prefix("impl ") {
+                let ty = header.rsplit(" for ").next().unwrap();
+                owner = ty.split(['<', ' ', '{']).next().unwrap().to_owned();
+                continue;
+            }
+            assert!(
+                !line.starts_with("impl<"),
+                "a generic impl this test does not read: {line:?}"
+            );
+            if line == "}" {
+                owner.clear();
+                continue;
+            }
+            let (method, rest) = match line.strip_prefix("    ") {
+                Some(rest) if !owner.is_empty() && !rest.starts_with(' ') => (true, rest),
+                _ if line.starts_with(' ') => continue,
+                _ => (false, line),
+            };
+            let Some((visibility, name)) = visible(rest, line) else {
+                continue;
+            };
+            let name = if method {
+                format!("{owner}::{name}")
+            } else {
+                name.to_owned()
+            };
+            found.push((visibility, name));
+        }
+        found
+    }
+
+    /// The visibility and the name of the function or the constant `rest`, the declaration of
+    /// `line` after its indentation, declares, or none for another item. A public one is read as
+    /// `lib.rs`'s tests read it (`classify`); a function of another visibility whose qualifiers
+    /// it does not know fails, naming the line.
+    fn visible<'a>(rest: &'a str, line: &str) -> Option<(&'static str, &'a str)> {
+        if let Some(rest) = rest.strip_prefix("pub ") {
+            return match classify(rest, line) {
+                Public::Item(name) => Some(("pub", name)),
+                Public::Type(_) => None,
+                Public::Use => {
+                    panic!("shape.rs re-exports, which this test does not read: {line:?}")
+                }
+            };
+        }
+        let (visibility, rest) = rest
+            .strip_prefix("pub(crate) ")
+            .map_or(("", rest), |rest| ("pub(crate)", rest));
+        let constant = rest
+            .strip_prefix("const ")
+            .and_then(|rest| rest.split_once(':'))
+            .map(|(name, _)| name)
+            .filter(|name| !name.contains(' '));
+        if let Some(name) = constant {
+            return Some((visibility, name));
+        }
+        if !rest.split_whitespace().any(|word| word == "fn") {
+            return None;
+        }
+        let rest = rest.strip_prefix("const ").unwrap_or(rest);
+        let Some(rest) = rest.strip_prefix("fn ") else {
+            panic!("shape.rs declares a function in a form this test does not read: {line:?}");
+        };
+        Some((visibility, rest.split(['(', '<']).next().unwrap()))
+    }
+
+    #[test]
+    fn the_public_functions_and_constants_of_shape_are_those_the_bridge_uses() {
+        // Decides no ADR clause and no criterion: it guards the rule of docs/ARCHITECTURE.md,
+        // *Engine*, that only what the bridge uses is public, which no ADR decides. The bridge
+        // crate calls these five functions and a test of it names `NodeShape::ALL`
+        // (graph_data/snapshot.rs); a change that makes it use another adds it here.
+        let bridge = [
+            "NodeShape::of_code",
+            "NodeShape::holds_content",
+            "NodeShape::inner",
+            "NodeShape::dashes",
+            "NodeShape::parts",
+            "NodeShape::ALL",
+        ];
+        let public: Vec<String> = declared()
+            .into_iter()
+            .filter(|(visibility, _)| *visibility == "pub")
+            .map(|(_, name)| name)
+            .collect();
+        assert!(!public.is_empty());
+        let extra: Vec<&String> = public
+            .iter()
+            .filter(|name| !bridge.contains(&name.as_str()))
+            .collect();
+        let missing: Vec<&&str> = bridge
+            .iter()
+            .filter(|name| !public.iter().any(|p| p == *name))
+            .collect();
+        assert!(
+            extra.is_empty() && missing.is_empty(),
+            "public but not used by the bridge: {extra:?}; used by the bridge but not public: {missing:?}"
+        );
+    }
+
+    #[test]
+    fn a_node_shape_has_one_function_of_a_node_s_height() {
+        // Verifies: REN-node-shapes-cover-uml
+        // The functions of `NodeShape` that give a height, of any visibility, read from this
+        // source: those named for a height and those of the least height a node needs or is sized
+        // to. `height` alone is one; `needed` and `drawing_height` are steps of it, the least
+        // height of a node's content and the height of a captioned node shape's drawing, and stay
+        // private, so that either made visible counts again.
+        let steps = ["NodeShape::needed", "NodeShape::drawing_height"];
+        let methods: Vec<(&str, String)> = declared()
+            .into_iter()
+            .filter(|(_, name)| name.starts_with("NodeShape::"))
+            .collect();
+        assert!(!methods.is_empty());
+        let heights: Vec<&str> = methods
+            .iter()
+            .filter(|(visibility, name)| !(visibility.is_empty() && steps.contains(&name.as_str())))
+            .map(|(_, name)| name.trim_start_matches("NodeShape::"))
             .filter(|name| name.contains("height") || ["needed", "sized"].contains(name))
             .collect();
         assert_eq!(heights, ["height"]);

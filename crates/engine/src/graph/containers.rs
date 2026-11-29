@@ -171,12 +171,13 @@ fn grow_to<T: Clone>(list: &mut Vec<T>, i: usize, fill: T) {
     }
 }
 
-/// The slot of a node of a nesting, whose nodes are numbered in a `u32` as every slot is.
+/// The slot of a node of a nesting or of the graph, whose nodes are numbered in a `u32` as every
+/// slot is.
 #[expect(
     clippy::cast_possible_truncation,
     reason = "a node of a nesting the graph numbers in u32 slots, whose count `slot` checked"
 )]
-fn slot32(index: usize) -> u32 {
+pub(super) fn slot32(index: usize) -> u32 {
     index as u32
 }
 
@@ -201,7 +202,7 @@ impl Graph {
 
     /// The slots the container in `slot` holds directly, in the order they joined it, as a list
     /// of its own.
-    pub fn held_by(&self, slot: u32) -> Vec<u32> {
+    pub(crate) fn held_by(&self, slot: u32) -> Vec<u32> {
         self.held(slot).to_vec()
     }
 
@@ -209,7 +210,7 @@ impl Graph {
     /// followed by what it holds, depth first, in the order each joined its container; a node
     /// named after a container that holds it comes where that container's content lists it. A
     /// slot that holds no node refuses the call (ARCH-engine-edits-nested-graph).
-    pub fn with_held(&self, slots: &[u32]) -> Result<Vec<u32>, SlotError> {
+    pub(crate) fn with_held(&self, slots: &[u32]) -> Result<Vec<u32>, SlotError> {
         self.nodes_held(slots)?;
         let mut found = Vec::with_capacity(slots.len());
         let mut seen = HashSet::new();
@@ -355,6 +356,10 @@ impl Graph {
                 return Err(MoveIntoError::InItself { slot: container });
             }
         }
+        // A move keeps every world position: of the edges at what moves, only those whose path
+        // the nesting of their nodes decides may change (API-edges-dock-nodes-or-edges).
+        let moved = self.with_held(&[slot])?;
+        let nested = self.nested_at(&moved);
         let rank = self.take_rank();
         self.next_rank += 1;
         let i = slot as usize;
@@ -373,9 +378,8 @@ impl Graph {
             self.order_containers();
         }
         // An edge between a container and a node it holds runs inside the container, and one
-        // between two nodes no longer nested does not (API-edges-dock-nodes-or-edges).
-        let moved = self.with_held(&[slot])?;
-        self.place_nested_at(&moved);
+        // between two nodes no longer nested does not.
+        self.place_nested(&nested);
         Ok(())
     }
 

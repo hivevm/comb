@@ -103,7 +103,7 @@ mod tests {
             assert_eq!(drawn, (at.x as f32, at.y as f32), "label {i}");
             graph.set_label_size(0, i, 10.0, 8.0).unwrap();
             assert_eq!(
-                graph.hit_at(at, 1.0, Level::Near, false),
+                graph.hit_at(at, 1.0, Level::Near, false, None),
                 Some(Target::Label(0, i))
             );
         }
@@ -143,7 +143,7 @@ mod tests {
         assert_eq!(graph.label_point(0, 1), None);
         let at = graph.label_point(0, 0).unwrap();
         assert_eq!(
-            graph.hit_at(at, 1.0, Level::Near, false),
+            graph.hit_at(at, 1.0, Level::Near, false, None),
             Some(Target::Edge(0))
         );
     }
@@ -264,7 +264,7 @@ mod tests {
             .find(|&e| model.label_point(e, 0).is_some())
             .unwrap();
         let at = model.label_point(edge, 0).unwrap();
-        let hit = |graph: &mut Graph| graph.hit_at(at, 1.0, Level::Near, false);
+        let hit = |graph: &mut Graph| graph.hit_at(at, 1.0, Level::Near, false, None);
         assert_ne!(hit(&mut graph), Some(Target::Label(edge, 0)), "unmeasured");
         for (w, h) in [
             (0.0, 11.0),

@@ -7,18 +7,22 @@
 // node and what it holds are dragged as a drag's are, so that the moving layer redraws them and the
 // query is kept until the release (REN-moving-layer-moves-content). The release records once
 // where the resize left the node, unless it changed no box.
-import type { Hit } from "../bridge";
+import type { Hit, NodeBox } from "../bridge";
 import type { GraphState } from "../store";
 import { drag, takenOf } from "./drag";
 import type { Context, Gesture } from "./gesture";
 import { regionChanges, regionPlaces } from "./regions";
 
-/** The box of the node in `slot`, `x, y, width, height`, as the engine keeps it now. */
-function boxOf({ bridge }: Pick<Context, "bridge">, slot: number): Float64Array {
+/** The box of the node in `slot` as the engine keeps it now. */
+function boxOf({ bridge }: Pick<Context, "bridge">, slot: number): NodeBox {
   const { positions, sizes } = bridge.nodeBuffers();
   const at = slot * 2;
-  return Float64Array.of(positions[at]!, positions[at + 1]!, sizes[at]!, sizes[at + 1]!);
+  return { x: positions[at]!, y: positions[at + 1]!, width: sizes[at]!, height: sizes[at + 1]! };
 }
+
+/** Whether the boxes `a` and `b` are the same. */
+const sameBox = (a: NodeBox, b: NodeBox) =>
+  a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
 /** The identifiers of the nodes that lie directly in the node `id`, no region among them. */
 function heldBy(state: GraphState, id: string): string[] {
@@ -60,10 +64,10 @@ export function resize(
         // A resize back to the box it began at may still have changed a region's size: the region
         // at the side it pulled holds the extent it took on the way
         // (ARCH-regions-are-container-slots).
-        if (box.every((value, i) => value === from[i]) && changed.regions.length === 0) return;
+        if (sameBox(box, from) && changed.regions.length === 0) return;
         // A side moved at the left or the top moves every node it holds relative to it, and in a
         // divided node every node in a region whose top left corner moved.
-        const shifted = box[0] !== from[0] || box[1] !== from[1];
+        const shifted = box.x !== from.x || box.y !== from.y;
         const moved = [...(shifted ? heldBy(state, id) : []), ...changed.moved];
         state.nodeResized(id, moved, changed.regions);
       });

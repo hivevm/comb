@@ -2,24 +2,26 @@
 //! node checked as a load checks one and added to it.
 
 use comb_engine::content::Fonts;
-use comb_engine::geometry::WORLD_LIMIT;
 use std::collections::HashSet;
+use std::mem::take;
 
-use comb_engine::graph::{AddNodeError, Axis, CANVAS, Graph, NestError, Nesting, RegionSlots};
+use comb_engine::graph::{
+    AddNodeError, Axis, CANVAS, Graph, NestError, Nesting, Part, RegionSlots,
+};
 use comb_engine::shape::{NodeShape, Outline};
 
-use super::borders::{attached, check_border, check_target, target_of};
+use super::borders::{attached, border_within, check_border, check_target, target_of};
 use super::checks::{
-    Given, Holder, Nodes, check_attachment, check_container, checked_height, checked_node,
+    Given, Holder, Naming, Nodes, check_attachment, check_container, checked_height, checked_node,
     content_fits_shape, content_of, divided, edges_of, given_height, id_length, ids_of,
-    names_within, nodes_of,
+    names_within, nodes_of, within_world,
 };
 use super::item::{Batch, Border, given_of, node_of};
 #[cfg(test)]
 use super::snapshot::{EdgeCells, GraphBatch, OwnedColumns, OwnedEdgeColumns};
 use super::{
-    Checked, ContentData, EdgeColumns, GraphDataProblem, GraphList, NodeColumns, NodeInput,
-    check_graph_size, lengths, text_spans,
+    Checked, ContentData, EdgeColumns, GraphDataProblem, NodeColumns, NodeInput, check_graph_size,
+    lengths, text_spans,
 };
 use super::{
     Region, RegionColumns, check_regions, divide_of, division_problem, malformed, numbered,
@@ -96,12 +98,38 @@ pub(crate) fn load_of(
         let at = [nodes.positions[i * 2], nodes.positions[i * 2 + 1]];
         let size = [nodes.sizes[i * 2], nodes.sizes[i * 2 + 1]];
         let content = (nodes.shapes[i], nodes.contents[i]);
-        within_world_divided(node.id, *divide, [at, size], content, list)?;
+        within_world_divided(node.id, *divide, [at, size], content, (list, Naming::Own))?;
     }
     let spans = text_spans(content.texts, content.text_bounds)?;
     let name_spans = text_spans(content.names, content.name_bounds)?;
     let edges = edges_of(&batch, &nodes.slots)?;
-    let mut graph = Graph::nested(nodes.positions, nodes.sizes, edges, nesting)?;
+    // Each edge is placed once, after the nesting, the node shapes, the content, the divisions,
+    // and the border nodes give the nodes their boxes (ARCH-engine-edits-nested-graph).
+    let (positions, sizes) = (take(&mut nodes.positions), take(&mut nodes.sizes));
+    let graph = Graph::loaded::<GraphDataProblem>(positions, sizes, edges, nesting, |graph| {
+        given_sizing_and_looks(graph, &nodes);
+        divide_loaded(graph, (&batch, columns), &trees, &nodes.contents)?;
+        // Last, once the boxes of the nodes they ride are what the load gives them.
+        for (slot, on, border) in borders {
+            let i = slot as usize * 2;
+            let size = [graph.sizes()[i], graph.sizes()[i + 1]];
+            border_within(graph, batch.nodes[slot as usize].id, (on, &border), size)?;
+            attached(graph, slot, on, &border)?;
+        }
+        Ok(())
+    })?;
+    Ok(Loaded {
+        graph,
+        spans,
+        name_spans,
+        units: nodes.units,
+        names: region_names(&trees, &columns.regions),
+    })
+}
+
+/// Gives each node of a load just built the sizing, the node shape, and the outline its data
+/// gives, where they are not the defaults.
+fn given_sizing_and_looks(graph: &mut Graph, nodes: &Nodes) {
     for (slot, (&given, &resizable)) in (0..).zip(nodes.given.iter().zip(&nodes.resizable)) {
         if given.is_some() || resizable {
             graph
@@ -123,18 +151,6 @@ pub(crate) fn load_of(
                 .unwrap_or_else(|_| unreachable!("a slot of a node just built refuses no outline"));
         }
     }
-    divide_loaded(&mut graph, columns, &trees, &nodes.contents);
-    // Last, once the boxes of the nodes they ride are what the load gives them.
-    for (slot, on, border) in borders {
-        attached(&mut graph, slot, on, &border)?;
-    }
-    Ok(Loaded {
-        graph,
-        spans,
-        name_spans,
-        units: nodes.units,
-        names: region_names(&trees, &columns.regions),
-    })
 }
 
 /// The border nodes of a load, checked in slot order, each with the slot of the node it rides
@@ -287,13 +303,20 @@ fn check_containers(
 /// checked and the node's regions' top. Then divides each node `trees` divides into its regions,
 /// in the slots the load built for them after the nodes, each region `k` of `columns` in slot
 /// `count + k`, the regions below that top, a node its data does not mark a container one by its
-/// division alone (ARCH-regions-are-container-slots).
+/// division alone (ARCH-regions-are-container-slots). Before it divides any, it refuses as
+/// `beyondWorld` the first box past the world's limit of those the divisions would lay out, which
+/// the engine computes (`laid_out_load`), each node's in slot order but a border node's, which
+/// `load_of` checks before it rides, then each region's, naming its own field: a region moves what
+/// it holds, past what the load checked while the regions lay at their node's origin, and a layout
+/// would cut it at the limit (ARCH-one-workspace-per-example, *World*; the human's decision of
+/// 2026-11-28). It then divides in the order the engine computed those boxes in, so that the boxes
+/// are the ones it gives.
 fn divide_loaded(
     graph: &mut Graph,
-    columns: &NodeColumns,
+    (batch, columns): (&Batch, &NodeColumns),
     trees: &[(Option<Axis>, Vec<Region>)],
     contents: &[Option<f64>],
-) {
+) -> Result<(), GraphDataProblem> {
     for (slot, &content) in (0..).zip(contents) {
         if content.is_some() {
             graph.set_content(slot, content).unwrap_or_else(|_| {
@@ -311,20 +334,48 @@ fn divide_loaded(
         roots.push(root);
         slots[root].push(numbered(count + k));
     }
-    for (i, ((divide, regions), slots)) in trees.iter().zip(&slots).enumerate() {
-        if divide.is_none() || regions.is_empty() {
-            continue;
+    let parts: Vec<Vec<Part>> = trees
+        .iter()
+        .map(|(_, regions)| parts_of(regions, &[]))
+        .collect();
+    let divided: Vec<(u32, Axis, &[Part], &[u32])> = (0..count)
+        .filter_map(|i| {
+            let divide = divided(trees[i].0, &trees[i].1)?;
+            Some((
+                numbered(i),
+                divide,
+                parts[i].as_slice(),
+                slots[i].as_slice(),
+            ))
+        })
+        .collect();
+    // Slots of nodes and regions just built, each region in what it divides, which no division
+    // refuses.
+    let (boxes, order) = graph
+        .laid_out_load(&divided)
+        .unwrap_or_else(|_| unreachable!("a load's checked regions in slots just built"));
+    for (node, &(at, size)) in batch.nodes.iter().zip(&boxes) {
+        if node.border.is_none() {
+            within_world(node.id, at, size, Naming::Own)?;
         }
+    }
+    for ((_, regions), slots) in trees.iter().zip(&slots) {
+        for (region, &slot) in regions.iter().zip(slots) {
+            let (at, size) = boxes[slot as usize];
+            within_world(&region.id, at, size, Naming::Own)?;
+        }
+    }
+    for k in order {
+        let (slot, divide, parts, slots) = divided[k];
         let built = RegionSlots::Built {
             slots,
-            marked: columns.is_container[i] == 1,
+            marked: columns.is_container[slot as usize] == 1,
         };
-        // Slots of nodes and regions just built, each region in what it divides, within the
-        // world as `load_of` checked, which no division refuses.
         graph
-            .divide(numbered(i), *divide, &parts_of(regions, &[]), built)
+            .divide(slot, Some(divide), parts, built)
             .unwrap_or_else(|_| unreachable!("a load's checked regions in slots just built"));
     }
+    Ok(())
 }
 
 /// The world positions of the nodes of `batch` at `relative`, `x, y` per node, each relative to its
@@ -346,7 +397,7 @@ fn world_of(
     for (index, node) in batch.nodes.iter().enumerate() {
         let at = [world[index * 2], world[index * 2 + 1]];
         let size = [sizes[index * 2], sizes[index * 2 + 1]];
-        positions.extend(within_world(node.id, at, size)?);
+        positions.extend(world_position(node.id, at, size)?);
     }
     // A region at the top left corner of the node it divides, within the world as that node is;
     // `arrange` places it.
@@ -359,35 +410,17 @@ fn world_of(
 }
 
 /// The world position `at` of the node `id` of `size`, `width, height`, narrowed to `f32`, or its
-/// refusal as `beyondWorld` where it or its far side lies past the world's limit, its field the
-/// one of a node's own position: a sum past `f32` is infinite.
-fn within_world(id: &str, at: [f64; 2], size: [f32; 2]) -> Result<[f32; 2], GraphDataProblem> {
+/// refusal as `within_world` refuses its box, its field the one of a node's own: a sum past `f32`
+/// is infinite.
+fn world_position(id: &str, at: [f64; 2], size: [f32; 2]) -> Result<[f32; 2], GraphDataProblem> {
     #[expect(
         clippy::cast_possible_truncation,
         reason = "checked against the world's limit as f32 below, so that what f32 cannot hold is \
                   refused"
     )]
-    let [x, y] = at.map(|v| v as f32);
-    let [width, height] = size;
-    let beyond = [
-        ("x", x, 0.0),
-        ("y", y, 0.0),
-        ("width", x, width),
-        ("height", y, height),
-    ]
-    .into_iter()
-    .find(|&(_, at, size)| {
-        !at.is_finite() || (f64::from(at) + f64::from(size)).abs() > WORLD_LIMIT
-    });
-    if let Some((field, ..)) = beyond {
-        return Err(GraphDataProblem::BeyondWorld {
-            list: GraphList::Nodes,
-            id: id.to_owned(),
-            field: field.to_owned(),
-            limit: WORLD_LIMIT,
-        });
-    }
-    Ok([x, y])
+    let at = at.map(|v| v as f32);
+    within_world(id, at, size, Naming::Own)?;
+    Ok(at)
 }
 
 /// Checks the content of one node, as a load checks a node's, named `id`, of node shape `shape`
@@ -443,7 +476,7 @@ fn single_of(input: &NodeInput, fonts: &Fonts, held: u64) -> Result<Single, Grap
     let outline = node.outline;
     let shape = node.shape;
     let (content, laid) = checked_content(node.id, shape, content, fonts, held)?;
-    let height = checked_height(node.id, shape, [y, width], laid, given)?;
+    let height = checked_height(node.id, shape, ([x, y], width), laid, given)?;
     let mut taken = HashSet::from([node.id.to_owned()]);
     check_regions(node.id, 0, divide, &regions, &mut taken)?;
     // Its regions' names count against the budget of content beside its content.
@@ -520,7 +553,7 @@ pub(crate) fn add_node_to(
                 f64::from(at[0]) + f64::from(x),
                 f64::from(at[1]) + f64::from(y),
             ];
-            (slot, within_world(id, world, [width, height])?)
+            (slot, world_position(id, world, [width, height])?)
         }
     };
     within_world_divided(
@@ -528,8 +561,11 @@ pub(crate) fn add_node_to(
         divide,
         [[x, y], [width, height]],
         (shape, content_of(laid)),
-        &regions,
+        (&regions, Naming::Axis),
     )?;
+    if let (Some(on), Some(border)) = (ride, &border) {
+        border_within(graph, id, (on, border), [width, height])?;
+    }
     let slot = graph
         .add_node_in(container, is_container, [x, y, width, height])
         .map_err(|error| match error {
@@ -602,7 +638,7 @@ pub(crate) fn height_of(node: &NodeInput, fonts: &Fonts) -> Result<f32, GraphDat
     checked_height(
         node.id.0.as_deref().unwrap_or_default(),
         single.shape,
-        [single.y, single.width],
+        ([single.x, single.y], single.width),
         single.laid,
         None,
     )
@@ -620,8 +656,8 @@ pub(crate) fn graph_of(batch: &GraphBatch) -> Result<Graph, GraphDataProblem> {
     .map(|loaded| loaded.graph)
 }
 
-// The malformed-data tests of graph data verify API-bridge-columns-keep-no-size (see
-// `graph_data::tests`). Verifies: API-bridge-columns-keep-no-size
+// The malformed-data tests of graph data verify API-bridge-hands-node-shape-parts (see
+// `graph_data::tests`). Verifies: API-bridge-hands-node-shape-parts
 #[cfg(test)]
 mod tests {
     use super::super::node_columns::Refused;
@@ -817,7 +853,7 @@ mod tests {
 
     #[test]
     fn an_added_node_names_its_regions_of_another_type_before_its_content_as_a_load_does() {
-        // Verifies: API-bridge-columns-keep-no-size, ARCH-regions-are-container-slots, Q-7
+        // Verifies: API-bridge-hands-node-shape-parts, ARCH-regions-are-container-slots, Q-7
         // A load's first pass names the regions by their type before any rule of content; so does
         // `addNode`, the one sequence a node is refused by.
         use super::super::problem::A_REGION_LIST;
@@ -841,7 +877,7 @@ mod tests {
 
     #[test]
     fn a_coordinate_not_finite_in_an_early_node_is_named_before_a_title_in_a_later_one() {
-        // Verifies: API-bridge-columns-keep-no-size
+        // Verifies: API-bridge-hands-node-shape-parts
         // The first pass names only the values `Field<T>` reads; a title is checked at its rule,
         // in the second pass, after the nodes before it.
         let ids: Vec<String> = (0..6).map(|i| format!("n{i}")).collect();
@@ -860,7 +896,7 @@ mod tests {
 
     #[test]
     fn the_first_value_refused_by_its_type_is_named_across_nodes_and_edges() {
-        // Verifies: API-bridge-columns-keep-no-size
+        // Verifies: API-bridge-hands-node-shape-parts
         // A node's refused field is named before any edge's, and an earlier edge's arrowhead
         // that names nothing before a later edge's field the shell named.
         let mut nodes = batch(&[("a", 0.0, 0.0), ("b", 300.0, 0.0)], &[]).nodes;
@@ -966,7 +1002,7 @@ mod tests {
     #[test]
     fn an_outline_loads_as_given_and_one_naming_none_or_dashed_as_no_edge_is_is_refused_by_its_field()
      {
-        // Verifies: REN-node-shapes-cover-uml, API-bridge-columns-keep-no-size, Q-7
+        // Verifies: REN-node-shapes-cover-uml, API-bridge-hands-node-shape-parts, Q-7
         use super::super::Outline as O;
         use super::super::problem::AN_OUTLINE;
         let dashed = |dash, gap| Some(O::Dashed(super::super::Pair([dash, gap])));
@@ -1009,7 +1045,7 @@ mod tests {
 
     #[test]
     fn an_outline_of_add_node_is_refused_as_a_load_s_and_columns_of_no_outline_are_malformed() {
-        // Verifies: REN-node-shapes-cover-uml, API-bridge-columns-keep-no-size, Q-7
+        // Verifies: REN-node-shapes-cover-uml, API-bridge-hands-node-shape-parts, Q-7
         use super::super::Outline as O;
         use super::super::problem::AN_OUTLINE;
         let dashed = |dash, gap| Some(O::Dashed(super::super::Pair([dash, gap])));
@@ -1045,7 +1081,7 @@ mod tests {
 
     #[test]
     fn a_separator_row_that_holds_elements_or_a_byte_past_one_is_malformed() {
-        // Verifies: API-bridge-columns-keep-no-size
+        // Verifies: API-bridge-hands-node-shape-parts
         let mut columns = a_and(|_| ());
         // Node `b`'s one row, its title, marked a separator.
         columns.content.separators[1] = 1;
@@ -1069,7 +1105,7 @@ mod tests {
     #[test]
     fn a_height_below_the_content_s_is_raised_a_greater_one_kept_and_content_s_asked_alone() {
         // Verifies: REN-node-shapes-cover-uml, REN-node-content-and-hits,
-        // Verifies: API-bridge-columns-keep-no-size, REN-node-content-and-hits
+        // Verifies: API-bridge-hands-node-shape-parts, REN-node-content-and-hits
         let given = |height: f64| move |n: &mut NodeInput| n.height = Some(height).into();
         // Of one title, 64 high: a height of 20 raised to it, one of 300 kept.
         for (height, drawn) in [(20.0, 64.0), (300.0, 300.0)] {
@@ -1102,7 +1138,7 @@ mod tests {
 
     #[test]
     fn a_height_not_finite_or_not_above_0_as_f32_holds_it_is_refused_naming_the_node() {
-        // Verifies: API-bridge-columns-keep-no-size, Q-7
+        // Verifies: API-bridge-hands-node-shape-parts, Q-7
         let refused = || GraphDataProblem::InvalidSize { node: "b".into() };
         for height in [0.0, -1.0, f64::NAN, f64::INFINITY, 1e300] {
             let columns = a_and(|n| n.height = Some(height).into());
@@ -1280,7 +1316,7 @@ mod tests {
     }
 }
 
-/// The tests of a load's nesting (API-bridge-columns-keep-no-size,
+/// The tests of a load's nesting (API-bridge-hands-node-shape-parts,
 /// ARCH-engine-edits-nested-graph).
 #[cfg(test)]
 mod nesting_tests {
@@ -1289,8 +1325,9 @@ mod nesting_tests {
         A_FLAG, A_MARKED_CONTAINER, A_NODE_OF_THE_GRAPH, AN_ID_OR_NONE, NOT_IN_ITSELF,
     };
     use super::super::tests::{batch, beyond, load_columns, load_into};
-    use super::super::{Field, NodeField, OwnedColumns, OwnedEdgeColumns};
+    use super::super::{Field, GraphList, NodeField, OwnedColumns, OwnedEdgeColumns};
     use super::*;
+    use comb_engine::geometry::WORLD_LIMIT;
 
     /// Container `c` at (100, 200), and nodes `a` and `b` at (10, 20) and (300, 20), nested by
     /// `containers` and `marks`, with an edge from `a` to `b`.
@@ -1401,7 +1438,7 @@ mod nesting_tests {
 
     #[test]
     fn a_container_s_nodes_load_at_the_sums_of_their_positions_and_its() {
-        // Verifies: API-bridge-columns-keep-no-size, ARCH-engine-edits-nested-graph
+        // Verifies: API-bridge-hands-node-shape-parts, ARCH-engine-edits-nested-graph
         let (nodes, _) = three(&[None, Some(0), Some(0)], &[true, false, false]);
         let graph = load_columns(&nodes).unwrap();
         assert_eq!(
@@ -1413,7 +1450,7 @@ mod nesting_tests {
 
     #[test]
     fn a_container_that_names_no_node_no_container_the_node_or_one_it_holds_is_refused() {
-        // Verifies: API-bridge-columns-keep-no-size, ARCH-engine-edits-nested-graph
+        // Verifies: API-bridge-hands-node-shape-parts, ARCH-engine-edits-nested-graph
         let cases = [
             // Past the slots, as the snapshot writes an identifier that names no node.
             (
@@ -1463,7 +1500,7 @@ mod nesting_tests {
 
     #[test]
     fn a_nesting_refused_comes_after_every_node_s_checks_and_before_the_edges() {
-        // Verifies: API-bridge-columns-keep-no-size
+        // Verifies: API-bridge-hands-node-shape-parts
         // A node after the nested one with a width that is negative, and an edge to no node.
         let mut data = batch(
             &[("c", 0.0, 0.0), ("a", 0.0, 0.0), ("b", 0.0, 0.0)],
@@ -1490,7 +1527,7 @@ mod nesting_tests {
 
     #[test]
     fn a_container_or_a_mark_of_another_type_is_refused_by_its_field_in_the_first_pass() {
-        // Verifies: API-bridge-columns-keep-no-size
+        // Verifies: API-bridge-hands-node-shape-parts
         for (field, name, expected) in [
             (NodeField::Container, "container", AN_ID_OR_NONE),
             (NodeField::IsContainer, "isContainer", A_FLAG),
@@ -1524,7 +1561,7 @@ mod nesting_tests {
 
     #[test]
     fn a_world_position_past_the_world_s_limit_is_refused_by_the_field_it_passes_by() {
-        // Verifies: API-bridge-columns-keep-no-size, Q-7
+        // Verifies: API-bridge-hands-node-shape-parts, Q-7
         // Each position within the limit, their sum past it.
         let far = WORLD_LIMIT * 0.75;
         let data = batch(&[("c", far, 0.0), ("a", far, 0.0)], &[]);

@@ -8,7 +8,7 @@
 //!
 //! The data starts as a value of any shape, as the host application hands it over. A load's nodes
 //! and edges cross as the columns the snapshot of `api` builds of it
-//! (API-bridge-columns-keep-no-size), its strings in pieces of a bound generated with it, each
+//! (API-bridge-hands-node-shape-parts), its strings in pieces of a bound generated with it, each
 //! node read as the node of `addNode` is and each edge as the edge of `addEdge` is, but for an
 //! arrowhead and the sides, any string of which crosses as its code, so that a value of the wrong
 //! type or a missing field at any position among them, a string that names no arrowhead or side,
@@ -24,8 +24,10 @@
 //! `addNode` with its container or the node it rides, and given its patchable fields by
 //! `updateNode`, and the three accept or refuse it alike; and a patch of any field of `NodePatch`
 //! given to a node of such data is accepted and refused alike with a load of the node it makes,
-//! and lays it out as that load does.
-// Verifies: Q-7, ARCH-one-workspace-per-example, API-bridge-columns-keep-no-size
+//! and lays it out as that load does. Placed now and then near the world's limit, its divided
+//! nodes and their regions among it, such data is loaded, patched, and added to, and every call
+//! accepted leaves every node within the limit, every call refused the graph as it was.
+// Verifies: Q-7, ARCH-one-workspace-per-example, API-bridge-hands-node-shape-parts
 // Verifies: API-edges-dock-nodes-or-edges
 
 use std::cell::Cell;
@@ -48,7 +50,7 @@ use super::{
     NodePatch, add_edge_to, add_node_to, graph_of, load_of, numbered, patch_of, unshaped,
     update_edge_in,
 };
-use crate::{CallRefusal, Engine};
+use crate::{CallRefusal, Engine, NumberError};
 
 /// How many random batches one run feeds the bridge: the ticket's floor, which runs in seconds.
 const CASES: u32 = 10_000;
@@ -330,7 +332,7 @@ fn sometimes(
 }
 
 /// Mostly a height above 0, now and then null, which is none, or one the bridge refuses; loose,
-/// also a value of another type (API-bridge-columns-keep-no-size).
+/// also a value of another type (API-bridge-hands-node-shape-parts).
 fn given_height(loose: bool) -> BoxedStrategy<Value> {
     let good = prop_oneof![10 => (1.0..500.0f64).prop_map(Value::Number), 1 => Just(Value::Null), 1 => num()];
     if !loose {
@@ -903,13 +905,16 @@ fn shape_name(node: &Value) -> &str {
     }
 }
 
+/// Whether `node` is of a filled node shape, which holds no content (REN-node-shapes-cover-uml).
+fn filled(node: &Value) -> bool {
+    ["circle", "ringed-circle", "bar", "crossed-circle", "cross"].contains(&shape_name(node))
+}
+
 /// Whether `node` holds no content in a filled node shape, which holds none
 /// (REN-node-shapes-cover-uml).
 fn shape_ok(node: &Value) -> bool {
-    let filled =
-        ["circle", "ringed-circle", "bar", "crossed-circle", "cross"].contains(&shape_name(node));
     let rows = fields_of(node).and_then(|fields| get(fields, "content"));
-    !(filled && matches!(rows, Some(Value::List(rows)) if !rows.is_empty()))
+    !(filled(node) && matches!(rows, Some(Value::List(rows)) if !rows.is_empty()))
 }
 
 /// Whether the far side of `node`, its content well formed, lies within the world's limit: its
@@ -1577,7 +1582,7 @@ fn the_items_after_one_with_a_refused_field_are_left_unread() {
 
 #[test]
 fn content_read_through_serde_names_its_first_shape_and_reads_the_rest() {
-    // Verifies: API-bridge-columns-keep-no-size
+    // Verifies: API-bridge-hands-node-shape-parts
     // A row that is no list and an element that is no object, as `addNode` and `updateNode`
     // read content: the first named, each read as empty in its place.
     let read = |rows: Vec<Value>| ContentInput::deserialize(Value::List(rows)).unwrap();
@@ -1605,7 +1610,7 @@ fn content_read_through_serde_names_its_first_shape_and_reads_the_rest() {
 
 #[test]
 fn a_progress_bar_read_through_serde_names_its_segments_shape_and_reads_the_rest() {
-    // Verifies: API-bridge-columns-keep-no-size
+    // Verifies: API-bridge-hands-node-shape-parts
     // Segments that are no list, and a segment that is no object, as `addNode` and `updateNode`
     // read content: the first named, the segments read as none and the segment as NaN.
     let read = |segments: Value| {
@@ -1644,7 +1649,7 @@ fn a_progress_bar_read_through_serde_names_its_segments_shape_and_reads_the_rest
 
 #[test]
 fn a_metric_read_through_serde_fills_its_trend_and_a_trend_that_is_no_object_holds_none() {
-    // Verifies: API-bridge-columns-keep-no-size
+    // Verifies: API-bridge-hands-node-shape-parts
     // As `addNode` and `updateNode` read content: a metric's caption, value, and trend's text
     // among the texts, its direction by its code and its colour; a trend that is no object, and
     // a direction or a colour of another type, read as none, which their rules refuse, and no
@@ -1689,7 +1694,7 @@ fn a_metric_read_through_serde_fills_its_trend_and_a_trend_that_is_no_object_hol
 
 #[test]
 fn an_icon_read_through_serde_fills_its_name_among_the_names_and_no_text() {
-    // Verifies: API-bridge-columns-keep-no-size
+    // Verifies: API-bridge-hands-node-shape-parts
     // As `addNode` and `updateNode` read content: an icon's name among the names, read as a text
     // is, an `id` or a `text` beside it read as none of its fields; a name of another type crosses
     // empty and marked as none, which its rule refuses.
@@ -1726,7 +1731,7 @@ fn an_icon_read_through_serde_fills_its_name_among_the_names_and_no_text() {
 
 #[test]
 fn a_trend_read_through_serde_reads_its_text_direction_and_colour_alone() {
-    // Verifies: API-bridge-columns-keep-no-size
+    // Verifies: API-bridge-hands-node-shape-parts
     // A trend that holds a trend of its own and segments, as a host application may hand one:
     // read for its text, its direction, and its colour, the rest ignored and not read as content.
     let text = |value: &str| Value::Text(value.to_owned());
@@ -1836,7 +1841,7 @@ fn two_nodes(edges: Vec<Value>) -> Value {
     ])
 }
 
-/// The bound on a piece of a string column (API-bridge-columns-keep-no-size): mostly a few code
+/// The bound on a piece of a string column (API-bridge-hands-node-shape-parts): mostly a few code
 /// units, so that a column crosses in many pieces, now and then around the longest values, and now
 /// and then the snapshot's.
 fn piece_bound() -> impl Strategy<Value = usize> {
@@ -2349,7 +2354,7 @@ fn graph_data_case(
 /// of an end of an edge are asserted once, after its last case, from counts this test alone holds.
 #[test]
 fn any_graph_data_ends_in_a_typed_error_or_a_graph() {
-    // Verifies: API-bridge-columns-keep-no-size, API-edges-dock-nodes-or-edges
+    // Verifies: API-bridge-hands-node-shape-parts, API-edges-dock-nodes-or-edges
     // A panic anywhere below fails the case; the runner catches it and shrinks the input. The load
     // crosses as columns, its strings in pieces of the bound generated with it, and is held to the
     // oracles of the value it was built of.
@@ -2748,7 +2753,7 @@ proptest! {
         budget in 0..48_u64,
         edits in prop::collection::vec(edit(), 1..12),
     ) {
-        // Verifies: REN-node-content-and-hits, API-bridge-columns-keep-no-size, Q-7
+        // Verifies: REN-node-content-and-hits, API-bridge-hands-node-shape-parts, Q-7
         // The budget lowered so that edits pass it; each edit is taken exactly where the code
         // units the graph holds besides the node, and the node's, stay within it, and the engine's
         // count is the sum of what the nodes it holds were given, counted apart from the bridge.
@@ -2821,7 +2826,7 @@ proptest! {
                     }
                     let slots: Vec<u32> =
                         picks.iter().map(|pick| held[pick % held.len()].0).collect();
-                    prop_assert!(engine.remove_nodes(&slots).is_ok());
+                    prop_assert!(engine.nodes_removed(&slots).is_ok());
                     held.retain(|(slot, _)| !slots.contains(slot));
                 }
             }
@@ -2865,7 +2870,7 @@ fn random_nesting() -> impl Strategy<Value = NestingInput> {
 
 #[test]
 fn a_load_s_nesting_is_refused_exactly_where_an_oracle_finds_a_node_out_of_place() {
-    // Verifies: API-bridge-columns-keep-no-size, ARCH-engine-edits-nested-graph, Q-7
+    // Verifies: API-bridge-hands-node-shape-parts, ARCH-engine-edits-nested-graph, Q-7
     let cases = NestingCases::default();
     let mut config = ProptestConfig::with_cases(CASES);
     config.source_file = Some(file!());
@@ -3082,7 +3087,7 @@ fn region_value(k: usize, case: &RegionCase, holds: bool, mistyped: Option<usize
 #[test]
 fn a_load_of_random_regions_crosses_them_unchanged_and_refuses_a_value_of_another_type_by_its_field()
  {
-    // Verifies: API-bridge-columns-keep-no-size, ARCH-regions-are-container-slots
+    // Verifies: API-bridge-hands-node-shape-parts, ARCH-regions-are-container-slots
     let (crossed, refused) = (Cell::new(0), Cell::new(0));
     let mut config = ProptestConfig::with_cases(2_000);
     config.source_file = Some(file!());
@@ -3749,7 +3754,7 @@ fn placed_taken(
 }
 
 /// The columns of a load of `nodes` and `edges`, each an object, as the snapshot of `api` builds
-/// them (API-bridge-columns-keep-no-size).
+/// them (API-bridge-hands-node-shape-parts).
 fn columns_of(nodes: &[Value], edges: &[Value]) -> (OwnedColumns, OwnedEdgeColumns) {
     let nodes: Vec<NodeInput> = nodes
         .iter()
@@ -4447,4 +4452,509 @@ fn a_patch_of_any_field_is_accepted_and_refused_alike_with_a_load_of_the_node_it
         "no object: {:?}",
         cases.no_object
     );
+}
+
+/// `nested` with, now and then by `picks`, a node placed near the world's limit, at a fraction of
+/// it from -1 to 1 on each axis, relative to what it lies in, and where the second fraction passes
+/// one half, as wide as what it passes it by, and a region of a divided node of a
+/// fraction of it up to 0.6 along its division; each pick in turn, one per node and one per region.
+fn near_the_limit(mut nested: Nested, picks: &[Option<[f64; 2]>]) -> Nested {
+    use comb_engine::geometry::WORLD_LIMIT;
+    let mut picks = picks.iter().cycle();
+    for node in &mut nested.nodes {
+        let Value::Object(fields) = node else {
+            continue;
+        };
+        if let Some(Some([fx, fy])) = picks.next() {
+            for (name, value) in fields.iter_mut() {
+                match name.as_str() {
+                    "x" => *value = Value::Number(fx * WORLD_LIMIT),
+                    "y" => *value = Value::Number(fy * WORLD_LIMIT),
+                    // Now and then as wide as a fraction of the limit, at its corner in what it
+                    // lies in, which a region's move carries past the limit.
+                    "width" if *fy > 0.5 => *value = Value::Number((fy - 0.5) * WORLD_LIMIT),
+                    _ => {}
+                }
+            }
+        }
+        for (name, value) in fields.iter_mut() {
+            if name != "regions" {
+                continue;
+            }
+            let Value::List(regions) = value else {
+                continue;
+            };
+            for region in regions {
+                let Value::Object(region) = region else {
+                    continue;
+                };
+                if let Some(Some([fraction, _])) = picks.next() {
+                    for (name, value) in region.iter_mut() {
+                        if name == "size" {
+                            *value = Value::Number(fraction.abs().max(0.01) * 0.6 * WORLD_LIMIT);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    nested
+}
+
+/// Whether the far side of every node `engine` holds, its regions among them, lies within the
+/// world's limit, as the engine keeps it (ARCH-one-workspace-per-example, *World*).
+fn every_node_within(engine: &Engine) -> bool {
+    use comb_engine::geometry::WORLD_LIMIT;
+    let graph = &engine.graph;
+    (0..graph.positions().len() / 2).all(|i| {
+        let slot = i as u32;
+        let (at, size) = (&graph.positions()[i * 2..], &graph.sizes()[i * 2..]);
+        !graph.holds_node(slot)
+            || (0..2).all(|k| {
+                f64::from(at[k]).abs() <= WORLD_LIMIT
+                    && f64::from(size[k]) <= WORLD_LIMIT - f64::from(at[k])
+            })
+    })
+}
+
+/// Whether `a` and `b`, coordinates near `scale`, agree within two steps of `f32` there, as a
+/// layout rounds them: a node's place is the sum of its container's and its relative position,
+/// rounded once to `f32` (half a step), and that relative position is the difference of two `f32`
+/// world positions, each rounded once from its sum (half a step each), so that the two agree within
+/// one and a half steps of the largest of them, the half left for its data's position, rounded to
+/// `f32` once; a step at `scale` is at most `scale` × 2^-23. `scale` takes in where each of those
+/// roundings happens: a load rounds the two world positions where it first sums them, a region at
+/// the corner of the node it divides (`load_world`), before the regions move. A node a layout cut
+/// at the world's limit lies far from where its layout puts it.
+fn near_alike(a: f64, b: f64, scale: f64) -> bool {
+    (a - b).abs() <= scale * 2_f64.powi(-22) + 1e-3
+}
+
+/// The world position of the node in `slot` of `engine`, and of what it lies in, the origin for the
+/// canvas.
+fn at_and_origin(engine: &Engine, slot: u32) -> ([f64; 2], [f64; 2]) {
+    let graph = &engine.graph;
+    let at = |s: u32| [0, 1].map(|k| f64::from(graph.positions()[s as usize * 2 + k]));
+    let container = graph.container(slot);
+    let origin = if container == comb_engine::graph::CANVAS {
+        [0.0; 2]
+    } else {
+        at(container)
+    };
+    (at(slot), origin)
+}
+
+/// Whether each node of `nested` that a load laid out in `engine` lies where its data puts it,
+/// at its position relative to what it lies in, uncut: each region where its layout puts it, and
+/// what it holds with it (ARCH-one-workspace-per-example, *World*). A border node, which rides its
+/// node, is left out.
+fn laid_as_given(engine: &Engine, nested: &Nested) -> bool {
+    nested.nodes.iter().enumerate().all(|(i, node)| {
+        let Some(fields) = fields_of(node) else {
+            return true;
+        };
+        let number = |name: &str| match get(fields, name) {
+            Some(Value::Number(v)) => Some(*v),
+            _ => None,
+        };
+        let (Some(x), Some(y)) = (number("x"), number("y")) else {
+            return true;
+        };
+        if get(fields, "attachedTo").is_some() {
+            return true;
+        }
+        let (at, origin) = at_and_origin(engine, i as u32);
+        let first = load_world(engine, nested, i as u32);
+        let container = engine.graph.container(i as u32);
+        let first_origin = if container == comb_engine::graph::CANVAS {
+            [0.0; 2]
+        } else {
+            load_world(engine, nested, container)
+        };
+        [x, y].into_iter().zip(0..).all(|(given, k)| {
+            let scale = [at[k], origin[k], given, first[k], first_origin[k]]
+                .into_iter()
+                .fold(0.0_f64, |m, v| m.max(v.abs()));
+            near_alike(at[k] - origin[k], given, scale)
+        })
+    })
+}
+
+/// The world position a load first gives the node in `slot` of `engine`, of the data `nested`:
+/// the sum of the positions its data and those of its containers give, up to the canvas, each
+/// region at the corner of the node it divides, before a division lays its regions out
+/// (`world_of` in `graph_data/load.rs`).
+fn load_world(engine: &Engine, nested: &Nested, slot: u32) -> [f64; 2] {
+    let graph = &engine.graph;
+    let mut world = [0.0; 2];
+    let mut at = slot;
+    while at != comb_engine::graph::CANVAS {
+        if let Some(fields) = nested.nodes.get(at as usize).and_then(fields_of) {
+            for (k, name) in ["x", "y"].into_iter().enumerate() {
+                if let Some(Value::Number(v)) = get(fields, name) {
+                    world[k] += v;
+                }
+            }
+        }
+        at = graph.container(at);
+    }
+    world
+}
+
+/// Whether each border node `engine` holds lies where it rides, uncut: where `border_laid` puts
+/// it at its place on its node's box (ARCH-border-nodes-ride-sides).
+fn borders_uncut(engine: &Engine) -> bool {
+    let graph = &engine.graph;
+    (0..graph.positions().len() / 2).all(|i| {
+        let slot = i as u32;
+        let Some(place) = graph.place_of(slot).filter(|_| graph.holds_node(slot)) else {
+            return true;
+        };
+        let size = [graph.sizes()[i * 2], graph.sizes()[i * 2 + 1]];
+        let (at, _) = graph.border_laid(place.on, (place.side, place.offset), size);
+        at == [graph.positions()[i * 2], graph.positions()[i * 2 + 1]]
+    })
+}
+
+/// Where each node of `nested`, no region, lies in `engine`, and relative to what it lies in.
+type Placed = Vec<Option<([f64; 2], [f64; 2])>>;
+
+/// The places of the nodes of `nested` in `engine`, each none for a border node, a region, or a
+/// slot free.
+fn placed(engine: &Engine, nested: &Nested) -> Placed {
+    let graph = &engine.graph;
+    (0..nested.nodes.len() as u32)
+        .map(|slot| {
+            let open = graph.holds_node(slot) && !graph.is_region(slot) && !graph.is_border(slot);
+            open.then(|| at_and_origin(engine, slot))
+        })
+        .collect()
+}
+
+/// Whether each node `before` places that `engine` still holds keeps its world position, or its
+/// position relative to what it lies in, where a region it lies in moved: uncut either way.
+fn moved_uncut(engine: &Engine, nested: &Nested, before: &Placed) -> bool {
+    placed(engine, nested)
+        .iter()
+        .zip(before)
+        .all(|(after, before)| match (after, before) {
+            (Some((at, origin)), Some((was, was_origin))) => {
+                let world =
+                    (0..2).all(|k| near_alike(at[k], was[k], at[k].abs().max(was[k].abs())));
+                let relative = (0..2).all(|k| {
+                    let scale = [at[k], origin[k], was[k], was_origin[k]]
+                        .into_iter()
+                        .fold(0.0_f64, |m, v| m.max(v.abs()));
+                    near_alike(at[k] - origin[k], was[k] - was_origin[k], scale)
+                });
+                world || relative
+            }
+            _ => true,
+        })
+}
+
+/// The boxes of the nodes `engine` holds, by slot, to tell a call that changed nothing.
+fn boxes_of(engine: &Engine) -> (Vec<f32>, Vec<f32>, u32) {
+    let graph = &engine.graph;
+    (
+        graph.positions().to_vec(),
+        graph.sizes().to_vec(),
+        graph.nodes_in_use(),
+    )
+}
+
+/// The cases the property below rests on: loads, patches, and additions near the world's limit,
+/// accepted and refused as beyond it, and the fonts handed over after a load and accepted. The
+/// generated data reaches no font refused as beyond it; a test of `set_font` in `lib.rs` does.
+#[derive(Default)]
+struct NearCases {
+    loaded: Cell<u32>,
+    load_beyond: Cell<u32>,
+    patched: Cell<u32>,
+    patch_beyond: Cell<u32>,
+    added: Cell<u32>,
+    add_beyond: Cell<u32>,
+    fonts: Cell<u32>,
+}
+
+/// What the property below does to a load near the world's limit: the node it patches and the
+/// container or region it adds into, by a pick; whether the patch sets content or regions; the
+/// picks of those regions, and where each lies near the limit.
+type NearEdit = (
+    prop::sample::Index,
+    bool,
+    Vec<Option<prop::sample::Index>>,
+    Vec<Option<[f64; 2]>>,
+);
+
+/// One case of the property below: `nested` near the world's limit by `picks` loaded, then
+/// patched and added to as `near_patch` and `near_add` say.
+fn near_case(
+    nested: Nested,
+    picks: &[Option<[f64; 2]>],
+    edit: &NearEdit,
+    cases: &NearCases,
+) -> Result<(), TestCaseError> {
+    let nested = near_the_limit(nested, picks);
+    let mut engine = Engine::new();
+    let (nodes, edges) = columns_of(&nested.nodes, &nested.edges);
+    match load_into(&mut engine, &nodes, &edges) {
+        Ok(_) => cases.loaded.set(cases.loaded.get() + 1),
+        Err(GraphDataProblem::BeyondWorld { .. }) => {
+            cases.load_beyond.set(cases.load_beyond.get() + 1);
+            return Ok(());
+        }
+        Err(problem) => panic!("nested data refused but as beyond the world: {problem:?}"),
+    }
+    prop_assert!(
+        every_node_within(&engine),
+        "a load left a node past the world"
+    );
+    prop_assert!(laid_as_given(&engine, &nested), "a load cut a node");
+    prop_assert!(borders_uncut(&engine), "a load cut a border node");
+    near_fonts(&nested, cases)?;
+    near_patch(&mut engine, &nested, edit, cases)?;
+    near_add(&mut engine, &nested, picks, edit, cases)
+}
+
+/// `nested`, near the world's limit, each node of a node shape that holds content of one title,
+/// loaded, and the fonts then handed over one role after another at line heights of `MAX_METRIC`
+/// and of 0 (REN-node-content-and-hits; ARCH-one-workspace-per-example, *World*): an accepted
+/// font leaves every node, its regions and border nodes among them, within the limit and uncut,
+/// each node at its world position or its position relative to what it lies in as the font before
+/// left it, and each border node where it rides; a font refused as `fontBeyondWorld` leaves the
+/// fonts and every box as they were. A load the limit refuses hands nothing over. A smoke test:
+/// the generated data reaches no font the limit refuses, so that it would pass without the check
+/// of `setFont`; the tests of `set_font` in `lib.rs` reach the refusal.
+fn near_fonts(nested: &Nested, cases: &NearCases) -> Result<(), TestCaseError> {
+    let mut titled_nested = nested.clone();
+    for node in &mut titled_nested.nodes {
+        if filled(node) {
+            continue;
+        }
+        let Value::Object(fields) = node else {
+            continue;
+        };
+        for (name, value) in fields.iter_mut() {
+            if name == "content" {
+                *value = titled("t");
+            }
+        }
+    }
+    let mut engine = Engine::new();
+    let (nodes, edges) = columns_of(&titled_nested.nodes, &titled_nested.edges);
+    match load_into(&mut engine, &nodes, &edges) {
+        Ok(_) => {}
+        Err(GraphDataProblem::BeyondWorld { .. }) => return Ok(()),
+        Err(problem) => panic!("titled data refused but as beyond the world: {problem:?}"),
+    }
+    let roles = [RoleCode::Title, RoleCode::Body, RoleCode::Caption].map(|role| role as u8);
+    for line in [MAX_METRIC, 0.0] {
+        for role in roles {
+            let before = (boxes_of(&engine), engine.fonts.clone());
+            let places = placed(&engine, nested);
+            match engine.set_font(role, &[], &[], line, line) {
+                Ok(()) => {
+                    prop_assert!(
+                        every_node_within(&engine),
+                        "a font left a node past the world"
+                    );
+                    prop_assert!(moved_uncut(&engine, nested, &places), "a font cut a node");
+                    prop_assert!(borders_uncut(&engine), "a font cut a border node");
+                    cases.fonts.set(cases.fonts.get() + 1);
+                }
+                Err(CallRefusal::Number(NumberError::FontBeyondWorld { .. })) => {
+                    prop_assert!(
+                        (boxes_of(&engine), engine.fonts.clone()) == before,
+                        "a refused font changed the graph"
+                    );
+                }
+                Err(refusal) => panic!("a font refused but as beyond the world: {refusal:?}"),
+            }
+        }
+    }
+    Ok(())
+}
+
+/// A divided node of `nested`, loaded into `engine`, by the pick of `edit`, patched with content
+/// or with regions near the limit by `edit` that keep those of its regions whose identifiers they
+/// share: accepted with every node within the limit, or refused with the graph as it was, past the
+/// limit naming the node patched.
+fn near_patch(
+    engine: &mut Engine,
+    nested: &Nested,
+    (target, content, regions, near): &NearEdit,
+    cases: &NearCases,
+) -> Result<(), TestCaseError> {
+    let divided: Vec<usize> = (0..nested.nodes.len())
+        .filter(|&i| engine.graph.holds_regions(i as u32))
+        .collect();
+    if divided.is_empty() {
+        return Ok(());
+    }
+    let index = divided[target.index(divided.len())];
+    let id = format!("c{index}");
+    let (value, kept) = if *content {
+        let value = Value::Object(vec![("content".to_owned(), titled("p"))]);
+        (value, Vec::new())
+    } else {
+        let (list, _) = regions_drawn(&id, regions);
+        let node = Value::Object(vec![("regions".to_owned(), Value::List(list))]);
+        let node = near_the_limit(
+            Nested {
+                nodes: vec![node],
+                ..Nested::default()
+            },
+            near,
+        );
+        let Value::Object(mut fields) = node.nodes[0].clone() else {
+            unreachable!("an object built above")
+        };
+        fields.push(("divide".to_owned(), Value::Text("across".to_owned())));
+        let kept = (0..regions.len())
+            .map(|k| {
+                let region = format!("{id}r{k}");
+                nested
+                    .slots
+                    .iter()
+                    .find(|(named, _)| *named == region)
+                    .map_or(u32::MAX, |&(_, slot)| slot)
+            })
+            .collect();
+        (Value::Object(fields), kept)
+    };
+    let patch = NodePatch::deserialize(value).expect("a patch is an object");
+    let before = boxes_of(engine);
+    let places = placed(engine, nested);
+    match engine.update_with(index as u32, &id, &patch, &kept) {
+        Ok(_) => {
+            prop_assert!(moved_uncut(engine, nested, &places), "a patch cut a node");
+            prop_assert!(borders_uncut(engine), "a patch cut a border node");
+            cases.patched.set(cases.patched.get() + 1);
+        }
+        Err(refusal) => {
+            prop_assert!(
+                boxes_of(engine) == before,
+                "a refused patch changed the graph"
+            );
+            if let CallRefusal::Data(GraphDataProblem::BeyondWorld { id: named, .. }) = refusal {
+                prop_assert_eq!(named, id);
+                cases.patch_beyond.set(cases.patch_beyond.get() + 1);
+            }
+        }
+    }
+    prop_assert!(
+        every_node_within(engine),
+        "a patch left a node past the world"
+    );
+    Ok(())
+}
+
+/// A node divided down into regions near the limit by `edit`, at a place near it by `picks`,
+/// added into a container or region of `nested`, loaded into `engine`, by the pick of `edit`:
+/// accepted with every node within the limit, or refused past it with the graph as it was.
+fn near_add(
+    engine: &mut Engine,
+    nested: &Nested,
+    picks: &[Option<[f64; 2]>],
+    (target, _, regions, near): &NearEdit,
+    cases: &NearCases,
+) -> Result<(), TestCaseError> {
+    use comb_engine::geometry::WORLD_LIMIT;
+    let Some((holder, _)) = nested
+        .holders
+        .get(target.index(nested.holders.len().max(1)))
+    else {
+        return Ok(());
+    };
+    let Some(&(_, slot)) = nested.slots.iter().find(|(id, _)| id == holder) else {
+        return Ok(());
+    };
+    // A patch may have taken the holder's slot away or divided what now holds it.
+    if !engine.graph.is_container(slot) || engine.graph.holds_regions(slot) {
+        return Ok(());
+    }
+    let [fx, fy] = picks.iter().flatten().next().copied().unwrap_or([0.5, 0.5]);
+    let (list, _) = regions_drawn("t", regions);
+    let node = Value::Object(vec![
+        ("id".to_owned(), Value::Text("t".to_owned())),
+        ("x".to_owned(), Value::Number(fx * WORLD_LIMIT)),
+        ("y".to_owned(), Value::Number(fy * WORLD_LIMIT)),
+        ("width".to_owned(), Value::Number(100.0)),
+        ("shape".to_owned(), Value::Text("rectangle".to_owned())),
+        ("content".to_owned(), Value::List(Vec::new())),
+        ("divide".to_owned(), Value::Text("down".to_owned())),
+        ("regions".to_owned(), Value::List(list)),
+    ]);
+    let node = near_the_limit(
+        Nested {
+            nodes: vec![node],
+            ..Nested::default()
+        },
+        near,
+    );
+    let input = NodeInput::deserialize(node.nodes[0].clone()).expect("a node is an object");
+    let before = boxes_of(engine);
+    match engine.add(&input, (Some(slot), None)) {
+        Ok(_) => cases.added.set(cases.added.get() + 1),
+        Err(GraphDataProblem::BeyondWorld { .. }) => {
+            prop_assert!(
+                boxes_of(engine) == before,
+                "a refused node changed the graph"
+            );
+            cases.add_beyond.set(cases.add_beyond.get() + 1);
+        }
+        Err(problem) => panic!("a node refused but as beyond the world: {problem:?}"),
+    }
+    prop_assert!(
+        every_node_within(engine),
+        "an added node lies past the world"
+    );
+    Ok(())
+}
+
+#[test]
+fn divided_nodes_near_the_world_s_limit_leave_every_node_within_it_after_every_accepted_call() {
+    // Verifies: ARCH-one-workspace-per-example, ARCH-regions-are-container-slots, Q-7
+    // Verifies: REN-node-content-and-hits
+    let cases = NearCases::default();
+    let mut config = ProptestConfig::with_cases(2_000);
+    config.source_file = Some(file!());
+    let mut runner = TestRunner::new(proptest::test_runner::contextualize_config(config));
+    let pick = proptest::option::weighted(0.5, [-1.0..=1.0f64, -1.0..=1.0f64]);
+    let strategy = (
+        nested_data(),
+        prop::collection::vec(pick, 1..=24),
+        (
+            any::<prop::sample::Index>(),
+            prop::bool::weighted(0.3),
+            prop::collection::vec(
+                proptest::option::weighted(0.4, any::<prop::sample::Index>()),
+                1..=3,
+            ),
+            prop::collection::vec(
+                proptest::option::weighted(0.7, [-1.0..=1.0f64, -1.0..=1.0f64]),
+                1..=3,
+            ),
+        ),
+    );
+    let result = runner.run(&strategy, |(nested, picks, edit)| {
+        near_case(nested, &picks, &edit, &cases)
+    });
+    if let Err(error) = result {
+        panic!("{error}\n{runner}");
+    }
+    // Each kind of call near the limit accepted and refused, well below what 2,000 cases count.
+    let floors = [
+        ("loaded", &cases.loaded, 400),
+        ("load beyond", &cases.load_beyond, 100),
+        ("patched", &cases.patched, 100),
+        ("patch beyond", &cases.patch_beyond, 20),
+        ("added", &cases.added, 100),
+        ("add beyond", &cases.add_beyond, 20),
+        ("fonts", &cases.fonts, 2_000),
+    ];
+    for (clause, count, floor) in floors {
+        assert!(count.get() >= floor, "{clause}: {}", count.get());
+    }
 }

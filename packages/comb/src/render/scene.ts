@@ -14,7 +14,7 @@
 // the edges at the dragged nodes and of the added edges; dragged views and their edges' labels move
 // where the query bound them. A drag's release queries once.
 //
-// The world is drawn relative to the origin of the last query (API-bridge-columns-keep-no-size):
+// The world is drawn relative to the origin of the last query (API-bridge-hands-node-shape-parts):
 // the `world` render group stands at the screen point of the origin, the edges and the edge labels,
 // which the engine hands over relative to it, at (0, 0) in it, and the nodes and particles, placed
 // by the positions buffer, at minus the origin. The GPU, which takes PixiJS's transforms as `f32`,
@@ -280,11 +280,11 @@ export class Scene {
     // Last, once no view of the engine's buffers is read any more: the names of the regions
     // drawn, as the engine cuts them to their bands (ARCH-regions-are-container-slots).
     this.containerNodes.nameBands();
-    // And the tabs of the frames drawn and the drawings of the actors and the hourglasses, as the
-    // engine lays them out (REN-node-shapes-cover-uml).
-    const innerOf = (slot: number) => bridge.innerOf(slot);
-    this.containerNodes.drawInners(innerOf);
-    this.nodes.drawInners(innerOf);
+    // And the node shapes of the views drawn anew, from the parts the engine hands over
+    // (API-bridge-hands-node-shape-parts).
+    const shapeOf = (slot: number) => bridge.shapeOf(slot);
+    this.containerNodes.drawShapes(shapeOf);
+    this.nodes.drawShapes(shapeOf);
     // In f64 here, so that the world's transform on the GPU holds no far coordinate.
     const at = toScreen(state.viewport, this.origin.x, this.origin.y);
     this.world.position.set(at.x, at.y);

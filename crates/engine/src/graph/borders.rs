@@ -5,9 +5,19 @@
 //! container's list of what it holds: it follows its node wherever that node lies, so that it lies
 //! in the same container, and goes with it.
 
-use super::{CANVAS, Graph, SlotError};
+use super::{CANVAS, Graph, Laid, SlotError};
 use crate::geometry::{Point, Side, WORLD_LIMIT};
 use crate::shape::{held, side_length};
+
+/// `value`, a coordinate past the world's limit by at most a border node's size, as the `f32` the
+/// engine keeps.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "a coordinate within a few times the world's limit, far within f32"
+)]
+const fn kept(value: f64) -> f32 {
+    value as f32
+}
 
 /// Why a border node was not attached, placed, or slid: a slot that holds no node, or a node the
 /// call cannot take as a border node (ARCH-border-nodes-ride-sides, *Attachment*). Each is the
@@ -60,7 +70,7 @@ impl Graph {
     }
 
     /// The border nodes attached to the node in `slot`, in the order they were attached.
-    pub fn borders(&self, slot: u32) -> &[u32] {
+    pub(crate) fn borders(&self, slot: u32) -> &[u32] {
         self.borders.get(slot as usize).map_or(&[], Vec::as_slice)
     }
 
@@ -189,25 +199,74 @@ impl Graph {
         self.incident[slot as usize] = edges;
     }
 
+    /// The box, world position and size as the engine keeps them, a border node of `size` takes
+    /// on the node in `on` at `side` and `offset`, held within the side's length as `attach` and
+    /// `set_place` hold it: centred on that point of the node's outline, uncut, so that a caller
+    /// holds it to the world's limit before it attaches or places the border node
+    /// (ARCH-border-nodes-ride-sides, *Place*; ARCH-one-workspace-per-example, *World*).
+    pub fn border_laid(&self, on: u32, (side, offset): (Side, f64), size: [f32; 2]) -> Laid {
+        let offset = self.held_on(on, side, offset);
+        let at = self.border_at((on, self.laid(on)), (side, offset), size);
+        (at.map(kept), size)
+    }
+
+    /// Pushes onto `laid` the box of each border node of the node in `on`, with its slot, where it
+    /// rides once that node's box is `on_box`, uncut: what `ride` would write
+    /// (ARCH-border-nodes-ride-sides, *Moves and resizes*).
+    pub(super) fn riders_laid(&self, on: u32, on_box: Laid, laid: &mut Vec<(u32, Laid)>) {
+        for &border in self.borders(on) {
+            let Some(Place { side, offset, .. }) = self.place_of(border) else {
+                continue;
+            };
+            let i = border as usize * 2;
+            let size = [self.sizes[i], self.sizes[i + 1]];
+            let at = self.border_at((on, on_box), (side, offset), size);
+            laid.push((border, (at.map(kept), size)));
+        }
+    }
+
+    /// The box of the node in `slot`, as the engine keeps it.
+    fn laid(&self, slot: u32) -> Laid {
+        let i = slot as usize * 2;
+        (
+            [self.positions[i], self.positions[i + 1]],
+            [self.sizes[i], self.sizes[i + 1]],
+        )
+    }
+
+    /// The world position, uncut, of a border node of `size` on the node in `on`, whose box is
+    /// `on_box`, at `side` and `offset`: centred on that point of the node's outline. The one
+    /// computation of a border node's place, which `position_border` writes, cut at the limit.
+    fn border_at(
+        &self,
+        (on, (at, size_on)): (u32, Laid),
+        (side, offset): (Side, f64),
+        size: [f32; 2],
+    ) -> [f64; 2] {
+        let low = at.map(f64::from);
+        // The extents as `node_bounds` gives them, from its sides.
+        let [width, height] = [0, 1].map(|k| (low[k] + f64::from(size_on[k])) - low[k]);
+        let (x, y) = self.shape(on).on_side(width, height, side, offset);
+        let centre = [low[0] + x, low[1] + y];
+        [0, 1].map(|axis| centre[axis] - f64::from(size[axis]) / 2.0)
+    }
+
     /// Writes the world position of the border node in `slot` from its place, no more: the caller
     /// takes it into the index and places its edges.
     pub(super) fn position_border(&mut self, slot: u32) {
         let Some(Place { on, side, offset }) = self.place_of(slot) else {
             return;
         };
-        let box_ = self.node_bounds(on);
-        let (width, height) = (box_.max_x - box_.min_x, box_.max_y - box_.min_y);
-        let (x, y) = self.shape(on).on_side(width, height, side, offset);
         let i = slot as usize * 2;
-        let centre = [box_.min_x + x, box_.min_y + y];
+        let size = [self.sizes[i], self.sizes[i + 1]];
+        let at = self.border_at((on, self.laid(on)), (side, offset), size);
         for axis in 0..2 {
-            let size = f64::from(self.sizes[i + axis]);
-            let at = centre[axis] - size / 2.0;
+            let size = f64::from(size[axis]);
             #[expect(
                 clippy::cast_possible_truncation,
                 reason = "cut to within the world's limit, far within f32, before it is rounded"
             )]
-            let cut = at.clamp(-WORLD_LIMIT, (WORLD_LIMIT - size).max(-WORLD_LIMIT)) as f32;
+            let cut = at[axis].clamp(-WORLD_LIMIT, (WORLD_LIMIT - size).max(-WORLD_LIMIT)) as f32;
             self.positions[i + axis] = cut;
         }
     }
@@ -276,7 +335,7 @@ mod tests {
         assert_eq!(found(&mut graph).1, vec![0, 1, 2]);
         let at = Point::new(197.0, 40.0);
         assert_eq!(
-            graph.hit_at(at, 1.0, Level::Far, false),
+            graph.hit_at(at, 1.0, Level::Far, false, None),
             Some(Target::Node(2))
         );
         // A node added after both lies above them; the pin of a node added later follows it.
@@ -298,7 +357,7 @@ mod tests {
         assert_eq!(containers, vec![container]);
         assert_eq!(nodes.last(), Some(&on_container));
         assert_eq!(
-            graph.hit_at(Point::new(-450.0, -400.0), 1.0, Level::Far, false),
+            graph.hit_at(Point::new(-450.0, -400.0), 1.0, Level::Far, false, None),
             Some(Target::Node(on_container))
         );
     }
@@ -353,7 +412,7 @@ mod tests {
         assert_eq!(found(&mut graph).1, vec![0, 1, second, 2]);
         for (_, at) in pins {
             assert_eq!(
-                graph.hit_at(at, 1.0, Level::Near, false),
+                graph.hit_at(at, 1.0, Level::Near, false, None),
                 Some(Target::Node(2))
             );
         }
@@ -365,13 +424,13 @@ mod tests {
         assert_eq!(found(&mut graph), (vec![container], vec![2, 0, 1, second]));
         for (pin, at) in pins {
             assert_eq!(
-                graph.hit_at(at, 1.0, Level::Near, false),
+                graph.hit_at(at, 1.0, Level::Near, false, None),
                 Some(Target::Node(pin))
             );
         }
         let beside = Point::new(170.0, 50.0);
         assert_eq!(
-            graph.hit_at(beside, 1.0, Level::Near, false),
+            graph.hit_at(beside, 1.0, Level::Near, false, None),
             Some(Target::Node(0))
         );
     }

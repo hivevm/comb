@@ -8,10 +8,11 @@ use comb_engine::geometry::Side;
 use comb_engine::graph::{Axis, DivideError, Divided, Graph, Place, RegionSlots, SlotError};
 use comb_engine::shape::NodeShape;
 
+use super::edit::Patched;
 use super::{
-    Checked, ContentData, GraphDataProblem, NodePatch, Region, check_attachment, check_graph_size,
-    checked_height, content_of, division_problem, malformed, names_within, parts_of, patch_of,
-    within_world_divided,
+    Checked, ContentData, GraphDataProblem, Naming, NodePatch, Region, check_attachment,
+    check_graph_size, content_of, division_problem, malformed, names_within, parts_of, patch_of,
+    within_world,
 };
 
 /// Why a patch of `updateNode` was refused: its data, which the host application handed over, or
@@ -129,21 +130,8 @@ pub(crate) fn update_node_in(
         },
         |&(_, laid)| laid,
     );
-    // Laid out at the width its data gives, as a load lays it out, not the one its regions grew
-    // it to (ARCH-regions-are-container-slots).
-    let width = graph.own_width(slot);
-    let at = [0, 1].map(|axis| graph.positions()[slot as usize * 2 + axis]);
-    let height = checked_height(id, shape, [at[1], width], laid, given)?;
     let content = content_of(laid);
-    if let Some((divide, regions)) = &patched.regions {
-        within_world_divided(
-            id,
-            *divide,
-            [at, [width, height]],
-            (shape, content),
-            regions,
-        )?;
-    }
+    laid_within(graph, (slot, id), &patched, kept, (content, given))?;
     let resizable = patched
         .resizable
         .unwrap_or_else(|| graph.is_resizable(slot));
@@ -160,6 +148,45 @@ pub(crate) fn update_node_in(
         content: patched.content.map(|(content, _)| content),
         divided,
     })
+}
+
+/// Refuses as `beyondWorld`, naming the node `id` in `slot` and the axis passed, a patch `patched`
+/// whose node, given `content` and the height its data gives, `given`, and divided as the patch
+/// says, its regions keeping those `kept` names, would lay out a box past the world's limit: the
+/// node's own, its regions', and those of the nodes its regions would move, from the layout the
+/// engine then applies (`Graph::laid_out`); and a border node's where it would ride at its place
+/// after the patch, uncut (`Graph::border_laid`, ARCH-border-nodes-ride-sides). It changes
+/// nothing (ARCH-one-workspace-per-example, *World*; the decisions of 2026-11-28).
+fn laid_within(
+    graph: &Graph,
+    (slot, id): (u32, &str),
+    patched: &Patched,
+    kept: &[u32],
+    (content, given): (Option<f64>, Option<f32>),
+) -> Result<(), GraphDataProblem> {
+    let division = patched
+        .regions
+        .as_ref()
+        .map(|(divide, regions)| (*divide, parts_of(regions, kept)));
+    let division = division
+        .as_ref()
+        .map(|(divide, parts)| (*divide, parts.as_slice()));
+    let layout = graph
+        .laid_out(slot, (content, given), division)
+        .map_err(division_problem)?;
+    let node = match graph.place_of(slot) {
+        Some(place) => {
+            let side = patched.side.unwrap_or(place.side);
+            let offset = patched.offset.unwrap_or(place.offset);
+            graph.border_laid(place.on, (side, offset), layout.node.1)
+        }
+        None => layout.node,
+    };
+    let moved = layout.moved.iter().map(|&(_, laid)| laid);
+    for (at, size) in [node].into_iter().chain(layout.regions).chain(moved) {
+        within_world(id, at, size, Naming::Axis)?;
+    }
+    Ok(())
 }
 
 /// Gives the border node in `slot`, at `place`, the side and the offset a patch set, each kept
@@ -408,7 +435,12 @@ mod tests {
         assert_eq!(engine.graph.sizes()[3], 300.0);
         // A resize of the bottom far up stops at the height its content needs, and keeps it.
         let [x, y] = [0, 1].map(|axis| f64::from(engine.graph.positions()[2 + axis]));
-        let from = [x, y, 100.0, 300.0];
+        let from = crate::NodeBox {
+            x,
+            y,
+            width: 100.0,
+            height: 300.0,
+        };
         engine
             .resize(1, Handle::Bottom, &from, [0.0, -1000.0])
             .unwrap();

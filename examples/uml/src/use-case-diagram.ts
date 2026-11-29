@@ -16,8 +16,10 @@ import {
   ROW_LIMIT,
   type DiagramData,
   type DiagramDescriptor,
+  type NodeFamily,
   type NodeKind,
   type Place,
+  USE_CASE_KINDS,
   type UseCaseKind,
   type UseCaseNode,
 } from "./shared";
@@ -41,7 +43,7 @@ const row = (role: "title" | "caption" | "body", text: string) => [
 /** The content of `node`: an actor's, a use case's, or the subject's name as a title, a use case's
  *  extension points, where it has any, below a separator under the caption "extension points", and
  *  a comment's lines. */
-export function contentOf(node: UseCaseNode): NodeContent {
+function contentOf(node: UseCaseNode): NodeContent {
   const { name = "", points = [], body = [] } = node;
   if (node.kind === "use-case-comment")
     return (body.length <= ROW_LIMIT ? body : [...body.slice(0, ROW_LIMIT - 1), ELLIPSIS]).map(
@@ -62,7 +64,7 @@ export function contentOf(node: UseCaseNode): NodeContent {
 /** The node of `node` with its centre at `place`, as wide as its building block and as high as
  *  `heightOf` gives its content; the subject a resizable container of `size`, or of its building
  *  block's size. */
-export function nodeOf(
+function nodeOf(
   node: UseCaseNode,
   place: Extract<Place, { x: number }>,
   heightOf: Comb["heightOf"],
@@ -86,7 +88,7 @@ export function nodeOf(
 }
 
 /** The node of `kind` the palette drops, named after its kind, a comment of one line. */
-export function newUseCaseNode(id: string, kind: UseCaseKind): UseCaseNode {
+function newUseCaseNode(id: string, kind: UseCaseKind): UseCaseNode {
   const named: Record<UseCaseKind, Partial<UseCaseNode>> = {
     actor: { name: "NewActor" },
     "use-case": { name: "New use case" },
@@ -233,10 +235,7 @@ function useCaseDiagram(heightOf: Comb["heightOf"]): DiagramData {
       nodes: SEEDS.map(({ node, place, size }) => nodeOf(node, place, heightOf, size)),
       edges: [...edges.map(({ edge }) => edge), CONDITION],
     },
-    classifiers: new Map(),
-    states: new Map(),
-    activities: new Map(),
-    useCases: new Map(SEEDS.map(({ node }) => [node.id, structuredClone(node)])),
+    nodes: new Map(SEEDS.map(({ node }) => [node.id, structuredClone(node)])),
     kinds: new Map([
       ...edges.map(({ edge, kind }) => [edge.id, kind] as const),
       [CONDITION.id, "anchor"] as const,
@@ -245,6 +244,21 @@ function useCaseDiagram(heightOf: Comb["heightOf"]): DiagramData {
     flows: new Map(),
   };
 }
+
+/** The kinds whose dropped node lands on the canvas, outside every subject: an actor. */
+const OUTSIDE = USE_CASE_KINDS.filter((kind) => USE_CASE_SHAPES[kind].outside);
+
+/** The family of the use case diagram's nodes: an actor lands on the canvas, every other node in
+ *  the container under its drop, and none rides a border. */
+const USE_CASE_FAMILY: NodeFamily<UseCaseNode> = {
+  kinds: USE_CASE_KINDS,
+  create: newUseCaseNode,
+  contentOf,
+  nodesOf: (node, place, heightOf) =>
+    "attachedTo" in place ? [] : [nodeOf(node, place, heightOf)],
+  borders: {},
+  outside: OUTSIDE,
+};
 
 /** The use case diagram as the host application chooses it: the palette drops every kind, each
  *  edited as its notation shows it; a connection adds the kind `connectedOf` gives, docked on the
@@ -256,6 +270,7 @@ export const USE_CASE_DIAGRAM: DiagramDescriptor = {
   name: "Use case diagram",
   build: useCaseDiagram,
   nouns: ["elements", "edges"],
+  family: USE_CASE_FAMILY,
   nodes: [
     { kind: "actor", name: "Actor", form: "name" },
     { kind: "use-case", name: "Use case", form: "name-and-points" },

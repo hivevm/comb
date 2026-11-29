@@ -25,11 +25,13 @@
 # With --changed, a self-test (scripts/test-*.sh) runs only where the branch changed what it
 # tests: the self-test itself or a path its '# Inputs:' header line names, changed in the working
 # tree against the merge base with origin/main, else main, untracked files included. A path in
-# that line is a file, or with a trailing '/' a directory. A self-test without the line or naming
-# a path that does not exist runs, and so does everything on main or without such a merge base.
-# The checks, the sensors, and a project's build, test, and lint always run. The hooks run this
-# mode before a push and on the conclusion of a conflicted merge; CI runs every self-test, so what
-# is skipped here is still decided before anything reaches main.
+# that line is a file, or with a trailing '/' a directory. The line goes on in the comment lines
+# right after it that start with '#' and three spaces or more, so that it holds the width of a
+# comment. A self-test without the line or naming a path that does not exist runs, and so does
+# everything on main or without such a merge base. The checks, the sensors, and a project's build,
+# test, and lint always run. The hooks run this mode before a push and on the conclusion of a
+# conflicted merge; CI runs every self-test, so what is skipped here is still decided before
+# anything reaches main.
 #
 # Pure bash + coreutils/git. The individual checks state their own dependencies — the shell lint
 # needs ShellCheck and skips itself with a notice where it is missing.
@@ -80,13 +82,16 @@ if ((changed_mode)); then
 fi
 
 # needs_run <script> — whether a script runs in changed mode: it is no self-test, it names no
-# inputs or one that does not exist, or a changed path is the self-test or one of its inputs.
+# inputs, on its Inputs line and the lines that go on from it, or one that does not exist, or a
+# changed path is the self-test or one of its inputs.
 needs_run() {
   local script="$1" line path c
   local -a inputs
   [[ "$script" == scripts/test-*.sh ]] || return 0
-  line="$(grep -m1 '^# Inputs:' "$ROOT/$script")" || return 0
-  read -r -a inputs <<< "${line#"# Inputs:"}"
+  line="$(awk '/^# Inputs:/ && !seen { seen = 1; print substr($0, 10); next }
+    seen && /^#   +[^ ]/ { print substr($0, 2); next } seen { exit }' "$ROOT/$script")"
+  [[ -n "$line" ]] || return 0
+  read -r -d '' -a inputs <<< "$line"
   ((${#inputs[@]})) || return 0
   for path in "${inputs[@]}"; do
     [[ -e "$ROOT/$path" ]] || return 0

@@ -3,7 +3,8 @@
 // Structured data crosses as generated types through serde-wasm-bindgen, but for a load's nodes and
 // edges, which cross as columns of strings in pieces or one typed array each; node positions and
 // the results of a viewport query are read through views on the engine's buffers, created anew on
-// every read because growing memory detaches older views (API-bridge-columns-keep-no-size).
+// every read because growing memory detaches older views (API-bridge-hands-node-shape-parts). Every
+// answer of more than one value is a generated type, and the bridge decodes nothing by index.
 import init, {
   checkGraphSize,
   checkContentBudget,
@@ -28,6 +29,7 @@ import init, {
   MeshOf,
   NodeField,
   KindCode,
+  type BorderPlace,
   type ContainerError,
   type ContentElement,
   type InitOutput,
@@ -37,20 +39,28 @@ import init, {
   type ElementKind,
   type Hit,
   type GraphDataProblem,
+  type InnerRect,
+  type LabelPlace,
+  type NodeBox,
   type NodeContent,
   type NodeInput,
   type NodePatch,
   type NodeShape,
   type NumberError,
   type Outline,
+  type Removal,
   type ResizeHandle,
-  type Side,
+  type ShapePart,
+  type ShapePrimitive,
+  type SidePlace,
   type SlotError,
   type TextRole,
+  type WorldPoint,
 } from "../../wasm/engine.js";
 import { ROLES, type EdgeColumns, type NodeColumns } from "./columns";
 
 export type {
+  BorderPlace,
   ContainerError,
   ContentElement,
   EdgeField,
@@ -60,14 +70,22 @@ export type {
   NodeContent,
   NodeField,
   Hit,
+  InnerRect,
+  LabelPlace,
+  NodeBox,
   NodeInput,
   NodePatch,
   NodeShape,
   NumberError,
   Outline,
+  Removal,
   ResizeHandle,
+  ShapePart,
+  ShapePrimitive,
+  SidePlace,
   SlotError,
   TextRole,
+  WorldPoint,
 };
 
 /** The code of a separator's line among the elements a query placed
@@ -201,11 +219,11 @@ export interface Placed {
  *  slots by rank (ARCH-engine-edits-nested-graph), the edge slots it found in
  *  ascending order and the first of each one's vertex indices in the mesh, each found edge label
  *  as its edge's slot and its place in that edge's list of labels, a pair per label in `labels`,
- *  and its point (API-bridge-columns-keep-no-size), the mesh of the found edges and its detail,
+ *  and its point (API-bridge-hands-node-shape-parts), the mesh of the found edges and its detail,
  *  where the found nodes' content lies, and the positions and sizes buffers, all read after the
  *  same call. The label points and the mesh's positions are relative to `origin`, a world point
  *  near the query's rectangle, so that `f32` rounds them by their distance from it
- *  (API-bridge-columns-keep-no-size); the positions buffer is not. */
+ *  (API-bridge-hands-node-shape-parts); the positions buffer is not. */
 export interface Visible {
   positions: Float32Array;
   sizes: Float32Array;
@@ -261,23 +279,6 @@ export interface FontMetrics {
   lineHeight: number;
 }
 
-/** The sides of a box by the codes of `SideCode`, as `borderOf` and `slide` hand them back. */
-const BORDER_SIDES: readonly Side[] = ["top", "right", "bottom", "left"];
-
-/** Where a border node sits (ARCH-border-nodes-ride-sides): the slot of the node it rides, its
- *  side, and its offset along that side. */
-export interface BorderPlace {
-  readonly on: number;
-  readonly side: Side;
-  readonly offset: number;
-}
-
-/** The node slots and the edge slots a removal takes along. */
-export interface Removal {
-  readonly nodes: Uint32Array;
-  readonly edges: Uint32Array;
-}
-
 export interface Bridge {
   /** Replaces the graph; node slot `i` is the batch's node `i`, edge slot `i` its edge `i`.
    *  Throws a `GraphDataProblem`. */
@@ -296,7 +297,7 @@ export interface Bridge {
    *  (ARCH-border-nodes-ride-sides, *Drag*). Throws a `SlotError` where `slot` holds no border
    *  node, and a `NumberError` `nonFinitePoint` for a point that is not finite, before anything
    *  moves. */
-  slide(slot: number, x: number, y: number): { side: Side; offset: number };
+  slide(slot: number, x: number, y: number): SidePlace;
   /** The height, in world units, the content of `node` lays out to at its width, checked as
    *  `addNode` checks a node and added to nothing; `api` names it `""` and puts it at the origin
    *  (REN-node-content-and-hits). Throws a `GraphDataProblem`. */
@@ -343,8 +344,10 @@ export interface Bridge {
   bandThickness(): number;
   /** Hands over the metrics of the font the texts of `role` are drawn with, for every layout
    *  from then on (REN-node-content-and-hits). Throws a `NumberError` `invalidFont` for metrics the
-   *  engine cannot
-   *  take. */
+   *  engine cannot take, and one `fontBeyondWorld`, naming the slot and the axis, for a font that
+   *  would lay a node or a region of the graph out past the world's limit
+   *  (ARCH-one-workspace-per-example, *World*); a refused font changes nothing. `createComb` hands
+   *  each font over before any graph exists, which no font can push past the limit. */
   setFont(role: TextRole, font: FontMetrics): void;
   /** The most UTF-16 code units of a text of content or a label text the bridge accepts. */
   textLimit(): number;
@@ -387,12 +390,12 @@ export interface Bridge {
   setLabelSize(slot: number, label: number, halfWidth: number, halfHeight: number): void;
   /** The world point of the label at `label` of the edge in `slot`, or none where it holds no edge
    *  with a label there. */
-  labelPoint(slot: number, label: number): { x: number; y: number } | undefined;
+  labelPoint(slot: number, label: number): WorldPoint | undefined;
   /** Places the label at `label` of the edge in `slot` at the world point `(x, y)`: at the path
    *  parameter nearest it and its distance along the normal there, which it returns (G-6); the
    *  edge's other labels stay. Throws a `SlotError`, and a `NumberError` `nonFinitePoint` for a
    *  point that is not finite, before anything moves (API-shell-mistake-refused-as-shells). */
-  moveLabel(slot: number, label: number, x: number, y: number): { t: number; offset: number };
+  moveLabel(slot: number, label: number, x: number, y: number): LabelPlace;
   /** The slots of the edges at the nodes in `slots`, in ascending order, as a removal of them
    *  would take along, named before anything is removed (ARCH-engine-edits-nested-graph). Throws
    *  a `SlotError`. */
@@ -433,9 +436,14 @@ export interface Bridge {
    *  Throws a `SlotError` where `slot` holds no node. */
   content(slot: number): NodeContent;
   /** The inner rectangle of the node in `slot` that its content is laid out in, relative to its
-   *  top-left corner, a frame's tab (REN-node-shapes-cover-uml): for a frame's drawing and for
-   *  inspection. Throws a `SlotError` where `slot` holds no node. */
-  innerOf(slot: number): { x: number; y: number; width: number; height: number };
+   *  top-left corner, a frame's tab (REN-node-shapes-cover-uml): for inspection. Throws a
+   *  `SlotError` where `slot` holds no node. */
+  innerOf(slot: number): InnerRect;
+  /** The parts the shell draws of the node shape of the node in `slot`, at the size the engine
+   *  holds, relative to its top-left corner (API-bridge-hands-node-shape-parts): for each view
+   *  drawn anew, asked once no view of the engine's buffers is read any more in the frame. Throws
+   *  a `SlotError` where `slot` holds no node. */
+  shapeOf(slot: number): ShapePart[];
   /** Fresh views on the positions buffer and on the sizes buffer, `width, height` per slot, the
    *  height each node's content lays out to (REN-node-content-and-hits), both read after the same
    *  call. Do not
@@ -462,12 +470,12 @@ export interface Bridge {
    *  inspection, not for drawing (REN-moving-layer-moves-content). Fresh views; do not keep them
    *  across calls. */
   drawnEdges(): DrawnEdges;
-  /** Resizes the node in `slot`, whose box was `from`, `x, y, width, height`, at the press, by a
+  /** Resizes the node in `slot`, whose box was `from` at the press, by a
    *  drag of `handle` by `(dx, dy)` world units, never smaller than 8 a side, than its content, or
    *  than the boxes of the nodes that lie directly in it; what it holds keeps its world position
    *  (API-edits-report-division-moves). Throws a `SlotError`, and a `NumberError`
    *  `nonFinitePoint` for a box or a drag that is not finite, before anything changes. */
-  resizeNode(slot: number, handle: ResizeHandle, from: Float64Array, dx: number, dy: number): void;
+  resizeNode(slot: number, handle: ResizeHandle, from: NodeBox, dx: number, dy: number): void;
   /** What a press at the world point `(x, y)` hits where a screen pixel is `pixel` world units,
    *  at `level`: at the near and the middle level a resize handle of the node in `selected`, the
    *  selected node, where it is resizable, within 6 screen pixels; else where `connectors` asks
@@ -523,7 +531,7 @@ export function bridgeCalls(name: keyof Bridge): number {
 
 /** `bridge` with the engine's memory grown by a page before each of its calls, so that a view
  *  kept across a call is detached and reads empty in tests, not only when memory happens to grow
- *  (API-bridge-columns-keep-no-size), and each call counted by its name. The message of its
+ *  (API-bridge-hands-node-shape-parts), and each call counted by its name. The message of its
  *  error carries
  *  `DETACHING_MARK`. */
 function detaching(bridge: Bridge, memory: WebAssembly.Memory): Bridge {
@@ -557,7 +565,7 @@ const lostListeners = new Set<(error: EngineLostError) => void>();
 /** Whether `error`, thrown from a call of the engine, is a trap: WebAssembly's own, or the glue's
  *  refusal of an object a trapped call left borrowed, which only a trap no guard saw leaves. Errors
  *  the bridge returns as values are plain objects, never traps
- *  (API-bridge-columns-keep-no-size). */
+ *  (API-bridge-hands-node-shape-parts). */
 function isTrap(error: unknown): boolean {
   return (
     error instanceof WebAssembly.RuntimeError ||
@@ -824,7 +832,7 @@ function queried(
 }
 
 /** Fresh views on `memory`, one per read, since growing memory detaches older ones
- *  (API-bridge-columns-keep-no-size). */
+ *  (API-bridge-hands-node-shape-parts). */
 function viewsOn(memory: WebAssembly.Memory) {
   return {
     u32: (ptr: number, len: number) => new Uint32Array(memory.buffer, ptr, len),
@@ -849,13 +857,6 @@ function meshOf(engine: Engine, views: ReturnType<typeof viewsOn>, of: MeshOf): 
   };
 }
 
-/** The node slots and the edge slots of a removal as the engine hands them over, the count of the
- *  nodes first, split into the two lists. */
-function removedOf(crossed: Uint32Array): Removal {
-  const count = crossed[0]!;
-  return { nodes: crossed.subarray(1, 1 + count), edges: crossed.subarray(1 + count) };
-}
-
 /** Fresh views on the positions buffer and on the sizes buffer of `engine`, by `f32`. */
 function nodeBuffersOf(engine: Engine, f32: (ptr: number, len: number) => Float32Array) {
   return {
@@ -869,7 +870,7 @@ function nodeBuffersOf(engine: Engine, f32: (ptr: number, len: number) => Float3
 function regionCalls(engine: Engine) {
   return {
     updateNode: (slot: number, id: string, patch: PlainPatch, regions: Uint32Array) =>
-      removedOf(engine.updateNode(slot, id, patch, regions)),
+      engine.updateNode(slot, id, patch, regions),
     regionsOf: (slot: number) => engine.regionsOf(slot),
     containerOf: (slot: number) => engine.containerOf(slot),
     regionSize: (slot: number) => engine.regionSize(slot),
@@ -885,8 +886,8 @@ function removalCalls(
   engine: Engine,
 ): Pick<Bridge, "removeNodes" | "removalOf" | "edgeRemovalOf" | "removeEdges"> {
   return {
-    removeNodes: (slots) => removedOf(engine.removeNodes(slots)),
-    removalOf: (slots) => removedOf(engine.removalOf(slots)),
+    removeNodes: (slots) => engine.removeNodes(slots),
+    removalOf: (slots) => engine.removalOf(slots),
     edgeRemovalOf: (slots) => engine.edgeRemovalOf(slots),
     removeEdges: (slots) => engine.removeEdges(slots),
   };
@@ -895,27 +896,19 @@ function removalCalls(
 /** The calls of border nodes (ARCH-border-nodes-ride-sides), each side by its name. */
 function borderCalls(engine: Engine): Pick<Bridge, "borderOf" | "slide"> {
   return {
-    borderOf(slot) {
-      const [on, side, offset] = engine.borderOf(slot);
-      if (on === undefined) return undefined;
-      return { on, side: BORDER_SIDES[side!]!, offset: offset! };
-    },
-    slide(slot, x, y) {
-      const [side, offset] = engine.slide(slot, x, y);
-      return { side: BORDER_SIDES[side!]!, offset: offset! };
-    },
+    borderOf: (slot) => engine.borderOf(slot),
+    slide: (slot, x, y) => engine.slide(slot, x, y),
   };
 }
 
-/** The calls that build a node's content and its inner rectangle when asked
- *  (REN-node-content-and-hits, REN-node-shapes-cover-uml). */
-function contentCalls(engine: Engine): Pick<Bridge, "content" | "innerOf"> {
+/** The calls that build a node's content, its inner rectangle, and its node shape's parts when
+ *  asked (REN-node-content-and-hits, REN-node-shapes-cover-uml,
+ *  API-bridge-hands-node-shape-parts). */
+function contentCalls(engine: Engine): Pick<Bridge, "content" | "innerOf" | "shapeOf"> {
   return {
     content: (slot) => engine.content(slot),
-    innerOf(slot) {
-      const [x, y, width, height] = engine.innerOf(slot);
-      return { x: x!, y: y!, width: width!, height: height! };
-    },
+    shapeOf: (slot) => engine.shapeOf(slot),
+    innerOf: (slot) => engine.innerOf(slot),
   };
 }
 
@@ -947,14 +940,8 @@ function engineBridge(memory: WebAssembly.Memory): Bridge {
     ...removalCalls(engine),
     edgesAt: (slots) => engine.edgesAt(slots),
     setLabelSize: (slot, label, x, y) => engine.setLabelSize(slot, label, x, y),
-    labelPoint(slot, label) {
-      const [x, y] = engine.labelPoint(slot, label);
-      return x === undefined || y === undefined ? undefined : { x, y };
-    },
-    moveLabel(slot, label, x, y) {
-      const [t, offset] = engine.moveLabel(slot, label, x, y);
-      return { t: t!, offset: offset! };
-    },
+    labelPoint: (slot, label) => engine.labelPoint(slot, label),
+    moveLabel: (slot, label, x, y) => engine.moveLabel(slot, label, x, y),
     translate: (slots, dx, dy) => engine.translate(slots, dx, dy),
     place: (slot, x, y) => engine.place(slot, x, y),
     containerAt: (x, y, dragged) => engine.containerAt(x, y, dragged),

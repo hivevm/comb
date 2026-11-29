@@ -48,14 +48,38 @@ export type Graph = (typeof GRAPHS)[number];
 /** The graph a run measures where it names none: the metric tree. */
 export const DEFAULT_GRAPH: Graph = "metric-tree";
 
+/** `named` of a graph other than the default, `omitted` for the default graph: the one place that
+ *  compares a graph with the default, which every derivation below omits. */
+const unlessDefault = <T>(graph: Graph, named: (graph: Graph) => T, omitted: T): T =>
+  graph === DEFAULT_GRAPH ? omitted : named(graph);
+
+/** The graph a run measured, which it names; the default graph where it names none, as every run
+ *  recorded before the graph was named. */
+export const graphNamed = (graph: Graph | undefined): Graph => graph ?? DEFAULT_GRAPH;
+
 /** What the file names of a graph's baseline and median add before `.json`: nothing for the
  *  default graph, `.shaped` for the shaped graph (PERF-benchmark-measures-named-graph). */
-export const graphSuffix = (graph: Graph) => (graph === DEFAULT_GRAPH ? "" : `.${graph}`);
+export const graphSuffix = (graph: Graph) => unlessDefault(graph, (g) => `.${g}`, "");
 
 /** What a sentence naming a run's kind adds of its graph: nothing for the default graph,
  *  ` and the graph shaped` for the shaped graph. */
-export const graphPhrase = (graph: Graph) =>
-  graph === DEFAULT_GRAPH ? "" : ` and the graph ${graph}`;
+export const graphPhrase = (graph: Graph) => unlessDefault(graph, (g) => ` and the graph ${g}`, "");
+
+/** A graph as a comparison names it: `of the graph shaped`. */
+export const ofTheGraph = (graph: Graph) => `of the graph ${graph}`;
+
+/** What a list of kinds adds after a kind of its graph: nothing for the default graph,
+ *  ` (of the graph shaped)` for the shaped graph. */
+export const graphNote = (graph: Graph) => unlessDefault(graph, (g) => ` (${ofTheGraph(g)})`, "");
+
+/** The field a median keeps of its graph: none for the default graph, as the runs recorded before
+ *  it, `{ graph: "shaped" }` for the shaped graph. */
+export const graphKept = (graph: Graph) =>
+  unlessDefault<{ graph?: Graph }>(graph, (g) => ({ graph: g }), {});
+
+/** What the example's URL adds of the graph it loads: nothing for the default graph, which it
+ *  loads without, `&graph=shaped` for the shaped graph. */
+export const graphQuery = (graph: Graph) => unlessDefault(graph, (g) => `&graph=${g}`, "");
 
 /** The graph `BENCH_GRAPH` names: the metric tree where it is not set, one of `GRAPHS` as it is;
  *  anything else is refused. */

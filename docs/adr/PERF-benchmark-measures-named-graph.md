@@ -1,6 +1,6 @@
 # PERF-benchmark-measures-named-graph: The benchmark measures the graph a run names, the metric tree or a shaped one, each against baselines of its own
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-11-06
 - **Deciders:** Markus Brigl
 - **Applies to:** `bench/run.ts`, `bench/compare.ts`, `bench/options.ts` and their tests under `bench/`, `bench/baselines/`, `.github/workflows/benchmark.yml`, the query of the metric tree's example in `examples/metric-tree/src/`, and the **Benchmark** part of `README.md`

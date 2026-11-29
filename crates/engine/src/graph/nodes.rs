@@ -45,8 +45,9 @@ impl Graph {
     }
 
     /// Adds the node at `(x, y)` of size `(width, height)` on the canvas and returns its slot, as
-    /// `add_node_in` adds one.
-    pub fn add_node(
+    /// `add_node_in` adds one. The tests add their nodes with it; the bridge adds by `add_node_in`.
+    #[cfg(test)]
+    pub(crate) fn add_node(
         &mut self,
         x: f32,
         y: f32,
@@ -380,7 +381,7 @@ impl Graph {
 }
 
 /// Moves the nodes in `slots`, slots that hold a node, by `(dx, dy)` within `positions`, `x, y`
-/// per node slot (API-bridge-columns-keep-no-size), each as far as keeps it, of the size `sizes`
+/// per node slot (API-bridge-hands-node-shape-parts), each as far as keeps it, of the size `sizes`
 /// holds for it, within `limit` of the origin on each axis, as `f32` rounds it. Nothing is written
 /// unless the delta is finite, so a refused move leaves the buffer as it was.
 fn translate_positions(

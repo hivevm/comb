@@ -9,9 +9,10 @@ use std::collections::HashMap;
 
 use comb_engine::content::Fonts;
 use comb_engine::geometry::WORLD_LIMIT;
-use comb_engine::graph::{Axis, Beyond, EdgeSpec, End, LabelPlacement, Which, height_within};
+use comb_engine::graph::{Axis, EdgeSpec, End, LabelPlacement, Which, height_of_node};
 use comb_engine::shape::{NodeShape, Outline};
 use comb_engine::stroke::{Arrowhead, EdgeStyle};
+use wasm_bindgen::prelude::wasm_bindgen;
 
 use super::edge_columns::IdLengths;
 use super::item::{Batch, Edge, EndRead, Label, Node};
@@ -62,23 +63,13 @@ pub(super) fn checked_node(node: &Node) -> Result<([f32; 2], f32), GraphDataProb
         return Err(GraphDataProblem::InvalidSize { node: named() });
     }
     // Also its far side, `x + width`, which `f32` may hold where the sum turns infinite.
-    let beyond = [("x", x, 0.0), ("y", y, 0.0), ("width", x, width)]
-        .into_iter()
-        .find(|&(_, at, size)| (f64::from(at) + f64::from(size)).abs() > WORLD_LIMIT);
-    if let Some((field, ..)) = beyond {
-        return Err(GraphDataProblem::BeyondWorld {
-            list: GraphList::Nodes,
-            id: named(),
-            field: field.to_owned(),
-            limit: WORLD_LIMIT,
-        });
-    }
+    within_world(node.id, [x, y], [width, 0.0], Naming::Own)?;
     Ok(([x, y], width))
 }
 
 /// The height the data of `node` gives, as the engine keeps it, or none; refused as
 /// `invalidSize` where, narrowed to `f32`, it is not finite or not above 0
-/// (API-bridge-columns-keep-no-size).
+/// (API-bridge-hands-node-shape-parts).
 pub(crate) fn given_height(id: &str, height: Option<f64>) -> Result<Option<f32>, GraphDataProblem> {
     let Some(height) = height else {
         return Ok(None);
@@ -104,34 +95,71 @@ pub(crate) fn content_of((laid, rows): (f64, usize)) -> Option<f64> {
     (rows > 0).then_some(laid)
 }
 
-/// The height of the node `id` at `y`, of node shape `shape` and `width` wide, whose content lays
-/// out to `laid` and whose data gives the height `given`, or none, as the engine gives it from the
-/// same content; refused as `beyondWorld`, naming the field `height`, where the engine finds its
-/// far side past the world's limit (`height_within`, REN-node-shapes-cover-uml, *Height*;
-/// ARCH-one-workspace-per-example), before the engine is handed the content, as the world's limit
-/// refuses a far side `x + width`. A load, `addNode`, `updateNode`, and `heightOf` check by it.
+/// The height of the node `id` at `at`, of node shape `shape` and `width` wide, whose content
+/// lays out to `laid` and whose data gives the height `given`, or none, as the engine gives it from
+/// the same content (`height_of_node`, REN-node-shapes-cover-uml, *Height*); its box refused as
+/// `within_world` refuses it, before the engine is handed the content. A load, `addNode`, and
+/// `heightOf` check by it.
 pub(crate) fn checked_height(
     id: &str,
     shape: NodeShape,
-    at: [f32; 2],
+    (at, width): ([f32; 2], f32),
     laid: (f64, usize),
     given: Option<f32>,
 ) -> Result<f32, GraphDataProblem> {
-    height_within(shape, at, content_of(laid), given).map_err(|side| beyond_world(id, side))
+    let height = height_of_node(shape, width, content_of(laid), given);
+    within_world(id, at, [width, height], Naming::Own)?;
+    Ok(height)
 }
 
-/// The refusal as `beyondWorld` of the node `id` whose far side `side` lies past the world's
-/// limit, naming the field `width` or `height`.
-pub(crate) fn beyond_world(id: &str, side: Beyond) -> GraphDataProblem {
-    GraphDataProblem::BeyondWorld {
-        list: GraphList::Nodes,
-        id: id.to_owned(),
-        field: match side {
-            Beyond::Width => "width",
-            Beyond::Height => "height",
-        }
-        .to_owned(),
-        limit: WORLD_LIMIT,
+/// How a refusal as `beyondWorld` names the side of a box past the world's limit: by the field of
+/// the node's own, `x`, `y`, `width`, or `height`; or by its axis alone, `width` or `height`, as
+/// `updateNode` names the node patched for a node its edit would move (the maintainer's decision
+/// of 2026-11-28).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Naming {
+    Own,
+    Axis,
+}
+
+/// Refuses as `beyondWorld`, naming the node `id`, a box at the world position `at` of `size`,
+/// `width, height`, as the engine keeps them, whose coordinate lies past the world's limit or is
+/// not finite, or whose far side, `x + width` or `y + height`, does, naming the first such field
+/// by `naming` (ARCH-one-workspace-per-example, *World*). The far side is compared as `size >
+/// limit - at`, which `f64` holds exactly where it matters: a size of hundreds of units past an
+/// `at` on the limit, which `at + size` would round back onto it; a size that is not a number is
+/// refused too. The one check of a node's box against the world's limit, which a load, `addNode`,
+/// and `updateNode` reach for every box they would lay out.
+pub(crate) fn within_world(
+    id: &str,
+    at: [f32; 2],
+    size: [f32; 2],
+    naming: Naming,
+) -> Result<(), GraphDataProblem> {
+    let at = at.map(f64::from);
+    let size = size.map(f64::from);
+    let placed = |axis: usize| at[axis].is_finite() && at[axis].abs() <= WORLD_LIMIT;
+    let reaches = |axis: usize| size[axis] <= WORLD_LIMIT - at[axis];
+    let field = [
+        ("x", 0, false),
+        ("y", 1, false),
+        ("width", 0, true),
+        ("height", 1, true),
+    ]
+    .into_iter()
+    .find(|&(_, axis, far)| if far { !reaches(axis) } else { !placed(axis) })
+    .map(|(own, axis, _)| match naming {
+        Naming::Own => own,
+        Naming::Axis => ["width", "height"][axis],
+    });
+    match field {
+        None => Ok(()),
+        Some(field) => Err(GraphDataProblem::BeyondWorld {
+            list: GraphList::Nodes,
+            id: id.to_owned(),
+            field: field.to_owned(),
+            limit: WORLD_LIMIT,
+        }),
     }
 }
 
@@ -176,6 +204,44 @@ pub(crate) fn content_fits_shape(
     Ok(())
 }
 
+/// The bit of each field of a node in its byte of the column `given` of a load
+/// (API-bridge-hands-node-shape-parts, *Codes*), set where the node gives that field, which the
+/// shell writes by name (ARCH-border-nodes-ride-sides).
+#[wasm_bindgen]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GivenBit {
+    X = 1,
+    Y = 2,
+    Container = 4,
+    Side = 8,
+    Offset = 16,
+}
+
+impl GivenBit {
+    /// The bit after this one, none after the last: a match on every variant, so that a new one
+    /// does not compile until it is placed here, and `EVERY` and `Given` read it.
+    pub(crate) const fn after(self) -> Option<Self> {
+        match self {
+            Self::X => Some(Self::Y),
+            Self::Y => Some(Self::Container),
+            Self::Container => Some(Self::Side),
+            Self::Side => Some(Self::Offset),
+            Self::Offset => None,
+        }
+    }
+
+    /// The bits of the column `given` together, every bit `after` reaches, past which a byte
+    /// names no field.
+    pub(crate) const EVERY: u8 = {
+        let (mut every, mut each) = (0, Some(Self::X));
+        while let Some(bit) = each {
+            every |= bit as u8;
+            each = bit.after();
+        }
+        every
+    };
+}
+
 /// What a node's data gives that the rule of its attachment reads (ARCH-border-nodes-ride-sides):
 /// whether it gives `x`, `y`, `container`, `side`, and `offset` at all, of any type; whether it
 /// marks the node a container; whether it divides it into regions, as `divided` finds; and
@@ -193,29 +259,47 @@ pub(crate) struct Given {
 }
 
 impl Given {
-    /// What the byte of a load's column `given` says a node gives, by its bits: 1 `x`, 2 `y`,
-    /// 4 `container`, 8 `side`, and 16 `offset`; the rest the load's other columns say.
+    /// What the byte of a load's column `given` says a node gives, by the bits of `GivenBit`; the
+    /// rest the load's other columns say.
     pub(crate) const fn of_bits(bits: u8) -> Self {
-        Self {
-            x: bits & 1 != 0,
-            y: bits & 2 != 0,
-            container: bits & 4 != 0,
+        let mut given = Self {
+            x: false,
+            y: false,
+            container: false,
             is_container: false,
             regions: false,
             resizable: false,
-            side: bits & 8 != 0,
-            offset: bits & 16 != 0,
+            side: false,
+            offset: false,
+        };
+        let mut each = Some(GivenBit::X);
+        while let Some(bit) = each {
+            *given.field(bit) = bits & bit as u8 != 0;
+            each = bit.after();
+        }
+        given
+    }
+
+    /// The field of `bit`: a match on every bit, so that a new one is read.
+    const fn field(&mut self, bit: GivenBit) -> &mut bool {
+        match bit {
+            GivenBit::X => &mut self.x,
+            GivenBit::Y => &mut self.y,
+            GivenBit::Container => &mut self.container,
+            GivenBit::Side => &mut self.side,
+            GivenBit::Offset => &mut self.offset,
         }
     }
 
     /// The bits `of_bits` reads, as the snapshot of a load writes them.
     #[cfg(test)]
-    pub(crate) fn bits(self) -> u8 {
-        [self.x, self.y, self.container, self.side, self.offset]
-            .into_iter()
-            .enumerate()
-            .map(|(bit, given)| u8::from(given) << bit)
-            .sum()
+    pub(crate) fn bits(mut self) -> u8 {
+        let (mut bits, mut each) = (0, Some(GivenBit::X));
+        while let Some(bit) = each {
+            bits |= u8::from(*self.field(bit)) * bit as u8;
+            each = bit.after();
+        }
+        bits
     }
 }
 
@@ -338,7 +422,7 @@ pub(super) fn nodes_of<'a>(
         let height = checked_height(
             node.id,
             node.shape,
-            [position[1], width],
+            (position, width),
             (laid, rows),
             height_given,
         )?;
@@ -684,8 +768,8 @@ pub(super) fn label_ids_of(
     Ok(units)
 }
 
-// The malformed-data tests of graph data verify API-bridge-columns-keep-no-size (see
-// `graph_data::tests`). Verifies: API-bridge-columns-keep-no-size
+// The malformed-data tests of graph data verify API-bridge-hands-node-shape-parts (see
+// `graph_data::tests`). Verifies: API-bridge-hands-node-shape-parts
 #[cfg(test)]
 mod tests {
     use super::super::tests::{add, added, batch, beyond, d_and, label_in, load_edges, titled};
@@ -696,6 +780,25 @@ mod tests {
     use super::*;
     // The export itself, as on the crate root, so that its tests go through it.
     use crate::check_id_budget;
+
+    #[test]
+    fn of_bits_reads_every_variant_of_given_bit_as_the_field_it_names_alone() {
+        // Verifies: API-bridge-hands-node-shape-parts
+        // The shell sets a node's bits by the names of `GivenBit`; the engine reads each by the
+        // same variant, and `bits` writes them back as the snapshot writes them.
+        let field = |given: Given| [given.x, given.y, given.container, given.side, given.offset];
+        let bits = std::iter::successors(Some(GivenBit::X), |bit| bit.after());
+        let bits: Vec<GivenBit> = bits.collect();
+        assert_eq!(bits.len(), 5);
+        for (index, bit) in bits.into_iter().enumerate() {
+            let given = Given::of_bits(bit as u8);
+            let named: Vec<usize> = (0..5).filter(|&k| field(given)[k]).collect();
+            assert_eq!(named, [index], "{bit:?}");
+            assert_eq!(given.bits(), bit as u8, "{bit:?}");
+        }
+        assert_eq!(Given::of_bits(GivenBit::EVERY).bits(), GivenBit::EVERY);
+        assert_eq!(field(Given::of_bits(0)), [false; 5]);
+    }
 
     #[test]
     fn a_non_finite_coordinate_names_its_node() {
@@ -1027,7 +1130,7 @@ mod tests {
 
     #[test]
     fn every_rule_of_an_edge_refuses_its_columns_with_its_kind_and_names() {
-        // Verifies: API-bridge-columns-keep-no-size
+        // Verifies: API-bridge-hands-node-shape-parts
         let e = || "e".to_owned();
         let text = |value: &str| Field(Some(value.to_owned()));
         // The rules, after every field's type.
@@ -1077,7 +1180,7 @@ mod tests {
 
     #[test]
     fn every_rule_of_a_label_refuses_its_columns_naming_its_edge_and_the_label() {
-        // Verifies: API-bridge-columns-keep-no-size, API-edges-dock-nodes-or-edges
+        // Verifies: API-bridge-hands-node-shape-parts, API-edges-dock-nodes-or-edges
         let (e, m) = (|| "e".to_owned(), || "m".to_owned());
         let cases: Vec<(OwnedEdgeColumns, GraphDataProblem)> = vec![
             (
@@ -1392,9 +1495,10 @@ mod node_rules {
     #[test]
     fn the_bridge_crate_puts_neither_a_node_s_height_nor_its_regions_top_together() {
         // Verifies: ARCH-regions-are-container-slots, REN-node-content-and-hits
-        // The engine computes both from the content it holds, and checks the world's limit by
-        // them itself; the bridge crate hands it the content and asks it (the maintainer's
-        // decision of 2026-11-27). A node shape's value is `shape` wherever the bridge holds one.
+        // The engine computes both from the content it holds; the bridge crate hands it the
+        // content and asks it (the maintainer's decision of 2026-11-27), and holds the boxes the
+        // engine computes to the world's limit (the maintainer's decision of 2026-11-28). A node
+        // shape's value is `shape` wherever the bridge holds one.
         // The code is read, its comments left out; the names are put together here, so that this
         // test does not find itself.
         let names = [

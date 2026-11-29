@@ -1,6 +1,6 @@
 //! The loaded graph as the engine keeps it: node positions and sizes per node slot, edges per edge
 //! slot, a rank per node slot that orders drawing and hitting, and a spatial index over both that
-//! loads, additions, and moves keep current (API-bridge-columns-keep-no-size,
+//! loads, additions, and moves keep current (API-bridge-hands-node-shape-parts,
 //! ARCH-engine-edits-nested-graph, REN-virtualized-nested-scene).
 //!
 //! A query answers which node slots, edge slots, and edge labels a rectangle meets, and writes
@@ -46,10 +46,9 @@ pub use nodes::PositionError;
 pub(crate) use query::origin_of;
 pub use query::{Level, MeshAt, Visible};
 pub use regions::{
-    Axis, BAND, Beyond, DivideError, Divided, LEAST_REGION, LineError, Part, RegionSlots,
-    WithinError, division_within,
+    Axis, BAND, DivideError, Divided, Laid, Layout, LineError, Part, RegionSlots, divided_layout,
 };
-pub use resize::{Handle, LEAST_SIDE, height_within, resized};
+pub use resize::{Handle, height_of_node};
 use slots::Slots;
 
 /// Where an end of an edge lies: on the node in a node slot, or on the edge in an edge slot at the
@@ -63,7 +62,7 @@ pub enum End {
 
 impl End {
     /// The node slot of an end on a node, or none.
-    pub const fn node(self) -> Option<u32> {
+    pub(crate) const fn node(self) -> Option<u32> {
         match self {
             Self::Node(slot) => Some(slot),
             Self::Edge { .. } => None,
@@ -243,8 +242,9 @@ pub fn slot(index: usize) -> Result<u32, TooManySlots> {
     u32::try_from(index).map_err(|_| TooManySlots)
 }
 
-/// The loaded graph and its spatial index.
-#[derive(Debug, Default)]
+/// The loaded graph and its spatial index. A font hand-over lays a copy out, which replaces the
+/// graph only where every box it lays out lies within the world's limit.
+#[derive(Clone, Debug, Default)]
 pub struct Graph {
     positions: Vec<f32>,
     sizes: Vec<f32>,
@@ -330,6 +330,10 @@ pub struct Graph {
     /// How often an edge was placed, for the tests that count placements.
     #[cfg(test)]
     placements: std::cell::Cell<u32>,
+    /// Whether a load is still building the graph and has placed no edge yet: no edit places an
+    /// edge until `placed` places each edge once, after the nesting and the regions are laid out
+    /// (ARCH-engine-edits-nested-graph).
+    unplaced: bool,
     scratch: Vec<u32>,
     points: Vec<Point>,
 }
@@ -338,6 +342,17 @@ impl Graph {
     /// A graph of the nodes at `positions`, `x, y` per slot, of `sizes`, `width, height` per slot,
     /// and of `edges`, edge slot `i` for edge `i`.
     pub fn new(
+        positions: Vec<f32>,
+        sizes: Vec<f32>,
+        edges: Vec<EdgeSpec>,
+    ) -> Result<Self, GraphError> {
+        let mut graph = Self::unplaced(positions, sizes, edges)?;
+        graph.placed();
+        Ok(graph)
+    }
+
+    /// `new`, its nodes indexed and no edge placed yet, for a load to build on before `placed`.
+    fn unplaced(
         positions: Vec<f32>,
         sizes: Vec<f32>,
         edges: Vec<EdgeSpec>,
@@ -381,36 +396,51 @@ impl Graph {
             ranks: (0..node_slots).collect(),
             next_rank: u64::from(node_slots),
             pills,
+            unplaced: true,
             ..Self::default()
         };
         graph.link();
-        graph.place_edges();
         graph.index();
         Ok(graph)
     }
 
     /// `new`, its nodes nested by `nesting` (ARCH-engine-edits-nested-graph): `positions` are the
     /// world positions, which `Nesting::world` sums along each chain of containers. A nesting
-    /// that `Nesting::check` refuses, or of another count of nodes, refuses the graph.
-    pub fn nested(
+    /// that `Nesting::check` refuses, or of another count of nodes, refuses the graph. The tests
+    /// build their nested graphs with it; a load builds by `loaded`.
+    #[cfg(test)]
+    pub(crate) fn nested(
         positions: Vec<f32>,
         sizes: Vec<f32>,
         edges: Vec<EdgeSpec>,
         nesting: Nesting,
     ) -> Result<Self, GraphError> {
+        Self::loaded(positions, sizes, edges, nesting, |_| Ok(()))
+    }
+
+    /// `nested`, then `build` on it, which gives the nodes what else a load says of them, their
+    /// node shapes, content, divisions, and border nodes among it; then each edge placed once,
+    /// from the boxes `build` left, and taken into the index (ARCH-engine-edits-nested-graph).
+    /// While `build` runs, no edit places an edge, and the edge grid holds none: every reader of
+    /// edges, `query`, `hit_at`, `edge_ends`, `label_point`, and `move_label` among them, sees no
+    /// edge or a path not yet placed, so `build` must not read edges. What `nested` refuses, or
+    /// what `build` returns as an error, refuses the graph.
+    pub fn loaded<E: From<GraphError>>(
+        positions: Vec<f32>,
+        sizes: Vec<f32>,
+        edges: Vec<EdgeSpec>,
+        nesting: Nesting,
+        build: impl FnOnce(&mut Self) -> Result<(), E>,
+    ) -> Result<Self, E> {
         let nodes = nesting.containers.len();
         if nodes * 2 != positions.len() || nesting.is_container.len() != nodes {
-            return Err(GraphError::SlotCountMismatch);
+            return Err(GraphError::SlotCountMismatch.into());
         }
         nesting.check().map_err(GraphError::Nest)?;
-        let mut graph = Self::new(positions, sizes, edges)?;
+        let mut graph = Self::unplaced(positions, sizes, edges)?;
         graph.nest(nesting);
-        // An edge between a container and a node it holds is placed by the nesting, which `new`
-        // did not know yet; such an edge is at a node that lies in a container.
-        let held: Vec<u32> = (0..graph.node_slots.count())
-            .filter(|&node| graph.container(node) != CANVAS)
-            .collect();
-        graph.place_nested_at(&held);
+        build(&mut graph)?;
+        graph.placed();
         Ok(graph)
     }
 

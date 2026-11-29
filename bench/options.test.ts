@@ -4,7 +4,18 @@ import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
-import { browserFor, cpuThrottleFor, graphFor } from "./options";
+import {
+  browserFor,
+  cpuThrottleFor,
+  graphFor,
+  graphKept,
+  graphNamed,
+  graphNote,
+  graphPhrase,
+  graphQuery,
+  graphSuffix,
+  ofTheGraph,
+} from "./options";
 
 test("without BENCH_CDP the run launches Chromium, and with it attaches to the address it gives", () => {
   // Verifies: PERF-benchmark-drives-host-chrome
@@ -47,6 +58,57 @@ test("the default graph is named in bench/options.ts alone, of the benchmark's s
     .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
     .filter((file) => readFileSync(join(import.meta.dir, file), "utf8").includes('"metric-tree"'));
   expect(naming).toEqual(["options.ts"]);
+});
+
+test("each derivation of the default graph omits it, and names another graph", () => {
+  // Verifies: PERF-benchmark-measures-named-graph
+  expect(graphNamed(undefined)).toBe("metric-tree");
+  expect(graphNamed("metric-tree")).toBe("metric-tree");
+  expect(graphNamed("shaped")).toBe("shaped");
+  expect(graphSuffix("metric-tree")).toBe("");
+  expect(graphSuffix("shaped")).toBe(".shaped");
+  expect(graphPhrase("metric-tree")).toBe("");
+  expect(graphPhrase("shaped")).toBe(" and the graph shaped");
+  expect(ofTheGraph("metric-tree")).toBe("of the graph metric-tree");
+  expect(graphNote("metric-tree")).toBe("");
+  expect(graphNote("shaped")).toBe(" (of the graph shaped)");
+  expect(graphKept("metric-tree")).toEqual({});
+  expect(graphKept("shaped")).toEqual({ graph: "shaped" });
+  expect(graphQuery("metric-tree")).toBe("");
+  expect(graphQuery("shaped")).toBe("&graph=shaped");
+});
+
+test("the default graph is compared with a graph in bench/options.ts alone", () => {
+  // Verifies: PERF-benchmark-measures-named-graph
+  const comparing = readdirSync(import.meta.dir)
+    .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
+    .filter((file) => readFileSync(join(import.meta.dir, file), "utf8").includes("DEFAULT_GRAPH"));
+  expect(comparing).toEqual(["options.ts"]);
+});
+
+test("the header of bench/run.ts lists each variable in one column, its ADR on a line beneath", () => {
+  // Verifies: PERF-benchmark-measures-named-graph
+  const header = readFileSync(join(import.meta.dir, "run.ts"), "utf8").split("\n");
+  const list = header.slice(
+    header.findIndex((line) => line.startsWith("//   bun run bench")),
+    header.findIndex((line) => !line.startsWith("//")),
+  );
+  const column = list[0]!.search(/(?<=bench\s+)\S/);
+  const indent = `//${" ".repeat(column - 2)}`;
+  for (const variable of ["BENCH_CDP", "BENCH_CPU_THROTTLE", "BENCH_GRAPH"]) {
+    const at = list.findIndex((line) => line.startsWith(`//   ${variable}=`));
+    expect(at).toBeGreaterThan(0);
+    // A description on the variable's own line begins in the column of the others.
+    const text = list[at]!.search(/(?<=^\/\/ {3}\S+ +)\S/);
+    if (text !== -1) expect(text).toBe(column);
+    const lines = list.slice(at + 1);
+    const end = lines.findIndex((line) => !line.startsWith(indent));
+    const described = end === -1 ? lines : lines.slice(0, end);
+    // Its ADR stands alone on the last line beneath it, in the same column.
+    expect(described.at(-1)).toMatch(new RegExp(`^${indent}\\([A-Z]+-[a-z-]+\\)$`));
+  }
+  // No line of the list carries a variable after the text of another.
+  for (const line of list) expect(line.indexOf("BENCH_", 6)).toBe(-1);
 });
 
 /** The errors `tsc` reports in bench/run.ts, bench/options.ts read as `edit` changes it. */

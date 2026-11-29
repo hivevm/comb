@@ -3,7 +3,7 @@
 // each node by its own box, and hits a node that is no container first, then an edge, then a
 // container; a load whose container names a node that is no container, the node itself, or a node
 // it holds is refused, and the graph stays as it was (ARCH-engine-edits-nested-graph,
-// REN-virtualized-nested-scene, API-bridge-columns-keep-no-size).
+// REN-virtualized-nested-scene, API-bridge-hands-node-shape-parts).
 import { expect, test, type Page } from "@playwright/test";
 import type { GraphData, PlacedNodeData } from "comb";
 import {
@@ -75,7 +75,7 @@ test("a loaded container is drawn in the containers layer below the edge, and th
   page,
 }) => {
   // Verifies: ARCH-engine-edits-nested-graph, REN-virtualized-nested-scene,
-  // Verifies: API-bridge-columns-keep-no-size, G-14
+  // Verifies: API-bridge-hands-node-shape-parts, G-14
   await open(page);
   for (const [level, scale] of await levels(page)) {
     await loaded(page, HELD, { x: 100, y: 100, scale });
@@ -162,7 +162,7 @@ for (const { name, graph, node: refused, expected } of REFUSED) {
   test(`a load whose container names ${name} is refused, naming the node and the field`, async ({
     page,
   }) => {
-    // Verifies: ARCH-engine-edits-nested-graph, API-bridge-columns-keep-no-size, Q-7
+    // Verifies: ARCH-engine-edits-nested-graph, API-bridge-hands-node-shape-parts, Q-7
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await open(page);

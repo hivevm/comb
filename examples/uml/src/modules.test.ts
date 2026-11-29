@@ -1,37 +1,13 @@
-// The modules of the UML example: no diagram's file imports another diagram's, since what the
-// diagrams share stands in a module of its own, which imports none of them, and the lookup of an
-// element of the page is written once. A source exports only what another source imports, or what
-// a test reaches the example by, on a list with why. Read from the sources, as the structural test
-// of ARCH-one-workspace-per-example reads the imports.
+// The modules of the UML example: the lookup of an element of the page is written once, and a
+// source exports only what another source imports, or what a test reaches the example by, on a
+// list with why. Which module may import which, a diagram's of another diagram's above all, the
+// rows of the boundaries in scripts/check-structure.sh decide (rule 6).
 // Verifies: G-12
 import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const SRC = import.meta.dir;
-const DIAGRAMS = [
-  ...["class-diagram", "package-diagram", "state-diagram", "activity-diagram"],
-  ...["use-case-diagram", "notation-diagram"],
-];
-
-/** The modules `file` imports by a relative specifier, each without its "./" and extension. */
-function importsOf(file: string): string[] {
-  const source = readFileSync(join(SRC, file), "utf8");
-  return [...source.matchAll(/\bfrom\s+"\.\/([^"]+)"/g)].map(([, name]) =>
-    name!.replace(/\.ts$/, ""),
-  );
-}
-
-for (const diagram of DIAGRAMS)
-  test(`${diagram}.ts imports no other diagram's file`, () => {
-    const others = DIAGRAMS.filter((each) => each !== diagram);
-    expect(importsOf(`${diagram}.ts`).filter((name) => others.includes(name))).toEqual([]);
-  });
-
-for (const shared of ["shared", "activity"])
-  test(`${shared}.ts, what diagrams share, imports no diagram's file`, () => {
-    expect(importsOf(`${shared}.ts`).filter((name) => DIAGRAMS.includes(name))).toEqual([]);
-  });
 
 test("the lookup of an element of the page is written once", () => {
   const defining = readdirSync(SRC)
@@ -90,7 +66,9 @@ test("rules.ts defines no kind of node, and imports them from shared.ts", () => 
   const source = readFileSync(join(SRC, "rules.ts"), "utf8");
   expect(source).not.toMatch(/\b(CLASSIFIER|STATE|NODE)_KINDS\s*=/);
   expect(source).not.toMatch(/\btype\s+(Classifier|State|Node)Kind\s*=/);
-  expect(importsOf("rules.ts")).toContain("shared");
+  expect(namedImportsOf(join(SRC, "rules.ts")).some((name) => name.startsWith("shared.ts:"))).toBe(
+    true,
+  );
 });
 
 /** The example's sources, its tests left out. */
@@ -178,8 +156,12 @@ function namedImportsOf(path: string): string[] {
 /** The exports only tests import, each a seam the tests reach the example by, with why. */
 const SEAMS: Record<string, string> = {
   "activity.ts:ACTIVITY_SHAPES": "a test matches each activity node's shape with the glossary's",
+  "activity.ts:nodesOf": "tests place an activity node of a size without a diagram",
+  "activity.ts:droppedParameterSet": "a test drops a parameter set without a page",
+  "use-case-diagram.ts:USE_CASE_SHAPES": "a test matches each use case node's shape",
   "shared.ts:NODE_KINDS": "a test of the rules runs over every pair of kinds of node",
   "shared.ts:shownMembers": "a browser test reads which members a classifier shows",
+  "shared.ts:NODE_WIDTH": "browser tests drop and find a classifier by its width",
   "class-diagram.ts:CLASSIFIERS": "tests compare the class diagram drawn with the classes it holds",
   "class-diagram.ts:RELATIONSHIPS": "a browser test counts the relationships the diagram draws",
   "activity-diagram.ts:activityDiagram": "a test builds the diagram's data without a page",

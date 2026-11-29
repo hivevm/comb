@@ -8,6 +8,7 @@
 import type { Comb, EdgeData } from "comb";
 import { labelOf, styleOf } from "./relationships";
 import {
+  CLASSIFIER_FAMILY,
   laidOut,
   newClassifier,
   type Classifier,
@@ -80,10 +81,7 @@ export function packageDiagram(heightOf: Comb["heightOf"]): DiagramData {
   const edges = DEPENDENCIES.map(edgeOf);
   return {
     graph: { nodes: PACKAGES.map((name) => byId.get(name)!), edges },
-    classifiers,
-    states: new Map(),
-    activities: new Map(),
-    useCases: new Map(),
+    nodes: classifiers,
     transitions: new Map(),
     flows: new Map(),
     kinds: new Map(edges.map(({ id }) => [id, "dependency"])),
@@ -98,6 +96,7 @@ export const PACKAGE_DIAGRAM: DiagramDescriptor = {
   name: "Package diagram",
   build: packageDiagram,
   nouns: ["packages", "dependencies"],
+  family: CLASSIFIER_FAMILY,
   nodes: [{ kind: "package", name: "Package", form: "name" }],
   connected: "dependency",
   edgeForm: "import-or-use",

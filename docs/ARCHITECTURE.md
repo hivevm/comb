@@ -109,12 +109,14 @@ nodes and edges cross as columns the snapshot writes while it reads them, throug
 identifiers and texts, the texts of content, and its names, the actions' identifiers, as pieces of
 at most 2^28 UTF-16 code units, each ending where a value ends, with its boundaries in UTF-16 code
 units across all pieces, per label text, text, and name of content whether it is a string, the
-numbers as `Float64Array`, an arrowhead, the sides, a node shape, an element's kind, and a text's
-role as byte codes, the boundaries of each node's rows and each row's elements and of each edge's
-labels as `Uint32Array`, whether a label's background, a dash, and a lightning bolt are present as
-bytes, and the first value refused by its type as its position, a shape of content the snapshot
-cannot flatten with its row and column, a field of a label with the label's place in its edge's list
-([API-bridge-columns-keep-no-size](adr/API-bridge-columns-keep-no-size.md));
+numbers as `Float64Array`, an arrowhead, the sides, a node shape, an element's kind, a text's role,
+and a division as byte codes, which fields of `x`, `y`, `container`, `side`, and `offset` a node
+gives as the bits of a byte, the boundaries of each node's rows and each row's elements and of each
+edge's labels as `Uint32Array`, whether a label's background, a dash, and a lightning bolt are
+present as bytes, and the first value refused by its type as its position, a shape of content the
+snapshot cannot flatten with its row and column, a field of a label with the label's place in its
+edge's list
+([API-bridge-hands-node-shape-parts](adr/API-bridge-hands-node-shape-parts.md));
 serde-wasm-bindgen converts nothing of a load. A string with a lone surrogate, which the bridge
 would read as U+FFFD, `api` hands over as `false`, so that it is refused. `updateNode` and
 `updateEdge` read their patch the same way, every own key of a plain object, before they look up the
@@ -155,8 +157,14 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   ellipse's by Eberly's bisection), the side a border node rides to a point of the outline, which a
   notch's points take from the left (`NodeShape::side_of`), and the dashes of a dashed outline,
   laid along the outline as drawn, flattened within a sixteenth of a world unit, clockwise from
-  its point nearest the box's top left corner, and cut to a query's rectangle (`dashes`), all in
-  the node's own coordinates. `graph` keeps
+  its point nearest the box's top left corner, and cut to a query's rectangle (`dashes`), and the
+  parts the shell draws of each node shape (`parts`), each a primitive and how it is painted: a
+  content node shape's outline and the lines inside it, a note's fold and a frame's tab cut by
+  `FRAME_CUT`, the filled ones' fills, the rings, the crosses, and an actor's and an hourglass's
+  strokes, so that every radius, the ring's width, the fold, the depth, and the drawings'
+  proportions live here alone
+  ([API-bridge-hands-node-shape-parts](adr/API-bridge-hands-node-shape-parts.md)), all in the
+  node's own coordinates. `graph` keeps
   the loaded graph, node positions and sizes per slot, a node shape and an outline per node slot,
   a solid rectangle by default, by which `node_at` hits a node within its outline and its edges'
   ends on the outline lie,
@@ -171,11 +179,16 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   call names hold one, and `nodes` with the moves of the positions buffer; `index`, the grids and
   the one function that holds the rule that builds them again, called after every addition and move,
   a removal building nothing, and a rebuild building the grids from the edges as they are placed: a
-  load places every edge once, and each edit places the edges it changes; `hit`, `labels`, and
+  load (`Graph::loaded`) nests the nodes and runs the load's edits, node shapes, content,
+  divisions, and border nodes, with no edge placed and none in the edge grid, then places each
+  edge once from the boxes they left and asks the rule; each edit places the edges it changes, a
+  move into a container or out of one only the edges at what moves whose nodes then nest
+  otherwise, where the outline or one centre lets the nesting decide the path; `hit`, `labels`, and
   `query`; `resize`, the eight resize handles, whether each node is resizable and the height its
-  data gives, which `hit`'s `handle_at` reads to find a handle of the selected node within 6
-  screen pixels at the near and middle level, each node's content, its rows and padding, which
-  `set_content` puts and from which the engine gives the node its height (`NodeShape::height`) and
+  data gives, which `hit_at` reads to find a handle of the selected node within 6 screen pixels at
+  the near and middle level before every other target, in the one call the export `hit` makes,
+  each node's content, its rows and padding, which `set_content` puts and from which the engine
+  gives the node its height (`NodeShape::height`) and
   lays its regions out below its top (`top`), and the resize of a node from the box it had at the
   press by a drag of a handle, never smaller than 8 a side, than the height the node shape needs at
   the new width for the content the engine holds, an actor's and an hourglass's drawing among it,
@@ -205,16 +218,20 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   named region's band of 24 at its start, the node grown from the width its data gives and the
   height its content and its data give to what they need, undivided back to both, and the last
   region taking the rest, what each holds moved along. `division_needs` computes what a division
-  needs from its parts alone; `arrange` calls it, and so does `division_within`, which the bridge
-  asks before it divides whether the division keeps the node within the world's limit, as it asks
-  `height_within` of a node's height, neither changing the graph.
+  needs from its parts alone, and `laid_parts` lays the parts out into boxes from it; `arrange`
+  writes those boxes. Neither changing the graph, `laid_out` computes by the same two the boxes an
+  edit of a node would lay out, its own, its regions', those of the nodes its regions would move,
+  and those of the border nodes that ride any of them (`border_laid`), `divided_layout` those of a
+  division of a node that holds nothing yet, and `laid_out_load` those of a load's divisions, from
+  the canvas down, with the order in which to apply them; `height_of_node` gives a node's height.
   `move_line` moves the line after a region toward the pointer as far as `reach` lets the regions
   beside it shrink, never below 8, their bands, or the boxes of the nodes they hold, and never back
   past where it stands where a node overhangs its region, and `refit` fits the regions inside them,
   the one at the moved side of each division or all across it, keeping what they hold where it lies
   in the world, as a resize of the divided node does; `line_at` finds the line within 4 screen
-  pixels at the near and middle level, the innermost, which `hit_at` names before a connector, a
-  region hit is named as the node it divides, and `container_at` passes over a divided node or
+  pixels at the near and middle level, the innermost, which `hit_at` names after a handle and
+  before a connector, a region hit is named as the node it divides, and `container_at` passes over
+  a divided node or
   region to its regions; each walk over regions is a loop over `regions_of`, the deepest first where
   a region needs its own
   ([ARCH-regions-are-container-slots](adr/ARCH-regions-are-container-slots.md)); `borders`, the
@@ -230,11 +247,11 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   its node, at the node's rank, a container's border node among the other nodes
   ([ARCH-border-nodes-ride-sides](adr/ARCH-border-nodes-ride-sides.md)); each with its tests,
   `tests` with the graphs they build and the property tests of the
-  whole graph against a scan, and `budget`, the property test of the mesh budget. `add_node` takes
-  the free slot freed last, or a new one after the highest, and the next rank, and puts the node
-  into the grid in place; a load ranks node `i` as `i`; `add_edge` takes the edge slot freed last,
-  or a new one, and puts the edge into the lists of its ends, of a node or of the edge an end lies
-  on, and the grid in place, and `update_edge` restyles and re-places one; placing an edge
+  whole graph against a scan, and `budget`, the property test of the mesh budget. `add_node_in`
+  takes the free slot freed last, or a new one after the highest, and the next rank, and puts the
+  node into the grid in place; a load ranks node `i` as `i`; `add_edge` takes the edge slot freed
+  last, or a new one, and puts the edge into the lists of its ends, of a node or of the edge an end
+  lies on, and the grid in place, and `update_edge` restyles and re-places one; placing an edge
   re-places the edges that end on it, one level deep
   ([API-edges-dock-nodes-or-edges](adr/API-edges-dock-nodes-or-edges.md)); `remove_nodes` frees
   the node slots and those of the edges at them, `remove_edges` edge slots, each with the edges
@@ -296,27 +313,39 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   each edge's path and its bounds as of its last move, so that a query computes no bounds;
   `graph::slot` is the one conversion of a count to slots, which the bridge uses too. Only what the
   bridge uses is public; the rest is private to the crate, so that the `dead_code` lint finds what
-  only tests reach. The crate does not hold to it yet: several public functions, most in `shape`,
-  are called by no code of the bridge, `NodeShape::height` among them, which a test of `shape.rs`
-  holds public by counting a node shape's public functions of its height.
+  only tests reach: each public function and constant is called or named by code of the bridge,
+  its tests among it, and a test of `lib.rs` and one of `shape.rs` hold them to a list of those.
 - **Bridge** — `crates/engine-wasm` holds every WebAssembly export: `loadGraph` checks graph data
   and resolves edge ends to slots, takes each node's container as the slot `api` resolved and its
   mark as a container, refuses a node out of place (`invalidContainer`) once every node is checked
   and before the edges, and loads the nodes at their world positions, a sum past the world's limit
   refused as `beyondWorld`
-  ([API-bridge-columns-keep-no-size](adr/API-bridge-columns-keep-no-size.md)),
+  ([API-bridge-hands-node-shape-parts](adr/API-bridge-hands-node-shape-parts.md)),
   keeps the content of the nodes, gives each node its node shape,
   refusing content in a filled one, and makes each node as high as its node shape needs for its
   content laid out in its inner rectangle in the fonts `setFont` handed over
   ([REN-node-shapes-cover-uml](adr/REN-node-shapes-cover-uml.md)), or as the height its
   data gives where that is more, and a node without content as high as that height or as wide
   (`NodeShape::height` of `shape`, [REN-node-shapes-cover-uml](adr/REN-node-shapes-cover-uml.md)),
-  which the engine computes from the content the bridge hands it (`set_content`) and checks
-  against the world's limit (`height_within`) before the bridge hands anything over,
+  which the engine computes from the content the bridge hands it (`set_content`,
+  `height_of_node`),
   refusing a height that is not finite or not above 0 as `f32` holds it, and keeps whether each node
   is resizable, which the sizes buffer
-  holds beside the positions buffer, and a font handed over later lays every node out anew; a node
-  whose far side, by that height, lies past the world's limit is refused; `updateNode` checks a
+  holds beside the positions buffer, and a font handed over later lays every node out anew, on a
+  copy of the graph (`Graph` is `Clone` for it alone) that replaces it only where every box it
+  lays out, each node's checked by `laid_out` before its `set_content` as the nodes before it
+  laid it out, lies within the world's limit, a font refused otherwise as the `NumberError`
+  `fontBeyondWorld`, naming the slot and the axis, the fonts set back; one
+  function, `within_world`, holds every box a load, `addNode`, `updateNode`, and `setFont` would
+  lay out to
+  the world's limit before anything changes, a region's among them, whose far side `f32` may round
+  past its node's: a load each node's box as given and as its divided node grows it, then every
+  box `laid_out_load` computes before it divides any node, and each border node's where it would
+  ride, uncut (`border_laid`), before it rides; `addNode` the node's box and its regions', grown
+  by its division, and a border node's where it would ride; `updateNode` every box the engine's
+  `laid_out` computes, a border node's where it would ride at its new place, refused naming the
+  node patched and the axis passed; `updateNode`
+  checks a
   patch of a node's content, height, and whether it is resizable as a load checks them and gives
   the node the new content and its height, never less than its content, old or new, needs,
   `addNode` checks one node as a load would and returns the slot the engine chose for it, `heightOf`
@@ -357,7 +386,7 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   name whole, as one string `contentTexts` returns, cut by `contentTextBounds…`, the found edge
   slots, and the edge mesh into buffers the engine owns, the label points and the mesh's positions
   relative to the query's origin, which `originX` and `originY` read
-  ([API-bridge-columns-keep-no-size](adr/API-bridge-columns-keep-no-size.md)), and returns the
+  ([API-bridge-hands-node-shape-parts](adr/API-bridge-hands-node-shape-parts.md)), and returns the
   mesh's detail, complete or coarsened, and refuses a pixel that is not a finite number above zero,
   with where each found edge's indices start in the mesh (`meshEdgeStarts…`); `meshAt` meshes the
   edges at given node slots and the given edge slots, each once, in the rectangle, at the level, and
@@ -386,8 +415,12 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   slot of the node it rides beside its container, a container `api`'s map does not hold as
   `NO_SLOT`, `updateNode` sets a border node's `side` and `offset`, `borderOf` names where one sits,
   and `slide` drags one to the point of the outline nearest the pointer; a load, `addNode`, and
-  `updateNode` take a node's `outline` and a content row's separator byte, and `innerOf` names the
-  inner rectangle a node's content lies in, a frame's tab; `setLabelSize` takes the measure of a
+  `updateNode` take a node's `outline` and a content row's separator byte, `innerOf` names the
+  inner rectangle a node's content lies in, a frame's tab, for inspection, and `shapeOf` hands
+  back the parts of a node's node shape at its size as the generated `ShapePart` list, a frame's
+  tab laid out as `innerOf` lays it out
+  ([API-bridge-hands-node-shape-parts](adr/API-bridge-hands-node-shape-parts.md));
+  `setLabelSize` takes the measure of a
   label's pill, `labelPoint` names where a label lies, and `moveLabel` places a dragged label, each
   by its edge's slot and its place in the edge's list, one dragged beyond the world's limit
   stopping there, refuses a point that is not finite as `hit` does, and returns its path parameter
@@ -396,11 +429,13 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   of their own: `SlotError` of a slot that holds nothing, which `translate`, `place`, the removals,
   `edgesAt`, `setLabelSize`, `moveLabel`, `content`, `updateNode`, `addEdge`, `updateEdge`,
   `containerAt`, `moveInto` (wrapped in `MoveIntoRefusal`), `resizeNode`, `meshAt`,
-  `slide`, and `innerOf` throw alike, `LineRefusal` of `moveLine`'s slot that holds no node or no
+  `slide`, `innerOf`, and `shapeOf` throw alike, `LineRefusal` of `moveLine`'s slot that holds no
+  node or no
   line, and `NumberError` of a number the shell computed that an export cannot take, whose kind
   names it: `nonFinitePoint` of `hit`, `moveLabel`, `place`, `slide`, `containerAt`, and
   `resizeNode`, `invalidPixel` of `query`, `meshAt`, and `hit`,
-  `invalidFont` of `setFont`, and `nonFiniteDelta` of `translate`, which `TranslateError` names,
+  `invalidFont` and `fontBeyondWorld` of `setFont`, and `nonFiniteDelta` of `translate`, which
+  `TranslateError` names,
   never a `GraphDataProblem`
   ([API-shell-mistake-refused-as-shells](adr/API-shell-mistake-refused-as-shells.md)). The shell
   guards each such number before it calls the export. It checks the screen pixel of a query and of a
@@ -427,15 +462,27 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   node's content, `data`, the content the engine keeps, `layout`, the content as the engine's
   layout and hit test read it, `node_content`, the content as the host application's type
   describes it, and `input`, the content of a single node read through serde-wasm-bindgen;
-  `snapshot`, built for the tests alone, writes the columns the shell writes, and `tests` holds the
-  builders the tests share. Its module `kept` holds what the bridge keeps of node content between
-  calls: the content of the nodes by slot (`ContentStore`) and the buffers of what a query places
-  of it (`Drawn`). `kept` reads the types of `graph_data`, and `graph_data` names no `kept`.
+  `snapshot`, built for the tests alone, writes the columns the shell writes, `corpus` holds it to
+  the columns the shell wrote of a corpus of graph data and loads those columns, and `tests` holds
+  the builders the tests share. Its module `kept` holds what the bridge keeps of node content
+  between calls: the content of the nodes by slot (`ContentStore`) and the buffers of what a query
+  places of it (`Drawn`). `kept` reads the types of `graph_data`, and `graph_data` names no `kept`.
   `packages/comb/src/bridge` is the one module that imports the WebAssembly package and reads those
   buffers through fresh typed-array views per read
-  ([API-bridge-columns-keep-no-size](adr/API-bridge-columns-keep-no-size.md)): its
-  `columns.ts` holds the writers of a load's columns and the codes they cross as, its `index.ts` the
-  facade of the engine, which re-exports them.
+  ([API-bridge-hands-node-shape-parts](adr/API-bridge-hands-node-shape-parts.md)): its
+  `columns.ts` holds the writers of a load's columns and the codes they cross as, each by the name
+  of a variant of the bridge crate's wasm-bindgen enumerations, `SideCode`, `DivideCode`, and the
+  bits of `GivenBit` among them, its `index.ts` the facade of the engine, which re-exports them,
+  and its `corpus.ts` a corpus of graph data whose columns `bun run corpus` writes into
+  `crates/engine-wasm/src/graph_data/corpus.rs.in`, which the bridge crate's tests include and
+  `bridge/corpus.test.ts` holds to what `columns.ts` writes now. The script is `api/corpus.ts`,
+  which hands the corpus the snapshot of `api`, so that the bridge imports nothing of `api`.
+  Every answer of more than one value crosses as a generated type, `InnerRect`, `BorderPlace`,
+  `SidePlace`, `WorldPoint`, `LabelPlace`, and `Removal`, and `resizeNode` takes its box at the
+  press as a `NodeBox`, so that the bridge decodes nothing by index and holds no table of numbers
+  (`bridge/codes.test.ts`); *Exports* of
+  [API-bridge-hands-node-shape-parts](adr/API-bridge-hands-node-shape-parts.md) names every export,
+  which a test of `lib.rs` holds it to.
 - **Store** (`packages/comb/src/store`) — a vanilla Zustand store with the graph's structure, its
   nodes and edges by slot with holes at free slots, which every reader skips, the maps from node and
   edge identifiers to slots, the code units of the identifiers it holds, counted for a node and for
@@ -469,7 +516,9 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   its engine call of each move and what its release records; the first move signals as dragged the
   slots `removalOf` names, a node's content and border nodes among them, and `takenOf` says what
   takes a gesture's node. `regions.ts` holds the places of a divided node's regions, which a resize
-  and a line's drag compare at the release; no gesture imports another gesture's module;
+  and a line's drag compare at the release; no gesture imports another gesture's module, which a
+  row of `scripts/check-structure.sh` holds, every module here but `index.ts`, `gesture.ts`,
+  `guard.ts`, `drag.ts`, `regions.ts`, and `delete.ts` counted a gesture;
   `pan.ts` selects an edge on press and pans once the pointer has moved beyond the same slop, or
   clears the selection on the empty canvas and pans; `index.ts` zooms around the pointer and sets
   the cursor over what a press would hit;
@@ -563,13 +612,14 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   how much of its index buffer the syncs marked for upload until PixiJS next draws it, a hidden
   mesh, which it does not draw, included, so that a later sync and a hide in between keep that mark,
   since WebGL uploads by the range marked last. A node view draws its node shape (`drawShape`, in
-  the pooled `Graphics` that drew a node's box, the content node shapes white and bordered, their
-  outline left out or stroked in the dash segments the query laid where it is not solid and the node
-  unselected, a note's fold and a frame's tab inside, the tab as `innerOf` hands it over once the
-  frame's views no longer read the engine's buffers, the filled ones near-black, a crossed circle
-  and a cross as lines, an actor's and an hourglass's drawing stroked near-black above their
-  unbordered content, as high as the top of the inner rectangle `innerOf` hands over as it hands a
-  tab over, every polygon's stroke closed, as the Canvas 2D fallback leaves one open that is not
+  the pooled `Graphics` that drew a node's box) from the parts `shapeOf` hands over, which the
+  scene asks for each view bound, drawn, or resized anew once the views no longer read the
+  engine's buffers in the frame (`drawShapes`), and holds no number of a node shape: a content
+  node shape's outline white and bordered, left out or stroked in the dash segments the query laid
+  where it is not solid and the node unselected, the lines inside it in the border, the fills and
+  the strokes near-black, a stroke in the width the part names, the colours, the border's width,
+  and a selected node's outline the shell's, every polygon's stroke closed, as the Canvas 2D
+  fallback leaves one open that is not
   told to close, inspection reading its primitives back), the lines of its separators in another
   `Graphics` and its content ([REN-node-content-and-hits](adr/REN-node-content-and-hits.md)): each
   text a pooled `BitmapText` of its role's style where the query placed it, cut where the engine cut
@@ -615,11 +665,12 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   and an image Comb would fetch, cannot draw, that has not loaded, or whose pixels the page may not
   read, and copies the image into a canvas of its own (`api/icons.ts`), and `destroy`; `onChange`
   delivers each change the store records as a `GraphChange`
-  ([API-edits-report-division-moves](adr/API-edits-report-division-moves.md)), its positions
-  read from the engine's buffer, synchronously from one subscription to the store that tells a
-  change before the selection it cleared (`api/changes.ts`); `whenRendered` resolves once a change
-  is drawn, with one render per animation frame scheduled by `api/frames.ts`. `api/scenes.ts` is the
-  one way from a `Comb` to its scene and to the hit test its presses ask, for the testing entry.
+  ([API-edits-report-division-moves](adr/API-edits-report-division-moves.md)), a copy that holds
+  no object or array the store keeps, its positions read from the engine's buffer, synchronously
+  from one subscription to the store that tells a change before the selection it cleared
+  (`api/changes.ts`); `whenRendered` resolves once a change is drawn, with one render per
+  animation frame scheduled by `api/frames.ts`. `api/scenes.ts` is the one way from a `Comb` to
+  its scene and to the hit test its presses ask, for the testing entry.
 - **Testing entry** (`comb/testing`, `packages/comb/src/testing.ts`) — `inspect` returns what the
   scene draws, the world's layers in drawing order, each node with the layer it is drawn in, each
   node view's texts with where they lie and what of them is drawn, its icons'
@@ -694,14 +745,15 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   and effect, and a loop on Ready's left side, for which the example's Comb allows loops. Its legend
   hidden, it is edited as the others are: the palette drops each notation element, centred on the
   drop in the deepest container or region under it, which the diagram works out from its copy
-  (`Diagram.box`, `Diagram.deepestAt`), or a point on the nearest side of the node under it it may
-  ride, with its name; the sidebar edits each property the notation shows, a state's name and
-  behaviours, a submachine state's state machine, a comment's lines, the name of a point, a signal,
-  a state list, or the state machine, and a transition's trigger, guard, and effect, which its label
-  shows; a connection adds a transition docked on the outline at both ends, or a loop on the side it
-  left by, and from a comment its anchor; and Delete removes a point's name with its point and
-  refuses it alone. Chosen, the activity diagram (`src/activity-diagram.ts`) shows a load of Comb
-  from `createComb` to the first frame in the notation of UML 2.5.1 (G-20), inside the frame of its
+  (`Diagram.dropped`, `Diagram.box`, `Diagram.deepestAt`), or a point on the nearest side of the
+  node under it it may ride, with its name; the sidebar edits each property the notation shows, a
+  state's name and behaviours, a submachine state's state machine, a comment's lines, the name of a
+  point, a signal, a state list, or the state machine, and a transition's trigger, guard, and
+  effect, which its label shows; a connection adds a transition docked on the outline at both ends,
+  or a loop on the side it left by, and from a comment its anchor; and Delete removes a point's name
+  with its point and refuses it alone. Chosen, the activity diagram (`src/activity-diagram.ts`)
+  shows a load of Comb from `createComb` to the first frame in the notation of UML 2.5.1 (G-20),
+  inside the frame of its
   activity, which is divided across into the partitions of the host application, the shell, and the
   engine, named in their bands: actions and call behavior actions, a rake icon the example registers
   beside a call behavior action's name; send signal, accept event, and accept time event actions as
@@ -783,22 +835,37 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   and changed by no edit of its stereotype; and a state diagram's node's, a state or any other
   notation element of G-20's state diagram, with its state, beside the trigger, guard, and effect of
   each transition; and an activity diagram's node's, with its activity node, beside the guard and
-  weight of each flow; and a use case diagram's node's, with its node. What the diagrams share
-  stands in `src/shared.ts`, which imports no diagram's file and no diagram's file imports
-  another's: the diagram as data (`DiagramData`), the kinds of node, which the rules import, the
-  classifier, the state, the activity node, and the use case diagram's node, the classifier's
-  content (`contentOf`), the layout by rows (`laidOut`) of the class and the package diagram, and
-  the place of a border node with the node of its name beside it, which the state and the activity
-  diagram share; what the two activity diagrams share stands in `src/activity.ts`, which imports no
-  diagram's file either; the lookup of an element of the page stands in `src/element.ts`. Each
+  weight of each flow; and a use case diagram's node's, with its node. Each of these records is of
+  a family of node, the classifiers, the states, the activity nodes, or the use case diagram's
+  nodes, and each family is described in one place, the descriptor (`NodeFamily`) its file hands
+  its diagrams' descriptors, the classifiers' in `src/shared.ts` and the activity nodes' in
+  `src/activity.ts`: its kinds, the record of a kind the palette drops, the content of a record's
+  node, the nodes of a record at a place, its own and those beside it, the node beside it that
+  shows its name, the nodes that go with it alone, what of an edit the record holds where Comb took
+  it in part, the kinds that ride a border with the kinds each may ride, the kinds that land on the
+  canvas rather than in the container under the drop, the kinds whose drop adds more than one
+  record, and the icons its content names. What the diagrams share stands in `src/shared.ts`, which
+  imports no diagram's file and no diagram's file imports another's: the diagram as data
+  (`DiagramData`, one map of records by identifier), the kinds of node, which the rules import, the
+  classifier, the state, the activity node, and the use case diagram's node, the descriptors of a
+  diagram and of a family, the classifiers' family, the label texts of a transition and of a flow,
+  the layout by rows (`laidOut`) of the class and the package diagram, and the place of a border
+  node with the node of its name beside it, which the state and the activity diagram share; what the
+  two activity diagrams share stands in `src/activity.ts`, which imports no diagram's file either;
+  the lookup of an element of the page stands in `src/element.ts`. Each
   diagram is described in one place, the descriptor (`DiagramDescriptor`) its file exports: its
-  identifier and name in the choice of diagram, how it is built, its kinds of node with their names
-  in the palette and the form the sidebar edits each in, the kind a connection adds and how it
-  docks, the veto of a move into a container, the form the sidebar edits an edge in, the headings of
-  a selection, and whether the legend shows. The host application fills the choice of diagram and
-  the palette from the descriptors, and `src/diagram.ts` and `src/sidebar.ts` read the one of the
-  diagram shown instead of branching on a kind. `src/diagram.ts` keeps the example's copy of the
-  graph, the classifier or the state of each node, and the kind of each edge, each from a change
+  identifier and name in the choice of diagram, how it is built, the family of its nodes, its kinds
+  of node with their names in the palette and the form the sidebar edits each in, what its palette's
+  partition does, the kind a connection adds and how it docks, the veto of a move into a container,
+  the form the sidebar edits an edge in, the headings of a selection, and whether the legend shows.
+  The host application fills the choice of diagram and the palette from the descriptors, registers
+  the icons their families name, and imports nothing of a
+  diagram's file but its descriptor; `src/diagram.ts` and `src/sidebar.ts` read the one of the
+  diagram shown and its family instead of branching on a kind or a family, and import no diagram's
+  file and no family's: the diagram drops, edits (`Diagram.editNode`), and deletes a node of any
+  family by its descriptor alone, and the sidebar fills and edits every record by one list of
+  parts. `src/diagram.ts` keeps the example's copy of the graph, the record of each node, and the
+  kind of each edge, each from a change
   `onChange` tells or after Comb took the call that changes it, and `src/legend.ts` draws the
   legend. Its hooks stand under `window.uml`, so that it declares nothing on `window` the metric
   tree declares; Vite serves it on port 5176, the launch configuration **Example: UML** opens it,
@@ -826,9 +893,12 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   (`shaped` in `src/graph.ts`, PERF-benchmark-measures-named-graph). `bench/options.ts` reads all
   three and refuses a value it cannot take; a run records `graph`, and checks that the example
   loaded it, and the type checker holds the graphs `bench/options.ts` names to the example's
-  `GraphName`, which ARCH-one-workspace-per-example keeps from importing `bench`. After the first
-  frame and before the gestures it times the reference workload of `bench/reference.ts` in the same
-  page, which uses the browser's JavaScript, WebAssembly, and WebGL2 and none of Comb's code.
+  `GraphName`, which ARCH-one-workspace-per-example keeps from importing `bench`. `bench/options.ts`
+  alone compares a graph with the default one, the metric tree, and derives what each caller omits
+  of it: the graph of a run naming none, a file name's suffix, a refusal's words, a median's
+  `graph`, and the example's query. After the first frame and before the gestures the run times
+  the reference workload of `bench/reference.ts` in the same page, which uses the browser's
+  JavaScript, WebAssembly, and WebGL2 and none of Comb's code.
   `bench/compare.ts` compares the median of several runs with the baseline of the runner's kind, the
   CPU model the run records, and of the run's graph, in `bench/baselines/` (`<kind>.json` for the
   metric tree, `<kind>.shaped.json` for the shaped graph), with a margin of 25 %, reports a gesture
@@ -860,7 +930,8 @@ the inputs the test gave the graph and reads nothing of it; Bun tests beside the
 `*.test.ts`, the bridge's against the built WebAssembly module, the lint's rules for Comb's library
 sources in `packages/comb/src/lint.test.ts`, and those of `bench/compare.ts`, `bench/chromium.ts`,
 `bench/options.ts`, and `bench/fitted.ts` beside them, the UML example's beside its modules
-(`examples/uml/src/*.test.ts`), `modules.test.ts` holding that no diagram imports another, with
+(`examples/uml/src/*.test.ts`), `modules.test.ts` holding that the sources export only what another
+source or a test imports, with
 `bench/content.test.ts` of the content the benchmark names as loaded and `bench/workflow.test.ts`
 of the Benchmark workflow's gate, its comparison steps run with a stand-in for `bun`; browser
 tests under `examples/*/e2e`, a file for the golden path and one for each concern they verify,
@@ -1016,28 +1087,38 @@ imports past the library's entries and its engine file or imports another exampl
 (ARCH-one-workspace-per-example, API-host-hands-comb-engine), and when the render layer names
 PixiJS's `Text`, `HTMLText`, or `SplitText` or the edges layer a `Graphics`
 (REN-virtualized-nested-scene), and when its Canvas 2D fallback names `Graphics` outside its imports
-and its one field (REN-webgl2-or-canvas-fallback); it also fails a render file that imports from
-interaction by a relative path, a boundary no ADR decides, which the check holds as its own rule and
-this overview describes. `scripts/check-overview.sh` fails, naming each, where this overview holds
-no code span of its own for a method or property of the `Comb` interface, an option of
+and its one field (REN-webgl2-or-canvas-fallback). Its rule 6 holds the boundaries between modules
+as rows of a table, each a set of files and the modules they must not import, read by one reader of
+imports that knows every form of an import and a re-export, over one line or several: a render file
+imports nothing from interaction, a boundary no ADR decides, which the check holds as its own rule
+and this overview describes; no gesture imports another gesture's module
+(REN-moving-layer-moves-content); and no diagram of the UML example imports another's, what the
+diagrams share and the generic modules import none, and `main.ts` takes a diagram's descriptor
+alone of a diagram's or a family's module (G-12). A row whose files match none fails, naming the
+row; a finding ends in `[structure/boundary:imports]` or `[structure/boundary:unread]`.
+`scripts/check-overview.sh` fails, naming each, where this overview holds no code span of its own
+for a method or property of the `Comb` interface, an option of
 `CombOptions`, or a function or constant `comb/testing` exports (NUC-documents-are-fixed), and where
 it reads no names from one of those sources. `scripts/check-comment-width.sh` fails, naming the file
-and the line, on a comment line of a `.rs` or `.ts` file git lists that is wider than 100 columns,
-the width Prettier holds the code to, unless it cannot break, as a URL on a line of its own; it
-fails too where git lists no file of either language. No ADR decides it; the check holds it as its
+and the line, on a comment line wider than 100 columns, the width Prettier holds the code to, unless
+it cannot break, as a URL on a line of its own. It reads the `//` and `/*` comments of the Rust and
+TypeScript sources and of `devcontainer.json`, and the `#` comments of the shell scripts, the YAML
+files, the TOML files, the Dockerfile, and `CODEOWNERS`, of every such file git lists, the
+template's files included; a shebang and a `#` after code are no comment line. It fails too where
+git lists no Rust or no TypeScript file. No ADR decides it; the check holds it as its
 own rule and this overview describes it. `scripts/check-bundle.sh` builds the library and fails when
 its gzipped JavaScript and the engine file reach the 300 kB of Q-3, when no engine file is measured,
 when the JavaScript inlines the engine (API-host-hands-comb-engine), and when the bundle carries
 either seam of the bridge's test mode, each by a mark of its own the bridge's source names once,
 `DETACHING_MARK` in the message of `detaching` and `TRAP_EXPORT`, the name of the trap's export
-(API-bridge-columns-keep-no-size, API-trapped-engine-is-lost); it fails too when it does not
+(API-bridge-hands-node-shape-parts, API-trapped-engine-is-lost); it fails too when it does not
 recognise each in the library built in test mode, and the trap in the engine of
 `packages/comb/wasm/test-mode/`, and when that engine's generated glue differs from the production
 engine's, which the example hands it over with. The benchmark and the browser test of the built
 example fail where `testMode()` says the build runs the bridge in test mode.
 `scripts/check-dependencies.sh` fails on a lockfile of another package manager beside `bun.lock`
 (DEV-bun-vite-wasm-pack), on tsify's default or `json` features or `serde_json` in the bridge
-crate (API-bridge-columns-keep-no-size), in whatever form the entry takes, and on a listed state
+crate (API-bridge-hands-node-shape-parts), in whatever form the entry takes, and on a listed state
 library other than zustand in the library's dependency lists (ARCH-graph-in-zustand-store).
 `scripts/check-devcontainer.sh`, the template's, which `scripts/check-all.sh` and the **Checks**
 workflow run beside `scripts/check-code.sh`, fails on a host Docker socket mounted, a Feature not

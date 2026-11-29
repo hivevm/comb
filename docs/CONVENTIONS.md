@@ -58,6 +58,8 @@ skimmed. The design revision drops what prevented nothing
   that never yields, so the test hangs instead of failing.
 - **Hand the host copies.** What a change or a method gives the host application is a copy, never
   an object the store keeps, since a host that writes into it changes the graph past every check.
+  A test of `packages/comb/src/api/changes.test.ts` checks it for every kind of change `onChange`
+  delivers and for the arguments of each veto; what a method returns has no such check.
 - **Work that should not happen is pinned by a count, never by a time.** A layer, a hand-over to
   the engine, or a probe that should do nothing while the pointer moves or the view pans has a test
   that counts it across such a move (`work()` of `comb/testing`, or a count of its calls), because
@@ -336,3 +338,9 @@ skimmed. The design revision drops what prevented nothing
   checks is held to the same cases. A case expects a key, a rule identifier and a reason word that
   the message ends in, such as `[docs/adr-index:twice]`, and the data of the finding, never its
   wording, so that rewording a message breaks no port.
+- **A boundary between modules is a row of one reader.** Which module must not import which is a
+  row of rule 6 of `scripts/check-structure.sh`: a set of files, the modules they must not import,
+  and the names they may import of them. A test does not read imports for a boundary with a
+  pattern of its own: each such pattern sees a different set of the forms an import is written in.
+  A set names its files by globs, so a new file falls into it; a helper beside them is taken out by
+  name.
