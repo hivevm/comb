@@ -405,8 +405,10 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   regions, a connector where the shell asks for connectors, a label, a node, or an edge by its slot,
   or nothing, as one generated value, refusing a pixel as `query` does and a point that is not
   finite, `resizeNode` resizes a node by a handle from the box it had at the press, the height of
-  the content the engine holds the least, `regionsOf` names the regions of a divided node depth
-  first, `containerOf` names the
+  the content the engine holds the least, `givenHeight` answers the height a node is given and
+  `giveHeight` gives it one back without touching its box
+  ([API-bridge-gives-height-back](adr/API-bridge-gives-height-back.md)), `regionsOf` names the
+  regions of a divided node depth first, `containerOf` names the
   container a node lies in, where a division chose it, `regionSize` the size a region holds apart
   from its extent, `moveLine` moves the line
   after a region, `bandName` cuts a region's name to its band in the font of `title`,
@@ -434,12 +436,14 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   of their own: `SlotError` of a slot that holds nothing, which `translate`, `place`, the removals,
   `edgesAt`, `setLabelSize`, `moveLabel`, `content`, `updateNode`, `addEdge`, `updateEdge`,
   `containerAt`, `moveInto` (wrapped in `MoveIntoRefusal`), `resizeNode`, `meshAt`,
-  `slide`, `innerOf`, and `shapeOf` throw alike, `LineRefusal` of `moveLine`'s slot that holds no
-  node or no
+  `slide`, `giveHeight`, `innerOf`, and `shapeOf` throw alike, `LineRefusal` of `moveLine`'s slot
+  that holds no node or no
   line, and `NumberError` of a number the shell computed that an export cannot take, whose kind
   names it: `nonFinitePoint` of `hit`, `moveLabel`, `place`, `slide`, `containerAt`, and
   `resizeNode`, `invalidPixel` of `query`, `meshAt`, and `hit`,
-  `invalidFont` and `fontBeyondWorld` of `setFont`, and `nonFiniteDelta` of `translate`, which
+  `invalidFont` and `fontBeyondWorld` of `setFont`, `invalidHeight` of `giveHeight`, for a height
+  that is not finite or not above zero, and its `heightBeyondWorld`, for one that puts the node's
+  far side past the world's limit, and `nonFiniteDelta` of `translate`, which
   `TranslateError` names,
   never a `GraphDataProblem`
   ([API-shell-mistake-refused-as-shells](adr/API-shell-mistake-refused-as-shells.md)). The shell
@@ -548,9 +552,11 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   engine's `resizeNode` the box the node had at the press and the drag from it on every move, and
   signals the node and what it holds as dragged, as a drag of a container does; its release
   records `nodeResized` once, with the nodes that lie directly in it where its left or top side
-  moved, unless no box and no region's size changed, and of a divided node with the regions whose
-  size, as the engine holds it (`regionSize`), changed and the nodes in a region whose top left
-  corner moved. `region-line.ts`: a press on the line between two
+  moved, unless no box and no region's size changed, when it gives the node back through
+  `giveHeight` the height `givenHeight` read at the press, and of a divided node with the
+  regions whose size, as the engine holds it (`regionSize`), changed and the nodes in a region
+  whose top left corner moved; a patch of the node's height ends the resize as a load or a removal
+  of the node does, with nothing given back. `region-line.ts`: a press on the line between two
   regions hands the engine's `moveLine` the line's place at the press moved by the drag on every
   move, signals the divided node and what it holds as dragged, and records `regionsMoved` once at
   the release where a region's size changed, with the nodes in a region whose top left corner

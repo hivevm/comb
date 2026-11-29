@@ -70,6 +70,13 @@ pub enum NumberError {
     /// limit, `field` naming the axis passed, `width` or `height` (ARCH-one-workspace-per-example,
     /// *World*).
     FontBeyondWorld { slot: u32, field: String },
+    /// A height of `giveHeight` that is NaN, infinite, or not above 0
+    /// (API-bridge-gives-height-back).
+    InvalidHeight,
+    /// A height of `giveHeight` that would put the far side of the node in `slot`, its `y` plus
+    /// the height, past the world's limit, as a load refuses it as `beyondWorld` naming `height`
+    /// (API-bridge-gives-height-back, ARCH-one-workspace-per-example, *World*).
+    HeightBeyondWorld { slot: u32 },
 }
 
 /// The refusal of `translate`'s delta, under the name it had before `NumberError` held it. A slot
@@ -1389,6 +1396,46 @@ impl Engine {
         self.resize(slot, handle.into(), &from, [dx, dy])
     }
 
+    /// The height the node in `slot` is given, by its data, a patch, or a resize, none where it is
+    /// given none or the slot holds no node: what a resize released on the box it began at gives
+    /// back through `giveHeight` (API-bridge-gives-height-back).
+    #[wasm_bindgen(js_name = givenHeight)]
+    pub fn given_height(&self, slot: u32) -> Option<f32> {
+        trap::spring();
+        self.graph
+            .holds_node(slot)
+            .then(|| self.graph.given_height(slot))
+            .flatten()
+    }
+
+    /// Gives the node in `slot` the height `given`, or none, as the height its data gives, its box
+    /// and whether it is resizable as they are: a resize released on the box it began at gives
+    /// back the height `givenHeight` read at the press, so that it changes nothing the host
+    /// application is not told (API-bridge-gives-height-back). A slot that holds no node throws a
+    /// `SlotError`; a height that is NaN, infinite, or not above 0 a `NumberError`
+    /// `invalidHeight`; and one that puts the node's far side past the world's limit a
+    /// `NumberError` `heightBeyondWorld`, by the check a load refuses it by. Each changes nothing.
+    #[wasm_bindgen(js_name = giveHeight)]
+    pub fn give_height(&mut self, slot: u32, given: Option<f32>) -> Result<(), CallRefusal> {
+        trap::spring();
+        if !self.graph.holds_node(slot) {
+            return Err(CallRefusal::Slot(SlotError::NoNode { slot }));
+        }
+        if let Some(height) = given {
+            if !(height.is_finite() && height > 0.0) {
+                return Err(NumberError::InvalidHeight.into());
+            }
+            let at = slot as usize * 2;
+            let place = [self.graph.positions()[at], self.graph.positions()[at + 1]];
+            let width = self.graph.sizes()[at];
+            within_world("", place, [width, height], Naming::Own)
+                .map_err(|_| NumberError::HeightBeyondWorld { slot })?;
+        }
+        let resizable = self.graph.is_resizable(slot);
+        self.graph.set_sizing(slot, given, resizable)?;
+        Ok(())
+    }
+
     /// The regions of the node or region in `slot`, at every depth, each followed by its own, in
     /// the order of each division (ARCH-regions-are-container-slots); none for a slot that holds
     /// no node.
@@ -2657,12 +2704,27 @@ pub(crate) mod tests {
 
     #[test]
     fn the_adr_names_every_export_of_the_bridge_crate_and_no_other() {
-        // Verifies: API-bridge-hands-node-shape-parts
+        // Verifies: API-bridge-hands-node-shape-parts, API-bridge-gives-height-back
         // An export the ADR does not name departs from it unseen, as `kept` once did, and one the
-        // ADR names that the crate does not export leaves the clause untrue.
-        let adr = include_str!("../../../docs/adr/API-bridge-hands-node-shape-parts.md");
+        // ADR names that the crate does not export leaves the clause untrue. The exports are those
+        // of API-bridge-gives-height-back, which restates the ADR in force with `givenHeight` and
+        // `giveHeight` added and no other change of *Exports* or *Codes*, as the first asserts.
+        let adr = include_str!("../../../docs/adr/API-bridge-gives-height-back.md");
         let named = clause(adr, "- **Exports:**", "- **Origin:**");
         let codes = clause(adr, "- **Codes:**", "- **Errors:**");
+        let restated = include_str!("../../../docs/adr/API-bridge-hands-node-shape-parts.md");
+        let added = clause(adr, "  - `givenHeight(slot)`", "  - `regionsOf(slot)`");
+        assert!(added.contains("`giveHeight(slot, given)`"), "{added}");
+        assert_eq!(
+            clause(restated, "- **Exports:**", "- **Origin:**"),
+            named.replacen(added, "", 1),
+            "*Exports* of the two ADRs beyond the given height"
+        );
+        assert_eq!(
+            clause(restated, "- **Codes:**", "- **Errors:**"),
+            codes,
+            "*Codes* of the two ADRs"
+        );
         let Exported { calls, enums } = exports();
         for expected in [
             "textLimit",
@@ -2767,7 +2829,7 @@ pub(crate) mod tests {
     /// The engine of nodes a, b, and c, edge a-b, and freed slots of each kind that held what an
     /// export reads, with the batch it was loaded from: node 2, c, which held content and was
     /// resizable, with its border node 3 and its edges 1 and 2, the second of a measured label,
-    /// and node 4, divided into regions 5 and 6.
+    /// and node 4, divided into regions 5 and 6; each node and region given a height of 90.
     fn freed() -> (Engine, GraphBatch) {
         use comb_engine::geometry::{Side as BoxSide, Sides};
         use comb_engine::graph::{EdgeSpec, End, LabelPlacement};
@@ -2803,7 +2865,7 @@ pub(crate) mod tests {
             Ok(3)
         );
         assert_eq!(graph.attach(3, 2, BoxSide::Right, 10.0), Ok(10.0));
-        graph.set_sizing(2, None, true).unwrap();
+        graph.set_sizing(2, Some(90.0), true).unwrap();
         assert_eq!(
             graph.add_node_in(CANVAS, false, [0.0, 400.0, 300.0, 200.0]),
             Ok(4)
@@ -2820,6 +2882,10 @@ pub(crate) mod tests {
             comb_engine::graph::RegionSlots::Added,
         );
         assert_eq!(divided.unwrap().regions, [5, 6]);
+        for slot in [3, 4, 5, 6] {
+            graph.set_sizing(slot, Some(90.0), false).unwrap();
+        }
+        assert_eq!(engine.given_height(4), Some(90.0));
         assert_eq!(
             engine.nodes_removed(&[2, 4]),
             Ok(Removal::of(&[2, 4, 5, 6, 3], &[1, 2]))
@@ -2886,6 +2952,19 @@ pub(crate) mod tests {
                 let pressed = engine.hit_of(at, 1.0, DetailLevel::Near, false, Some(slot));
                 assert_eq!(pressed, Hit::None, "{at:?}");
             }
+        }
+    }
+
+    #[test]
+    fn a_freed_node_slot_has_no_height_given_and_takes_none_as_one_beyond_the_graph() {
+        // Verifies: ARCH-engine-edits-nested-graph, API-bridge-gives-height-back
+        // Each freed slot held a height given, which it answers for no more.
+        let (mut engine, _) = freed();
+        for slot in [2, 3, 4, 5, 6, 99] {
+            assert_eq!(engine.given_height(slot), None);
+            let no_node = Err(CallRefusal::Slot(SlotError::NoNode { slot }));
+            assert_eq!(engine.give_height(slot, None), no_node);
+            assert_eq!(engine.give_height(slot, Some(90.0)), no_node);
         }
     }
 
@@ -3137,6 +3216,93 @@ pub(crate) mod tests {
             engine.parts_of(0),
             Err(CallRefusal::Slot(SlotError::NoNode { slot: 0 }))
         );
+    }
+
+    /// Node `b`, slot 1, 300 wide, of one title and given no height, resizable, with `change`
+    /// made to it, dragged by its bottom down by 40 and back, which leaves it a height given;
+    /// with the height it was given at the press.
+    fn resized_by_its_bottom(change: impl FnOnce(&mut NodeInput)) -> (Engine, Option<f32>) {
+        use graph_data::tests::{a_and, content, load_into, text};
+        let mut engine = fonted();
+        let nodes = a_and(|n| {
+            n.width = 300.0.into();
+            n.resizable = Some(true).into();
+            n.content = content(&[&[text(RoleCode::Title, "Load")]]).into();
+            change(n);
+        });
+        let edges = graph_data::OwnedEdgeColumns::of([]);
+        assert_eq!(load_into(&mut engine, &nodes, &edges), Ok(2));
+        let given = engine.given_height(1);
+        let [x, y] = [0, 1].map(|i| f64::from(engine.graph.positions()[2 + i]));
+        let [w, h] = [0, 1].map(|i| f64::from(engine.graph.sizes()[2 + i]));
+        let from = NodeBox::of([x, y, w, h]);
+        for by in [[0.0, 40.0], [0.0, 0.0]] {
+            assert_eq!(engine.resize(1, Handle::Bottom, &from, by), Ok(()));
+        }
+        assert!(engine.given_height(1).is_some());
+        (engine, given)
+    }
+
+    #[test]
+    fn a_height_given_back_after_a_resize_leaves_the_box_and_whether_it_is_resizable() {
+        // Verifies: API-bridge-gives-height-back
+        use comb_engine::geometry::WORLD_LIMIT;
+        let (mut engine, given) = resized_by_its_bottom(|_| {});
+        assert_eq!(given, None);
+        let sizes = engine.graph.sizes().to_vec();
+        // The least height above 0, and the one whose far side lies on the world's limit.
+        let least = f32::from_bits(1);
+        let limit = WORLD_LIMIT as f32;
+        for given in [None, Some(least), Some(limit), Some(90.0)] {
+            assert_eq!(engine.give_height(1, given), Ok(()), "{given:?}");
+            assert_eq!(engine.given_height(1), given);
+            assert_eq!(engine.graph.sizes(), sizes.as_slice());
+        }
+        assert!(engine.graph.is_resizable(1));
+    }
+
+    #[test]
+    fn a_height_given_back_that_is_not_above_zero_or_reaches_past_the_world_is_refused() {
+        // Verifies: API-bridge-gives-height-back
+        use comb_engine::geometry::WORLD_LIMIT;
+        let (mut engine, _) = resized_by_its_bottom(|_| {});
+        let kept = engine.given_height(1);
+        let sizes = engine.graph.sizes().to_vec();
+        let invalid = Err(CallRefusal::Number(NumberError::InvalidHeight));
+        for given in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY, 0.0, -0.0, -1.0] {
+            assert_eq!(engine.give_height(1, Some(given)), invalid, "{given}");
+        }
+        // The node lies at y 0: a far side just past the world's limit, and far past it.
+        let beyond = Err(CallRefusal::Number(NumberError::HeightBeyondWorld {
+            slot: 1,
+        }));
+        for given in [(WORLD_LIMIT as f32).next_up(), f32::MAX] {
+            assert_eq!(engine.give_height(1, Some(given)), beyond, "{given}");
+        }
+        assert_eq!(engine.given_height(1), kept);
+        assert_eq!(engine.graph.sizes(), sizes.as_slice());
+    }
+
+    #[test]
+    fn a_node_near_the_far_end_of_the_world_takes_back_a_height_past_its_limit() {
+        // Verifies: API-bridge-gives-height-back
+        use comb_engine::geometry::WORLD_LIMIT;
+        // Node `b` at y -WORLD_LIMIT, given twice the limit, which a load takes since its far
+        // side lies on the limit; a resize there leaves it a height given past the limit too.
+        let limit = WORLD_LIMIT as f32;
+        let (mut engine, given) = resized_by_its_bottom(|n| {
+            n.y = (-WORLD_LIMIT).into();
+            n.height = Some(2.0 * WORLD_LIMIT).into();
+        });
+        assert_eq!(given, Some(2.0 * limit));
+        assert_eq!(engine.give_height(1, given), Ok(()));
+        assert_eq!(engine.given_height(1), given);
+        let past = (2.0 * limit).next_up();
+        let beyond = Err(CallRefusal::Number(NumberError::HeightBeyondWorld {
+            slot: 1,
+        }));
+        assert_eq!(engine.give_height(1, Some(past)), beyond);
+        assert_eq!(engine.given_height(1), given);
     }
 
     #[test]

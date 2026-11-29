@@ -667,6 +667,68 @@ test("a content patch of a node given a height tells the height the engine holds
   expect(heights().copy).toEqual({ n: raised.engine.n, w: undefined });
 });
 
+test("a resize released on the box it began at gives the node back the height it was given at the press, so that a later edit changes nothing the host is not told", () => {
+  // Verifies: API-bridge-gives-height-back
+  // Verifies: API-edits-report-division-moves, API-export-apply-change
+  const { host, store, bridge, context, copy, told } = comb();
+  // `v` given no height, `g` given one below what its content needs; each with a twin never
+  // resized.
+  for (const id of ["v", "v twin"])
+    host.addNode({ id, x: 0, y: 900, width: 80, content: tall(id), resizable: true });
+  for (const id of ["g", "g twin"])
+    host.addNode({ id, x: 0, y: 900, width: 80, height: 10, content: tall(id), resizable: true });
+  const slot = (id: string) => store.getState().slots.get(id)!;
+  const heightOf = (id: string) => bridge.nodeBuffers().sizes[slot(id) * 2 + 1]!;
+  told.length = 0;
+  for (const id of ["v", "g"]) {
+    const gesture = resize(context, { kind: "handle", slot: slot(id), handle: "bottom" }, 0, 0)!;
+    gesture.move(0, 40);
+    gesture.move(0, 0);
+    gesture.end(true);
+  }
+  expect(told).toEqual([]);
+  // Content that needs less: each lays out as its twin does, as a load of the copy would.
+  for (const id of ["v", "v twin", "g", "g twin"]) host.updateNode(id, { content: titled(id) });
+  expect([heightOf("v"), heightOf("g")]).toEqual([heightOf("v twin"), heightOf("g twin")]);
+  const kept = (id: string) => copy.nodes.find((node) => node.id === id)!.height;
+  expect([kept("v"), kept("g")]).toEqual([undefined, heightOf("g")]);
+});
+
+test("a resize released where it began gives back a height past the world's limit that a node near its far end holds", () => {
+  // Verifies: API-bridge-gives-height-back
+  const { host, store, bridge, context, told } = comb();
+  // At y -2^120, the world's limit, a height of 2^121 puts the far side on the limit.
+  const [y, height] = [-(2 ** 120), 2 ** 121];
+  host.addNode({ id: "far", x: 0, y, width: 80, height, content: titled("far"), resizable: true });
+  const slot = store.getState().slots.get("far")!;
+  told.length = 0;
+  const gesture = resize(context, { kind: "handle", slot, handle: "bottom" }, 0, 0)!;
+  gesture.move(0, 40);
+  gesture.move(0, 0);
+  expect(() => gesture.end(true)).not.toThrow();
+  expect(told).toEqual([]);
+  expect(bridge.givenHeight(slot)).toBe(height);
+});
+
+test("a patch of a node's height during its resize takes the gesture, which gives nothing back", () => {
+  // Verifies: API-bridge-gives-height-back
+  const { host, store, bridge, context, told } = comb();
+  host.addNode({ id: "r", x: 0, y: 900, width: 80, content: titled("r"), resizable: true });
+  const slot = store.getState().slots.get("r")!;
+  told.length = 0;
+  const gesture = resize(context, { kind: "handle", slot, handle: "bottom" }, 0, 0)!;
+  gesture.move(0, 40);
+  // A patch of its content leaves the given height to the release; one of its height does not.
+  host.updateNode("r", { content: tall("r") });
+  expect(gesture.taken(store.getState())).toBe(false);
+  host.updateNode("r", { height: 300 });
+  expect(gesture.taken(store.getState())).toBe(true);
+  gesture.drop();
+  expect(store.getState().dragged).toBeNull();
+  expect(bridge.givenHeight(slot)).toBe(300);
+  expect(told.map((change) => change.kind)).toEqual(["nodeUpdated", "nodeUpdated"]);
+});
+
 test(
   "the copy applyChange keeps shares no object with the store, nor with a change it was handed",
   () => {

@@ -475,6 +475,15 @@ export interface Bridge {
    *  (API-edits-report-division-moves). Throws a `SlotError`, and a `NumberError`
    *  `nonFinitePoint` for a box or a drag that is not finite, before anything changes. */
   resizeNode(slot: number, handle: ResizeHandle, from: NodeBox, dx: number, dy: number): void;
+  /** The height the node in `slot` is given, by its data, a patch, or a resize, none where it is
+   *  given none or the slot holds no node (API-bridge-gives-height-back). */
+  givenHeight(slot: number): number | undefined;
+  /** Gives the node in `slot` the height `given`, or none, its box as it is: a resize released on
+   *  the box it began at gives back what `givenHeight` read at the press
+   *  (API-bridge-gives-height-back). Throws a `SlotError`, and a `NumberError` `invalidHeight`
+   *  for a height that is not a finite number above 0 and at most the world's limit, before
+   *  anything changes. */
+  giveHeight(slot: number, given: number | undefined): void;
   /** What a press at the world point `(x, y)` hits where a screen pixel is `pixel` world units,
    *  at `level`: at the near and the middle level a resize handle of the node in `selected`, the
    *  selected node, where it is resizable, within 6 screen pixels; else where `connectors` asks
@@ -949,6 +958,8 @@ function engineBridge(memory: WebAssembly.Memory): Bridge {
     positions: () => f32(engine.positionsPtr(), engine.positionsLen()),
     nodeBuffers: () => nodeBuffersOf(engine, f32),
     resizeNode: (slot, handle, from, dx, dy) => engine.resizeNode(slot, handle, from, dx, dy),
+    givenHeight: (slot) => engine.givenHeight(slot),
+    giveHeight: (slot, given) => engine.giveHeight(slot, given),
     hit: (x, y, pixel, level, connectors, selected) =>
       engine.hit(x, y, pixel, LEVELS[level], connectors, selected),
     drawnEdges() {

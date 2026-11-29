@@ -1784,8 +1784,8 @@ describe("bridge removals", () => {
 });
 
 describe("the numbers the shell computes", () => {
-  test("a point, a pixel, or a delta an export cannot take crosses as a NumberError of its kind", () => {
-    // Verifies: API-shell-mistake-refused-as-shells
+  test("a point, a pixel, a delta, or a height an export cannot take crosses as a NumberError of its kind", () => {
+    // Verifies: API-shell-mistake-refused-as-shells, API-bridge-gives-height-back
     bridge.loadGraph(row(2));
     const refused = (call: () => unknown) => {
       try {
@@ -1807,6 +1807,13 @@ describe("the numbers the shell computes", () => {
         kind: "nonFiniteDelta",
       });
     }
+    for (const bad of [Number.NaN, Infinity, 0, -1])
+      expect(refused(() => bridge.giveHeight(0, bad))).toEqual({ kind: "invalidHeight" });
+    // Node 0 lies at y 0: a height of 2^121 puts its far side past the world's limit, 2^120.
+    expect(refused(() => bridge.giveHeight(0, 2 ** 121))).toEqual({
+      kind: "heightBeyondWorld",
+      slot: 0,
+    });
     for (const bad of [0, -1]) {
       expect(refused(() => bridge.hit(0, 0, bad, "near", true))).toEqual(pixel);
       expect(refused(() => bridge.query(everywhere, "near", bad, 0))).toEqual(pixel);
