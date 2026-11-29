@@ -128,8 +128,10 @@ pub(crate) enum Naming {
 /// by `naming` (ARCH-one-workspace-per-example, *World*). The far side is compared as `size >
 /// limit - at`, which `f64` holds exactly where it matters: a size of hundreds of units past an
 /// `at` on the limit, which `at + size` would round back onto it; a size that is not a number is
-/// refused too. The one check of a node's box against the world's limit, which a load, `addNode`,
-/// and `updateNode` reach for every box they would lay out.
+/// refused too, and so is a negative size, whose far side lies before its place, which no box the
+/// engine lays out has (the human's decision of 2026-11-29). The one check of a node's box against
+/// the world's limit, which a load, `addNode`, and `updateNode` reach for every box they would lay
+/// out.
 pub(crate) fn within_world(
     id: &str,
     at: [f32; 2],
@@ -139,7 +141,7 @@ pub(crate) fn within_world(
     let at = at.map(f64::from);
     let size = size.map(f64::from);
     let placed = |axis: usize| at[axis].is_finite() && at[axis].abs() <= WORLD_LIMIT;
-    let reaches = |axis: usize| size[axis] <= WORLD_LIMIT - at[axis];
+    let reaches = |axis: usize| size[axis] >= 0.0 && size[axis] <= WORLD_LIMIT - at[axis];
     let field = [
         ("x", 0, false),
         ("y", 1, false),
@@ -928,6 +930,35 @@ mod tests {
             Err(beyond(GraphList::Nodes, "n", "height"))
         );
         assert_eq!(graph.nodes_in_use(), 1);
+    }
+
+    #[test]
+    fn a_box_of_negative_size_is_refused_by_the_check_of_the_world_naming_its_field() {
+        // Verifies: ARCH-one-workspace-per-example
+        // Its far side lies before its place and so before the limit; refused all the same (the
+        // human's decision of 2026-11-29). A size of 0, negative zero among them, is taken.
+        let refused = |field: &str| {
+            Err(GraphDataProblem::BeyondWorld {
+                list: GraphList::Nodes,
+                id: "n".into(),
+                field: field.into(),
+                limit: WORLD_LIMIT,
+            })
+        };
+        let cases = [
+            ([-1.0, 5.0], Naming::Own, refused("width")),
+            ([5.0, -2.97e28], Naming::Own, refused("height")),
+            ([-1.0, -1.0], Naming::Axis, refused("width")),
+            ([5.0, -f32::MIN_POSITIVE], Naming::Axis, refused("height")),
+            ([0.0, -0.0], Naming::Own, Ok(())),
+        ];
+        for (size, naming, outcome) in cases {
+            assert_eq!(
+                within_world("n", [1e35, 0.0], size, naming),
+                outcome,
+                "{size:?}"
+            );
+        }
     }
 
     #[test]

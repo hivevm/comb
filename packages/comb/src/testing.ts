@@ -1,7 +1,7 @@
 // The testing entry, `comb/testing`: what the canvas draws, for tests, benchmarks, and tooling,
 // which of its layers it shows, for reference images, and the transform between world and screen.
 // Its shape follows the scene and changes with it, outside the stable interface of `comb`.
-import type { GlBuffer, Matrix, WebGLRenderer } from "pixi.js";
+import type { Buffer, Matrix, WebGLRenderer } from "pixi.js";
 import type { Comb } from "./api";
 import { scenes } from "./api/scenes";
 import { bridgeCalls, TEST_MODE, trapNextCall, type Hit, type Rect } from "./bridge";
@@ -71,11 +71,10 @@ export function renderCount(comb: Comb): number {
  *
  *  The GPU numbers are counted at the WebGL context, so that they hold whatever PixiJS does: GPU
  *  buffers created, buffer storage allocated (a buffer created or grown), bytes uploaded into
- *  buffers, and texture uploads. The bytes of the edge mesh are counted by Comb, from what it
- *  hands PixiJS and nothing internal to PixiJS: at each draw of the mesh, the bytes of the last
- *  span of each of its buffers marked for upload since the draw before. A resize is a buffer of
- *  the edge mesh given data of another length, which PixiJS reports so that a renderer replaces
- *  the GPU buffer. */
+ *  buffers, and texture uploads. The bytes of the edge mesh are those of the uploads whose source
+ *  data is an array of the query's edge mesh, told at each call by the arrays its buffers hold
+ *  (REN-moving-layer-uploads-each-change). A resize is a buffer of the edge mesh given data of
+ *  another length, which PixiJS reports so that a renderer replaces the GPU buffer. */
 export interface Work {
   buffersCreated: number;
   bufferAllocations: number;
@@ -95,12 +94,13 @@ export class UncountedRendererError extends Error {
   }
 }
 
-type Counts = Omit<Work, "viewsCreated" | "meshBytesUploaded"> & {
-  /** The edges layer, checked at the first call of `work`, and what its mesh had uploaded then,
-   *  from which `work` counts. */
-  edges: EdgesContainer;
-  meshBytesBefore: number;
-};
+interface Counts {
+  /** What `work` reports of the GPU. */
+  gpu: Omit<Work, "viewsCreated">;
+  /** The GPU buffer into which the context last saw the edge mesh's indices uploaded, through
+   *  `ELEMENT_ARRAY_BUFFER` or `COPY_WRITE_BUFFER`; none before. */
+  indexBuffer: WebGLBuffer | null;
+}
 
 const counted = new WeakMap<Comb, Counts>();
 
@@ -113,23 +113,44 @@ function bytesOf(data: unknown, offset = 0, length = 0): number {
   return length > 0 ? length * element : data.byteLength - offset * element;
 }
 
-/** Counts the calls of `renderer`'s WebGL context into `counts`, from now on. Both buffer upload
- *  calls take the offset and the length of their data, in elements, fourth and fifth. */
-function countCalls(renderer: WebGLRenderer, counts: Counts): void {
+/** Counts the calls of `renderer`'s WebGL context into `counts`, from now on, those uploading
+ *  from an array of `edges` into its counts of the mesh too. Both buffer upload calls take the
+ *  offset and the length of their data, in elements, fourth and fifth. */
+function countCalls(renderer: WebGLRenderer, edges: EdgesContainer, counts: Counts): void {
   const { gl } = renderer;
   const { createBuffer, bufferData, bufferSubData } = gl;
+  const { attributes, indexBuffer } = edges.geometry;
+  const holds = (buffer: Buffer, data: ArrayBufferView) => buffer.data?.buffer === data.buffer;
+  /** Counts an upload of `bytes` from `data` through `target`: the mesh's, where `data` views
+   *  an array a buffer of the mesh holds now, and its indices', where that is the index buffer. */
+  const uploaded = (target: unknown, data: unknown, bytes: number) => {
+    counts.gpu.bytesUploaded += bytes;
+    if (!ArrayBuffer.isView(data)) return;
+    if (holds(indexBuffer, data)) {
+      counts.gpu.meshBytesUploaded += bytes;
+      const binding =
+        target === gl.ELEMENT_ARRAY_BUFFER
+          ? gl.ELEMENT_ARRAY_BUFFER_BINDING
+          : target === gl.COPY_WRITE_BUFFER
+            ? gl.COPY_WRITE_BUFFER_BINDING
+            : undefined;
+      if (binding !== undefined) counts.indexBuffer = gl.getParameter(binding) as WebGLBuffer;
+    } else if (Object.values(attributes).some((attribute) => holds(attribute.buffer, data))) {
+      counts.gpu.meshBytesUploaded += bytes;
+    }
+  };
   type Args = [unknown, unknown, unknown, number?, number?];
   gl.createBuffer = function (this: WebGL2RenderingContext) {
-    counts.buffersCreated += 1;
+    counts.gpu.buffersCreated += 1;
     return createBuffer.call(this);
   };
   gl.bufferData = function (this: WebGL2RenderingContext, ...args: Args) {
-    counts.bufferAllocations += 1;
-    counts.bytesUploaded += bytesOf(args[1], args[3], args[4]);
+    counts.gpu.bufferAllocations += 1;
+    uploaded(args[0], args[1], bytesOf(args[1], args[3], args[4]));
     return Reflect.apply(bufferData, this, args);
   } as typeof bufferData;
   gl.bufferSubData = function (this: WebGL2RenderingContext, ...args: Args) {
-    counts.bytesUploaded += bytesOf(args[2], args[3], args[4]);
+    uploaded(args[0], args[2], bytesOf(args[2], args[3], args[4]));
     return Reflect.apply(bufferSubData, this, args);
   } as typeof bufferSubData;
   for (const name of [
@@ -145,38 +166,47 @@ function countCalls(renderer: WebGLRenderer, counts: Counts): void {
       this: WebGL2RenderingContext,
       ...args: unknown[]
     ) {
-      counts.textureUploads += 1;
+      counts.gpu.textureUploads += 1;
       return Reflect.apply(upload, this, args);
     };
   }
+}
+
+/** The counts of the canvas of `comb`, its WebGL context wrapped at the first call for it.
+ *  Throws `UncountedRendererError` where it draws without WebGL. */
+function countsOf(comb: Comb): Counts {
+  const scene = sceneOf(comb);
+  const counts = counted.get(comb);
+  if (counts) return counts;
+  const { renderer } = scene.app;
+  const { edges } = scene;
+  if (renderer.name !== "webgl" || !(edges instanceof EdgesContainer)) {
+    throw new UncountedRendererError(renderer.name);
+  }
+  const fresh: Counts = {
+    gpu: {
+      buffersCreated: 0,
+      bufferAllocations: 0,
+      bufferResizes: 0,
+      bytesUploaded: 0,
+      meshBytesUploaded: 0,
+      textureUploads: 0,
+    },
+    indexBuffer: null,
+  };
+  const { attributes, indexBuffer } = edges.geometry;
+  const mesh = new Set([...Object.values(attributes).map((a) => a.buffer), indexBuffer]);
+  countCalls(renderer as WebGLRenderer, edges, fresh);
+  for (const buffer of mesh) buffer.on("change", () => (fresh.gpu.bufferResizes += 1));
+  counted.set(comb, fresh);
+  return fresh;
 }
 
 /** What the canvas of `comb` has done so far; see `Work`. Throws `UncountedRendererError` where
  *  it draws without WebGL. */
 export function work(comb: Comb): Work {
   const scene = sceneOf(comb);
-  let counts = counted.get(comb);
-  if (!counts) {
-    const { renderer } = scene.app;
-    const { edges } = scene;
-    if (renderer.name !== "webgl" || !(edges instanceof EdgesContainer)) {
-      throw new UncountedRendererError(renderer.name);
-    }
-    const fresh: Counts = {
-      buffersCreated: 0,
-      bufferAllocations: 0,
-      bufferResizes: 0,
-      bytesUploaded: 0,
-      textureUploads: 0,
-      edges,
-      meshBytesBefore: edges.uploaded(),
-    };
-    const { attributes, indexBuffer } = edges.geometry;
-    const mesh = new Set([...Object.values(attributes).map((a) => a.buffer), indexBuffer]);
-    countCalls(renderer as WebGLRenderer, fresh);
-    for (const buffer of mesh) buffer.on("change", () => (fresh.bufferResizes += 1));
-    counted.set(comb, (counts = fresh));
-  }
+  const { gpu } = countsOf(comb);
   const { nodes, labels, particles, containerNodes, containerParticles } = scene;
   const viewsCreated =
     nodes.created +
@@ -184,9 +214,7 @@ export function work(comb: Comb): Work {
     particles.created +
     containerNodes.created +
     containerParticles.created;
-  const { edges, meshBytesBefore, ...gpu } = counts;
-  const meshBytesUploaded = edges.uploaded() - meshBytesBefore;
-  return { ...gpu, meshBytesUploaded, viewsCreated };
+  return { ...gpu, viewsCreated };
 }
 
 /** The screen point, relative to the canvas, of every vertex the edge mesh of `comb` draws, `x, y`
@@ -227,9 +255,11 @@ export function edgeVertices(comb: Comb): Float64Array {
 type Six = [number, number, number, number, number, number];
 
 /** The indices the GPU buffer of the edge mesh of `comb` holds, read back from it: what the mesh
- *  draws, whatever was marked for upload; none before PixiJS made that buffer, which this does
- *  not make, since a buffer bound first to a copy target can never hold indices. Read through the
- *  copy target, so that the binding of the vertex array PixiJS keeps stays as it is, and the copy
+ *  draws, whatever was marked for upload. The buffer is the one into which the WebGL context,
+ *  wrapped as `work` wraps it, last saw the mesh's indices uploaded, through either target
+ *  PixiJS uploads them by (REN-moving-layer-uploads-each-change). The first call for a canvas
+ *  starts the wrap, and none is read before the context saw such an upload. Read through the copy
+ *  target, so that the binding of the vertex array PixiJS keeps stays as it is, and the copy
  *  target's binding is restored. Throws `UncountedRendererError` without WebGL2. */
 export function gpuEdgeIndices(comb: Comb): Uint32Array {
   const { app, edges } = sceneOf(comb);
@@ -242,11 +272,12 @@ export function gpuEdgeIndices(comb: Comb): Uint32Array {
   ) {
     throw new UncountedRendererError(renderer.name);
   }
-  const made = edges.geometry.indexBuffer._gpuData[renderer.uid] as GlBuffer | undefined;
-  if (!made) return new Uint32Array(0);
-  const indices = new Uint32Array(made.byteLength / Uint32Array.BYTES_PER_ELEMENT);
+  const made = countsOf(comb).indexBuffer;
+  if (!made || !gl.isBuffer(made)) return new Uint32Array(0);
   const bound = gl.getParameter(gl.COPY_READ_BUFFER_BINDING) as WebGLBuffer | null;
-  gl.bindBuffer(gl.COPY_READ_BUFFER, made.buffer);
+  gl.bindBuffer(gl.COPY_READ_BUFFER, made);
+  const bytes = gl.getBufferParameter(gl.COPY_READ_BUFFER, gl.BUFFER_SIZE) as number;
+  const indices = new Uint32Array(bytes / Uint32Array.BYTES_PER_ELEMENT);
   gl.getBufferSubData(gl.COPY_READ_BUFFER, 0, indices);
   gl.bindBuffer(gl.COPY_READ_BUFFER, bound);
   return indices;

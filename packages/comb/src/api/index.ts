@@ -25,6 +25,7 @@ import {
 import { clampScale, fitViewport, toWorld } from "../store/viewport";
 import { Scene } from "../render/scene";
 import { fontMetricsOf } from "../render/nodes";
+import { boxesOf } from "./boxes";
 import { contentClicksOf, listenersOf, type GraphChange } from "./changes";
 import { engineOf, type EngineSource } from "./engine";
 import { iconOf } from "./icons";
@@ -111,9 +112,9 @@ export interface CombOptions {
   allowLoops?: boolean;
 }
 
-/** Once the engine is lost for the page, `load`, `updateNode`, `addNode`, `heightOf`, `addEdge`,
- *  `updateEdge`, `removeNodes`, `removeEdges`, `fitView`, and `setViewport` of every Comb on it
- *  throw an `EngineLostError`, and so does `createComb` (API-trapped-engine-is-lost). */
+/** Once the engine is lost for the page, `load`, `updateNode`, `addNode`, `heightOf`, `boxOf`,
+ *  `addEdge`, `updateEdge`, `removeNodes`, `removeEdges`, `fitView`, and `setViewport` of every
+ *  Comb on it throw an `EngineLostError`, and so does `createComb` (API-trapped-engine-is-lost). */
 export interface Comb {
   /** Replaces the graph. Throws a `GraphDataError` on malformed graph data (Q-7), and an
    *  `EngineLostError` once the engine is lost. */
@@ -143,6 +144,14 @@ export interface Comb {
    *  empty graph, naming the node `""` (Q-7), and an `EngineLostError` once the engine is lost
    *  (REN-node-content-and-hits). */
   heightOf(content: NodeContent, width: number, shape?: NodeShape): number;
+  /** The world box of the node, border node, or region `id`, at any depth, as the engine keeps it
+   *  now: its top-left corner in world coordinates, never relative to a container, and its size in
+   *  world units; a region's with its name band. Current after every edit, in a listener of
+   *  `onChange` too, and during a gesture the box it has given so far. A new object at every call,
+   *  which shares nothing with the graph. `undefined` where the graph holds no node and no region
+   *  `id`, or `id` is no string, changing nothing. Throws an `EngineLostError` once the engine is
+   *  lost (API-host-asks-world-box). */
+  boxOf(id: string): { x: number; y: number; width: number; height: number } | undefined;
   /** Adds `edge` between two nodes the graph holds, without a load, drawn with its colour, dash
    *  pattern, arrowhead, and label (G-11). Throws a `GraphDataError` where the graph holds an edge
    *  `edge.id` already (`duplicateEdge`) or no node at one of its ends (`missingNode`), where the
@@ -178,8 +187,9 @@ export interface Comb {
    *  Throws a `RangeError` on a coordinate that is not finite; needs no engine, so it keeps
    *  answering once the engine is lost (API-edits-report-division-moves). */
   worldPointAt(clientX: number, clientY: number): { x: number; y: number };
-  /** Calls `listener` whenever the selection changes (G-5); returns the unsubscribe function. */
-  onSelectionChange(listener: (selection: Selection) => void): () => void;
+  /** Calls `listener` whenever the selection changes (G-5), with a copy of the selection that
+   *  every listener of the change hears; returns the unsubscribe function. */
+  onSelectionChange(listener: (selection: Readonly<Selection>) => void): () => void;
   /** Calls `listener` with every change of the graph, whoever made it, once the canvas holds it
    *  and before the call that made it returns, in the order made; where the change also clears
    *  the selection, before `onSelectionChange` reports it. Returns the unsubscribe function
@@ -365,6 +375,7 @@ export async function createComb(host: HTMLElement, options: CombOptions): Promi
       store.getState().setViewport({ x, y, scale: clampScale(scale) });
     },
     viewport: () => ({ ...store.getState().viewport }),
+    boxOf: boxesOf(store, bridge),
     worldPointAt: worldPointerOf(store, app),
     onSelectionChange: listeners.onSelectionChange,
     onChange: listeners.onChange,

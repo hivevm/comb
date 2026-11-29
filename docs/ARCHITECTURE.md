@@ -269,8 +269,12 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   the node of the highest rank, comes before them all. Inside its node's outline a connector reaches
   no further than a quarter of the node's height (top, bottom) or width (right, left), so that the
   middle half of a node, a bar's too, is the node's; beside the outline, in a corner of a circle's
-  rectangle too, it reaches the 8 pixels. At the near level a label whose pill, as the labels layer
-  measures and hands it over (`setLabelSize`), holds the point comes before a node, named by its
+  rectangle too, it reaches the 8 pixels. Inside the outline of a node that is no container only
+  that node's connectors count (`holder_at`,
+  [REN-node-content-and-outline-hits](adr/REN-node-content-and-outline-hits.md)), so that a small
+  node beside another's connector is still the node's; a container, a region among them, keeps no
+  connector out. At the near level a label whose pill, as the labels layer measures and hands it
+  over (`setLabelSize`), holds the point comes before a node, named by its
   edge's slot and its place in the edge's list of labels; `move_label` places the one dragged label
   at the path parameter nearest a point and its distance along the normal there; `mesh_at` meshes
   every edge at given node slots and of given edge slots, found by a query or not, as the query
@@ -608,10 +612,11 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   ([REN-webgl2-or-canvas-fallback](adr/REN-webgl2-or-canvas-fallback.md)), which runs no shader,
   `EdgeFill` (`render/edges-canvas.ts`) takes its place, builds no mesh, and fills the same
   triangles into one `Graphics`, one fill per run of one colour, dash patterns solid; both are an
-  `EdgeLayer`, which the scene and the moving layer draw and hide edges in alike. The mesh remembers
-  how much of its index buffer the syncs marked for upload until PixiJS next draws it, a hidden
-  mesh, which it does not draw, included, so that a later sync and a hide in between keep that mark,
-  since WebGL uploads by the range marked last. A node view draws its node shape (`drawShape`, in
+  `EdgeLayer`, which the scene and the moving layer draw and hide edges in alike. Each sync and
+  each hide marks its own change of the mesh's buffers once, which PixiJS uploads at the mark once
+  the GPU buffer exists, a hidden mesh's too; the mesh keeps no mark for a draw
+  ([REN-moving-layer-uploads-each-change](adr/REN-moving-layer-uploads-each-change.md)). A node
+  view draws its node shape (`drawShape`, in
   the pooled `Graphics` that drew a node's box) from the parts `shapeOf` hands over, which the
   scene asks for each view bound, drawn, or resized anew once the views no longer read the
   engine's buffers in the frame (`drawShapes`), and holds no number of a node shape: a content
@@ -657,7 +662,9 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   height a node's content lays out to in a node shape, the rectangle where none is named, read and
   checked there as `addNode` reads and checks a node, changing nothing
   ([REN-node-content-and-hits](adr/REN-node-content-and-hits.md), under which the height of
-  content without rows follows the width), the
+  content without rows follows the width), `boxOf`, the world box of a node or a region by its
+  identifier, read from the engine's buffers into a new object (`api/boxes.ts`,
+  [API-host-asks-world-box](adr/API-host-asks-world-box.md)), the
   viewport (`fitView`, `setViewport`, `viewport`, and `worldPointAt`, the world point under a point
   of the page, which needs no engine), the events to the host application (`onChange`,
   `onSelectionChange`, `onContentClick`, which interaction tells of each click on an element,
@@ -696,11 +703,12 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   `sceneNumbers` gives the numbers the scene draws by (where the levels of detail begin, the culling
   margin, the label reach, the rescale); `work` counts what the canvas did: GPU buffers created and
   allocated, bytes uploaded, and texture uploads, counted at the WebGL context from its first
-  call; the bytes the edge mesh uploaded, which Comb counts from the marks it hands its buffers, at
-  each draw the last of each, with nothing internal to PixiJS; resizes of the edge mesh's buffers,
+  call; the bytes the edge mesh uploaded, counted there too, from the calls whose source data is
+  an array of the mesh (REN-moving-layer-uploads-each-change); resizes of the edge mesh's buffers,
   and views the pools made, and refuses with an `UncountedRendererError` where the canvas draws
   without WebGL; `edgeVertices` gives the screen point of every vertex of the edge mesh as its
-  shader computes it in `f32`, `gpuEdgeIndices` the indices its GPU buffer holds, read back, and
+  shader computes it in `f32`, `gpuEdgeIndices` the indices its GPU buffer holds, read back from
+  the buffer into which that context last saw them uploaded, with nothing internal to PixiJS, and
   `edgeIndices` those Comb handed it; for tests, the benchmark, and tooling. Its shape follows the
   scene and is outside the stable interface of `comb`.
 - **Example** (`examples/metric-tree`) — a host application with a metric tree and an HTML sidebar
@@ -1105,17 +1113,17 @@ for a method or property of the `Comb` interface, an option of
 it reads no names from one of those sources. `scripts/check-comment-width.sh` fails, naming the file
 and the line, on a comment line wider than 100 columns, the width Prettier holds the code to, unless
 it cannot break, as a URL on a line of its own. It reads the `//` and `/*` comments of the Rust and
-TypeScript sources and of `devcontainer.json`, and the `#` comments of the shell scripts, the YAML
-files, the TOML files, the Dockerfile, and `CODEOWNERS`, of every such file git lists, the
-template's files included; a shebang and a `#` after code are no comment line. It fails too where
-git lists no Rust or no TypeScript file. No ADR decides it; the check holds it as its
-own rule and this overview describes it. `scripts/check-bundle.sh` builds the library and fails when
-its gzipped JavaScript and the engine file reach the 300 kB of Q-3, when no engine file is measured,
-when the JavaScript inlines the engine (API-host-hands-comb-engine), and when the bundle carries
-either seam of the bridge's test mode, each by a mark of its own the bridge's source names once,
-`DETACHING_MARK` in the message of `detaching` and `TRAP_EXPORT`, the name of the trap's export
-(API-bridge-hands-node-shape-parts, API-trapped-engine-is-lost); it fails too when it does not
-recognise each in the library built in test mode, and the trap in the engine of
+TypeScript sources and of `devcontainer.json`, and the `#` comments of the shell scripts, the git
+hooks under `.githooks/`, the YAML files, the TOML files, the Dockerfile, and `CODEOWNERS`, of
+every such file git lists, the template's files included; a shebang and a `#` after code are no
+comment line. It fails too where git lists no Rust or no TypeScript file. No ADR decides it; the
+check holds it as its own rule and this overview describes it. `scripts/check-bundle.sh` builds the
+library and fails when its gzipped JavaScript and the engine file reach the 300 kB of Q-3, when no
+engine file is measured, when the JavaScript inlines the engine (API-host-hands-comb-engine), and
+when the bundle carries either seam of the bridge's test mode, each by a mark of its own the
+bridge's source names once, `DETACHING_MARK` in the message of `detaching` and `TRAP_EXPORT`, the
+name of the trap's export (API-bridge-hands-node-shape-parts, API-trapped-engine-is-lost); it fails
+too when it does not recognise each in the library built in test mode, and the trap in the engine of
 `packages/comb/wasm/test-mode/`, and when that engine's generated glue differs from the production
 engine's, which the example hands it over with. The benchmark and the browser test of the built
 example fail where `testMode()` says the build runs the bridge in test mode.

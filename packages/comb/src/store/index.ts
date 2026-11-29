@@ -198,7 +198,7 @@ export type NodeView = Pick<
   NodeData,
   "id" | "shape" | "outline" | "container" | "isContainer" | "resizable" | "divide" | "attachedTo"
 > & {
-  /** Set where its data or a patch of `updateNode` gave it a height. */
+  /** Set where its data or a patch of `updateNode` gave it a height, or a resize left one. */
   heightGiven?: true;
   /** Set where the slot holds a region of a node, which is no node of the host application's:
    *  no edge ends on it, and no call names it as a node (ARCH-regions-are-container-slots). */
@@ -439,7 +439,7 @@ export interface GraphState extends GraphView {
   updateNode(update: NodeUpdate): void;
   /** Records that a resize, now released, changed the size of the node `id`, which the engine
    *  keeps, the positions relative to it of the nodes `moved`, and the sizes of its regions
-   *  `regions` (API-edits-report-division-moves). */
+   *  `regions` (API-edits-report-division-moves), and marks the node as given a height. */
   nodeResized(id: string, moved: readonly string[], regions?: readonly string[]): void;
   /** Records that the drag of a line of the divided node `node`, now released, changed the sizes
    *  of its regions `regions` and the positions relative to their region of the nodes `moved`
@@ -713,6 +713,17 @@ function updatedFrom(state: GraphView, { id, patch, divided }: NodeUpdate): Part
   return { nodes, slots, idUnits, change: updateOf(id, patch, divided !== undefined) };
 }
 
+/** The nodes of `state` with the node `id` marked as given a height, a new object where it was
+ *  not, the same list where it was. */
+function heightMarked({ nodes, slots }: GraphView, id: string): GraphView["nodes"] {
+  const slot = slots.get(id);
+  const node = slot === undefined ? undefined : nodes[slot];
+  if (slot === undefined || !node || node.heightGiven) return nodes;
+  const marked = nodes.slice();
+  marked[slot] = nodeViewOf({ ...node, heightGiven: true });
+  return marked;
+}
+
 /** The change `updateNode` records of the node `id`: the fields `patch` set, and with a side the
  *  offset, which the engine holds within the new side
  *  (ARCH-border-nodes-ride-sides), and with a division anew its direction and its regions. */
@@ -818,9 +829,13 @@ export function createGraphStore() {
     addNode: (node, slot, regions = { read: [], slots: [] }) =>
       set((state) => withNode(state, node, slot, regions)),
     updateNode: (update) => set((state) => updatedFrom(state, update)),
-    // The engine keeps the size the resize left (ARCH-graph-in-zustand-store).
+    // The engine keeps the size the resize left (ARCH-graph-in-zustand-store), and the height
+    // as one given, which the host's copy then holds as `nodeResized` tells it.
     nodeResized: (id, moved, regions = []) =>
-      set({ change: { kind: "nodeResized", by: "user", id, moved, regions } }),
+      set((state) => ({
+        nodes: heightMarked(state, id),
+        change: { kind: "nodeResized", by: "user", id, moved, regions },
+      })),
     regionsMoved: (node, regions, moved) =>
       set({ change: { kind: "regionsMoved", by: "user", node, regions, moved } }),
     select: (selection) => set({ selection }),

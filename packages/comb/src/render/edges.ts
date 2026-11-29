@@ -129,21 +129,12 @@ function grown(size: number): number {
 
 /** The arrays the GPU buffers upload from. They keep their capacity, so that a mesh that fits is
  *  copied in and its used part uploaded, and only a mesh that outgrows them reallocates. The
- *  indices past the used ones are 0, which draws empty triangles. Exported for its test. */
+ *  indices past the used ones are 0, which draws empty triangles. Each `set` and each `hide`
+ *  marks its own change once, which PixiJS 8.23 uploads at the mark once the GPU buffer exists,
+ *  whether or not the mesh draws (REN-moving-layer-uploads-each-change). Exported for its test. */
 export class MeshBuffers {
   vertices = 0;
   indices = 0;
-  /** How many indices the `set`s since the mesh was last drawn marked for upload, 0 once it was:
-   *  WebGL uploads at the draw by the last range marked, so a `set` before that draw marks what
-   *  the earlier ones marked too, and a `hide` keeps this mark instead of marking its own span
-   *  (REN-moving-layer-moves-content). */
-  private wholeMarked = 0;
-  /** The bytes of each buffer the last mark since the last draw covers. */
-  private marks = new Map<Buffer, number>();
-  /** How many bytes of the mesh the draws uploaded, each by the last mark of each buffer before
-   *  it: counted by Comb from what it hands PixiJS, with nothing internal to PixiJS, for the
-   *  testing entry. */
-  uploaded = 0;
   private arrays = {
     positions: new Float32Array(0),
     distances: new Float32Array(0),
@@ -175,11 +166,10 @@ export class MeshBuffers {
     }
   }
 
-  /** Marks the first `size` elements of the index buffer for upload. */
-  private markIndices(size: number): void {
-    const array = this.arrays.indices;
-    this.geometry.indexBuffer.setDataWithSize(array, size, true);
-    this.marks.set(this.geometry.indexBuffer, size * array.BYTES_PER_ELEMENT);
+  /** Marks the first `size` elements of `data` for upload into `buffer`, nothing where `size` is
+   *  0, since PixiJS uploads the whole array for a mark of no size. */
+  private static mark(buffer: Buffer, data: Float32Array | Uint8Array | Uint32Array, size: number) {
+    if (size > 0) buffer.setDataWithSize(data, size, true);
   }
 
   private attribute(name: (typeof ATTRIBUTES)[number]["name"]) {
@@ -207,29 +197,20 @@ export class MeshBuffers {
       this.arrays[from].set(mesh[from]);
       const data = this.view(from);
       const used = from === "colors" ? vertices * 4 : vertices * values;
-      this.attribute(name).setDataWithSize(data, used, true);
-      this.marks.set(this.attribute(name), used * data.BYTES_PER_ELEMENT);
+      MeshBuffers.mark(this.attribute(name), data, used);
     }
     const array = this.arrays.indices;
     array.set(mesh.indices);
     if (this.indices > indices) array.fill(0, indices, this.indices);
-    this.wholeMarked = Math.max(indices, this.indices, this.wholeMarked);
-    this.markIndices(this.wholeMarked);
+    // The indices of the last set past the new ones, now 0, upload with them.
+    MeshBuffers.mark(this.geometry.indexBuffer, array, Math.max(indices, this.indices));
     this.vertices = vertices;
     this.indices = indices;
   }
 
-  /** Takes up a draw of the mesh, which uploaded what was marked. */
-  drawn(): void {
-    this.wholeMarked = 0;
-    for (const bytes of this.marks.values()) this.uploaded += bytes;
-    this.marks.clear();
-  }
-
   /** Leaves the triangles of `ranges` of the indices out, as empty triangles, and marks the one
-   *  span of the index buffer that covers them for upload, nothing else
-   *  (REN-moving-layer-moves-content); where a `set`
-   *  marked the whole of it since the last draw, it keeps that mark. */
+   *  span of the index buffer that covers them for upload, nothing else, whatever a `set` marked
+   *  before it (REN-moving-layer-uploads-each-change). */
   hide(ranges: readonly [number, number][]): void {
     if (ranges.length === 0) return;
     const array = this.arrays.indices;
@@ -238,13 +219,9 @@ export class MeshBuffers {
       array.fill(0, start, end);
       [first, last] = [Math.min(first, start), Math.max(last, end)];
     }
-    if (this.wholeMarked > 0) {
-      this.markIndices(this.wholeMarked);
-      return;
-    }
+    if (last <= first) return;
     const bytes = array.BYTES_PER_ELEMENT;
     this.geometry.indexBuffer.update((last - first) * bytes, first * bytes);
-    this.marks.set(this.geometry.indexBuffer, (last - first) * bytes);
   }
 }
 
@@ -257,7 +234,7 @@ export interface MeshSize {
 
 /** The edges layer: one mesh for every edge the query found. */
 export class EdgesContainer extends Container implements EdgeLayer {
-  /** The mesh's geometry; the testing entry watches its buffers. */
+  /** The mesh's geometry; the testing entry tells the uploads from its buffers' arrays. */
   readonly geometry = meshGeometry();
   private readonly buffers = new MeshBuffers(this.geometry);
   /** The mesh; the testing entry reads the transform PixiJS hands its shader. */
@@ -268,11 +245,6 @@ export class EdgesContainer extends Container implements EdgeLayer {
   constructor() {
     super();
     this.addChild(this.mesh);
-    // PixiJS calls this in each render of the stage, before the draw that uploads what is marked;
-    // it calls it for a hidden mesh too, which it does not draw, so that one keeps its marks.
-    this.mesh.onRender = () => {
-      if (this.mesh.visible) this.buffers.drawn();
-    };
   }
 
   /** The edges the last sync drew and where each one's indices start, copied out of the engine's
@@ -289,8 +261,7 @@ export class EdgesContainer extends Container implements EdgeLayer {
   }
 
   /** Leaves the edges in `hidden` out of the mesh the last sync drew, uploading the span of indices
-   *  they cover, or all of them where a sync since the last draw marked all
-   *  (REN-moving-layer-moves-content). */
+   *  they cover (REN-moving-layer-uploads-each-change). */
   hide(hidden: ReadonlySet<number>): void {
     const { edges, starts } = this.found;
     this.buffers.hide(hiddenRanges(edges, starts, this.buffers.indices, hidden));
@@ -304,12 +275,6 @@ export class EdgesContainer extends Container implements EdgeLayer {
   size(): MeshSize {
     const { vertices, indices } = this.buffers;
     return { vertices, indices, capacity: this.buffers.capacity() };
-  }
-
-  /** How many bytes of the mesh its draws uploaded, by what Comb marked for upload; see
-   *  `MeshBuffers.uploaded`. */
-  uploaded(): number {
-    return this.buffers.uploaded;
   }
 
   /** How many triangles the mesh drew last. */

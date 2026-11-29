@@ -431,18 +431,19 @@ test("the sidebar renames a pin beside it and sets an expansion region's mode, a
   await open(page);
   await chooseActivity(page);
   /** Clicks node `id` `inset` inside its top left corner, clear of what it holds and of the
-   *  connectors at the middles of its sides, and expects it selected. */
-  const select = async (id: string, inset: number) => {
+   *  connectors at the middles of its sides, or in its middle, and expects it selected. */
+  const select = async (id: string, inset: number | "middle") => {
     const node = await boxOf(page, id);
     await setViewport(page, { x: 400 - node.x, y: 300 - node.y, scale: 1 });
-    await clickWorld(page, node.x + inset, node.y + inset);
+    const [dx, dy] = inset === "middle" ? [node.width / 2, node.height / 2] : [inset, inset];
+    await clickWorld(page, node.x + dx, node.y + dy);
     const highlighted = await page.evaluate(async () => {
       await window.uml.comb.whenRendered();
       return window.uml.inspect().highlighted;
     });
     expect(highlighted).toBe(id);
   };
-  await select("apply-rows", 3);
+  await select("apply-rows", "middle");
   await expect(page.locator("#name")).toHaveValue("rows");
   await page.locator("#name").fill("row list");
   const name = await page.evaluate(async () => {
@@ -464,6 +465,39 @@ test("the sidebar renames a pin beside it and sets an expansion region's mode, a
   await expect(page.locator("#empty")).toBeVisible();
 });
 
+test("a click in the middle of a pin, an expansion node, or an outer rectangle selects it, near and at the middle level, and the sidebar shows a pin's name", async ({
+  page,
+}) => {
+  // Verifies: REN-node-content-and-outline-hits, G-5, G-20
+  // A pin lies beside the node of its name, `rows` at the middle of its region's side, and each
+  // rectangle of an expansion node beside the others: none of their connectors takes the click.
+  await page.goto("/");
+  await open(page);
+  await chooseActivity(page);
+  const named: [string, string][] = [
+    ["apply-rows", "rows"],
+    ["lay-out-row", "row"],
+    ["lay-out-height", "height"],
+  ];
+  const boxes = ["rows", "rows-before", "rows-after", "row-heights"];
+  for (const scale of [1, 0.6, 0.35]) {
+    for (const id of [...named.map(([pin]) => pin), ...boxes]) {
+      const node = await boxOf(page, id);
+      const middle = [node.x + node.width / 2, node.y + node.height / 2] as const;
+      await setViewport(page, { x: 400 - middle[0] * scale, y: 300 - middle[1] * scale, scale });
+      await clickWorld(page, ...middle);
+      const highlighted = await page.evaluate(async () => {
+        await window.uml.comb.whenRendered();
+        return window.uml.inspect().highlighted;
+      });
+      expect({ id, scale, highlighted }).toEqual({ id, scale, highlighted: id });
+      // An expansion node has nothing the sidebar edits, as a decision has not; a pin its name.
+      const name = named.find(([pin]) => pin === id)?.[1];
+      if (name !== undefined) await expect(page.locator("#name")).toHaveValue(name);
+    }
+  }
+});
+
 test("Delete removes an expansion node with its outer rectangles, and keeps an outer rectangle selected alone", async ({
   page,
 }) => {
@@ -475,9 +509,7 @@ test("Delete removes an expansion node with its outer rectangles, and keeps an o
   for (const id of ["rows-before", "rows"]) {
     const node = await boxOf(page, id);
     await setViewport(page, { x: 400 - node.x * 2, y: 300 - node.y * 2, scale: 2 });
-    // Near its corner: a press at the middle of so small a node starts a connection from its
-    // connectors.
-    await clickWorld(page, node.x + 3, node.y + 3);
+    await clickWorld(page, node.x + node.width / 2, node.y + node.height / 2);
     await page.keyboard.press("Delete");
   }
   await expect.poll(ids).not.toContain("rows-before");

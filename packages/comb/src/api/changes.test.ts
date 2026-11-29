@@ -1,12 +1,14 @@
-// What `onChange` delivers and what the vetoes are asked: the fields `nodeUpdated` reads, and,
-// for every kind of change, that no object or array handed to the host application is one the
-// store keeps (API-edits-report-division-moves, *Delivery*; the convention *Hand the host
-// copies*); and that a copy `applyChange` keeps from those changes alone follows the graph Comb
-// holds (API-export-apply-change).
+// What `onChange` delivers, what the vetoes are asked, and what `onSelectionChange` tells: the
+// fields `nodeUpdated` reads, and, for every kind of change and for the selection, that no object
+// or array handed to the host application is one the store keeps
+// (API-edits-report-division-moves, *Delivery*; the convention *Hand the host copies*); and that
+// a copy `applyChange` keeps from those changes alone follows the graph Comb holds
+// (API-export-apply-change).
 import { beforeAll, expect, test } from "bun:test";
 import { createBridgeSync } from "../bridge";
 import type { Context } from "../interaction/gesture";
 import { deleteSelection } from "../interaction/delete";
+import { nodeDrag } from "../interaction/node-drag";
 import { lineDrag } from "../interaction/region-line";
 import { resize } from "../interaction/resize";
 import {
@@ -16,6 +18,7 @@ import {
   type NodeContent,
   type NodeData,
   type NodePatch,
+  type Selection,
 } from "../store";
 import {
   applyChange,
@@ -25,6 +28,7 @@ import {
   type GraphChange,
 } from "./changes";
 import { editorsOf, type Vetoes } from "./editors";
+import type { Comb } from ".";
 
 /** Each key of `NodePatch`, which the type checker holds complete: a key it lacks or one
  *  `NodePatch` does not have fails to compile. */
@@ -52,6 +56,10 @@ beforeAll(async () => {
 
 /** One row of one title, `title`. */
 const titled = (title: string): NodeContent => [[{ kind: "text", role: "title", text: title }]];
+
+/** Eight rows of one title each, `title`: content that needs more than a height of 60 or 100. */
+const tall = (title: string): NodeContent =>
+  Array.from({ length: 8 }, (_, i) => [{ kind: "text", role: "title", text: `${title} ${i}` }]);
 
 /** The nodes `m` and `b` of the graph below: `m`, whose content holds a metric and a progress
  *  bar, whose trend and segments are objects of their own, and the border node `b` on it. */
@@ -168,11 +176,12 @@ function shared(value: unknown, kept: Set<object>, at: string): string[] {
   );
 }
 
-/** A Comb's store, engine, edits, and `onChange` on the graph above, with every veto allowing:
- *  the kind of each change delivered, the vetoes asked, and, of each change and each veto's
- *  arguments, the paths in it to an object the store keeps at that moment; and the host's copy
- *  `copy`, kept by `applyChange` from every change told since the load of an empty graph, the
- *  graph above built by `addNode` and `addEdge`, and `told`, those changes. */
+/** A Comb's store, engine, edits, `onChange`, and `onSelectionChange` on the graph above, with
+ *  every veto allowing: the kind of each change delivered, the vetoes asked, and, of each change,
+ *  each veto's arguments, and each selection told, the paths in it to an object the store keeps
+ *  at that moment; and the host's copy `copy`, kept by `applyChange` from every change told since
+ *  the load of an empty graph, the graph above built by `addNode` and `addEdge`, and `told`,
+ *  those changes. */
 function comb() {
   const store = createGraphStore();
   const bridge = createBridgeSync(bytes);
@@ -201,12 +210,16 @@ function comb() {
   const { host, user } = editorsOf(store, bridge, limits, vetoes, false);
   const copy: GraphData = { nodes: [], edges: [] };
   const told: GraphChange[] = [];
-  listenersOf(store, bridge).onChange((change) => {
+  const listeners = listenersOf(store, bridge);
+  listeners.onChange((change) => {
     kinds.push(change.kind);
     found.push(...shared(change, keptBy(store), change.kind));
     told.push(change);
     applyChange(copy, change);
   });
+  listeners.onSelectionChange((selection) =>
+    found.push(...shared(selection, keptBy(store), "selection")),
+  );
   host.load({ nodes: [], edges: [] });
   const built = graph();
   for (const node of built.nodes) host.addNode(node);
@@ -324,6 +337,30 @@ const DRIVES: { readonly [K in GraphChange["kind"]]: readonly [Drive, ...Drive[]
         ],
       });
     },
+    // Content that needs more than the height n is given, which the engine raises it to.
+    ({ host }) => host.updateNode("n", { content: tall("n") }),
+    // A division whose region needs more than the height n is given, which grows n.
+    ({ host }) =>
+      host.updateNode("n", {
+        divide: "down",
+        regions: [{ id: "nr", name: "nr", size: 200, line: "solid" }],
+      }),
+    // A node added without a height, then resized, which leaves it one, then given content
+    // that needs more than that height.
+    ({ host, store, context }) => {
+      host.addNode({ id: "u", x: 0, y: 900, width: 80, content: titled("u"), resizable: true });
+      const slot = store.getState().slots.get("u")!;
+      const gesture = resize(context, { kind: "handle", slot, handle: "bottom" }, 0, 0)!;
+      gesture.move(0, 10);
+      gesture.end(true);
+      host.updateNode("u", { content: tall("u") });
+    },
+    // A node added without a height, its content changed to content that needs more: the copy
+    // holds no height for it (API-export-apply-change).
+    ({ host }) => {
+      host.addNode({ id: "w", x: 0, y: 1000, width: 80, content: titled("w") });
+      host.updateNode("w", { content: tall("w") });
+    },
     // No regions: c is undivided, and Comb tells no `divide`.
     ({ host }) => host.updateNode("c", { regions: [] }),
     // Divides a container that holds a node, which moves it into the region at its position.
@@ -372,6 +409,16 @@ const DRIVES: { readonly [K in GraphChange["kind"]]: readonly [Drive, ...Drive[]
       const slot = store.getState().slots.get("c")!;
       const gesture = resize(context, { kind: "handle", slot, handle: "left" }, 0, 0)!;
       gesture.move(-40, 0);
+      gesture.end(true);
+    },
+    // At the bottom, dragged up past what the content of a node given a height needs, which the
+    // engine holds it at.
+    ({ host, store, context }) => {
+      host.addNode({ id: "t", x: 0, y: 900, width: 80, height: 300, content: tall("t") });
+      host.updateNode("t", { resizable: true });
+      const slot = store.getState().slots.get("t")!;
+      const gesture = resize(context, { kind: "handle", slot, handle: "bottom" }, 0, 0)!;
+      gesture.move(0, -1000);
       gesture.end(true);
     },
     // At the right, which changes the size of r2.
@@ -442,28 +489,84 @@ const DRIVES: { readonly [K in GraphChange["kind"]]: readonly [Drive, ...Drive[]
   labelMoved: [({ store }) => store.getState().labelMoved("n-m", 0, 0.3, 4)],
 };
 
-test("no change onChange delivers, and no veto's arguments, hold an object or array the store keeps", () => {
+/** The timeout of a test that drives a whole Comb through every edit of `DRIVES`, with headroom
+ *  over the 5 s default, which a loaded machine has run such a test past. */
+const HEAVY = 30_000;
+
+test(
+  "no change onChange delivers, no veto's arguments, and no selection onSelectionChange tells hold an object or array the store keeps",
+  () => {
+    // Verifies: API-edits-report-division-moves
+    const unmade: string[] = [];
+    const found: string[] = [];
+    const vetoesAsked = new Set<string>();
+    for (const [kind, drives] of Object.entries(DRIVES)) {
+      drives.forEach((drive, i) => {
+        const driven = comb();
+        drive(driven);
+        // Each edit makes the kind it stands for; a case that made none would check nothing.
+        if (!driven.kinds.includes(kind as GraphChange["kind"])) unmade.push(`${kind}[${i}]`);
+        found.push(...driven.found.map((path) => `${kind}[${i}]: ${path}`));
+        for (const veto of driven.vetoesAsked) vetoesAsked.add(veto);
+      });
+    }
+    expect({ unmade, found }).toEqual({ unmade: [], found: [] });
+    // The edits above asked each veto at least once, so the walk covered its arguments.
+    expect([...vetoesAsked].sort()).toEqual(["canConnect", "canDelete", "canMoveInto"]);
+  },
+  HEAVY,
+);
+
+test("a listener of onSelectionChange that writes into what it hears changes neither the store's selection nor a later one", () => {
   // Verifies: API-edits-report-division-moves
-  const unmade: string[] = [];
-  const found: string[] = [];
-  const vetoesAsked = new Set<string>();
-  for (const [kind, drives] of Object.entries(DRIVES)) {
-    drives.forEach((drive, i) => {
-      const driven = comb();
-      drive(driven);
-      // Each edit makes the kind it stands for; a case that made none would check nothing.
-      if (!driven.kinds.includes(kind as GraphChange["kind"])) unmade.push(`${kind}[${i}]`);
-      found.push(...driven.found.map((path) => `${kind}[${i}]: ${path}`));
-      for (const veto of driven.vetoesAsked) vetoesAsked.add(veto);
-    });
-  }
-  expect({ unmade, found }).toEqual({ unmade: [], found: [] });
-  // The edits above asked each veto at least once, so the walk covered its arguments.
-  expect([...vetoesAsked].sort()).toEqual(["canConnect", "canDelete", "canMoveInto"]);
+  const { store, bridge, context } = comb();
+  const listeners = listenersOf(store, bridge);
+  const heard: Selection[] = [];
+  listeners.onSelectionChange((selection) => heard.push(selection && { ...selection }));
+  // Typed as `Comb.onSelectionChange` types it for the host application.
+  type Heard = Parameters<Parameters<Comb["onSelectionChange"]>[0]>[0];
+  listeners.onSelectionChange((selection: Heard) => {
+    if (selection?.id === "n")
+      // @ts-expect-error: what a listener hears is read-only, so the type checker refuses it.
+      selection.id = "x";
+  });
+  // The user presses the node `id` and releases it where it was pressed, which selects it.
+  const press = (id: string) =>
+    nodeDrag(context, { kind: "node", slot: store.getState().slots.get(id)! }, 0, 0)!.end(true);
+  press("n");
+  expect(store.getState().selection).toEqual({ kind: "node", id: "n" });
+  press("m");
+  expect(store.getState().selection).toEqual({ kind: "node", id: "m" });
+  expect(heard).toEqual([
+    { kind: "node", id: "n" },
+    { kind: "node", id: "m" },
+  ]);
 });
 
-/** The graph the Comb `driven` holds: each node as `nodeAdded` would tell it, with its width and
- *  height as the engine holds them, and each edge as `edgeAdded` would tell it. */
+test("onSelectionChange tells every listener of a selection one copy of it, never the store's object, and null once it is cleared", () => {
+  // Verifies: API-edits-report-division-moves
+  const { store, bridge } = comb();
+  const listeners = listenersOf(store, bridge);
+  const first: Readonly<Selection>[] = [];
+  const second: Readonly<Selection>[] = [];
+  const kept: boolean[] = [];
+  listeners.onSelectionChange((selection) => {
+    first.push(selection);
+    kept.push(selection === store.getState().selection);
+  });
+  listeners.onSelectionChange((selection) => second.push(selection));
+  store.getState().select({ kind: "node", id: "n" });
+  store.getState().select({ kind: "edge", id: "n-m" });
+  store.getState().select(null);
+  expect(first).toEqual([{ kind: "node", id: "n" }, { kind: "edge", id: "n-m" }, null]);
+  // The cleared selection is `null` in the store as in what is told; only the copies differ.
+  expect(kept).toEqual([false, false, true]);
+  expect(second.map((selection, i) => selection === first[i])).toEqual([true, true, true]);
+});
+
+/** The graph the Comb `driven` holds: each node as `nodeAdded` would tell it, with its width as
+ *  the engine holds it, and its height where `nodeAdded` tells one, as the engine holds it, and
+ *  each edge as `edgeAdded` would tell it. */
 function held({ store, bridge }: Driven): GraphData {
   const state = store.getState();
   const nodes = [...state.slots]
@@ -473,7 +576,8 @@ function held({ store, bridge }: Driven): GraphData {
       const { node } = told as Extract<GraphChange, { kind: "nodeAdded" }>;
       // Read after the delivery's calls into the engine, which may detach the view.
       const { sizes } = bridge.nodeBuffers();
-      return { ...node, width: sizes[slot * 2]!, height: sizes[slot * 2 + 1]! };
+      const height = node.height === undefined ? {} : { height: sizes[slot * 2 + 1]! };
+      return { ...node, width: sizes[slot * 2]!, ...height };
     });
   const edges = [...state.edgeSlots.keys()].map((id) => {
     const told = deliveryOf({ kind: "edgeAdded", by: "host", id }, state, bridge);
@@ -500,37 +604,82 @@ function reachedBy(values: readonly unknown[]): Set<object> {
   return reached;
 }
 
-/** Each edit of `DRIVES`, by the name of its kind and its place, made on a Comb of its own. */
+let driven: { name: string; comb: Driven }[] | undefined;
+
+/** Each edit of `DRIVES`, by the name of its kind and its place, made on a Comb of its own, once
+ *  for the tests below, which only read them: an engine and a graph per edit is the cost of this
+ *  file, which a timeout under load holds them to. */
 function drivenEach(): { name: string; comb: Driven }[] {
-  return Object.entries(DRIVES).flatMap(([kind, drives]) =>
+  driven ??= Object.entries(DRIVES).flatMap(([kind, drives]) =>
     drives.map((drive, i) => {
       const made = comb();
       drive(made);
       return { name: `${kind}[${i}]`, comb: made };
     }),
   );
+  return driven;
 }
 
-test("a copy applyChange keeps from onChange alone equals, after every edit, the graph Comb holds, field by field", () => {
+test(
+  "a copy applyChange keeps from onChange alone equals, after every edit, the graph Comb holds, field by field",
+  () => {
+    // Verifies: API-export-apply-change
+    const copies: Record<string, GraphData> = {};
+    const graphs: Record<string, GraphData> = {};
+    for (const { name, comb: made } of drivenEach()) {
+      copies[name] = ordered(made.copy);
+      graphs[name] = ordered(held(made));
+    }
+    expect(copies).toEqual(graphs);
+  },
+  HEAVY,
+);
+
+test("a content patch of a node given a height tells the height the engine holds, raised where the content needs more, and of a node given none tells none", () => {
   // Verifies: API-export-apply-change
-  const copies: Record<string, GraphData> = {};
-  const graphs: Record<string, GraphData> = {};
-  for (const { name, comb: made } of drivenEach()) {
-    copies[name] = ordered(made.copy);
-    graphs[name] = ordered(held(made));
-  }
-  expect(copies).toEqual(graphs);
+  const made = comb();
+  const { host, store, bridge, copy, told } = made;
+  host.addNode({ id: "w", x: 0, y: 1000, width: 80, content: titled("w") });
+  const heights = () => {
+    const { sizes } = bridge.nodeBuffers();
+    const engine = (id: string) => sizes[store.getState().slots.get(id)! * 2 + 1]!;
+    const kept = (id: string) => copy.nodes.find((node) => node.id === id)!.height;
+    return { engine: { n: engine("n"), w: engine("w") }, copy: { n: kept("n"), w: kept("w") } };
+  };
+  const before = heights();
+  const updates = () =>
+    told.flatMap((change) => (change.kind === "nodeUpdated" ? [change.patch] : []));
+  // Content that fits the height n is given: the height told is the one it keeps.
+  host.updateNode("n", { content: titled("n fits") });
+  const fits = heights();
+  // Content that needs more: the height told is the one the engine raised it to.
+  host.updateNode("n", { content: tall("n") });
+  const raised = heights();
+  // A node given no height: none told, none in the copy.
+  host.updateNode("w", { content: tall("w") });
+  expect(fits.copy.n).toBe(before.copy.n);
+  expect(raised.engine.n).toBeGreaterThan(before.engine.n);
+  expect(updates()).toEqual([
+    { content: [[expect.objectContaining({ text: "n fits" })]], height: fits.engine.n },
+    { content: expect.any(Array), height: raised.engine.n },
+    { content: expect.any(Array) },
+  ]);
+  expect(heights().copy).toEqual({ n: raised.engine.n, w: undefined });
 });
 
-test("the copy applyChange keeps shares no object with the store, nor with a change it was handed", () => {
-  // Verifies: API-export-apply-change
-  const found: string[] = [];
-  for (const { name, comb: made } of drivenEach()) {
-    found.push(...shared(made.copy, keptBy(made.store), `${name}: store`));
-    found.push(...shared(made.copy, reachedBy(made.told), `${name}: change`));
-  }
-  expect(found).toEqual([]);
-});
+test(
+  "the copy applyChange keeps shares no object with the store, nor with a change it was handed",
+  () => {
+    // Verifies: API-export-apply-change
+    const found: string[] = [];
+    for (const { name, comb: made } of drivenEach()) {
+      found.push(...shared(made.copy, keptBy(made.store), `${name}: store`));
+      found.push(...shared(made.copy, reachedBy(made.told), `${name}: change`));
+    }
+    expect(found).toEqual([]);
+  },
+  HEAVY,
+);
 
 test("a change naming a node, a region, an edge, or a label the copy does not hold leaves the copy as it was", () => {
   // Verifies: API-export-apply-change
@@ -590,21 +739,25 @@ test("a change naming a node, a region, an edge, or a label the copy does not ho
   expect(changed).toEqual([]);
 });
 
-test("the changes a Comb told, replayed by applyChange with no store and no engine, give the copy kept while it ran", () => {
-  // Verifies: API-export-apply-change
-  // Recorded first, as plain data that reaches nothing of a Comb's.
-  const recorded = drivenEach().map(({ name, comb: made }) => ({
-    name,
-    told: structuredClone(made.told),
-    copy: structuredClone(made.copy),
-  }));
-  const replayed: Record<string, GraphData> = {};
-  const kept: Record<string, GraphData> = {};
-  for (const { name, told, copy } of recorded) {
-    const fresh: GraphData = { nodes: [], edges: [] };
-    for (const change of told) applyChange(fresh, change);
-    replayed[name] = fresh;
-    kept[name] = copy;
-  }
-  expect(replayed).toEqual(kept);
-});
+test(
+  "the changes a Comb told, replayed by applyChange with no store and no engine, give the copy kept while it ran",
+  () => {
+    // Verifies: API-export-apply-change
+    // Recorded first, as plain data that reaches nothing of a Comb's.
+    const recorded = drivenEach().map(({ name, comb: made }) => ({
+      name,
+      told: structuredClone(made.told),
+      copy: structuredClone(made.copy),
+    }));
+    const replayed: Record<string, GraphData> = {};
+    const kept: Record<string, GraphData> = {};
+    for (const { name, told, copy } of recorded) {
+      const fresh: GraphData = { nodes: [], edges: [] };
+      for (const change of told) applyChange(fresh, change);
+      replayed[name] = fresh;
+      kept[name] = copy;
+    }
+    expect(replayed).toEqual(kept);
+  },
+  HEAVY,
+);

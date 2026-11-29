@@ -3845,8 +3845,26 @@ type Outcome = Result<(Vec<Described>, u64), GraphDataProblem>;
 
 /// Whether `a` and `b`, two outcomes of a node as `described` and `at_index_zero` give them, are
 /// alike: refused alike, or accepted alike with each box within two units in the last place of an
-/// `f32` at its far corner, which a world position summed in `f32` or in `f64` may differ by, and
-/// a region's extent, taken between two such positions, with it.
+/// `f32` at its far corner, and a region's extent, taken between two such positions, with it.
+///
+/// The tolerance stays (the human's decision of 2026-11-29). A load sums a nested node's world
+/// position along its chain of containers in `f64`, from the relative positions the data gives,
+/// and rounds it once. The engine keeps rounded world positions alone: no relative position as the
+/// data gives it survives a load, since `Graph::relative` holds the difference of two rounded
+/// ones, and inside a region a load rounds twice, at the divided node's corner and once `arrange`
+/// lays the region out. So `addNode` adds the node's relative position to its container's rounded
+/// position. `c0` at x 36.97017357083728, `c1` in it at 30.714950300637238, and a node in `c1` at
+/// 39.63817071127154: `addNode` puts the node at 107.32329, a load at 107.323296.
+///
+/// The bound, at any depth: `addNode` starts from the container's position, which the load already
+/// rounded once from the same unrounded sum `S`, and rounds once more, so that it differs from the
+/// load by at most half a unit of `S` and a unit of the result; inside a region, where the load
+/// keeps `kept(S + r) - kept(S)` as the relative position `r`, by at most a unit of `S` and a unit
+/// of the result. Neither grows with the depth, since both start from the one rounded position of
+/// the container. A unit of `S` is no larger than a unit of the box's far corner where the places
+/// along the chain are not negative, as `nested_data` and `taken_node` draw them, so that two
+/// units at the far corner hold at depths 1, 2, 3, and more. A chain whose sum passes far beyond
+/// the node's own corner, by negative places, would need a unit of that sum instead.
 fn alike(a: &Outcome, b: &Outcome) -> bool {
     let (Ok((a, units)), Ok((b, other))) = (a, b) else {
         return a == b;
@@ -4953,6 +4971,184 @@ fn divided_nodes_near_the_world_s_limit_leave_every_node_within_it_after_every_a
         ("added", &cases.added, 100),
         ("add beyond", &cases.add_beyond, 20),
         ("fonts", &cases.fonts, 2_000),
+    ];
+    for (clause, count, floor) in floors {
+        assert!(count.get() >= floor, "{clause}: {}", count.get());
+    }
+}
+
+/// A number from 1 to 1e33, its exponent drawn evenly, so that sizes span every order of magnitude
+/// between.
+fn magnitude() -> impl Strategy<Value = f64> {
+    (0.0..=33.0f64).prop_map(|e| 10f64.powf(e))
+}
+
+/// A divided node of the property below, `d{n}`: its place and width, each signed now and then,
+/// its direction, and its regions, each of a size by `magnitude`, in the region its pick names
+/// among those before it; and, where the pick says, a node at a place by `magnitude` relative to
+/// the last region that holds none.
+type Spread = (
+    [f64; 3],
+    bool,
+    Vec<(f64, Option<prop::sample::Index>, bool)>,
+    Option<[f64; 2]>,
+);
+
+fn spread() -> impl Strategy<Value = Spread> {
+    let signed = || (magnitude(), any::<bool>()).prop_map(|(m, minus)| if minus { -m } else { m });
+    (
+        (signed(), signed(), magnitude()).prop_map(|(x, y, width)| [x, y, width]),
+        any::<bool>(),
+        prop::collection::vec(
+            (
+                magnitude(),
+                proptest::option::weighted(0.5, any::<prop::sample::Index>()),
+                any::<bool>(),
+            ),
+            1..=8,
+        ),
+        proptest::option::weighted(0.5, [magnitude(), magnitude()]),
+    )
+}
+
+/// The nodes of the graph data `spreads` describe: each divided node, then each node held.
+fn spread_nodes(spreads: &[Spread]) -> Vec<Value> {
+    let text = |s: &str| Value::Text(s.to_owned());
+    let axis = |down: bool| text(if down { "down" } else { "across" });
+    let mut nodes = Vec::new();
+    let mut held = Vec::new();
+    for (n, ([x, y, width], down, regions, inner)) in spreads.iter().enumerate() {
+        let owner = format!("d{n}");
+        let of: Vec<Option<usize>> = regions
+            .iter()
+            .enumerate()
+            .map(|(k, (_, pick, _))| pick.filter(|_| k > 0).map(|pick| pick.index(k)))
+            .collect();
+        let mut holds = vec![false; of.len()];
+        for &parent in of.iter().flatten() {
+            holds[parent] = true;
+        }
+        let list = regions
+            .iter()
+            .enumerate()
+            .map(|(k, &(size, _, down))| {
+                let mut fields = vec![
+                    ("id".to_owned(), text(&format!("{owner}r{k}"))),
+                    ("size".to_owned(), Value::Number(size)),
+                    ("line".to_owned(), text("solid")),
+                ];
+                if holds[k] {
+                    fields.push(("divide".to_owned(), axis(down)));
+                }
+                if let Some(of) = of[k] {
+                    fields.push(("of".to_owned(), Value::Number(of as f64)));
+                }
+                Value::Object(fields)
+            })
+            .collect();
+        nodes.push(Value::Object(vec![
+            ("id".to_owned(), text(&owner)),
+            ("x".to_owned(), Value::Number(*x)),
+            ("y".to_owned(), Value::Number(*y)),
+            ("width".to_owned(), Value::Number(*width)),
+            ("shape".to_owned(), text("rectangle")),
+            ("content".to_owned(), Value::List(Vec::new())),
+            ("divide".to_owned(), axis(*down)),
+            ("regions".to_owned(), Value::List(list)),
+        ]));
+        if let (Some([x, y]), Some(leaf)) = (inner, (0..holds.len()).rev().find(|&k| !holds[k])) {
+            held.push(Value::Object(vec![
+                ("id".to_owned(), text(&format!("h{n}"))),
+                ("x".to_owned(), Value::Number(*x)),
+                ("y".to_owned(), Value::Number(*y)),
+                ("width".to_owned(), Value::Number(10.0)),
+                ("shape".to_owned(), text("rectangle")),
+                ("content".to_owned(), Value::List(Vec::new())),
+                ("container".to_owned(), text(&format!("{owner}r{leaf}"))),
+            ]));
+        }
+    }
+    nodes.extend(held);
+    nodes
+}
+
+/// The cases the property below rests on, counted per clause.
+#[derive(Default)]
+struct SpreadCases {
+    /// A load accepted.
+    loaded: Cell<u32>,
+    /// A region laid out 0 wide or high: its two sides round to one `f32`.
+    collapsed: Cell<u32>,
+    /// A region whose low side, as the engine keeps it, lies past the far side of its region
+    /// unrounded, which an extent taken from that side alone made negative.
+    rounded_past: Cell<u32>,
+}
+
+/// One case of the property below: the graph data `spreads` describe, loaded.
+fn spread_case(spreads: &[Spread], cases: &SpreadCases) -> Result<(), TestCaseError> {
+    let (nodes, edges) = columns_of(&spread_nodes(spreads), &[]);
+    let mut engine = Engine::new();
+    match load_into(&mut engine, &nodes, &edges) {
+        Ok(_) => {}
+        // Sizes of 1e33 at most, places as far, lie far within the world's limit.
+        Err(problem) => panic!("refused: {problem:?}"),
+    }
+    cases.loaded.set(cases.loaded.get() + 1);
+    let graph = &engine.graph;
+    let tally = |cell: &Cell<u32>, so: bool| cell.set(cell.get() + u32::from(so));
+    let boxed = |slot: u32| {
+        let i = slot as usize * 2;
+        let (at, size) = (&graph.positions()[i..i + 2], &graph.sizes()[i..i + 2]);
+        let far = [0, 1].map(|k| f64::from(at[k]) + f64::from(size[k]));
+        ([at[0], at[1]], [size[0], size[1]], far)
+    };
+    for slot in 0..graph.positions().len() as u32 / 2 {
+        let (at, size, far) = boxed(slot);
+        prop_assert!(size.iter().all(|&s| s >= 0.0), "{slot} of size {size:?}");
+        if !graph.is_region(slot) {
+            continue;
+        }
+        // Its low side lies at or after the low side of what it divides, both `f32`. Its far side,
+        // `x + width` or `y + height`, is no `f32` the engine keeps: its extent, rounded on its
+        // own, and the extent of what it divides, grown to what its regions need and rounded, may
+        // carry it past the far side of what it divides by those roundings, and no more.
+        let (outer_at, outer_size, outer_far) = boxed(graph.container(slot));
+        let rounding = |k: usize| {
+            let spans = [at[k], size[k], outer_at[k], outer_size[k]];
+            f64::from(f32::EPSILON) * spans.iter().map(|&v| f64::from(v).abs()).sum::<f64>()
+        };
+        prop_assert!(
+            (0..2).all(|k| at[k] >= outer_at[k] && far[k] <= outer_far[k] + rounding(k)),
+            "region {slot} at {at:?} to {far:?} passes {outer_at:?} to {outer_far:?}"
+        );
+        tally(&cases.collapsed, size.contains(&0.0));
+        tally(
+            &cases.rounded_past,
+            (0..2).any(|k| f64::from(at[k]) > outer_far[k]),
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn region_trees_whose_sizes_span_1e0_to_1e33_load_into_boxes_of_no_negative_extent_within_what_they_divide()
+ {
+    // Verifies: ARCH-regions-are-container-slots, ARCH-one-workspace-per-example
+    // Verifies: ARCH-engine-edits-nested-graph
+    let cases = SpreadCases::default();
+    let mut config = ProptestConfig::with_cases(2_000);
+    config.source_file = Some(file!());
+    let mut runner = TestRunner::new(proptest::test_runner::contextualize_config(config));
+    let result = runner.run(&prop::collection::vec(spread(), 1..=3), |spreads| {
+        spread_case(&spreads, &cases)
+    });
+    if let Err(error) = result {
+        panic!("{error}\n{runner}");
+    }
+    let floors = [
+        ("loaded", &cases.loaded, 1_000),
+        ("collapsed", &cases.collapsed, 1_000),
+        ("rounded past", &cases.rounded_past, 100),
     ];
     for (clause, count, floor) in floors {
         assert!(count.get() >= floor, "{clause}: {}", count.get());

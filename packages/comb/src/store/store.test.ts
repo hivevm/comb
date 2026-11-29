@@ -143,6 +143,19 @@ describe("graph store sizes", () => {
       regions: [],
     });
   });
+
+  test("a resize marks a node given no height as given one, so that what is told of it follows", () => {
+    // Verifies: ARCH-graph-in-zustand-store, API-export-apply-change
+    const store = createGraphStore();
+    store.getState().addNode({ id: "u", x: 0, y: 0, width: 80, content: [] }, 0);
+    expect(store.getState().nodes[0]).toEqual({ id: "u" });
+    store.getState().nodeResized("u", []);
+    const marked = store.getState().nodes;
+    expect(marked[0]).toEqual({ id: "u", heightGiven: true });
+    // Marked once: a second resize keeps the list.
+    store.getState().nodeResized("u", []);
+    expect(store.getState().nodes).toBe(marked);
+  });
 });
 
 describe("graph store removals", () => {

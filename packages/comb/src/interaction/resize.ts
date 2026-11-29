@@ -7,18 +7,11 @@
 // node and what it holds are dragged as a drag's are, so that the moving layer redraws them and the
 // query is kept until the release (REN-moving-layer-moves-content). The release records once
 // where the resize left the node, unless it changed no box.
-import type { Hit, NodeBox } from "../bridge";
+import { boxAt, type Hit, type NodeBox } from "../bridge";
 import type { GraphState } from "../store";
 import { drag, takenOf } from "./drag";
 import type { Context, Gesture } from "./gesture";
 import { regionChanges, regionPlaces } from "./regions";
-
-/** The box of the node in `slot` as the engine keeps it now. */
-function boxOf({ bridge }: Pick<Context, "bridge">, slot: number): NodeBox {
-  const { positions, sizes } = bridge.nodeBuffers();
-  const at = slot * 2;
-  return { x: positions[at]!, y: positions[at + 1]!, width: sizes[at]!, height: sizes[at + 1]! };
-}
 
 /** Whether the boxes `a` and `b` are the same. */
 const sameBox = (a: NodeBox, b: NodeBox) =>
@@ -42,7 +35,7 @@ export function resize(
   if (hit.kind !== "handle" || !node) return undefined;
   const { slot, handle } = hit;
   const { id } = node;
-  const from = boxOf(context, slot);
+  const from = boxAt(bridge, slot);
   // The places of its regions, which a resize of a divided node changes at the side it pulls.
   const regions = regionPlaces(bridge, slot);
   const dragging = drag(context, slot);
@@ -60,7 +53,7 @@ export function resize(
         const state = store.getState();
         if (state.nodes[slot]?.id !== id) return;
         const changed = regionChanges(state, bridge, regions);
-        const box = boxOf(context, slot);
+        const box = boxAt(bridge, slot);
         // A resize back to the box it began at may still have changed a region's size: the region
         // at the side it pulled holds the extent it took on the way
         // (ARCH-regions-are-container-slots).

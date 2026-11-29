@@ -10,8 +10,9 @@
 # as git leaves them out; a file .gitattributes marks 'linguist-generated' is written by a tool and
 # not read either. Of them, the check reads two families:
 #   - `//` and `/*`: every `.rs` and `.ts` file, and every `devcontainer.json`, JSON with comments;
-#   - `#`: every `.sh`, `.yml`, `.yaml`, and `.toml` file, every `Dockerfile`, and every
-#     `CODEOWNERS`. The files of the template a take-up brings are held as the project's own.
+#   - `#`: every `.sh`, `.yml`, `.yaml`, and `.toml` file, every `Dockerfile`, every `CODEOWNERS`,
+#     and every file under `.githooks/`, the git hooks, bash scripts with no extension. The files
+#     of the template a take-up brings are held as the project's own.
 #
 # A comment line of the `//` family is:
 #   - a line whose first characters after its indentation are `//`, which takes in the doc
@@ -83,7 +84,7 @@ while IFS= read -r -d '' rel; do
   esac
 done < <(git -C "$ROOT" ls-files -z --cached --others --exclude-standard -- '*.rs' '*.ts' \
   ':(glob)**/devcontainer.json' '*.sh' '*.yml' '*.yaml' '*.toml' ':(glob)**/Dockerfile' \
-  ':(glob)**/CODEOWNERS' | sort -zu)
+  ':(glob)**/CODEOWNERS' '.githooks/*' | sort -zu)
 
 ((rust)) || fail "git lists no .rs file under $ROOT, so no Rust comment is read. [comments/files:norust]"
 ((typescript)) || fail "git lists no .ts file under $ROOT, so no TypeScript comment is read. [comments/files:notypescript]"
@@ -105,6 +106,7 @@ for rel in "${files[@]}"; do
   n=0 block=0 hash=0
   case "$rel" in
     *.sh | *.yml | *.yaml | *.toml | Dockerfile | */Dockerfile | CODEOWNERS | */CODEOWNERS) hash=1 ;;
+    .githooks/*) hash=1 ;;
   esac
   while IFS= read -r line || [[ -n "$line" ]]; do
     n=$((n + 1))

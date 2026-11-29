@@ -167,23 +167,20 @@ impl Model {
     }
 
     /// The connector a press at `p` hits where a connector reaches `reach` world units, written
-    /// from REN-node-content-and-hits alone: of the nodes with a connector within its reach, the
-    /// one of the highest slot, and its nearest connector there. Within the node's outline a
-    /// connector reaches at most a quarter of the node's height for the top and the bottom side, of
-    /// its width for the right and the left; beside the outline, within its rectangle too, the
-    /// whole reach.
+    /// from REN-node-content-and-outline-hits alone: of the nodes with a connector within its
+    /// reach, the one of the highest slot, and its nearest connector there. Within the node's
+    /// outline a connector reaches at most a quarter of the node's height for the top and the
+    /// bottom side, of its width for the right and the left; beside the outline, within its
+    /// rectangle too, the whole reach. Inside the outline of a node, none of the model's nodes a
+    /// container, only the connectors of the one of the highest slot there count (`holder`).
     pub(super) fn connector_at(&self, p: Point, reach: f64) -> Option<(u32, Side, f64)> {
+        let holder = self.holder(p);
         self.nodes()
+            .filter(|&n| holder.is_none_or(|held| held == n))
             .filter_map(|n| {
                 let bounds = self.bounds(n);
                 let (width, height) = (bounds.max_x - bounds.min_x, bounds.max_y - bounds.min_y);
-                let inside = bounds.contains(p)
-                    && self.shapes[n as usize].contains(
-                        width,
-                        height,
-                        p.x - bounds.min_x,
-                        p.y - bounds.min_y,
-                    );
+                let inside = self.holds(n, p);
                 [Side::Top, Side::Right, Side::Bottom, Side::Left]
                     .into_iter()
                     .map(|side| {
@@ -204,6 +201,25 @@ impl Model {
                     .min_by(|a, b| a.2.total_cmp(&b.2))
             })
             .max_by_key(|&(n, _, _)| n)
+    }
+
+    /// Whether the outline of the node `n` holds `p`: its rectangle, and its node shape there.
+    pub(super) fn holds(&self, n: u32, p: Point) -> bool {
+        let bounds = self.bounds(n);
+        let (width, height) = (bounds.max_x - bounds.min_x, bounds.max_y - bounds.min_y);
+        bounds.contains(p)
+            && self.shapes[n as usize].contains(
+                width,
+                height,
+                p.x - bounds.min_x,
+                p.y - bounds.min_y,
+            )
+    }
+
+    /// The node of the highest slot whose outline holds `p`, which keeps the connectors of every
+    /// other node out of its outline (REN-node-content-and-outline-hits, *Connector*).
+    pub(super) fn holder(&self, p: Point) -> Option<u32> {
+        self.nodes().filter(|&n| self.holds(n, p)).max()
     }
 
     /// The label whose measured pill holds `p`, of the edge in the highest slot and the last of

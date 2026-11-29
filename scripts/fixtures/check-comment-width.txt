@@ -61,11 +61,14 @@ fail | comments/width:wide @ src/index.ts:3 @ 101 | a comment of 101 columns as 
 fail | comments/width:wide @ src/ä.ts:1 @ 101 | a file whose name holds a character beyond ASCII | write src/ä.ts // <prose 98>
 pass | - | an em dash counts as one column | write src/index.ts // <prose 47> — <prose 47>
 
-# A '#' comment of a shell script, a YAML file, a TOML file, the Dockerfile, and CODEOWNERS, and a
-# '//' comment of devcontainer.json fail at 101 columns naming the file and the line; at 100 they
-# pass.
+# A '#' comment of a shell script, a git hook, a YAML file, a TOML file, the Dockerfile, and
+# CODEOWNERS, and a '//' comment of devcontainer.json fail at 101 columns naming the file and the
+# line; at 100 they pass.
 fail | comments/width:wide @ scripts/build.sh:2 @ 101 | a shell comment of 101 columns | write scripts/build.sh #!/usr/bin/env bash; write scripts/build.sh # <prose 99>
 fail | comments/width:wide @ scripts/build.sh:3 @ 101 | an indented shell comment of 101 columns | write scripts/build.sh #!/usr/bin/env bash; write scripts/build.sh f() {; write scripts/build.sh   # <prose 97>; write scripts/build.sh }
+fail | comments/width:wide @ .githooks/pre-commit:2 @ 101 | a git hook's comment of 101 columns | write .githooks/pre-commit #!/usr/bin/env bash; write .githooks/pre-commit # <prose 99>
+fail | comments/width:wide @ .githooks/pre-push:3 @ 101 | an indented comment of a git hook of 101 columns | write .githooks/pre-push #!/usr/bin/env bash; write .githooks/pre-push f() {; write .githooks/pre-push   # <prose 97>; write .githooks/pre-push }
+fail | comments/width:wide @ .githooks/lib/common:1 @ 101 | a comment of a file below .githooks/ of 101 columns | write .githooks/lib/common # <prose 99>
 fail | comments/width:wide @ .github/workflows/ci.yml:2 @ 101 | a workflow comment of 101 columns | write .github/workflows/ci.yml on: push; write .github/workflows/ci.yml   # <prose 97>
 fail | comments/width:wide @ .github/workflows/ci.yml:5 @ 101 | a shell comment in a workflow's run block of 101 columns | write .github/workflows/ci.yml jobs:; write .github/workflows/ci.yml   a:; write .github/workflows/ci.yml     steps:; write .github/workflows/ci.yml       - run: |; write .github/workflows/ci.yml           # <prose 89>; write .github/workflows/ci.yml           echo done
 fail | comments/width:wide @ .github/dependabot.yaml:1 @ 101 | a .yaml comment of 101 columns | write .github/dependabot.yaml ## <prose 98>
@@ -73,11 +76,12 @@ fail | comments/width:wide @ Cargo.toml:2 @ 101 | a TOML comment of 101 columns 
 fail | comments/width:wide @ .devcontainer/Dockerfile:2 @ 101 | a Dockerfile comment of 101 columns | write .devcontainer/Dockerfile FROM debian; write .devcontainer/Dockerfile # <prose 99>
 fail | comments/width:wide @ .github/CODEOWNERS:1 @ 101 | a CODEOWNERS comment of 101 columns | write .github/CODEOWNERS # <prose 99>
 fail | comments/width:wide @ .devcontainer/devcontainer.json:2 @ 101 | a devcontainer.json comment of 101 columns | write .devcontainer/devcontainer.json {; write .devcontainer/devcontainer.json   // <prose 96>; write .devcontainer/devcontainer.json }
-pass | - | a comment of 100 columns in each of them | write scripts/build.sh # <prose 98>; write .github/workflows/ci.yml   # <prose 96>; write .github/dependabot.yaml ## <prose 97>; write Cargo.toml # <prose 98>; write .devcontainer/Dockerfile # <prose 98>; write .github/CODEOWNERS # <prose 98>; write .devcontainer/devcontainer.json   // <prose 95>
+pass | - | a comment of 100 columns in each of them | write scripts/build.sh # <prose 98>; write .githooks/pre-commit # <prose 98>; write .github/workflows/ci.yml   # <prose 96>; write .github/dependabot.yaml ## <prose 97>; write Cargo.toml # <prose 98>; write .devcontainer/Dockerfile # <prose 98>; write .github/CODEOWNERS # <prose 98>; write .devcontainer/devcontainer.json   // <prose 95>
 pass | - | a '#' line of a file of another kind is not read | write notes.txt # <prose 120>; write .gitignore # <prose 120>; write config.json # <prose 120>
 
 # A shebang, a '#' inside a string, and a comment after code are no comment line.
 pass | - | a shebang of 101 columns | write scripts/build.sh #!/usr/bin/env -S bash <prose 79>
+pass | - | a git hook's shebang of 101 columns | write .githooks/pre-commit #!/usr/bin/env -S bash <prose 79>
 fail | comments/width:wide @ scripts/build.sh:2 @ 101 | a '#!' after the first line is a comment | write scripts/build.sh #!/usr/bin/env bash; write scripts/build.sh #!<prose 99>
 pass | - | a '#' inside a string or after code | write scripts/build.sh echo "# <prose 110>"; write scripts/build.sh x=1 # <prose 110>; write .github/workflows/ci.yml name: "# <prose 110>"; write Cargo.toml key = "# <prose 110>"; write .devcontainer/Dockerfile RUN echo "# <prose 110>"
 

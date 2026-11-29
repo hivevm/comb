@@ -840,3 +840,28 @@ test("a drop is the example's own only once Comb took its node, and not at all w
     expect({ diagram, held }).toEqual({ diagram, held: [false, false] });
   }
 });
+
+test("a click in the middle of an entry or an exit point selects it, near and at the middle level, and the sidebar shows its name", async ({
+  page,
+}) => {
+  // Verifies: REN-node-content-and-outline-hits, G-5, G-20
+  // Each point lies beside the node of its name, whose connectors reach over it far out.
+  await page.goto("/");
+  await open(page);
+  await choose(page, "state");
+  const points: [string, string][] = [
+    ["resume", "resume"],
+    ["lost-exit", "lost"],
+  ];
+  for (const scale of [1, 0.6, 0.35])
+    for (const [id, name] of points) {
+      await showNear(page, id, scale);
+      await clickNode(page, id);
+      const highlighted = await page.evaluate(async () => {
+        await window.uml.comb.whenRendered();
+        return window.uml.inspect().highlighted;
+      });
+      expect({ id, scale, highlighted }).toEqual({ id, scale, highlighted: id });
+      await expect(page.locator("#name")).toHaveValue(name);
+    }
+});

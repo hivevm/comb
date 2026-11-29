@@ -243,12 +243,11 @@ test("a drag whose engine is lost before the release tells no change, and throws
   expect(errors).toEqual([]);
 });
 
-test("a query during a drag uploads the whole new mesh, its indices all, not the span it hides", async ({
+test("a query during a drag uploads the new mesh once and then the span it hides, no more", async ({
   page,
 }) => {
-  // Verifies: REN-moving-layer-moves-content — WebGL uploads at the draw by the range marked
-  // last, so a render that queries and then hides must mark the whole index buffer, not the hidden
-  // span.
+  // Verifies: REN-moving-layer-uploads-each-change — PixiJS uploads each mark when the mesh makes
+  // it, so the set uploads the new mesh, the hide its span alone, and the GPU holds both.
   await open(page);
   const from = await screenCentre(page, "0:3.0");
   await page.mouse.move(from.x, from.y);
@@ -258,12 +257,14 @@ test("a query during a drag uploads the whole new mesh, its indices all, not the
   await page.evaluate(() => window.comb.whenRendered());
   // A zoom past the rescale while the drag holds: that render queries, then hides.
   const render = await page.evaluate(async () => {
-    const before = { work: window.work(), queries: window.inspect().queries };
+    const { queries, edgeMesh } = window.inspect();
+    const before = { work: window.work(), queries, mesh: edgeMesh };
     const { x, y, scale } = window.comb.viewport();
     window.comb.setViewport({ x: x * 1.4, y: y * 1.4, scale: scale * 1.4 });
     await window.comb.whenRendered();
     const after = window.inspect();
     return {
+      before: before.mesh,
       queried: after.queries - before.queries,
       meshBytes: window.work().meshBytesUploaded - before.work.meshBytesUploaded,
       mesh: after.edgeMesh,
@@ -275,7 +276,18 @@ test("a query during a drag uploads the whole new mesh, its indices all, not the
   await page.mouse.up();
   expect(render.queried).toBe(1);
   expect(render.gpu).toEqual(render.cpu);
-  // Positions, distances, colours, and dashes of each vertex, 24 bytes, and every index, 4.
-  const { vertices, indices } = render.mesh;
-  expect(render.meshBytes).toBeGreaterThanOrEqual(vertices * 24 + indices * 4);
+  // Where no array of the mesh grew, which uploads the whole array: positions, distances,
+  // colours, and dashes of each vertex, 24 bytes; the new indices and the last set's past them, 4
+  // each; and the span from the first hidden triangle, three indices of 0, to the last, 4 each.
+  const { vertices, indices, capacity } = render.mesh;
+  expect(capacity).toEqual(render.before.capacity);
+  const hidden = render.cpu.flatMap((_, i) =>
+    i % 3 === 0 && render.cpu.slice(i, i + 3).every((index) => index === 0) ? [i] : [],
+  );
+  expect(hidden.length).toBeGreaterThan(0);
+  const span = hidden.at(-1)! + 3 - hidden[0]!;
+  expect(span).toBeLessThan(indices);
+  expect(render.meshBytes).toBe(
+    vertices * 24 + Math.max(indices, render.before.indices) * 4 + span * 4,
+  );
 });
