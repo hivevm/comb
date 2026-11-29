@@ -57,8 +57,8 @@ call, as a new object, and `undefined` where the graph holds no node and no regi
 - **The box:** the top left corner in absolute world coordinates, never relative to a container,
   and the size in world units, the numbers
   the engine keeps for the slot, which the scene draws and a resize starts from. A region's box is
-  the whole of it, its name band included. A node's box is its outline's box, whatever its node
-  shape.
+  the whole of it, its name band included. A node's box is its outline's box, whatever its
+  node shape.
 - **Any depth:** a node in a container, a region of a node, and a region within a region, to any
   depth, each by its identifier alone.
 - **When it is current:** at the call. After an edit by the host application, the box after that
@@ -76,10 +76,10 @@ call, as a new object, and `undefined` where the graph holds no node and no regi
   frees no engine, it keeps answering from the graph the Comb held, as `heightOf` keeps
   answering.
 
-**Out of scope:** the part of a region below its name band, and the band's thickness, which a host
-application with the box of each region needs neither of; the box of an edge or of a label; a
-query by point, which `worldPointAt` and the host application's own boxes answer; many boxes in one
-call; a box in screen coordinates; a named type of the box, which `comb` can export later
+**Out of scope:** the part of a region below its name band, and the band's thickness. A host
+application with the box of each region needs neither. Also out of scope: the box of an edge or
+of a label; a query by point, which `worldPointAt` and the host's own boxes answer; many boxes in
+one call; a box in screen coordinates; a named type of the box, which `comb` can export later
 without changing the method.
 
 ## Latitude
@@ -148,11 +148,11 @@ None.
 The tests below cite `Verifies: API-host-asks-world-box`.
 
 - A test of `packages/comb/src/api/` loads a node divided side by side into named regions, one of
-  them divided again into named regions, as the notation diagram's partitions, with a node in an
-  inner region and a border node on the divided node. It asserts that `boxOf` of the node, of a
-  region, of a region within a region, of the inner node, and of the border node each equals the
-  box the engine keeps for its slot, as `inspect` of `comb/testing` reads it, once near the origin
-  and once far from it, where `f32` rounds by more than a world unit.
+  them divided again into named regions, as the notation diagram's partitions. A node lies in an
+  inner region, and a border node rides the divided node. The test asks `boxOf` of the node, of a
+  region, of a region within a region, of the inner node, and of the border node. It asserts that
+  each equals the box the engine keeps for its slot, as `inspect` of `comb/testing` reads it. It
+  does so near the origin and far from it, where `f32` rounds by more than a world unit.
 - The same test resizes the divided node and drags a line between its regions, by the user, and in
   a listener of `onChange` asks the box of a region; it asserts the box after the edit.
 - The same test asks an identifier the graph never held, one it removed, and a value that is no
