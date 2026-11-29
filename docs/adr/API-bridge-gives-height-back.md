@@ -446,9 +446,10 @@ reads and writes as typed-array views created anew after every engine call.
   answers none. `giveHeight(slot, given)` gives the node that height, or none, as the height its
   data gives, and leaves its box, the buffers, and whether it is resizable as they are.
   - A slot that holds no node, freed or beyond the graph, throws a `SlotError`.
-  - A height that is NaN, infinite, below 0, or past the world's limit, `WORLD_LIMIT`
+  - A height that is NaN, infinite, not above 0, or past the world's limit, `WORLD_LIMIT`
     ([ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md), *World*), throws a
-    `NumberError` of the kind `invalidHeight`. 0 and the limit itself are taken.
+    `NumberError` of the kind `invalidHeight`, as a load refuses a height not above zero. The
+    limit itself is taken. The height alone is held to the limit, not the node's far side.
   - Either refusal changes nothing.
   - The gesture of a resize in `packages/comb/src/interaction/resize.ts` reads `givenHeight` at
     its press. A release on the box it began at, with no region's size changed, records no change
@@ -581,6 +582,13 @@ A node's given height:
   follows the engine. But the user changed nothing, and the host would keep a height the user
   never chose, a node given none among them. The maintainer decided that the release gives back
   the height at the press.
+- **`giveHeight` takes 0** — the bounds the ticket first named, from 0 to the world's limit. But a
+  load refuses a height not above zero as `invalidSize`, and `givenHeight` never answers one, so
+  the two rules would differ for nothing. The maintainer chose to refuse it.
+- **`giveHeight` checks the node's far side, as a load does with `beyondWorld`** — the height
+  given back is the one `givenHeight` read at the press from the same graph, within the limit
+  then, and `giveHeight` moves no box, so the check refuses nothing the gesture hands over. The
+  maintainer chose no far-side check.
 
 A node shape's parts:
 
@@ -959,7 +967,7 @@ Each test below cites this ADR with `Verifies: API-bridge-gives-height-back`.
 - **A node's given height:** a test in `crates/engine-wasm/src/lib.rs` resizes a node by
   `resizeNode`, gives it back none and then a height by `giveHeight`, and asserts that
   `givenHeight` answers each, that the buffers hold the box as before, and that a height that is
-  NaN, infinite, negative, or past the world's limit is refused as `invalidHeight` and changes
+  NaN, infinite, 0, negative, or past the world's limit is refused as `invalidHeight` and changes
   nothing; the freed-slot test there asserts that `givenHeight` answers none and `giveHeight`
   throws a `SlotError` for a freed slot and one beyond the graph; a test in
   `packages/comb/src/bridge/bridge.test.ts` asserts `{ kind: "invalidHeight" }` through the bridge;
