@@ -564,35 +564,50 @@ const CONNECTIONS: [string, "left" | "right", string, "left" | "right", string |
   ["suspended", "left", "lost", "right", null],
 ];
 
-test("a connection the table of refusals holds is refused and the sidebar says why; another pair connects", async ({
-  page,
-}) => {
-  // Verifies: G-20, G-3
-  await page.goto("/");
-  await open(page);
-  await choose(page, "state");
-  for (const [source, from, target, to, why] of CONNECTIONS) {
-    const before = await state(page);
-    await connectWorld(
-      page,
-      await connectorOf(page, source, from),
-      await connectorOf(page, target, to),
-    );
-    const after = await state(page);
-    if (why === null) {
-      const added = after.graph.edges.filter(
-        (edge) => "source" in edge && edge.source === source && edge.target === target,
+for (const [source, from, target, to, why] of CONNECTIONS) {
+  test(
+    why === null
+      ? `a connection from ${source} to ${target}, which the table of refusals allows, adds a transition and clears the reason a refused one left`
+      : `a connection from ${source} to ${target}, which the table of refusals holds, is refused and the sidebar says why`,
+    async ({ page }) => {
+      // Verifies: G-20, G-3
+      await page.goto("/");
+      await open(page);
+      await choose(page, "state");
+      if (why === null) {
+        // A refused connection first, so that the sidebar shows a reason the allowed one must
+        // clear.
+        const [first, firstFrom, second, secondTo, reason] = CONNECTIONS.find((row) => row[4])!;
+        await connectWorld(
+          page,
+          await connectorOf(page, first, firstFrom),
+          await connectorOf(page, second, secondTo),
+        );
+        await expect(page.locator("#connection-refusal")).toHaveText(reason!);
+        await expect(page.locator("#connection-refusal")).toBeVisible();
+      }
+      const before = await state(page);
+      await connectWorld(
+        page,
+        await connectorOf(page, source, from),
+        await connectorOf(page, target, to),
       );
-      expect({ source, target, added: added.length }).toEqual({ source, target, added: 1 });
-      expect(after.kinds[added[0]!.id]).toBe("transition");
-      await expect(page.locator("#connection-refusal")).toBeHidden();
-    } else {
-      expect({ source, target, after }).toEqual({ source, target, after: before });
-      await expect(page.locator("#connection-refusal")).toHaveText(why);
-      await expect(page.locator("#connection-refusal")).toBeVisible();
-    }
-  }
-});
+      const after = await state(page);
+      if (why === null) {
+        const added = after.graph.edges.filter(
+          (edge) => "source" in edge && edge.source === source && edge.target === target,
+        );
+        expect(added).toHaveLength(1);
+        expect(after.kinds[added[0]!.id]).toBe("transition");
+        await expect(page.locator("#connection-refusal")).toBeHidden();
+      } else {
+        expect(after).toEqual(before);
+        await expect(page.locator("#connection-refusal")).toHaveText(why);
+        await expect(page.locator("#connection-refusal")).toBeVisible();
+      }
+    },
+  );
+}
 
 /** Selects edge `id` with a click on its path a fifth of the way, clear of its label in the
  *  middle, node `near` shown near at scale 0.8. */

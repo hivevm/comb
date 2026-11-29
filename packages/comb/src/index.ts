@@ -21,6 +21,7 @@ export type {
   GraphDataProblem,
   IconProblem,
   RegionSize,
+  WorldBox,
 } from "./api";
 export type {
   Arrowhead,

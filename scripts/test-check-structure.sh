@@ -3,7 +3,7 @@
 # Self-test of scripts/check-structure.sh.
 # Verifies: REN-virtualized-nested-scene, REN-webgl2-or-canvas-fallback
 # Verifies: ARCH-one-workspace-per-example
-# Verifies: REN-moving-layer-uploads-each-change, G-12
+# Verifies: G-12
 # Inputs: scripts/check-structure.sh scripts/lib/ scripts/fixtures/check-structure.txt
 #
 # Each case builds a fixture tree under a temporary directory — a core crate with its lock, a
@@ -14,6 +14,8 @@
 # REN-webgl2-or-canvas-fallback, or one boundary between modules, in one form, and the passing
 # cases are near misses the check must not mistake for offences. The cases of the boundaries,
 # rule 6, stand in scripts/fixtures/check-structure.txt, which says its format; the others inline.
+# Those of the rows render and gestures hold the check's own rules, which no ADR decides, and
+# verify none.
 #
 # Usage:
 #     scripts/test-check-structure.sh

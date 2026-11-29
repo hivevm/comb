@@ -5,7 +5,7 @@
 # modules (rule 6).
 # Verifies: REN-virtualized-nested-scene, REN-webgl2-or-canvas-fallback
 # Verifies: ARCH-one-workspace-per-example
-# Verifies: REN-moving-layer-uploads-each-change, G-12
+# Verifies: G-12
 #
 # ARCH-one-workspace-per-example builds Comb as a functional core of pure Rust and a TypeScript
 # shell whose only door to the engine is its bridge; REN-virtualized-nested-scene draws every text
@@ -49,9 +49,9 @@
 #      nothing from interaction/, the check's own rule, which no ADR decides and
 #      docs/ARCHITECTURE.md (*Holding the shape*) describes; a name interaction exports that
 #      reaches render re-exported through `comb` or `../api` is out of its reach. No gesture
-#      imports another gesture's module (REN-moving-layer-uploads-each-change). The UML example
-#      keeps each diagram's module to itself (G-12). A row whose files match none fails, naming the
-#      row. Its findings end in a key, `[structure/boundary:imports]` or
+#      imports another gesture's module, the check's own rule too, which no ADR decides. The UML
+#      example keeps each diagram's module to itself (G-12). A row whose files match none fails,
+#      naming the row. Its findings end in a key, `[structure/boundary:imports]` or
 #      `[structure/boundary:unread]`, and scripts/fixtures/check-structure.txt holds its cases.
 #
 # Source files are .ts, .tsx, .mts, .cts, .js, .jsx, .mjs, and .cjs; test files are read like any
@@ -235,9 +235,9 @@ fi
 # source file. The rows and what decides each:
 #   render           the scene draws from the store and the engine alone, and takes the viewport's
 #                    arithmetic from the store; the check's own rule, no ADR decides it
-#   gestures         no gesture imports another gesture's module
-#                    (REN-moving-layer-uploads-each-change); a gesture is any module of
-#                    interaction/ that is no helper named here
+#   gestures         no gesture imports another gesture's module, a gesture being any module of
+#                    interaction/ that is no helper named here; the check's own rule, no ADR
+#                    decides it
 #   diagrams         no diagram of the UML example imports another diagram's module (G-12)
 #   diagrams-shared  what the diagrams share imports no diagram's module (G-12)
 #   generic          the generic modules import no diagram's or family's module (G-12)
@@ -380,7 +380,7 @@ while IFS=$'\x1f' read -r row files targets admitted; do
 done <<< "${boundaries// | /$'\x1f'}"
 
 if ((${#problems[@]})); then
-  echo "Structure check FAILED (ARCH-one-workspace-per-example, REN-virtualized-nested-scene, REN-webgl2-or-canvas-fallback, REN-moving-layer-uploads-each-change, G-12):" >&2
+  echo "Structure check FAILED (ARCH-one-workspace-per-example, REN-virtualized-nested-scene, REN-webgl2-or-canvas-fallback, G-12, and the check's own rules):" >&2
   printf '  - %s\n' "${problems[@]}" >&2
   exit 1
 fi
