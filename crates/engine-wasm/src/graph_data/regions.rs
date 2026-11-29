@@ -1234,6 +1234,81 @@ mod tests {
         );
     }
 
+    /// Whether each region of the node in `slot` of `graph` is 0 or more wide and high and lies in
+    /// the box of what it divides, the node's or its region's, its far sides as the engine keeps
+    /// them, in `f32`.
+    fn regions_within(graph: &Graph, slot: u32) -> bool {
+        let boxed = |s: u32| {
+            let (at, size) = (
+                &graph.positions()[s as usize * 2..],
+                &graph.sizes()[s as usize * 2..],
+            );
+            #[expect(
+                clippy::cast_possible_truncation,
+                reason = "a far side as the engine keeps it, in f32"
+            )]
+            let far = |k: usize| (f64::from(at[k]) + f64::from(size[k])) as f32;
+            ([at[0], at[1]], [size[0], size[1]], [far(0), far(1)])
+        };
+        graph.regions_of(slot).into_iter().all(|region| {
+            let (at, size, far) = boxed(region);
+            let (outer_at, _, outer_far) = boxed(graph.container(region));
+            (0..2).all(|k| size[k] >= 0.0 && at[k] >= outer_at[k] && far[k] <= outer_far[k])
+        })
+    }
+
+    #[test]
+    fn a_region_whose_low_side_rounds_past_the_node_s_far_side_is_laid_out_no_less_than_0_wide() {
+        // Verifies: ARCH-regions-are-container-slots, ARCH-one-workspace-per-example
+        use super::super::PatchValue;
+        use comb_engine::geometry::WORLD_LIMIT;
+        // A node 0.1 of the limit wide at half of it, across into a region of 0.1 of the limit and
+        // one of 10: the second's low side lies 0.1 of the limit right of the node's, its high side
+        // 10 past that, and in `f32` both round past the node's far side. Laid out from those
+        // rounded sides, the second region is 0 or more wide (the human's decision of 2026-11-29).
+        let regions = || {
+            vec![
+                region("p1", 0.1 * WORLD_LIMIT, None, None, None),
+                region("p2", 10.0, None, None, None),
+            ]
+        };
+        let node = |divided: bool| {
+            added(0.5 * WORLD_LIMIT, 0.0, |n| {
+                n.id = "act".to_owned().into();
+                n.width = (0.1 * WORLD_LIMIT).into();
+                if divided {
+                    n.divide = Some(Divide::Across).into();
+                    n.regions = Some(regions()).into();
+                }
+            })
+        };
+        let graph = load_columns(&OwnedColumns::of([Some(&node(true))])).unwrap();
+        assert_eq!(graph.regions_of(0).len(), 2);
+        assert!(regions_within(&graph, 0), "loaded {:?}", graph.sizes());
+        let mut engine = crate::Engine::new();
+        let slot = engine.add(&node(true), (None, None)).unwrap();
+        assert!(
+            regions_within(&engine.graph, slot),
+            "added {:?}",
+            engine.graph.sizes()
+        );
+        let mut engine = crate::Engine::new();
+        let slot = engine.add(&node(false), (None, None)).unwrap();
+        let fields = vec![
+            ("divide", PatchValue::Divide(Some(Divide::Across).into())),
+            ("regions", PatchValue::Regions(Some(regions()).into())),
+        ];
+        engine
+            .update_with(slot, "act", &patch(fields), &[])
+            .unwrap();
+        assert_eq!(engine.graph.regions_of(slot).len(), 2);
+        assert!(
+            regions_within(&engine.graph, slot),
+            "updated {:?}",
+            engine.graph.sizes()
+        );
+    }
+
     #[test]
     fn an_update_whose_kept_region_moves_its_content_past_the_world_is_refused() {
         // Verifies: ARCH-one-workspace-per-example, ARCH-regions-are-container-slots

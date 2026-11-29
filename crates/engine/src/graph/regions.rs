@@ -364,13 +364,24 @@ fn lay_out_in(
         let mut hi_r = [0.0; 2];
         (lo_r[a], hi_r[a]) = (start, start + along);
         (lo_r[b], hi_r[b]) = (lo[b], high[b]);
-        let at = lo_r.map(kept);
-        boxes[k] = (
-            at,
-            [0, 1].map(|axis| kept(hi_r[axis] - f64::from(at[axis]))),
-        );
+        boxes[k] = laid_between(lo_r, hi_r);
         start += along;
     }
+}
+
+/// The box, as the engine keeps it, between the sides `lo` and `hi`, `x, y` each, `lo` before
+/// `hi` on each axis: each side rounded to `f32` on its own, its extent the one between the two
+/// rounded sides (the human's decision of 2026-11-29). Rounding keeps the order of two numbers, so
+/// that the extent is 0 or more where an extent taken from the rounded low side to the unrounded
+/// high one turns negative once that side rounds past the other, as it does near the world's
+/// limit.
+fn laid_between(lo: [f64; 2], hi: [f64; 2]) -> Laid {
+    let at = lo.map(kept);
+    let far = hi.map(kept);
+    (
+        at,
+        [0, 1].map(|axis| kept(f64::from(far[axis]) - f64::from(at[axis]))),
+    )
 }
 
 /// Refuses `parts` where one lies in no part before it, or in a part that is divided in no
