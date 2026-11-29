@@ -662,7 +662,9 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   height a node's content lays out to in a node shape, the rectangle where none is named, read and
   checked there as `addNode` reads and checks a node, changing nothing
   ([REN-node-content-and-hits](adr/REN-node-content-and-hits.md), under which the height of
-  content without rows follows the width), the
+  content without rows follows the width), `boxOf`, the world box of a node or a region by its
+  identifier, read from the engine's buffers into a new object (`api/boxes.ts`,
+  [API-host-asks-world-box](adr/API-host-asks-world-box.md)), the
   viewport (`fitView`, `setViewport`, `viewport`, and `worldPointAt`, the world point under a point
   of the page, which needs no engine), the events to the host application (`onChange`,
   `onSelectionChange`, `onContentClick`, which interaction tells of each click on an element,

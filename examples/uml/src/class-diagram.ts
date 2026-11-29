@@ -53,6 +53,7 @@ const comb: Classifier = {
     "+setViewport(viewport: Viewport)",
     "+viewport(): Viewport",
     "+worldPointAt(clientX: number, clientY: number)",
+    "+boxOf(id: string)",
     "+onSelectionChange(listener)",
     "+onContentClick(listener)",
     "+registerIcon(name: string, image)",

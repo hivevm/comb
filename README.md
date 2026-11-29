@@ -273,7 +273,11 @@ of a node that is no border node, an `attachedTo` that names no node as `missing
 `addNode` adds one node at its `x` and `y` without a load, drawn above every node it overlaps. For a
 node dropped from the host application's palette, `comb.worldPointAt(event.clientX, event.clientY)`
 returns the world point under the drop; Comb handles no drag and drop itself, and `worldPointAt`
-throws a `RangeError` on a coordinate that is not finite. `removeNodes(ids)` removes those nodes,
+throws a `RangeError` on a coordinate that is not finite. `comb.boxOf(id)` returns the world box
+`{ x, y, width, height }` of a node, a border node, or a region at any depth, its top-left corner in
+world coordinates and a region's with its name band, as Comb keeps it then, also inside an
+`onChange` listener; a new object at each call, and `undefined` for an identifier the graph does not
+hold (API-host-asks-world-box). `removeNodes(ids)` removes those nodes,
 everything they hold, and every edge at any of them, and `removeEdges(ids)` those edges, each
 removal with every edge that ends on an edge it removes, without a load. `addEdge(edge)` adds an
 edge between two ends the graph holds, and `updateEdge(id, patch)` changes an edge's `color`,
@@ -368,12 +372,13 @@ instance.
 
 Should the engine trap, as WebAssembly does when it runs out of memory, it is lost for the page, for
 every Comb on it (API-trapped-engine-is-lost). From then on `load`, `updateNode`, `addNode`,
-`addEdge`, `updateEdge`, `removeNodes`, `removeEdges`, `fitView`, `setViewport`, and `createComb`
-throw an `EngineLostError`, which `comb` exports; `viewport`, `worldPointAt`, `onSelectionChange`,
-`onChange`, and `destroy` keep working, the canvas keeps its last frame, and input on it changes
-nothing. `comb.onEngineLost(listener)` calls `listener` once with the error, at once where the
-engine is lost already, and returns the function that removes it. The only recovery is loading the
-page anew, so a host application tells its user and offers a reload:
+`heightOf`, `boxOf`, `addEdge`, `updateEdge`, `removeNodes`, `removeEdges`, `fitView`,
+`setViewport`, and `createComb` throw an `EngineLostError`, which `comb` exports; `viewport`,
+`worldPointAt`, `onSelectionChange`, `onChange`, and `destroy` keep working, the canvas keeps its
+last frame, and input on it changes nothing. `comb.onEngineLost(listener)` calls `listener` once
+with the error, at once where the engine is lost already, and returns the function that removes
+it. The only recovery is loading the page anew, so a host application tells its user and offers a
+reload:
 
 ```ts
 comb.onEngineLost(() => showBanner("The graph stopped responding. Reload the page."));

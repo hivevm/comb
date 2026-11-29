@@ -993,6 +993,14 @@ export function positionAt(positions: Float32Array, slot: number): { x: number; 
   return { x: positions[slot * 2]!, y: positions[slot * 2 + 1]! };
 }
 
+/** The box of the node or region in `slot` as the engine keeps it now: its top-left corner in the
+ *  world and its size, read from `bridge.nodeBuffers()` into a new object. */
+export function boxAt(bridge: Pick<Bridge, "nodeBuffers">, slot: number): NodeBox {
+  const { positions, sizes } = bridge.nodeBuffers();
+  const at = slot * 2;
+  return { x: positions[at]!, y: positions[at + 1]!, width: sizes[at]!, height: sizes[at + 1]! };
+}
+
 /** Loads the engine from what the host application handed over: a `Response`, which is compiled
  *  while it streams, a compiled module, or the bytes (API-host-hands-comb-engine). Never a string,
  *  `URL`, or `Request`, which the initialiser would fetch itself; the API refuses those before it
