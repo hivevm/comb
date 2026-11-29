@@ -893,9 +893,12 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   (`shaped` in `src/graph.ts`, PERF-benchmark-measures-named-graph). `bench/options.ts` reads all
   three and refuses a value it cannot take; a run records `graph`, and checks that the example
   loaded it, and the type checker holds the graphs `bench/options.ts` names to the example's
-  `GraphName`, which ARCH-one-workspace-per-example keeps from importing `bench`. After the first
-  frame and before the gestures it times the reference workload of `bench/reference.ts` in the same
-  page, which uses the browser's JavaScript, WebAssembly, and WebGL2 and none of Comb's code.
+  `GraphName`, which ARCH-one-workspace-per-example keeps from importing `bench`. `bench/options.ts`
+  alone compares a graph with the default one, the metric tree, and derives what each caller omits
+  of it: the graph of a run naming none, a file name's suffix, a refusal's words, a median's
+  `graph`, and the example's query. After the first frame and before the gestures the run times
+  the reference workload of `bench/reference.ts` in the same page, which uses the browser's
+  JavaScript, WebAssembly, and WebGL2 and none of Comb's code.
   `bench/compare.ts` compares the median of several runs with the baseline of the runner's kind, the
   CPU model the run records, and of the run's graph, in `bench/baselines/` (`<kind>.json` for the
   metric tree, `<kind>.shaped.json` for the shaped graph), with a margin of 25 %, reports a gesture

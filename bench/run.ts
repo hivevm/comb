@@ -31,9 +31,9 @@
 //                                   attach to a Chrome started outside the run, through its
 //                                   debugging port, instead of launching Chromium
 //                                   (PERF-benchmark-drives-host-chrome)
-//   BENCH_CPU_THROTTLE=2 slow the measured page's CPU by that factor
-//   (PERF-benchmark-slows-page-cpu) BENCH_GRAPH=shaped measure the shaped graph instead of the
-//   metric tree
+//   BENCH_CPU_THROTTLE=2            slow the measured page's CPU by that factor
+//                                   (PERF-benchmark-slows-page-cpu)
+//   BENCH_GRAPH=shaped              measure the shaped graph instead of the metric tree
 //                                   (PERF-benchmark-measures-named-graph)
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -41,7 +41,7 @@ import { cpus } from "node:os";
 import type { GraphName, LoadReport } from "../examples/metric-tree/src/main";
 import { chromiumEnv } from "./chromium";
 import { contentOf, gestures, type LEVELS, type Run } from "./compare";
-import { browserFor, cpuThrottleFor, DEFAULT_GRAPH, type Graph, graphFor } from "./options";
+import { browserFor, cpuThrottleFor, type Graph, graphFor, graphQuery } from "./options";
 import { gesturesAtFitted, type View } from "./fitted";
 import { PARTS, referenceWorkload } from "./reference";
 
@@ -496,8 +496,7 @@ async function atEveryLevel(page: Page, middle: Point, fitted: number) {
 async function measure(page: Page) {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  const graph = GRAPH === DEFAULT_GRAPH ? "" : `&graph=${GRAPH}`;
-  await page.goto(`http://localhost:${PORT}/?copies=${COPIES}${graph}`, {
+  await page.goto(`http://localhost:${PORT}/?copies=${COPIES}${graphQuery(GRAPH)}`, {
     timeout: LOAD_TIMEOUT_MS,
   });
   // The example sets loadReport after a top-level await, which the load event does not wait for.

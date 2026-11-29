@@ -33,7 +33,15 @@
 // baseline on its kind, and fails the metric tree's (PERF-benchmark-measures-named-graph).
 import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { DEFAULT_GRAPH, type Graph, graphPhrase, graphSuffix } from "./options";
+import {
+  type Graph,
+  graphKept,
+  graphNamed,
+  graphNote,
+  graphPhrase,
+  graphSuffix,
+  ofTheGraph,
+} from "./options";
 import { PARTS, type Reference } from "./reference";
 
 /** How much a number may exceed its baseline, and a part of the reference differ from the
@@ -178,10 +186,10 @@ export const contentOf = ({ nodes, elements }: Content) =>
 const on = (run: Run) => (run.cpu ? `on ${run.cpu}` : "on no CPU model");
 
 /** The graph a run measured: the default graph where it names none. */
-const graphOf = (run: Run): Graph => run.graph ?? DEFAULT_GRAPH;
+const graphOf = (run: Run): Graph => graphNamed(run.graph);
 
 /** The graph a run measured, as a comparison names it. */
-const ofGraph = (run: Run) => `of the graph ${graphOf(run)}`;
+const ofGraph = (run: Run) => ofTheGraph(graphOf(run));
 
 /** The file name of the baseline a run of `run`'s kind and graph is compared with: its kind's name
  *  and `.json` for the metric tree, `.shaped.json` for the shaped graph
@@ -279,7 +287,7 @@ export function median(runs: Run[]): Run | string {
   const gesture = (pick: (run: Run) => Gesture) => gestureMedian(runs, pick);
   const levels = levelsMedian(runs);
   return {
-    ...(graphOf(first) !== DEFAULT_GRAPH && { graph: graphOf(first) }),
+    ...graphKept(graphOf(first)),
     copies: first.copies,
     headed: first.headed ?? false,
     ...(first.cpu && { cpu: first.cpu }),
@@ -477,9 +485,7 @@ async function readBaseline(file: string, directory: boolean): Promise<Run | str
  *  kind and graph. */
 function kinds(baselines: Map<string, Run>): string {
   const named = [...baselines.values()].map(
-    (b) =>
-      (b.cpu ?? "a baseline naming no CPU model") +
-      (graphOf(b) === DEFAULT_GRAPH ? "" : ` (${ofGraph(b)})`),
+    (b) => (b.cpu ?? "a baseline naming no CPU model") + graphNote(graphOf(b)),
   );
   return `kinds with a baseline: ${named.length ? named.join("; ") : "none"}`;
 }

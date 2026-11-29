@@ -847,3 +847,24 @@ describe("the command, by graph", () => {
     );
   });
 });
+
+// Verifies: PERF-benchmark-measures-named-graph — the default graph is omitted where a run recorded
+// before it names none: in the median and its file, and in a refusal.
+describe("the command, of the default graph", () => {
+  test("the metric tree's median names no graph and is median.json, its refusal no graph", async () => {
+    const named = { ...run(200, 100), graph: "metric-tree" as const };
+    const { code, err } = await command([], [named, run(200, 100)]);
+    expect(code).toBe(3);
+    expect(err).toContain(
+      `Not compared: no baseline of the kind ${EPYC_7763} in baselines; kinds with a baseline: ` +
+        `none. A baseline of this kind is saved as baselines/${FILE[EPYC_7763]}.`,
+    );
+    expect(readdirSync(join(dir, "bench-results"))).toEqual(["median.json"]);
+    const written = JSON.parse(readFileSync(join(dir, "bench-results", "median.json"), "utf8"));
+    expect(Object.keys(written)[0]).toBe("copies");
+    expect(written).not.toHaveProperty("graph");
+    rmSync(dir, { recursive: true, force: true });
+    const listed = await command([run(200, 100)], [{ ...shaped(), cpu: XEON_8370C }]);
+    expect(listed.err).toContain(`kinds with a baseline: ${EPYC_7763}. A baseline`);
+  });
+});
