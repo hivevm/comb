@@ -3,7 +3,7 @@
 - **Status:** 🟡 proposed
 - **Date:** 2026-11-28
 - **Deciders:** Markus Brigl
-- **Applies to:** `crates/engine-wasm/`, `packages/comb/src/bridge/`, the snapshot of a load in `packages/comb/src/api/snapshot.ts`, every value that crosses between them, the node views of `packages/comb/src/store/`, and the readers of a node's size in `packages/comb/src/render/connectors.ts`, `packages/comb/src/render/particles.ts`, `packages/comb/src/render/nodes.ts`, `packages/comb/src/api/index.ts`, and `packages/comb/src/api/changes.ts`; and the parts of a node shape the engine computes in `crates/engine/src/shape.rs` and the shell asks for in `packages/comb/src/render/scene.ts`
+- **Applies to:** `crates/engine-wasm/`, `packages/comb/src/bridge/`, the snapshot of a load in `packages/comb/src/api/snapshot.ts`, the script that writes the corpus of its columns in `packages/comb/src/api/corpus.ts`, every value that crosses between them, the node views of `packages/comb/src/store/`, and the readers of a node's size in `packages/comb/src/render/connectors.ts`, `packages/comb/src/render/particles.ts`, `packages/comb/src/render/nodes.ts`, `packages/comb/src/api/index.ts`, and `packages/comb/src/api/changes.ts`; and the parts of a node shape the engine computes in `crates/engine/src/shape.rs` and the shell asks for in `packages/comb/src/render/scene.ts`
 - **Supersedes:** [API-bridge-columns-keep-no-size](API-bridge-columns-keep-no-size.md)
 
 ## Context
@@ -659,6 +659,23 @@ The pieces of a string column:
   [ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md)
   counts its limits in UTF-16, as with UTF-8 bytes and byte offsets above.
 
+The columns of the corpus:
+
+- **The shell's columns as fixtures alone** — the bridge crate's tests decide what the shell
+  hands over. But the tests' own writer, which the property tests keep, drifts from the shell's
+  unnoticed.
+- **Equal columns alone** — a test holds both writers to the same columns. But the refusals stay
+  decided on the tests' writer, not on what the shell hands over.
+- **No writer in the bridge crate's tests** — some 940 lines fewer. But the property tests of
+  *Malformed data* write random graph data as columns, which no fixed corpus replaces, against
+  Q-7.
+- **The fixtures as JSON** — both languages read it. But the bridge crate reads JSON only through
+  serde_json, which `scripts/check-dependencies.sh` refuses in the crate under any key.
+- **A text format of the crate's own** — no dependency. But the tests need a reader of some 60 to
+  80 lines, and both languages keep an escape of strings in step.
+
+The maintainer chose generated Rust that the tests include, and both tests.
+
 Answers and codes:
 
 - **Keep the tuples of a drag frame** — `slide`, `moveLabel`, and `resizeNode`'s `from` as arrays
@@ -796,6 +813,10 @@ Precision far from the world's origin:
   field or variant in the bridge crate changes nothing the shell draws.
 - Negative / trade-offs: every export added later joins *Exports* in a commit of ADRs first, or a
   test of the bridge crate fails.
+- Negative / trade-offs: the bridge crate's tests keep their own writer of the columns, since the
+  property tests of *Malformed data* write random graph data through it. The corpus holds that
+  writer to the shell's for the cases the corpus holds, not for every load. A change of what the
+  shell writes rewrites `corpus.rs.in` in the same commit, and its review reads that diff.
 - Positive: malformed graph data comes back as a typed error the host application can show.
 - Positive: an edge or a label far from the world's origin is drawn as precisely as one near
   it, on the GPU too, with no more bytes per vertex.
@@ -926,6 +947,20 @@ Each test below cites this ADR with `Verifies: API-bridge-hands-node-shape-parts
   a browser test in `examples/metric-tree/e2e/malformed.spec.ts` loads 600,000 nodes, each with
   one text of 1,000 code units, and 600,000 edges with label texts of 1,000 code units through
   the public interface and asserts that both load.
+  A corpus of graph data in `packages/comb/src/bridge/corpus.ts` holds these cases:
+  - one per field of a node and of an edge that the shell refuses by its type;
+  - a node that is no border node and gives `side`, and one that gives `offset`;
+  - a load that the bridge accepts.
+
+  `bun run corpus`, the script `packages/comb/src/api/corpus.ts`, writes the columns of each case,
+  as `columns.ts` writes them, into `crates/engine-wasm/src/graph_data/corpus.rs.in`. A test in
+  `packages/comb/src/bridge/corpus.test.ts` fails when that file differs from what the writer
+  writes now. It never writes the file. It also asserts the refusal of each case through the
+  bridge. Tests in `crates/engine-wasm/src/graph_data/corpus.rs` load the columns of each case
+  from that file and assert the same refusal. They also assert that the columns the bridge crate's
+  tests write equal the shell's. The tests' writer reads each item as `api` hands it to `addNode`
+  or `addEdge`. A node shape, an outline, and a side of another type are the exception. The
+  tests' writer cannot tell such a value from a string that names none.
 - **Content columns:** a test in `packages/comb/src/bridge/bridge.test.ts` cuts the content
   columns of a load whose nodes hold elements of several kinds, rows of several columns, and
   strings outside the Basic Multilingual Plane, and asserts that the boundaries, the codes, the
