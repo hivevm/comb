@@ -34,10 +34,14 @@ it. The open choices it decides with the human:
 
 ## Acceptance criteria
 
-- [ ] Given the drag and the edits of the *Enforcement* of REN-moving-layer-moves-content, when a
-      browser test reads `meshBytesUploaded` of `work()` across them, then it equals the bytes
-      uploaded into the edge mesh's GPU buffers as counted at the WebGL context for those
-      buffers.
+- [ ] Given `work()` of `comb/testing`, when a browser test reads `meshBytesUploaded`, then it
+      is the bytes the WebGL context's `bufferData` and `bufferSubData` calls uploaded from an
+      array of the query's edge mesh, told by the call's source data, and `MeshBuffers` keeps no
+      count of its own (REN-moving-layer-uploads-each-change, clause 10).
+- [ ] Given a render that queries during a drag and then hides, where no array of the mesh grew,
+      when the frame draws, then its `meshBytesUploaded` is the new mesh's used bytes, its indices
+      past them up to the last `set`'s, and the hidden span, no more: a `hide` after a `set`
+      uploads its span alone, and `MeshBuffers` keeps no `wholeMarked`.
 - [ ] Given a `set` and then a `hide` of the edge mesh before one draw, when the frame draws, then
       the GPU buffer of indices holds the indices Comb handed it (`gpuEdgeIndices` equals
       `edgeIndices`).
@@ -50,6 +54,12 @@ it. The open choices it decides with the human:
 - [ ] Given `examples/metric-tree/e2e/hidden-mesh.spec.ts` and
       `examples/metric-tree/e2e/drag.spec.ts`, which read `gpuEdgeIndices`, when they run, then
       they pass.
+- [ ] Given the example, when it creates its canvas, then it calls `work()` once, and
+      `gpuEdgeIndices` returns no index until the wrapped context has seen an upload from the
+      mesh's index array.
+- [ ] Given the tests that cite `Verifies: REN-moving-layer-moves-content`, when the change lands,
+      then they cite REN-moving-layer-uploads-each-change, and `docs/ARCHITECTURE.md` no longer
+      says that WebGL uploads by the range marked last.
 
 ## Read first
 
@@ -57,7 +67,8 @@ it. The open choices it decides with the human:
   `packages/comb/src/testing.ts`, `examples/metric-tree/src/main.ts`,
   `examples/metric-tree/e2e/hidden-mesh.spec.ts`, `examples/metric-tree/e2e/drag.spec.ts`,
   `docs/adr/REN-moving-layer-moves-content.md`, `docs/ARCHITECTURE.md`
-- REN-moving-layer-moves-content in full, since the ticket supersedes it;
+- REN-moving-layer-uploads-each-change, proposed 2026-11-29, which decides this ticket once the
+  human accepts it; REN-moving-layer-moves-content, which it supersedes, for what it restates;
   REN-webgl2-or-canvas-fallback for the WebGL-only parts of `comb/testing`.
 - The `propose-adr` skill.
 - `docs/CONVENTIONS.md`: *Work that should not happen is pinned by a count, never by a time*.
