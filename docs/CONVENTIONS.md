@@ -70,11 +70,6 @@ skimmed. The design revision drops what prevented nothing
 - **A number says where it was taken.** A test or a measurement whose verdict depends on the
   environment (the renderer, the GPU, the display) asserts that environment before it records
   anything, and fails rather than measure a fallback: a silent fallback looks like a result.
-- **A timed gesture begins from the same view on every runner.** A gesture of the benchmark
-  shows its starting view, its scale and position, before its first timed frame wherever the
-  gesture before it can stop at a place of its own, as one cut short by its action budget does:
-  a gesture that begins where such a one stopped measures another view on each runner under the
-  same name, against a baseline taken at another.
 - **Geometry is tested on its awkward cases.** A test of paths, bounds, or strokes includes edges
   that run backwards (target left of source), level edges, edges shorter than their arrowhead,
   and edges far from the world's origin and far longer than the viewport, where `f32` rounds by
@@ -326,13 +321,6 @@ skimmed. The design revision drops what prevented nothing
   refuse it, as a text past its limits, and the copy then holds what the canvas does not show. It
   stores a node's kind and never works it out again from a text the user edits, such as a
   stereotype, which once turned a class into a package.
-- **A stacked pull request is retargeted before its base branch goes.** A pull request based on
-  another's branch, rather than on `main`, waits for that one to merge; the base merges without
-  deleting its branch, the dependent one is moved to `main` and updated, and only then is the base's
-  branch deleted. A branch deleted through the API, `gh pr merge --delete-branch` among them, or
-  with git closes every pull request based on it, which GitHub retargets only when the branch goes
-  through its own button or its deletion after a merge. A fix of the base is committed on the base's
-  branch alone and reaches the dependent through that update, never a second time beside it.
 - **A check's cases are a table** — a new or changed check writes its cases into a table under
   `scripts/fixtures/` before its code, and its self-test reads the table, so a port of the
   checks is held to the same cases. A case expects a key, a rule identifier and a reason word that
