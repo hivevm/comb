@@ -39,20 +39,21 @@ is a curve, drawn
 one pixel wide at the far level and a few pixels wide nearer, so it can only be hit within a
 tolerance. An edge label is a pill whose width follows its text, which the shell measures with its
 `BitmapText` font and the engine cannot; the query receives only the widest pill's reach, one
-number for all labels (API-bridge-columns-carry-nesting). ARCH-one-workspace-per-example
+number for all labels (API-bridge-hands-node-shape-parts). ARCH-one-workspace-per-example
 keeps geometry out of the shell, and the engine's
 spatial index already holds the nodes, the edges, and the label points.
 
 G-14 to G-19 give a node a height of its own where it holds nodes or the user resizes it
 ([REN-node-shapes-cover-uml](REN-node-shapes-cover-uml.md)), add resize handles and lines between
-regions that a press drags ([API-edits-report-nested-changes](API-edits-report-nested-changes.md),
+regions that a press drags ([API-edits-report-division-moves](API-edits-report-division-moves.md),
 [ARCH-regions-are-container-slots](ARCH-regions-are-container-slots.md)), give an edge several
 edge labels ([API-edges-dock-nodes-or-edges](API-edges-dock-nodes-or-edges.md)), and order nodes
 with containers below the others
 ([ARCH-engine-edits-nested-graph](ARCH-engine-edits-nested-graph.md)). The first ADR of node
 content, [REN-node-content-in-rows](REN-node-content-in-rows.md), computes every node's height
 from its rows alone and hits the node of the highest rank. The ADR this one restates,
-[REN-node-content-and-hits](REN-node-content-and-hits.md), restated it with these changes.
+[REN-node-content-and-hits](REN-node-content-and-hits.md), restated it with these changes; the
+citations of ADRs superseded since name their successors.
 
 That ADR hits a connector before a node, and of the nodes with a connector within 8 screen pixels
 the one drawn on top. It clips a connector to a quarter of its node inside that node's own outline
@@ -181,8 +182,7 @@ node.
   node shape, and returns a height in world units. It is the height the engine gives a node of that
   content, width, and node shape in the fonts Comb hands it. REN-node-shapes-cover-uml decides the
   node shape and its default. It checks content as `addNode` checks it and refuses with the same
-  typed problems, changing nothing. This ADR carries the clauses of API-host-asks-content-height,
-  which it supersedes, and changes one:
+  typed problems, changing nothing.
   - It needs no node in the graph, so that a host application asks before it adds or loads.
   - Its problems name the node as the empty string, `node: ""`, where those of `addNode` name the
     node's identifier. The width is checked as `addNode` checks a node's width, for a node at the
@@ -195,8 +195,7 @@ node.
     width. A host application asks once per kind of content.
   - Content without rows is the one exception. Its height follows the width, as *Layout* says of a
     node without content and REN-node-shapes-cover-uml says per node shape. A host application
-    asks it per width. This replaces the clause of API-host-asks-content-height that no height
-    depends on the width.
+    asks it per width.
 - **Levels of detail (REN-virtualized-nested-scene):** *near* draws every element; *middle* draws
   the box and the texts of role title, at the place near gives them, and no action, badge, progress
   bar, metric, or icon; *far* draws no element.
@@ -228,7 +227,7 @@ node.
   - **Connector:** within 8 screen pixels of its point, at the near and the middle level, the
     node and side it belongs to (API-edges-dock-nodes-or-edges). The shell asks for connectors only
     where a connection
-    can begin, where `CombOptions.canConnect` is set (API-edits-report-nested-changes);
+    can begin, where `CombOptions.canConnect` is set (API-edits-report-division-moves);
     otherwise the call hits none, and
     a press there finds what lies beneath.
     - Within the node's outline (REN-node-shapes-cover-uml) a connector reaches at most a
@@ -237,7 +236,8 @@ node.
       for the right and the left. So the middle half of a node is the node's, and a node too thin
       on screen for both reaches, such as a bar, is still pressed and dragged as a node. Outside
       the outline the reach is the 8 pixels, also within the node's bounding rectangle, where
-      the node itself is not hit; a node at least 32 screen pixels high and wide hits as before.
+      the node itself is not hit; a node at least 32 screen pixels high and wide hits as before,
+      except inside the outline of another node that is no container.
     - Inside the outline of a node that is no container, only the connectors of that node count,
       of the topmost such node whose outline holds the point. The connector of another node there
       is not hit: not the connector of the node it rides, nor of a border node beside it, nor of a
@@ -262,7 +262,7 @@ node.
     ARCH-engine-edits-nested-graph, and the edge or label in the highest slot; the line of the
     innermost regions.
   - **One call:** the result crosses as one generated structured value
-    (API-bridge-columns-carry-nesting) naming the kind
+    (API-bridge-hands-node-shape-parts) naming the kind
     and the slot, for a connector its side, and for a node the element hit. Interaction calls it
     on press, on hover, and on the release of a press on a node, and draws the cursor from it.
   - **What a press does:** on a resize handle it begins a resize; on a line between regions it
