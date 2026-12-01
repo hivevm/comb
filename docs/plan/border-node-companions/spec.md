@@ -96,7 +96,10 @@ of the graph stays equal to the engine's.
 ## Out of scope
 
 - Chains of companions, and a companion on another side than its leader's.
-- A patch that sets or clears `rides`.
+- A patch that sets or clears `rides`; the bridge crate refuses it as any field a patch does not
+  know.
+- An expansion node whose outer rectangles cannot be dragged apart: the human accepted on
+  2026-12-01 that a drag of an outer rectangle moves it alone, as any companion's.
 - A companion on a node shape without straight sides beyond what the place of a border node gives.
 - Selecting or deleting a leader and its companions as a group, beyond what a removal takes.
 
@@ -107,6 +110,8 @@ of the graph stays equal to the engine's.
   API-edits-report-division-moves. On their acceptance, the tests that cite the predecessors cite
   them instead.
 - ARCH-engine-edits-nested-graph, ARCH-regions-are-container-slots, ARCH-graph-in-zustand-store,
-  REN-virtualized-nested-scene, API-bridge-columns-carry-nesting, and
-  API-bridge-takes-serde-and-columns bind the parts it touches as they stand.
+  REN-virtualized-nested-scene, API-bridge-columns-keep-no-size, and API-export-apply-change bind
+  the parts it touches as they stand.
+- The human decided on 2026-12-01 to accept both ADRs once ticket 01 has merged; the change that
+  flips their status moves the tests' citations with it.
 - No new ADR is needed.

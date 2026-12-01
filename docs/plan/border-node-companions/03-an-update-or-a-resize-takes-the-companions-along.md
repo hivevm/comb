@@ -20,9 +20,9 @@ tells each companion that moved as a `nodeMoved` after the change that moved its
       shrinks the action below the difference of their offsets, then the companion's offset is
       held within the side's length, and `onChange` delivers the `nodeResized` and after it a
       `nodeMoved` for each companion whose offset changed, and none for one whose offset stayed.
-- [ ] Given a patch that sets `rides`, when `updateNode` is called with it, then Comb treats it as
-      it treats a patch that sets `attachedTo`, which no patch sets either, the companion keeps
-      its leader, and a test pins what happens.
+- [ ] Given a patch that sets `rides`, when `updateNode` is called with it, then it is refused
+      with a `GraphDataError` of the kind `unknownPatchField`, as a patch that sets `attachedTo`
+      is, and the companion keeps its leader.
 - [ ] Given the property test of the engine's border nodes, when it moves and resizes nodes with
       companions, then after each step a move of a leader kept each companion's difference within
       the side's length.

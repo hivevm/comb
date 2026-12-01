@@ -21,6 +21,9 @@ companion's own drag, updates, resizes, and removal follow in the next tickets.
 - [ ] Given that drag, when the pointer is released, then `onChange` delivers the pin's
       `nodeMoved` and after it one `nodeMoved` for the companion with its side and offset, both
       `by: "user"`, and the store holds the companion's new place.
+- [ ] Given that drag, when the host application applies each change to its copy of the graph
+      with `applyChange`, then its copy holds the places inspection shows for the pin and the
+      companion.
 - [ ] Given a load without `rides`, when a border node is dragged, then the changes and places are
       as before (the existing browser test of border nodes stays green).
 - [ ] Given the engine's tests, when a leader slides, then a test asserts the companion's side and
@@ -34,10 +37,11 @@ companion's own drag, updates, resizes, and removal follow in the next tickets.
   `packages/comb/src/api/changes.ts`, `packages/comb/src/interaction/node-drag.ts`,
   `examples/metric-tree/e2e/border-nodes.spec.ts`
 - ARCH-border-nodes-and-companions (clauses 8 and 9), API-edits-report-companion-moves (*Changes*,
-  `nodeMoved`; the fields of `NodeData`), API-bridge-columns-carry-nesting; the glossary's
+  `nodeMoved`; the fields of `NodeData`), API-bridge-columns-keep-no-size (the snapshot of a
+  load and its columns), API-export-apply-change; the glossary's
   *Border node*, *Companion*, and *Leader*.
 - Golden path: `attach`, `slide`, and `ride_one` of the engine's border nodes, and how
-  `attachedTo` crosses the columns of a load.
+  `attachedTo` is read by the snapshot of a load and crosses its columns.
 - Seam: the engine's tests of border nodes, and the metric tree's browser test of border nodes.
 
 ## Blocked by
