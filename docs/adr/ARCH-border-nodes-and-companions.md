@@ -151,6 +151,9 @@ None.
   box is less direct than a share of the outline.
 - Negative / trade-offs: a companion held within a short side may land on its leader, where a
   resize shortens the side below the difference of their offsets.
+- Negative / trade-offs: a drag of an expansion node's outer rectangle moves it alone, apart from
+  the middle one, as any companion's drag does; the human accepted this on 2026-12-01 rather than
+  a companion that cannot be dragged.
 - Follow-ups: the UML example names each companion's leader and drops what its `canDelete` does
   for companions alone; the tests that cite the predecessor move to this ADR on its acceptance.
 
