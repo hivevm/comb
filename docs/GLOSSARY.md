@@ -26,6 +26,9 @@ inside a longer term of this glossary, such as "shape" in **Node shape**, is no 
   the bridge as one typed array, or as pieces, strings of at most 2^28 UTF-16 code units that each
   end where a value ends, with the boundaries of its values in UTF-16 code units across all
   pieces.
+- **Companion** — a border node that rides another border node of the same node, its leader: it
+  lies on its leader's side and moves with it, such as a pin's name or an expansion node's outer
+  rectangle in the UML example.
 - **Connector** — a point on a node where an edge starts or ends: the middle of one of its four
   sides. A pin of UML is a border node, not a connector.
   _Avoid:_ port, handle, socket.
@@ -73,6 +76,7 @@ inside a longer term of this glossary, such as "shape" in **Node shape**, is no 
   `comb/testing`, which is no part of the stable public interface.
 - **Label offset** — the distance in pixels of an edge label from its path point, along the edge's
   normal there.
+- **Leader** — the border node a companion rides; it rides none itself.
 - **Level of detail** — how much of the graph the canvas draws at the current zoom: near draws
   nodes with their whole content and edge labels, middle nodes with their titles, far nodes as
   plain boxes and edges as thin lines, without text.
