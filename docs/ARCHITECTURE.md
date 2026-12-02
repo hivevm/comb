@@ -63,9 +63,11 @@ identifiers of one load that hold more than 64,000,000 code units together, a no
 circle, or a cross (`contentInFilledShape`), and an edge side other than `top`, `right`, `bottom`,
 `left`, and `outline`, a border node attached to itself or to another border node, one with
 `isContainer`, regions that are not empty, or `resizable`, and one with `x`, `y`, or `container`
-beside `attachedTo` (`invalidAttachment`), and an end on an edge that ends on an edge, on itself, or
-in a cycle (`invalidEdgeEnd`). `api` refuses, against the store's map from identifiers to slots
-(ARCH-one-workspace-per-example), an identifier `updateNode` or `removeNodes` names that the graph
+beside `attachedTo`, and a companion whose `rides` names no border node of its node and side or
+one that rides another (`invalidAttachment`), and an end on an edge that ends on an edge, on
+itself, or in a cycle (`invalidEdgeEnd`). `api` refuses, against the store's map from identifiers
+to slots (ARCH-one-workspace-per-example), an identifier `updateNode` or `removeNodes` names that
+the graph
 does not hold (`unknownNode`), one `updateEdge` or `removeEdges` names (`unknownEdge`), one
 `addNode`, `addEdge`, or a user's connection adds that it holds already (`duplicateNode`,
 `duplicateEdge`), and an end of an added edge it does not hold (`missingNode`), or an edge an added
@@ -79,7 +81,8 @@ by every addition, patch, and removal of a node, and refuses an addition or a pa
 would pass the budget a load is held to (`contentBudgetExceeded`), before anything changes. It
 refuses a patch of `updateNode` that holds a field other than `content`, `height`, `resizable`,
 `divide`, `regions`, `side`, `offset`, or `outline` (`unknownPatchField`), `side` or `offset` of
-a node that rides no other (`invalidAttachment`), a patch of `updateEdge` that holds a field
+a node that rides no other, and a companion's `side` other than its leader's
+(`invalidAttachment`), a patch of `updateEdge` that holds a field
 other than a colour, dash, arrowhead, lightning bolt, labels, or side, `label` among them
 (`unknownEdgePatchField`), and a field it would refuse in a load. Label texts and label backgrounds
 are checked there but not kept by the engine; the content of a node it keeps, to lay it out. `api`
@@ -98,9 +101,10 @@ then the code units of the texts of content, counted and stopped at their budget
 the snapshot's edges, whose sides `api` fills in where the host leaves them out, `right` to `left`,
 and `top` for both of a loop, and of each node its identifier, width, and node shape, which `api`
 fills in as `rectangle` where the host leaves it out, its outline, its container, its mark as a
-container, its height, whether it is resizable, its division, the node it rides (`attachedTo`), and,
-for a region, its view (`RegionView`); a node's content is the engine's alone, which
-the snapshot of a load writes straight into its columns, and which the engine's `content` builds
+container, its height, whether it is resizable, its division, the node it rides (`attachedTo`),
+the leader a companion rides (`rides`), and, for a region, its view (`RegionView`); a node's
+content is the engine's alone, which the snapshot of a load writes straight into its columns, and
+which the engine's `content` builds
 when inspection or a change Comb tells asks for it. One walk reads a node's content, `walkContent`,
 and hands what it read to a sink: a load's writes its columns and counts its texts against the
 budget, that of `addNode`, `updateNode`, and `heightOf` builds the plain data serde reads. A load's
@@ -236,16 +240,23 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   a region needs its own
   ([ARCH-regions-are-container-slots](adr/ARCH-regions-are-container-slots.md)); `borders`, the
   border nodes, each a node slot of its own attached to another node by a side of its box and an
-  offset along it, which `attach`, `set_place`, and `slide`, the drag, hold within the side's
+  offset along it, which `attach`, `set_place`, and `slide_kept`, the drag, hold within the side's
   length as they place one, and which a resize keeps as it is, holding it within the side's length
-  only where it places the border node; every change of a node's box, by `shift` for
+  only where it places the border node; per border node the leader it rides as a companion, which
+  `ride_with` sets where `may_ride` allows it, a border node of the same node on the same side
+  riding none itself, and per leader its companions in the order they ride, which `carry` takes to
+  the leader's new side at the differences of offsets read before the move whenever `set_place` or
+  `slide_kept` places the leader, while a companion's own `slide_kept` keeps to its leader's side
+  and moves it alone; every change of a node's box, by `shift` for
   a move of it or of a container that holds it and by `reboxed` for a resize, a new height, or a
   layout of regions, and every change of its node shape, places its border nodes again in the same
   call, their edges with them; a border node lies in no container's list and follows its node, so
   that a move into a container takes it along, `shift` and `move_into` pass it over, `removal`
-  names the border nodes of every node it takes, and `draw_key` draws and hits it directly after
-  its node, at the node's rank, a container's border node among the other nodes
-  ([ARCH-border-nodes-ride-sides](adr/ARCH-border-nodes-ride-sides.md)); each with its tests,
+  names the border nodes of every node it takes and the companions of every leader, and
+  `draw_key` draws and hits it directly after its node, at the node's rank, a container's border
+  node among the other nodes
+  ([ARCH-border-nodes-ride-sides](adr/ARCH-border-nodes-ride-sides.md),
+  [ARCH-border-nodes-and-companions](adr/ARCH-border-nodes-and-companions.md)); each with its tests,
   `tests` with the graphs they build and the property tests of the
   whole graph against a scan, and `budget`, the property test of the mesh budget. `add_node_in`
   takes the free slot freed last, or a new one after the highest, and the next rank, and puts the
@@ -417,11 +428,15 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   take them as the node's `regions`, which `api` flattens into one list, each region after the one
   it lies in, so that no walk over regions recurses; `updateNode` divides the node anew and returns
   what went with a region left out, and a region's name counts against the budget of content; a load
-  takes the border nodes as columns of their own, the slot each rides, its side, and its offset, and
-  per node which of its `x`, `y`, `container`, `side`, and `offset` it gives, `addNode` takes the
-  slot of the node it rides beside its container, a container `api`'s map does not hold as
-  `NO_SLOT`, `updateNode` sets a border node's `side` and `offset`, `borderOf` names where one sits,
-  and `slide` drags one to the point of the outline nearest the pointer; a load, `addNode`, and
+  takes the border nodes as columns of their own, the slot each rides, its side, its offset, and
+  the slot of the leader a companion rides, and per node which of its `x`, `y`, `container`,
+  `side`, and `offset` it gives, `addNode` takes the slot of the node it rides and of its leader
+  beside its container, a container or a leader `api`'s map does not hold as `NO_SLOT`, a leader a
+  companion may not ride refused as `invalidAttachment` by `rides`, `updateNode` sets a border
+  node's `side` and `offset`, a companion's side other than its leader's refused as
+  `invalidAttachment` by `side`, `borderOf` names where one sits and a leader's companions, and
+  `slide` drags one to the point of the outline nearest the pointer, a leader's companions with it
+  at the differences of offsets the drag read at its press; a load, `addNode`, and
   `updateNode` take a node's `outline` and a content row's separator byte, `innerOf` names the
   inner rectangle a node's content lies in, a frame's tab, for inspection, and `shapeOf` hands
   back the parts of a node's node shape at its size as the generated `ShapePart` list, a frame's
@@ -518,8 +533,10 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   slop of 4 screen pixels (`SLOP` of `gesture.ts`), and on a release on the canvas within it
   tells a click on the element of the node's content under the release, hit anew, through the
   `click` of the gestures' `Context`; a border node it slides along its node's outline by the
-  engine's `slide` instead, asks no veto, and records `nodeMoved` at the release only where its
-  side or offset changed; a cancelled pointer ends a gesture as no release.
+  engine's `slide` instead, a companion along its leader's side alone, a leader with its companions
+  at the differences of offsets read at the press, asks no veto, and records `nodeMoved` at the
+  release only where its side or offset changed, and then one for each companion whose place
+  changed; a cancelled pointer ends a gesture as no release.
   `drag.ts` holds the drag signal of the moving layer, which no other module calls: each gesture
   that moves nodes, a node's or a border node's drag, a resize, and a line's drag, hands a `drag`
   its engine call of each move and what its release records; the first move signals as dragged the
@@ -997,7 +1014,8 @@ Container forwards, so WebGL2 runs on SwiftShader instead of PixiJS falling back
 **Dragging a node.** `interaction` turns the pointer delta into world units and calls
 `bridge.translate`, which moves the node with what it holds and its border nodes in the engine's
 positions buffer and recomputes their edges and their place in the spatial index, or, for a border
-node, `bridge.slide`, which moves it alone along its node's outline; its first move names in the
+node, `bridge.slide`, which moves it along its node's outline, a leader's companions with it; its
+first move names in the
 store's `dragged` the slots `removalOf` names and bumps `movesVersion` (`dragStarted`), as a resize
 and a drag of a line between regions do, each later one bumps it too (`dragMoved`), and the release
 clears `dragged` and bumps `positionsVersion` (`dragEnded`). The store notifies the scene, which
@@ -1038,10 +1056,12 @@ region in its slot as a view marked as a region, with its name, its line, and th
 in; `api` refuses a region named where a call names a node, an edge's end as `missingNode`,
 `removeNodes` and `updateNode` as `unknownNode`, and leaves regions out of `nodesRemoved` and
 `canDelete` ([ARCH-regions-are-container-slots](adr/ARCH-regions-are-container-slots.md)). The store
-keeps a border node's `attachedTo`, and the engine its side and offset, which `api` reads as it
-delivers `nodeAdded`, `nodeUpdated`, and `nodeMoved`; `api` refuses an `attachedTo` its map does not
-hold as a node as `missingNode`
-([ARCH-border-nodes-ride-sides](adr/ARCH-border-nodes-ride-sides.md)).
+keeps a border node's `attachedTo` and a companion's `rides`, and the engine their side and
+offset, which `api` reads as it delivers `nodeAdded`, `nodeUpdated`, and `nodeMoved`; `api` refuses
+an `attachedTo` its map does not hold as a node as `missingNode`
+([ARCH-border-nodes-ride-sides](adr/ARCH-border-nodes-ride-sides.md)); `updateNode` of a leader
+tells, after its `nodeUpdated`, a `nodeMoved` by the host for each companion whose place changed
+([API-edits-report-companion-moves](adr/API-edits-report-companion-moves.md)).
 
 **Panning and zooming.** `interaction` sets the store's viewport. While the viewport stays inside
 the rectangle the scene last queried, and that rectangle within the viewport grown by twice the
