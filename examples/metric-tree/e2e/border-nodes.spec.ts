@@ -2,7 +2,8 @@
 // content attached to its outline by a side and an offset, which the engine centres on the outline,
 // moves with the action through drags, drops, and resizes, slides along the outline under the
 // user's drag, removes with the action, and reports through `onChange` as the public interface
-// says (API-edits-report-division-moves).
+// says (API-edits-report-division-moves). A companion rides a pin and goes with its drag
+// (ARCH-border-nodes-and-companions, API-edits-report-companion-moves).
 import { expect, test, type Page } from "@playwright/test";
 import type { BorderNodeData, GraphData } from "comb";
 import { clickWorld, dragWorld, loaded, node, open, pagePoint, told } from "./shared";
@@ -127,6 +128,88 @@ test("a pin dragged around its action's corner stays on the outline and is told 
   });
   // A drag of a border node asks no veto of a move into a container.
   expect(await page.evaluate(() => (window as unknown as { asked: number }).asked)).toBe(0);
+});
+
+/** The offset along `side` of the point `(x, y)` of a node's box: from its left or its top end. */
+const offsetOn = (side: string | undefined, { x, y }: { x: number; y: number }) =>
+  side === "top" || side === "bottom" ? x : y;
+
+/** Drags the pin `pin` of `act` along `legs`, world points, six moves each, and returns per move
+ *  the side and the offset at which `pin` and `name` are drawn, and the leg it was on. */
+async function companionFrames(page: Page, legs: readonly (readonly [number, number])[]) {
+  const start = (await centreOn(page, "pin", "act")).at;
+  const points = [await pagePoint(page, start.x, start.y)];
+  for (const [x, y] of legs) points.push(await pagePoint(page, x, y));
+  const frames: { side?: string; pin: number; name: number; nameSide?: string; leg: number }[] = [];
+  await page.mouse.move(points[0]!.x, points[0]!.y);
+  await page.mouse.down();
+  for (let leg = 0; leg < legs.length; leg++) {
+    const [from, to] = [points[leg]!, points[leg + 1]!];
+    for (let step = 1; step <= 6; step++) {
+      await page.mouse.move(
+        from.x + ((to.x - from.x) * step) / 6,
+        from.y + ((to.y - from.y) * step) / 6,
+      );
+      const [p, n] = [await centreOn(page, "pin", "act"), await centreOn(page, "name", "act")];
+      const [side, nameSide] = [sideOf(p), sideOf(n)];
+      frames.push({ side, nameSide, pin: offsetOn(side, p), name: offsetOn(nameSide, n), leg });
+    }
+  }
+  await page.mouse.up();
+  return frames;
+}
+
+test("a companion goes with its pin along the side and round the corner, and both are told", async ({
+  page,
+}) => {
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves,
+  // API-export-apply-change, G-17
+  await open(page);
+  // `pin` on the top side at 40, `name` riding it 30 further on.
+  const name = { ...pin("name", "act", "top", 70), rides: "pin" } as BorderNodeData;
+  await loaded(page, {
+    nodes: [node("act", 100, 100), pin("pin", "act", "top", 40), name],
+    edges: [],
+  });
+  // Along the top side, then round the top right corner onto the right side, 10 from its top.
+  const frames = await companionFrames(page, [
+    [240, 95],
+    [325, 110],
+  ]);
+  // In every frame the pin moved, the name lies on its side; along the top side 30 past it, and
+  // past the corner 30 past it, held within the side's length.
+  for (const frame of frames) {
+    expect(frame.side).toBeDefined();
+    expect(frame.nameSide).toBe(frame.side);
+    const length = frame.side === "top" ? 220 : 64;
+    const wanted = Math.min(frame.pin + 30, length);
+    if (frame.leg === 0) expect(wanted).toBe(frame.pin + 30);
+    expect(Math.abs(frame.name - wanted)).toBeLessThanOrEqual(Q4);
+  }
+  expect(frames.at(-1)!.side).toBe("right");
+  // Released, the pin's move is told, then the name's, each with its side and its offset.
+  expect(await told(page)).toEqual([
+    { kind: "nodeMoved", by: "user", id: "pin", side: "right", offset: 10 },
+    { kind: "nodeMoved", by: "user", id: "name", side: "right", offset: 40 },
+  ]);
+  // The host application's copy, kept through `applyChange`, holds the places drawn.
+  const copy = await page.evaluate(() => window.exampleGraph());
+  const placeOf = (id: string) => {
+    const { side, offset, rides } = copy.nodes.find((each) => each.id === id) as BorderNodeData;
+    return { side, offset, rides };
+  };
+  expect([placeOf("pin"), placeOf("name")]).toEqual([
+    { side: "right", offset: 10, rides: undefined },
+    { side: "right", offset: 40, rides: "pin" },
+  ]);
+  for (const [id, offset] of [
+    ["pin", 10],
+    ["name", 40],
+  ] as const) {
+    const placed = await centreOn(page, id, "act");
+    expect(sideOf(placed)).toBe("right");
+    expect(Math.abs(placed.y - offset)).toBeLessThanOrEqual(Q4);
+  }
 });
 
 test("a pin dragged straight out of its side stays where it was and is not told", async ({

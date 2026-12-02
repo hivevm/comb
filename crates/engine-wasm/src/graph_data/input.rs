@@ -74,6 +74,11 @@ pub struct NodeInput {
     #[tsify(type = "number", optional)]
     #[serde(default = "Field::absent")]
     pub offset: Field<Option<f64>>,
+    /// The identifier of the border node it rides as a companion, its leader; none where it rides
+    /// none (ARCH-border-nodes-and-companions, *Companion*). A load of the columns reads it; a
+    /// load through serde and `addNode` do not yet.
+    #[tsify(type = "string", optional)]
+    pub rides: Field<Option<String>>,
     #[tsify(type = "NodeContent")]
     pub content: Field<ContentInput>,
 }

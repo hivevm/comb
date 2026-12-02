@@ -1882,7 +1882,7 @@ impl Bordered {
         let on = self.riders[k].on;
         let [x, y, w, h] = box_of(&self.graph, on);
         let point = Point::new(x + w * rng.range(-0.5, 1.5), y + h * rng.range(-0.5, 1.5));
-        let place = self.graph.slide(self.riders[k].slot, point).unwrap();
+        let place = self.graph.slide(self.riders[k].slot, point).unwrap().place;
         assert_eq!(place.on, on);
         (self.riders[k].side, self.riders[k].offset) = (place.side, place.offset);
         assert_riding(&self.graph, &self.riders);
@@ -2678,7 +2678,7 @@ impl Combined {
             b.min_x + w * rng.range(-0.5, 1.5),
             b.min_y + h * rng.range(-0.5, 1.5),
         );
-        let place = self.graph.slide(self.riders[k].slot, point).unwrap();
+        let place = self.graph.slide(self.riders[k].slot, point).unwrap().place;
         assert_eq!(place.on, on);
         (self.riders[k].side, self.riders[k].offset) = (place.side, place.offset);
         counts.slid += 1;

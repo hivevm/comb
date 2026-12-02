@@ -46,6 +46,7 @@ pub enum NodeField {
     AttachedTo,
     Side,
     Offset,
+    Rides,
     Content,
     Row,
     Element,
@@ -147,6 +148,11 @@ pub struct NodeColumns<'a> {
     pub offset: &'a [f64],
     pub given: &'a [u8],
     pub attached_missing: Option<&'a str>,
+    /// Per node whether it names a leader by `rides`, 1 or 0, and the slot of that leader, which
+    /// the snapshot found by its identifier among the nodes, or `CANVAS` where it names none
+    /// (ARCH-border-nodes-and-companions, *Companion*).
+    pub has_rides: &'a [u8],
+    pub rides: &'a [u32],
     pub content: ContentColumns<'a>,
     pub refused: Option<Refused>,
 }
@@ -157,7 +163,7 @@ pub(super) fn unfit() -> GraphDataProblem {
 }
 
 impl NodeField {
-    pub(super) const ALL: [Self; 21] = [
+    pub(super) const ALL: [Self; 22] = [
         Self::Item,
         Self::Id,
         Self::X,
@@ -174,6 +180,7 @@ impl NodeField {
         Self::AttachedTo,
         Self::Side,
         Self::Offset,
+        Self::Rides,
         Self::Content,
         Self::Row,
         Self::Element,
@@ -265,7 +272,10 @@ impl NodeColumns<'_> {
                 .iter()
                 .all(|&code| SideCode::of(code).is_some_and(|code| code != SideCode::Absent))
             && self.given.iter().all(|&bits| bits & !GivenBit::EVERY == 0)
-            && missing == self.attached_missing.is_some();
+            && missing == self.attached_missing.is_some()
+            && self.has_rides.len() == count
+            && self.rides.len() == count
+            && self.has_rides.iter().all(|&byte| byte <= 1);
         let fit = bordered
             && numbers.iter().all(|&len| len == count)
             && self.shape.len() == count
@@ -350,6 +360,7 @@ impl NodeColumns<'_> {
             NodeField::AttachedTo => ("attachedTo", A_NODE_ID_OR_NONE),
             NodeField::Side => ("side", A_BORDER_SIDE),
             NodeField::Offset => ("offset", A_NUMBER),
+            NodeField::Rides => ("rides", A_NODE_ID_OR_NONE),
             NodeField::Content => ("content", A_CONTENT),
             NodeField::Row | NodeField::Element | NodeField::Segments | NodeField::Segment => {
                 let unread = match refused.field {

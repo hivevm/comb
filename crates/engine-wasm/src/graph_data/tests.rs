@@ -131,6 +131,7 @@ pub(crate) fn batch(nodes: &[(&str, f64, f64)], edges: &[(&str, &str, &str)]) ->
                 attached_to: None.into(),
                 side: None.into(),
                 offset: None.into(),
+                rides: None.into(),
                 content: titled("x"),
             })
             .collect(),
@@ -343,6 +344,8 @@ pub(crate) fn load_into(
         &n.offset,
         &n.given,
         n.attached_missing.clone(),
+        &n.has_rides,
+        &n.rides,
         c.row_bounds.clone(),
         c.element_bounds.clone(),
         c.separators.clone(),

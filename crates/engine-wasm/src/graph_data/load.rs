@@ -10,7 +10,7 @@ use comb_engine::graph::{
 };
 use comb_engine::shape::{NodeShape, Outline};
 
-use super::borders::{attached, border_within, check_border, check_target, target_of};
+use super::borders::{attached, border_within, check_border, check_target, rode, target_of};
 use super::checks::{
     Given, Holder, Naming, Nodes, check_attachment, check_container, checked_height, checked_node,
     content_fits_shape, content_of, divided, edges_of, given_height, id_length, ids_of,
@@ -115,6 +115,12 @@ pub(crate) fn load_of(
             let size = [graph.sizes()[i], graph.sizes()[i + 1]];
             border_within(graph, batch.nodes[slot as usize].id, (on, &border), size)?;
             attached(graph, slot, on, &border)?;
+        }
+        // Then each companion, once every leader sits on its side.
+        for (index, node) in batch.nodes.iter().enumerate() {
+            if columns.has_rides[index] == 1 {
+                rode(graph, node.id, numbered(index), columns.rides[index])?;
+            }
         }
         Ok(())
     })?;

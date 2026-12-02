@@ -50,6 +50,7 @@ export interface PlacedNodeData extends NodeFields {
   attachedTo?: never;
   side?: never;
   offset?: never;
+  rides?: never;
 }
 
 /** A border node (ARCH-border-nodes-ride-sides): attached to the node `attachedTo`, which is no
@@ -60,6 +61,11 @@ export interface BorderNodeData extends NodeFields {
   attachedTo: string;
   side: Side;
   offset: number;
+  /** The border node it rides as a companion, its leader: attached to the same node, on the same
+   *  side, riding none itself. A change of the leader's place takes it to the leader's side at the
+   *  difference of their offsets it had, and Comb tells its own `nodeMoved`
+   *  (ARCH-border-nodes-and-companions, API-edits-report-companion-moves). */
+  rides?: string;
   x?: never;
   y?: never;
   container?: never;

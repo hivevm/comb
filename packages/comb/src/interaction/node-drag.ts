@@ -110,10 +110,24 @@ function samePlace(one: BorderPlace | undefined, other: BorderPlace | undefined)
   return one?.side === other?.side && one?.offset === other?.offset;
 }
 
+/** The companions of the leader pressed at `pressed`, each with its identifier and its place at
+ *  the press, and the difference of its offset from the leader's, which every move of the drag
+ *  keeps (ARCH-border-nodes-and-companions, *Leader moves*). */
+function companionsAt({ store, bridge }: Context, pressed: BorderPlace | undefined) {
+  const companions = (pressed?.companions ?? []).map((slot) => ({
+    slot,
+    id: store.getState().nodes[slot]!.id,
+    place: bridge.borderOf(slot),
+  }));
+  const gaps = Float64Array.from(companions, ({ place }) => place!.offset - pressed!.offset);
+  return { companions, gaps };
+}
+
 /** The drag of the border node `id` in `slot`, pressed at the screen point `(pressX, pressY)`: past
- *  the slop, each move slides it to the point of its node's outline nearest the pointer, and the
- *  release records its move once where its side or its offset is no longer what it was at the
- *  press, without a veto (ARCH-border-nodes-ride-sides, *Drag*). */
+ *  the slop, each move slides it to the point of its node's outline nearest the pointer, its
+ *  companions with it, and the release records its move once where its side or its offset is no
+ *  longer what it was at the press, without a veto, and then the move of each companion whose
+ *  place changed (ARCH-border-nodes-and-companions, *Drag*; API-edits-report-companion-moves). */
 function borderDrag(
   context: Context,
   slot: number,
@@ -123,8 +137,13 @@ function borderDrag(
 ): Gesture {
   const { store, bridge } = context;
   const pressed = bridge.borderOf(slot);
+  const { companions, gaps } = companionsAt(context, pressed);
   let waiting = true;
-  const dragging = drag(context, slot);
+  const dragging = drag(
+    context,
+    slot,
+    companions.map((companion) => companion.slot),
+  );
   const clickAt = clickOn(context, slot, id);
   const taken = takenOf(slot, id);
   return {
@@ -137,13 +156,17 @@ function borderDrag(
       const world = toWorld(store.getState().viewport, x, y);
       // A finite point (API-shell-mistake-refused-as-shells), as `targetOf` guards it.
       if (!Number.isFinite(world.x) || !Number.isFinite(world.y)) return;
-      dragging.move(() => bridge.slide(slot, world.x, world.y));
+      dragging.move(() => bridge.slide(slot, world.x, world.y, gaps));
     },
     end(released, at) {
       dragging.end(() => {
-        const held = store.getState().nodes[slot]?.id === id;
-        if (held && !samePlace(pressed, bridge.borderOf(slot)))
+        const held = (where: number, named: string) => store.getState().nodes[where]?.id === named;
+        if (held(slot, id) && !samePlace(pressed, bridge.borderOf(slot)))
           store.getState().nodeMoved(id, null);
+        for (const companion of companions)
+          if (held(companion.slot, companion.id))
+            if (!samePlace(companion.place, bridge.borderOf(companion.slot)))
+              store.getState().nodeMoved(companion.id, null);
       });
       if (released && waiting && at) clickAt(at.x, at.y);
     },

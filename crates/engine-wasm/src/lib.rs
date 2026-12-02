@@ -579,20 +579,24 @@ pub struct NodeBox {
 }
 
 /// Where a border node sits, as `borderOf` hands it back (ARCH-border-nodes-ride-sides): the slot
-/// of the node it rides, its side, and its offset along that side.
-#[derive(Tsify, Serialize, Clone, Copy, Debug, PartialEq)]
+/// of the node it rides, its side, and its offset along that side; and the slots of the companions
+/// that ride it, in the order they ride it (ARCH-border-nodes-and-companions, *Companion*).
+#[derive(Tsify, Serialize, Clone, Debug, PartialEq)]
 pub struct BorderPlace {
     pub on: u32,
     pub side: Side,
     pub offset: f64,
+    pub companions: Vec<u32>,
 }
 
-/// The side and the offset a border node slid to, as `slide` hands them back
-/// (ARCH-border-nodes-ride-sides, *Drag*).
-#[derive(Tsify, Serialize, Clone, Copy, Debug, PartialEq)]
+/// The side and the offset a border node slid to, and the slots of the companions it took along
+/// whose side or offset changed, as `slide` hands them back (ARCH-border-nodes-and-companions,
+/// *Drag*, *Leader moves*).
+#[derive(Tsify, Serialize, Clone, Debug, PartialEq)]
 pub struct SidePlace {
     pub side: Side,
     pub offset: f64,
+    pub moved: Vec<u32>,
 }
 
 /// A point in world coordinates, as `labelPoint` hands back the point of an edge label.
@@ -880,8 +884,9 @@ impl Engine {
     /// per border node the slot it is attached to, its side, and its offset, per node which of its
     /// `x`, `y`, `container`, `side`, and `offset` it gives, with the identifier the first border
     /// node attached to no node names
-    /// (ARCH-border-nodes-ride-sides), the content as the columns of `ContentColumns`, a byte per
-    /// row saying whether it is a separator among them, its texts
+    /// (ARCH-border-nodes-ride-sides), per node whether it names a leader by `rides` and that
+    /// leader's slot (ARCH-border-nodes-and-companions), the content as the columns of
+    /// `ContentColumns`, a byte per row saying whether it is a separator among them, its texts
     /// in pieces as the identifiers are,
     /// with per text whether it is a text, and the first value the shell refused by its type, the
     /// index of its node, the code of its `NodeField`, and for a shape of content its row and
@@ -942,6 +947,8 @@ impl Engine {
         offset: &[f64],
         given: &[u8],
         attached_missing: Option<String>,
+        has_rides: &[u8],
+        rides: &[u32],
         row_bounds: Vec<u32>,
         element_bounds: Vec<u32>,
         separators: Vec<u8>,
@@ -1085,6 +1092,8 @@ impl Engine {
             offset,
             given,
             attached_missing: attached_missing.as_deref(),
+            has_rides,
+            rides,
             content: content.view(),
             refused,
         };
@@ -1515,13 +1524,23 @@ impl Engine {
     }
 
     /// Slides the border node in `slot` to the point of its node's outline nearest the world point
-    /// `(x, y)`, onto the side of the box nearest that point, and returns its side and its offset
-    /// (ARCH-border-nodes-ride-sides, *Drag*). A slot that holds no
-    /// border node throws a `SlotError`, and a point that is not finite a `NumberError`
-    /// `nonFinitePoint`; either way nothing moves.
-    pub fn slide(&mut self, slot: u32, x: f64, y: f64) -> Result<Ts<SidePlace>, CallRefusal> {
+    /// `(x, y)`, onto the side of the box nearest that point, takes each of its companions to that
+    /// side at its offset plus the companion's difference in `gaps`, held within the side's
+    /// length, and returns its side, its offset, and the companions whose place changed
+    /// (ARCH-border-nodes-and-companions, *Drag*, *Leader moves*). `gaps` holds the difference
+    /// between each companion's offset and the leader's, in the order `borderOf` lists the
+    /// companions, as a drag read them at its press; a companion past its end keeps the difference
+    /// it has. A slot that holds no border node throws a `SlotError`, and a point or a difference
+    /// that is not finite a `NumberError` `nonFinitePoint`; either way nothing moves.
+    pub fn slide(
+        &mut self,
+        slot: u32,
+        x: f64,
+        y: f64,
+        gaps: &[f64],
+    ) -> Result<Ts<SidePlace>, CallRefusal> {
         trap::spring();
-        handed(&self.slid(slot, x, y)?)
+        handed(&self.slid(slot, x, y, gaps)?)
     }
 
     /// The slot of the container a drop of the node in `dragged` at the world point `(x, y)` lands
@@ -1962,16 +1981,19 @@ impl Engine {
             on: place.on,
             side: place.side.into(),
             offset: place.offset,
+            companions: self.graph.companions(slot).to_vec(),
         })
     }
 
-    /// `slide` of the border node in `slot` towards the world point `(x, y)`, as it hands it back.
-    fn slid(&mut self, slot: u32, x: f64, y: f64) -> Result<SidePlace, CallRefusal> {
+    /// `slide` of the border node in `slot` towards the world point `(x, y)`, its companions at
+    /// `gaps`, as it hands it back.
+    fn slid(&mut self, slot: u32, x: f64, y: f64, gaps: &[f64]) -> Result<SidePlace, CallRefusal> {
         let point = checked_point(x, y)?;
-        match self.graph.slide(slot, point) {
-            Ok(place) => Ok(SidePlace {
-                side: place.side.into(),
-                offset: place.offset,
+        match self.graph.slide_kept(slot, point, gaps) {
+            Ok(slid) => Ok(SidePlace {
+                side: slid.place.side.into(),
+                offset: slid.place.offset,
+                moved: slid.moved,
             }),
             Err(AttachError::Slot(error)) => Err(error.into()),
             Err(AttachError::NotBorder { slot }) => Err(GraphSlotError::NoNode { slot }.into()),
@@ -2918,7 +2940,7 @@ pub(crate) mod tests {
             let from = [0.0, 0.0, 300.0, 200.0];
             let resized = engine.resize(slot, Handle::Right, &NodeBox::of(from), [10.0, 0.0]);
             assert_eq!(resized, Err(no_node(slot)));
-            assert_eq!(engine.slid(slot, 600.0, 0.0), Err(no_node(slot)));
+            assert_eq!(engine.slid(slot, 600.0, 0.0, &[]), Err(no_node(slot)));
             let updated = engine.update_with(slot, "c", &patch, &[]);
             assert_eq!(updated, Err(no_node(slot)));
             let moved = engine.move_line(slot, 50.0);

@@ -3,7 +3,9 @@
 //! world position from its place, the node's box, and its node shape, and places it again in the
 //! same call as anything moves, resizes, or reshapes that node. A border node lies in no
 //! container's list of what it holds: it follows its node wherever that node lies, so that it lies
-//! in the same container, and goes with it.
+//! in the same container, and goes with it. A border node may ride another of the same node as a
+//! companion, which a slide of its leader takes to the leader's side at the difference of offsets
+//! it had (ARCH-border-nodes-and-companions, *Companion*, *Leader moves*).
 
 use super::{CANVAS, Graph, Laid, SlotError};
 use crate::geometry::{Point, Side, WORLD_LIMIT};
@@ -51,6 +53,15 @@ pub struct Place {
     pub offset: f64,
 }
 
+/// What a slide of a border node did: its new place, and the companions it took along whose
+/// side or offset changed, in the order they ride it (ARCH-border-nodes-and-companions, *Leader
+/// moves*).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Slid {
+    pub place: Place,
+    pub moved: Vec<u32>,
+}
+
 /// Grows `list` with `fill` until it holds index `i`.
 fn grow_to<T: Clone>(list: &mut Vec<T>, i: usize, fill: T) {
     if list.len() <= i {
@@ -72,6 +83,57 @@ impl Graph {
     /// The border nodes attached to the node in `slot`, in the order they were attached.
     pub(crate) fn borders(&self, slot: u32) -> &[u32] {
         self.borders.get(slot as usize).map_or(&[], Vec::as_slice)
+    }
+
+    /// The border node the border node in `slot` rides as a companion, or none.
+    pub(crate) fn leader_of(&self, slot: u32) -> Option<u32> {
+        self.leaders.get(slot as usize).copied().flatten()
+    }
+
+    /// The companions that ride the border node in `slot`, in the order they were made to ride.
+    pub fn companions(&self, slot: u32) -> &[u32] {
+        self.companions
+            .get(slot as usize)
+            .map_or(&[], Vec::as_slice)
+    }
+
+    /// The difference between each companion's offset and the offset of the border node in
+    /// `slot` it rides, in the order of `companions`: what a slide of that border node keeps.
+    pub(crate) fn gaps(&self, slot: u32) -> Vec<f64> {
+        let Some(leader) = self.place_of(slot) else {
+            return Vec::new();
+        };
+        self.companions(slot)
+            .iter()
+            .filter_map(|&c| self.place_of(c).map(|place| place.offset - leader.offset))
+            .collect()
+    }
+
+    /// Makes the border node in `slot` ride the border node in `leader` as a companion
+    /// (ARCH-border-nodes-and-companions, *Companion*). A slot that holds no node refuses the
+    /// call; so does a node that is no border node, rides one already, or has companions of its
+    /// own, and a leader that is no border node, is attached to another node, rides one itself,
+    /// or lies on another side. The graph then stays as it was.
+    pub fn ride_with(&mut self, slot: u32, leader: u32) -> Result<(), AttachError> {
+        self.nodes_held(&[slot, leader])?;
+        let refused = AttachError::NotBorder { slot };
+        let (Some(own), Some(led)) = (self.place_of(slot), self.place_of(leader)) else {
+            return Err(refused);
+        };
+        if slot == leader
+            || own.on != led.on
+            || own.side != led.side
+            || self.leader_of(slot).is_some()
+            || self.leader_of(leader).is_some()
+            || !self.companions(slot).is_empty()
+        {
+            return Err(refused);
+        }
+        grow_to(&mut self.leaders, slot as usize, None);
+        self.leaders[slot as usize] = Some(leader);
+        grow_to(&mut self.companions, leader as usize, Vec::new());
+        self.companions[leader as usize].push(slot);
+        Ok(())
     }
 
     /// Attaches the node in `slot` to the node in `on` at `side` and `offset`, held within the
@@ -135,17 +197,36 @@ impl Graph {
     }
 
     /// Slides the border node in `slot` to the point of its node's outline nearest the world point
-    /// `point`, by the side its node shape places it there from (`NodeShape::side_of`), and
-    /// returns its place (ARCH-border-nodes-ride-sides, *Drag*). A slot that holds no border
+    /// `point`, by the side its node shape places it there from (`NodeShape::side_of`), and takes
+    /// its companions along at the differences of offsets they have
+    /// (ARCH-border-nodes-and-companions, *Drag*, *Leader moves*). A slot that holds no border
     /// node, or a point that is not finite, refuses the call, which then changes nothing.
-    pub fn slide(&mut self, slot: u32, point: Point) -> Result<Place, AttachError> {
+    #[cfg(test)]
+    pub(crate) fn slide(&mut self, slot: u32, point: Point) -> Result<Slid, AttachError> {
+        let gaps = self.gaps(slot);
+        self.slide_kept(slot, point, &gaps)
+    }
+
+    /// Slides the border node in `slot` as `slide` does, and places each of its companions on its
+    /// new side at its new offset plus the companion's difference in `gaps`, held within the
+    /// side's length: the differences a drag read at its press, so that a companion held at a
+    /// side's end gets its difference back within the same drag. A companion past the end of
+    /// `gaps` keeps the difference it has. A difference that is not finite refuses the call as a
+    /// point does.
+    pub fn slide_kept(
+        &mut self,
+        slot: u32,
+        point: Point,
+        gaps: &[f64],
+    ) -> Result<Slid, AttachError> {
         self.nodes_held(&[slot])?;
         let Some(place) = self.place_of(slot) else {
             return Err(AttachError::NotBorder { slot });
         };
-        if !(point.x.is_finite() && point.y.is_finite()) {
+        if !(point.x.is_finite() && point.y.is_finite()) || !gaps.iter().all(|g| g.is_finite()) {
             return Err(AttachError::NonFinite);
         }
+        let kept = self.gaps(slot);
         let box_ = self.node_bounds(place.on);
         let (width, height) = (box_.max_x - box_.min_x, box_.max_y - box_.min_y);
         let shape = self.shape(place.on);
@@ -158,8 +239,23 @@ impl Graph {
         };
         self.places[slot as usize] = Some(place);
         self.ride_one(slot);
+        let mut moved = Vec::new();
+        let companions = self.companions(slot).to_vec();
+        for (k, &companion) in companions.iter().enumerate() {
+            let gap = gaps.get(k).copied().unwrap_or(kept[k]);
+            let at = Place {
+                side,
+                offset: self.held_on(place.on, side, offset + gap),
+                ..place
+            };
+            if self.place_of(companion) != Some(at) {
+                self.places[companion as usize] = Some(at);
+                self.ride_one(companion);
+                moved.push(companion);
+            }
+        }
         self.keep_index();
-        Ok(place)
+        Ok(Slid { place, moved })
     }
 
     /// `offset` held within the length of `side` of the node in `on`.
@@ -275,6 +371,17 @@ impl Graph {
     /// taken again: a border node leaves its node's list, and a node's list is emptied.
     pub(super) fn forget_borders(&mut self, slot: u32) {
         let i = slot as usize;
+        if let Some(leader) = self.leader_of(slot) {
+            if let Some(list) = self.companions.get_mut(leader as usize) {
+                list.retain(|&s| s != slot);
+            }
+            self.leaders[i] = None;
+        }
+        if let Some(list) = self.companions.get_mut(i) {
+            for companion in std::mem::take(list) {
+                self.leaders[companion as usize] = None;
+            }
+        }
         if let Some(Place { on, .. }) = self.place_of(slot) {
             if let Some(list) = self.borders.get_mut(on as usize) {
                 list.retain(|&s| s != slot);
@@ -433,6 +540,111 @@ mod tests {
             graph.hit_at(beside, 1.0, Level::Near, false, None),
             Some(Target::Node(0))
         );
+    }
+
+    /// The action of `action_with_pin`, its pin, 1, moved to its top side at 40, and a companion,
+    /// 3, 10 × 10, riding the pin on the top side at 70.
+    fn pin_with_companion() -> Graph {
+        let mut graph = action_with_pin();
+        graph.set_place(1, Side::Top, 40.0).unwrap();
+        let companion = graph.add_node(0.0, 0.0, 10.0, 10.0).unwrap();
+        graph.attach(companion, 0, Side::Top, 70.0).unwrap();
+        graph.ride_with(companion, 1).unwrap();
+        assert_eq!(companion, 3);
+        graph
+    }
+
+    fn at(graph: &Graph, slot: u32) -> (Side, f64, [f32; 2]) {
+        let place = graph.place_of(slot).unwrap();
+        let i = slot as usize * 2;
+        (
+            place.side,
+            place.offset,
+            [graph.positions()[i], graph.positions()[i + 1]],
+        )
+    }
+
+    #[test]
+    fn a_leader_s_slide_takes_its_companion_to_its_side_at_the_difference_of_offsets() {
+        // Verifies: ARCH-border-nodes-and-companions
+        let mut graph = pin_with_companion();
+        assert_eq!(
+            (graph.leader_of(3), graph.companions(1)),
+            (Some(1), &[3][..])
+        );
+        assert_eq!(graph.gaps(1), [30.0]);
+        // Along the top side: the companion keeps 30 past the pin, in the same call.
+        let slid = graph.slide(1, Point::new(100.0, -5.0)).unwrap();
+        assert_eq!((slid.place.side, slid.place.offset), (Side::Top, 100.0));
+        assert_eq!(slid.moved, [3]);
+        assert_eq!(at(&graph, 3), (Side::Top, 130.0, [125.0, -5.0]));
+        // Round the corner: the companion takes the pin's side.
+        let slid = graph.slide(1, Point::new(205.0, 30.0)).unwrap();
+        assert_eq!((slid.place.side, slid.place.offset), (Side::Right, 30.0));
+        assert_eq!(slid.moved, [3]);
+        assert_eq!(at(&graph, 3), (Side::Right, 60.0, [195.0, 55.0]));
+    }
+
+    #[test]
+    fn a_companion_held_at_a_side_s_end_gets_its_difference_back_from_the_press() {
+        // Verifies: ARCH-border-nodes-and-companions
+        let mut graph = pin_with_companion();
+        graph.slide(1, Point::new(205.0, 30.0)).unwrap();
+        // Near the side's end, the companion is held within its length.
+        graph.slide(1, Point::new(205.0, 90.0)).unwrap();
+        assert_eq!(at(&graph, 3), (Side::Right, 100.0, [195.0, 95.0]));
+        // A slide that leaves the companion where it lies returns none moved.
+        assert_eq!(graph.slide(1, Point::new(205.0, 95.0)).unwrap().moved, []);
+        // The difference read at the press gives it back within the drag; a plain slide keeps
+        // the difference it was held to.
+        let slid = graph
+            .slide_kept(1, Point::new(205.0, 30.0), &[30.0])
+            .unwrap();
+        assert_eq!(slid.moved, [3]);
+        assert_eq!(at(&graph, 3), (Side::Right, 60.0, [195.0, 55.0]));
+        // A border node that is no leader moves alone, and none moves for a refused difference.
+        assert_eq!(graph.slide(3, Point::new(205.0, 10.0)).unwrap().moved, []);
+        assert_eq!(at(&graph, 1).1, 30.0);
+        assert_eq!(
+            graph.slide_kept(1, Point::new(0.0, 0.0), &[f64::NAN]),
+            Err(AttachError::NonFinite)
+        );
+        assert_eq!(at(&graph, 1).1, 30.0);
+    }
+
+    #[test]
+    fn a_companion_rides_only_a_leader_of_its_node_and_side_and_is_forgotten_with_its_slot() {
+        // Verifies: ARCH-border-nodes-and-companions
+        let mut graph = pin_with_companion();
+        let refused = |slot| Err(AttachError::NotBorder { slot });
+        // No border node, itself, a second leader, a leader that rides, one with companions.
+        assert_eq!(graph.ride_with(2, 1), refused(2));
+        assert_eq!(graph.ride_with(1, 2), refused(1));
+        assert_eq!(graph.ride_with(1, 1), refused(1));
+        assert_eq!(graph.ride_with(3, 1), refused(3));
+        let other = graph.add_node(0.0, 0.0, 10.0, 10.0).unwrap();
+        graph.attach(other, 0, Side::Top, 10.0).unwrap();
+        assert_eq!(graph.ride_with(other, 3), refused(other));
+        assert_eq!(graph.ride_with(1, other), refused(1));
+        // Another side, another node.
+        graph.set_place(other, Side::Left, 10.0).unwrap();
+        assert_eq!(graph.ride_with(other, 1), refused(other));
+        let elsewhere = graph.add_node(500.0, 0.0, 100.0, 100.0).unwrap();
+        let on_elsewhere = graph.add_node(0.0, 0.0, 10.0, 10.0).unwrap();
+        graph
+            .attach(on_elsewhere, elsewhere, Side::Top, 40.0)
+            .unwrap();
+        assert_eq!(graph.ride_with(on_elsewhere, 1), refused(on_elsewhere));
+        assert_eq!(graph.companions(1), [3]);
+        // Removing the companion, then the leader, forgets them; a slot taken again rides none.
+        assert_eq!(graph.remove_nodes(&[3]).unwrap().0, vec![3]);
+        assert!(graph.companions(1).is_empty());
+        let again = graph.add_node(0.0, 0.0, 10.0, 10.0).unwrap();
+        assert_eq!((again, graph.leader_of(again)), (3, None));
+        graph.attach(again, 0, Side::Top, 0.0).unwrap();
+        graph.ride_with(again, 1).unwrap();
+        graph.remove_nodes(&[1]).unwrap();
+        assert_eq!(graph.leader_of(again), None);
     }
 
     #[test]

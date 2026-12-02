@@ -37,7 +37,7 @@ mod budget;
 #[cfg(test)]
 mod tests;
 
-pub use borders::{AttachError, Place};
+pub use borders::{AttachError, Place, Slid};
 pub use containers::{CANVAS, NestError, Nesting};
 pub use hit::Target;
 pub use nodes::PositionError;
@@ -315,6 +315,12 @@ pub struct Graph {
     /// The border nodes attached to each node slot, in the order they were attached; a slot past
     /// its end has none.
     borders: Vec<Vec<u32>>,
+    /// The border node each border node rides as a companion, its leader, or none; a slot past
+    /// its end rides none (ARCH-border-nodes-and-companions, *Companion*).
+    leaders: Vec<Option<u32>>,
+    /// The companions that ride each border node, in the order they were made to ride it; a slot
+    /// past its end has none.
+    companions: Vec<Vec<u32>>,
     /// The node slots in use when the index was last built.
     indexed_nodes: u32,
     /// The edge slots in use when the index was last built.

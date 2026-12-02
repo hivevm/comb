@@ -2721,6 +2721,7 @@ fn counted_node(id: String, rows: &[Vec<Counted>]) -> NodeInput {
         attached_to: None.into(),
         side: None.into(),
         offset: None.into(),
+        rides: None.into(),
         content: content_input(rows).into(),
     }
 }

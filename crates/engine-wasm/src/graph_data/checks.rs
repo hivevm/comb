@@ -1132,6 +1132,7 @@ mod tests {
                     attached_to: None.into(),
                     side: None.into(),
                     offset: None.into(),
+                    rides: None.into(),
                     content: titled("x"),
                 })
                 .collect(),

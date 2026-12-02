@@ -44,6 +44,7 @@ impl Refusable for NodeInput {
             self.attached_to.0.is_none(),
             self.side.0.is_none(),
             self.offset.0.is_none(),
+            self.rides.0.is_none(),
             self.content.0.is_none(),
         ]
         .contains(&true)
@@ -126,6 +127,10 @@ pub(crate) struct OwnedColumns {
     pub(super) offset: Vec<f64>,
     pub(super) given: Vec<u8>,
     pub(super) attached_missing: Option<String>,
+    pub(super) has_rides: Vec<u8>,
+    pub(super) rides: Vec<u32>,
+    /// The identifier each node's `rides` names, resolved once every node is written.
+    pub(super) rides_ids: Vec<Option<String>>,
     /// The identifier each border node names, resolved once every node is written.
     pub(super) attached_ids: Vec<Option<String>>,
     /// The identifier each node's container names, resolved once every node is written.
@@ -278,6 +283,9 @@ impl OwnedColumns {
                 columns.resizable.push(0);
                 columns.divide.push(0);
                 columns.no_border(0);
+                columns.has_rides.push(0);
+                columns.rides.push(0);
+                columns.rides_ids.push(None);
                 columns.content.end_node();
                 continue;
             };
@@ -325,6 +333,7 @@ impl OwnedColumns {
             columns.push_resizable(index, node);
             columns.push_regions(index, node);
             columns.push_border(index, node);
+            columns.push_rides(index, node);
             columns.push_content(index, node.content.0.as_ref(), &mut texts, &mut names);
             columns.content.end_node();
         }
@@ -445,6 +454,22 @@ impl OwnedColumns {
         self.given.push(given);
     }
 
+    /// Writes the `rides` of the node at `index`, `node`, as the snapshot does
+    /// (ARCH-border-nodes-and-companions): its leader's identifier, resolved once every node is
+    /// written, its refusal named where it is of another type.
+    fn push_rides(&mut self, index: u32, node: &NodeInput) {
+        let leader = match node.rides.0.clone() {
+            Some(leader) => leader,
+            None => {
+                self.refuse_at(index, NodeField::Rides);
+                None
+            }
+        };
+        self.has_rides.push(u8::from(leader.is_some()));
+        self.rides.push(0);
+        self.rides_ids.push(leader);
+    }
+
     /// Resolves the `attachedTo` of each border node against the identifiers of the nodes, as the
     /// snapshot finds a slot: `CANVAS` where it names none, the first such identifier kept.
     fn resolve_borders(&mut self) {
@@ -458,6 +483,13 @@ impl OwnedColumns {
                     self.attached_missing.get_or_insert_with(|| on.clone());
                 }
             }
+        }
+        for (i, leader) in self.rides_ids.iter().enumerate() {
+            let Some(leader) = leader else { continue };
+            self.rides[i] = ids
+                .iter()
+                .position(|id| id.as_ref() == Some(leader))
+                .map_or(comb_engine::graph::CANVAS, |slot| slot as u32);
         }
     }
 
@@ -601,6 +633,8 @@ impl OwnedColumns {
             offset: &self.offset,
             given: &self.given,
             attached_missing: self.attached_missing.as_deref(),
+            has_rides: &self.has_rides,
+            rides: &self.rides,
             content: self.content.view(),
             refused: self.refused,
         }
@@ -1210,6 +1244,7 @@ mod tests {
             attached_to: _,
             side: _,
             offset: _,
+            rides: _,
             content: _,
         } = NodeInput::default();
         let node = [
@@ -1226,6 +1261,7 @@ mod tests {
             ("attachedTo", Value::Text("a".to_owned())),
             ("side", Value::Text("top".to_owned())),
             ("offset", Value::Number(3.0)),
+            ("rides", Value::Text("p".to_owned())),
             ("content", titled("A")),
         ];
         // The container and the mark may be left out: none is no refused value. Nor is a position
@@ -1243,6 +1279,7 @@ mod tests {
             ("attachedTo", false),
             ("side", false),
             ("offset", false),
+            ("rides", false),
             ("content", true),
         ];
         assert_refusable::<NodeInput>(&node, &required);

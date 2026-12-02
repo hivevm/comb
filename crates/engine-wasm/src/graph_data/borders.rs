@@ -58,6 +58,24 @@ pub(super) fn attached(
         .map_err(|_| malformed("a border node rides a node the checks did not pass"))
 }
 
+/// Makes the border node `id` in `slot` ride the node in `leader`, `CANVAS` where its `rides`
+/// names no node, as a companion (ARCH-border-nodes-and-companions, *Companion*). A leader the
+/// engine refuses, of no node, no border node, another node or side, or one that rides itself, is
+/// refused as `invalidAttachment` by `rides`.
+pub(super) fn rode(
+    graph: &mut Graph,
+    id: &str,
+    slot: u32,
+    leader: u32,
+) -> Result<(), GraphDataProblem> {
+    if leader == CANVAS {
+        return Err(invalid_attachment(id, "rides"));
+    }
+    graph
+        .ride_with(slot, leader)
+        .map_err(|_| invalid_attachment(id, "rides"))
+}
+
 /// Refuses as `beyondWorld`, naming the node `id` and the axis passed, a border node of `size`
 /// whose box on the node in `on` at the place `border` lies past the world's limit: the box the
 /// engine computes, uncut, before it attaches or places the border node, which it would cut at
@@ -90,8 +108,8 @@ pub(super) fn target_of(attached: u32, count: usize) -> Result<Option<u32>, Grap
 mod tests {
     use super::super::tests::{add, batch, load_columns};
     use super::super::{
-        Divide, Field, GraphList, NodeInput, NodePatch, OwnedColumns, PatchValue, RegionInput,
-        Side, add_node_to, graph_of,
+        Divide, Field, GraphList, NodeInput, NodePatch, OwnedColumns, OwnedEdgeColumns, PatchValue,
+        RegionInput, Side, add_node_to, graph_of,
         problem::{A_BORDER_SIDE, A_NUMBER},
     };
     use super::*;
@@ -145,6 +163,42 @@ mod tests {
         let size = graph.sizes()[slot as usize * 2 + 1];
         assert_eq!(graph.positions()[2], 95.0);
         assert_eq!(graph.positions()[3] + size / 2.0, 50.0);
+    }
+
+    #[test]
+    fn a_companion_loaded_through_the_columns_rides_its_leader_and_goes_with_its_slide() {
+        // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves
+        let a = || batch(&[("a", 0.0, 0.0)], &[]).nodes.remove(0);
+        let companion = |rides: Option<&str>| NodeInput {
+            rides: rides.map(str::to_owned).into(),
+            ..pin("n", "a", Side::Top, 70.0)
+        };
+        let columns = |rides: Option<&str>| {
+            let nodes = [a(), pin("p", "a", Side::Top, 40.0), companion(rides)];
+            OwnedColumns::of(nodes.iter().map(Some))
+        };
+        let graph = load_columns(&columns(Some("p"))).unwrap();
+        assert_eq!(graph.companions(1), [2]);
+        // A load without `rides` makes no companion.
+        let graph = load_columns(&columns(None)).unwrap();
+        assert!(graph.companions(1).is_empty());
+        // The slide of `loadGraph`'s engine takes the companion along and names it.
+        let mut engine = crate::Engine::new();
+        super::super::tests::load_into(&mut engine, &columns(Some("p")), &OwnedEdgeColumns::of([]))
+            .unwrap();
+        let place = engine.border_place(1).unwrap();
+        assert_eq!(place.companions, [2]);
+        let slid = engine.slid(1, 50.0, -5.0, &[30.0]).unwrap();
+        assert_eq!((slid.offset, slid.moved), (50.0, vec![2]));
+        assert_eq!(engine.border_place(2).unwrap().offset, 80.0);
+        // A `rides` that names no node, or a node that is no border node, is refused by it.
+        let refused = |rides| load_columns(&columns(Some(rides))).err();
+        let by_rides = Some(GraphDataProblem::InvalidAttachment {
+            node: "n".into(),
+            field: "rides".into(),
+        });
+        assert_eq!(refused("z"), by_rides);
+        assert_eq!(refused("a"), by_rides);
     }
 
     #[test]

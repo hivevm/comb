@@ -505,10 +505,11 @@ const NODE_OUTLINE = "solid";
 const absent = (value: unknown) => value === undefined || value === null;
 
 /** Where the node of `addNode` lies, read once: its position and its container, or as a border
- *  node the node it rides, its side, and its offset, each with no key where it is left out, since
- *  a border node has no position (ARCH-border-nodes-ride-sides). */
+ *  node the node it rides, its side, its offset, and the leader it rides as a companion, each
+ *  with no key where it is left out, since a border node has no position
+ *  (ARCH-border-nodes-ride-sides, ARCH-border-nodes-and-companions). */
 function placeRead(read: Reader, fields: Fields) {
-  const { x, y, container, attachedTo, side, offset } = fields;
+  const { x, y, container, attachedTo, side, offset, rides } = fields;
   const place: Fields = {};
   if (!absent(x)) place.x = read.number(x);
   if (!absent(y)) place.y = read.number(y);
@@ -516,6 +517,7 @@ function placeRead(read: Reader, fields: Fields) {
   if (!absent(attachedTo)) place.attachedTo = read.reference(attachedTo);
   if (!absent(side)) place.side = read.text(side);
   if (!absent(offset)) place.offset = read.number(offset);
+  if (!absent(rides)) place.rides = read.reference(rides);
   return place;
 }
 
@@ -524,7 +526,7 @@ function placeRead(read: Reader, fields: Fields) {
  *  that the node as Comb took it holds none. */
 function nodeOf(read: Reader, node: Fields) {
   const { id, x, y, width, shape, outline, container, isContainer, content } = node;
-  const { height, resizable, divide, regions, attachedTo, side, offset } = node;
+  const { height, resizable, divide, regions, attachedTo, side, offset, rides } = node;
   const snapshot: {
     id: unknown;
     x?: unknown;
@@ -541,6 +543,7 @@ function nodeOf(read: Reader, node: Fields) {
     attachedTo?: unknown;
     side?: unknown;
     offset?: unknown;
+    rides?: unknown;
     content: unknown;
   } = {
     id: read.id(id),
@@ -548,7 +551,7 @@ function nodeOf(read: Reader, node: Fields) {
     shape: read.text(shape) ?? NODE_SHAPE,
     content: read.content(content),
   };
-  Object.assign(snapshot, placeRead(read, { x, y, container, attachedTo, side, offset }));
+  Object.assign(snapshot, placeRead(read, { x, y, container, attachedTo, side, offset, rides }));
   snapshot.outline = absent(outline) ? NODE_OUTLINE : outlineOf(read, outline);
   if (!absent(isContainer)) snapshot.isContainer = isContainer;
   if (!absent(height)) snapshot.height = read.number(height);
@@ -604,6 +607,9 @@ function written(
   // A border node's side and offset are the engine's, which `api` reads as it delivers them
   // (ARCH-border-nodes-ride-sides).
   columns.border(on, read.text(node.side), read.number(node.offset));
+  // A companion's leader is the engine's, which a slide asks for
+  // (ARCH-border-nodes-and-companions).
+  columns.rides(read.reference(node.rides));
   if (typeof on === "string") kept.attachedTo = on;
   if (divide) {
     kept.divide = divide.divide;

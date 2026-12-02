@@ -287,16 +287,18 @@ export interface Bridge {
    *  none, drawn and hit above every other node of its kind, and returns the slot the engine chose
    *  for it (ARCH-engine-edits-nested-graph). Throws a `GraphDataProblem`, the graph as it was. */
   addNode(node: NodeSnapshot, container?: number, attached?: number): number;
-  /** Where the border node in `slot` sits: the slot of the node it rides, its side, and its
-   *  offset as the engine keeps it; none for a slot that holds no border node
-   *  (ARCH-border-nodes-ride-sides). */
+  /** Where the border node in `slot` sits: the slot of the node it rides, its side, its offset
+   *  as the engine keeps it, and the slots of its companions; none for a slot that holds no
+   *  border node (ARCH-border-nodes-and-companions). */
   borderOf(slot: number): BorderPlace | undefined;
   /** Slides the border node in `slot` to the point of its node's outline nearest the world point
-   *  `(x, y)`, onto the side of the box nearest it, and returns its side and offset
-   *  (ARCH-border-nodes-ride-sides, *Drag*). Throws a `SlotError` where `slot` holds no border
-   *  node, and a `NumberError` `nonFinitePoint` for a point that is not finite, before anything
-   *  moves. */
-  slide(slot: number, x: number, y: number): SidePlace;
+   *  `(x, y)`, onto the side of the box nearest it, takes each companion to that side at its
+   *  difference of offsets in `gaps`, in the order `borderOf` lists them, and returns its side,
+   *  its offset, and the companions whose place changed (ARCH-border-nodes-and-companions,
+   *  *Drag*, *Leader moves*). A companion past the end of `gaps` keeps the difference it has.
+   *  Throws a `SlotError` where `slot` holds no border node, and a `NumberError`
+   *  `nonFinitePoint` for a point or a difference that is not finite, before anything moves. */
+  slide(slot: number, x: number, y: number, gaps?: Float64Array): SidePlace;
   /** The height, in world units, the content of `node` lays out to at its width, checked as
    *  `addNode` checks a node and added to nothing; `api` names it `""` and puts it at the origin
    *  (REN-node-content-and-outline-hits). Throws a `GraphDataProblem`. */
@@ -718,6 +720,8 @@ function nodeValues(nodes: NodeColumns) {
     nodes.offset,
     nodes.given,
     nodes.attachedMissing,
+    nodes.hasRides,
+    nodes.rides,
     c.rowBounds,
     c.elementBounds,
     c.separators,
@@ -902,11 +906,14 @@ function removalCalls(
   };
 }
 
+/** The differences of no companion, which a slide of a border node without a press keeps. */
+const NO_GAPS = new Float64Array(0);
+
 /** The calls of border nodes (ARCH-border-nodes-ride-sides), each side by its name. */
 function borderCalls(engine: Engine): Pick<Bridge, "borderOf" | "slide"> {
   return {
     borderOf: (slot) => engine.borderOf(slot),
-    slide: (slot, x, y) => engine.slide(slot, x, y),
+    slide: (slot, x, y, gaps = NO_GAPS) => engine.slide(slot, x, y, gaps),
   };
 }
 

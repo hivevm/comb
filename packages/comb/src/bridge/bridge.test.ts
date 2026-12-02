@@ -546,14 +546,15 @@ describe("bridge answers", () => {
     const { snapshot } = snapshotted([node("a", 0, 0), ...pins.map((p) => ({ ...p, offset: 0 }))]);
     bridge.loadGraph(snapshot);
     sides.forEach((side, index) =>
-      expect(bridge.borderOf(1 + index)).toEqual({ on: 0, side, offset: 0 }),
+      expect(bridge.borderOf(1 + index)).toEqual({ on: 0, side, offset: 0, companions: [] }),
     );
     expect(bridge.borderOf(0)).toBeUndefined();
-    // The border node on top slid towards a point below `a` rides its bottom.
-    const slid = bridge.slide(1, 50, 200);
+    // The border node on top slid towards a point below `a` rides its bottom, no companion moved.
+    const { moved, ...slid } = bridge.slide(1, 50, 200);
     expect(Object.keys(slid).sort()).toEqual(["offset", "side"]);
+    expect(moved).toEqual([]);
     expect(slid.side).toBe("bottom");
-    expect(bridge.borderOf(1)).toEqual({ on: 0, ...slid });
+    expect(bridge.borderOf(1)).toEqual({ on: 0, ...slid, companions: [] });
   });
 
   test("an inner rectangle, a label's point and place, and a removal cross by their fields", () => {
