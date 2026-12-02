@@ -391,6 +391,95 @@ test("a pin dragged around the corner of its action rides its new side, and the 
   expect(data.offset).toBeCloseTo(drawn.x + drawn.width / 2 - action.x, 3);
 });
 
+/** Drags the border node `id` by its middle by (`dx`, `dy`) world units, shown at scale 1 near the
+ *  top left corner of node `near`. */
+async function slide(page: Page, id: string, near: string, dx: number, dy: number) {
+  const around = await boxOf(page, near);
+  const node = await boxOf(page, id);
+  await setViewport(page, { x: 400 - around.x, y: 300 - around.y, scale: 1 });
+  const [x, y] = [node.x + node.width / 2, node.y + node.height / 2];
+  const [from, to] = [await pagePoint(page, x, y), await pagePoint(page, x + dx, y + dy)];
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 12 });
+  await page.mouse.up();
+}
+
+test("a pin's name goes with the pin round its action's corner, and a drag of the name moves it alone", async ({
+  page,
+}) => {
+  // Verifies: G-20, ARCH-border-nodes-and-companions
+  await page.goto("/");
+  await open(page);
+  await chooseActivity(page);
+  const action = await boxOf(page, "build");
+  const pin = (await dataOf(page, "build-graph"))!;
+  const name = (await dataOf(page, "build-graph-name"))!;
+  expect(name.rides).toBe("build-graph");
+  const apart = name.offset! - pin.offset!;
+  const middle = await boxOf(page, "build-graph");
+  const [x, y] = [middle.x + middle.width / 2, middle.y + middle.height / 2];
+  await slide(
+    page,
+    "build-graph",
+    "build",
+    action.x + action.width - 60 - x,
+    action.y + action.height + 10 - y,
+  );
+  const [moved, named] = [
+    (await dataOf(page, "build-graph"))!,
+    (await dataOf(page, "build-graph-name"))!,
+  ];
+  expect(moved.side).toBe("bottom");
+  expect(named).toMatchObject({ side: "bottom", rides: "build-graph" });
+  expect(named.offset! - moved.offset!).toBeCloseTo(apart, 3);
+  const drawn = await boxOf(page, "build-graph-name");
+  expect(drawn.y + drawn.height / 2).toBeCloseTo(action.y + action.height, 3);
+  // The name dragged along the side moves alone.
+  await slide(page, "build-graph-name", "build", -40, 0);
+  expect((await dataOf(page, "build-graph"))!.offset).toBeCloseTo(moved.offset!, 3);
+  expect((await dataOf(page, "build-graph-name"))!.offset).toBeCloseTo(named.offset! - 40, 0);
+});
+
+test("an expansion node's outer rectangles stay beside it as it slides along its region", async ({
+  page,
+}) => {
+  // Verifies: G-20, ARCH-border-nodes-and-companions
+  await page.goto("/");
+  await open(page);
+  await chooseActivity(page);
+  for (const outer of ["rows-before", "rows-after"])
+    expect((await dataOf(page, outer))?.rides).toBe("rows");
+  await slide(page, "rows", "measure", 80, 0);
+  const rows = (await dataOf(page, "rows"))!;
+  expect(rows).toMatchObject({ side: "top", offset: expect.closeTo(280, 0) });
+  for (const outer of ["rows-before", "rows-after"])
+    expect((await dataOf(page, outer))?.side).toBe("top");
+  // Side by side with the middle rectangle, touching it on either hand.
+  const [before, middle, after] = [
+    await boxOf(page, "rows-before"),
+    await boxOf(page, "rows"),
+    await boxOf(page, "rows-after"),
+  ];
+  expect(before.x + before.width).toBeCloseTo(middle.x, 3);
+  expect(middle.x + middle.width).toBeCloseTo(after.x, 3);
+  expect([before.y, after.y]).toEqual([middle.y, middle.y]);
+});
+
+test("Delete removes a selected pin with its name", async ({ page }) => {
+  // Verifies: G-20, G-4
+  await page.goto("/");
+  await open(page);
+  await chooseActivity(page);
+  const pin = await boxOf(page, "build-graph");
+  await setViewport(page, { x: 400 - pin.x * 2, y: 300 - pin.y * 2, scale: 2 });
+  await clickWorld(page, pin.x + pin.width / 2, pin.y + pin.height / 2);
+  await page.keyboard.press("Delete");
+  const ids = async () => (await state(page)).graph.nodes.map(({ id }) => id);
+  await expect.poll(ids).not.toContain("build-graph");
+  expect(await ids()).not.toContain("build-graph-name");
+});
+
 test("a selected flow's guard and weight, edited in the sidebar, show in its label", async ({
   page,
 }) => {

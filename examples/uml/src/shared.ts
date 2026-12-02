@@ -436,9 +436,9 @@ export const nameContentOf = (name: string | undefined): NodeContent =>
   name ? [[{ kind: "text", role: "body", text: name }]] : [];
 
 /** The node `own` on the side of the node it rides, `place`, and the node `id` of its name `name`
- *  beside it on the same side, as `nameOffsetOf` places it, or where it stands among `standing`
- *  as wide as `name` makes it, without an outline; a value pin's value stands beside it so, as a
- *  node of another identifier. */
+ *  beside it on the same side, riding `own` as its companion, as `nameOffsetOf` places it, or
+ *  where it stands among `standing` as wide as `name` makes it, without an outline; a value pin's
+ *  value stands beside it so, as a node of another identifier. */
 export function namedBorderNodes(
   own: Omit<BorderNodeData, "attachedTo" | "side" | "offset">,
   place: Extract<Place, { attachedTo: string }>,
@@ -457,6 +457,7 @@ export function namedBorderNodes(
     outline: "none" satisfies Outline,
     ...at,
     offset: nameOffsetOf({ ...place, width: own.width }, named, heightOf(content, named)),
+    rides: own.id,
   };
   const stood = standing?.(id);
   if (stood?.width === named && stood.offset !== undefined) label.offset = stood.offset;

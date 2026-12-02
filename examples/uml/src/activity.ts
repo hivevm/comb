@@ -365,9 +365,9 @@ function regionsOf(regions: readonly Region[], divide: Divide): RegionData[] {
 
 /** The border nodes of `node` on the side `place` names: a pin and the node of its name beside
  *  it, or a value pin and the node of its value, each where it stands among `standing` where it
- *  does, with `{stream}` on its other side where it
- *  streams; an expansion node, the middle of three rectangles side by side, each as wide as it;
- *  a parameter set as high as `size` gives it, and an activity parameter node, alone. */
+ *  does, with `{stream}` on its other side where it streams, each beside it riding it; an
+ *  expansion node, the middle of three rectangles side by side, each as wide as it, the outer two
+ *  riding it; a parameter set as high as `size` gives it, and an activity parameter node, alone. */
 function borderNodesOf(
   node: ActivityNode,
   own: Omit<BorderNodeData, "attachedTo" | "side" | "offset">,
@@ -388,13 +388,13 @@ function borderNodesOf(
   const [before, after] = outerBoxesOf(node.id);
   return [
     { ...own, ...at },
-    { ...own, ...at, id: before!, offset: place.offset - own.width },
-    { ...own, ...at, id: after!, offset: place.offset + own.width },
+    { ...own, ...at, id: before!, offset: place.offset - own.width, rides: own.id },
+    { ...own, ...at, id: after!, offset: place.offset + own.width, rides: own.id },
   ];
 }
 
-/** The node of `{stream}` beside the pin `pin`, without an outline, 4 before it on its side where
- *  its name `name` stands after it, else 4 after it. */
+/** The node of `{stream}` beside the pin `pin`, riding it, without an outline, 4 before it on its
+ *  side where its name `name` stands after it, else 4 after it. */
 function streamNodeOf(
   pin: BorderNodeData,
   name: BorderNodeData,
@@ -412,6 +412,7 @@ function streamNodeOf(
     attachedTo: pin.attachedTo,
     side: pin.side,
     offset: name.offset > pin.offset ? pin.offset - reach : pin.offset + reach,
+    rides: pin.id,
   };
 }
 

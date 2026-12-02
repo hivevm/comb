@@ -115,7 +115,7 @@ test("a pin dragged past its name and checked {stream} takes {stream} on the sid
 });
 
 /** A family no diagram of the example shows: a box, which lands where it is dropped, and a pin,
- *  which rides a box with a tag of its name beside it. */
+ *  which rides a box with a tag of its name beside it, the tag riding the pin. */
 const STAND_IN: NodeFamily = {
   kinds: ["stand-in-box", "stand-in-pin"] as unknown as NodeKind[],
   create: (id, kind) => ({ id, kind, name: "new" }) as NodeRecord,
@@ -132,6 +132,7 @@ const STAND_IN: NodeFamily = {
       attachedTo,
       side,
       offset: offset + 40,
+      rides: record.id,
     };
     return [{ id: record.id, width: 16, content: [], attachedTo, side, offset }, tag];
   },
@@ -166,7 +167,7 @@ function standInDiagram(): Diagram {
   return diagram;
 }
 
-test("a node of a family no diagram shows is dropped, edited, and deleted through the diagram by its descriptor alone", async () => {
+test("a node of a family no diagram shows is dropped, edited, and deleted through the diagram by its descriptor alone", () => {
   // Verifies: G-12
   const diagram = standInDiagram();
   const box = diagram.dropped("stand-in-box", "box-1", 100, 100);
@@ -192,9 +193,10 @@ test("a node of a family no diagram shows is dropped, edited, and deleted throug
   expect(diagram.nodes.get("pin-1")).toMatchObject({ name: "renamed" });
   expect(diagram.deletable(["pin-1-tag"])).toBe(false);
   expect(diagram.deletable(["pin-1"])).toBe(true);
-  diagram.mirror({ kind: "nodesRemoved", nodes: ["pin-1"], edges: [] } as unknown as GraphChange);
-  // The tag goes after the change that removed the pin is told.
-  await Promise.resolve();
+  // Comb removes the tag with the pin it rides, and its removal names both; the stand-in Comb tells
+  // what it is handed, so this decides only that the copy drops what a removal names.
+  const removal = { kind: "nodesRemoved", nodes: ["pin-1", "pin-1-tag"], edges: [] };
+  diagram.mirror(removal as unknown as GraphChange);
   expect(diagram.node("pin-1-tag")).toBeUndefined();
   expect(diagram.nodes.has("pin-1")).toBe(false);
 });

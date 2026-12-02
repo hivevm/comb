@@ -26,12 +26,13 @@ for (const [what, nodes] of [
     activityNodesOf({ id: "p", kind: "input-pin", name: "resume" }, PLACE, heightOf),
   ],
 ] as const)
-  test(`${what}'s name is a node beside it of one row of body text, without an outline`, () => {
+  test(`${what}'s name is a node beside it riding it, of one row of body text, without an outline`, () => {
     const name = nodes.find(({ id }) => id === "p-name");
     expect(name).toMatchObject({
       attachedTo: "owner",
       side: "left",
       outline: "none",
+      rides: "p",
       content: [[{ kind: "text", role: "body", text: "resume" }]],
     });
   });

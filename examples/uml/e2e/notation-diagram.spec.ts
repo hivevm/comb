@@ -625,6 +625,7 @@ test("the sidebar's {stream} of a pin removes the text beside it, and adds it ag
     texts: [["{stream}"]],
     outlined: "none",
   });
+  expect((await dataOf(page, "follow-point-stream"))?.rides).toBe("follow-point");
   // On the other side of the pin from its name.
   expect(text!.y + text!.height).toBeLessThanOrEqual(point!.y);
   expect(name!.y).toBeGreaterThanOrEqual(point!.y + point!.height);

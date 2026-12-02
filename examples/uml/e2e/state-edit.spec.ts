@@ -312,7 +312,26 @@ test("the sidebar edits a submachine state's state machine, a comment's lines, a
     return node?.texts?.map(({ drawn: text }) => text);
   });
   expect(texts).toEqual(["wake up the canvas now"]);
-  expect(await dataOf(page, "resume-name")).toMatchObject({ attachedTo: "live", side: "right" });
+  expect(await dataOf(page, "resume-name")).toMatchObject({
+    attachedTo: "live",
+    side: "right",
+    rides: "resume",
+  });
+});
+
+test("a point's name goes with the point as it slides along its state", async ({ page }) => {
+  // Verifies: G-20, ARCH-border-nodes-and-companions
+  await page.goto("/");
+  await open(page);
+  await choose(page, "state");
+  const [point, name] = [(await dataOf(page, "resume"))!, (await dataOf(page, "resume-name"))!];
+  expect(name.rides).toBe("resume");
+  const box = (await drawnNode(page, "resume"))!;
+  await dragNodeTo(page, "resume", box.x + box.width / 2, box.y + box.height / 2 - 100);
+  const [moved, named] = [(await dataOf(page, "resume"))!, (await dataOf(page, "resume-name"))!];
+  expect(moved).toMatchObject({ side: "right", offset: expect.closeTo(point.offset! - 100, 0) });
+  expect(named).toMatchObject({ side: "right", rides: "resume" });
+  expect(named.offset! - moved.offset!).toBeCloseTo(name.offset! - point.offset!, 3);
 });
 
 test("a point on a top side renamed to a longer name keeps its name beside it, clear of the point", async ({
