@@ -212,6 +212,74 @@ test("a companion goes with its pin along the side and round the corner, and bot
   }
 });
 
+/** The action `act` with `pin` on its top side at 40 and `name` riding it at 70, and the node
+ *  `other` with the edge `e` from it to `name`. */
+const COMPANIONED: GraphData = {
+  nodes: [
+    node("act", 100, 100),
+    pin("pin", "act", "top", 40),
+    { ...pin("name", "act", "top", 70), rides: "pin" } as BorderNodeData,
+    node("other", 600, 300),
+  ],
+  edges: [{ id: "e", source: "other", target: "name" }],
+};
+
+test("a companion dragged towards another side stays on its leader's side and is told alone", async ({
+  page,
+}) => {
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves, G-17
+  await open(page);
+  await loaded(page, COMPANIONED);
+  const pinAt = (await centreOn(page, "pin", "act")).at;
+  // Towards a point nearer the right side than the top: a pin would go round the corner.
+  await dragWorld(page, [170, 100], [310, 125]);
+  const placed = await centreOn(page, "name", "act");
+  expect(sideOf(placed)).toBe("top");
+  expect(Math.abs(placed.x - 210)).toBeLessThanOrEqual(Q4);
+  expect((await centreOn(page, "pin", "act")).at).toEqual(pinAt);
+  expect(await told(page)).toEqual([
+    { kind: "nodeMoved", by: "user", id: "name", side: "top", offset: 210 },
+  ]);
+});
+
+test("removing a pin removes its companion and the edge at the companion", async ({ page }) => {
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves
+  await open(page);
+  await loaded(page, COMPANIONED);
+  await page.evaluate(() => window.comb.removeNodes(["pin"]));
+  expect(await told(page)).toEqual([
+    { kind: "nodesRemoved", by: "host", nodes: ["pin", "name"], edges: ["e"] },
+  ]);
+  expect((await boxes(page)).map(({ id }) => id)).toEqual(["act", "other"]);
+  expect(await page.evaluate(() => window.inspect().edges.length)).toBe(0);
+});
+
+test("Delete on the selected pin names its companion and the edge at it to canDelete", async ({
+  page,
+}) => {
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves
+  await open(page);
+  await loaded(page, COMPANIONED);
+  await page.evaluate(() => {
+    const w = window as unknown as { deletions: unknown[] };
+    w.deletions = [];
+    window.canDelete = (deletion) => {
+      w.deletions.push(deletion);
+      return true;
+    };
+  });
+  const start = (await centreOn(page, "pin", "act")).at;
+  await clickWorld(page, start.x, start.y);
+  await page.keyboard.press("Delete");
+  expect(
+    await page.evaluate(() => (window as unknown as { deletions: unknown[] }).deletions),
+  ).toEqual([{ nodes: ["pin", "name"], edges: ["e"] }]);
+  expect(await told(page)).toEqual([
+    { kind: "nodesRemoved", by: "user", nodes: ["pin", "name"], edges: ["e"] },
+  ]);
+  expect((await boxes(page)).map(({ id }) => id)).toEqual(["act", "other"]);
+});
+
 test("a pin dragged straight out of its side stays where it was and is not told", async ({
   page,
 }) => {
@@ -483,4 +551,49 @@ test("a pin on a pin, a resizable pin, and a pin beside x are refused by their f
   expect(missing).toEqual({ kind: "missingNode", borderNode: "p", node: "z" });
   // The graph stays as it was.
   expect((await boxes(page)).map(({ id }) => id)).toEqual(["act", "pin"]);
+});
+
+test("a companion that rides wrongly is refused by load and addNode by rides, the graph as it was", async ({
+  page,
+}) => {
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves, Q-7
+  await open(page);
+  await loaded(page, COMPANIONED);
+  // No node, no border node, a companion, another side; `b`'s pin, a border node of another node.
+  const wrong: [string, object][] = [
+    ["z", {}],
+    ["act", {}],
+    ["name", {}],
+    ["pin", { side: "left" }],
+    ["bpin", {}],
+  ];
+  for (const [rides, change] of wrong) {
+    const problems = await page.evaluate(
+      ({ graph, leader, fields }) => {
+        const b = { id: "b", x: 600, y: 600, width: 120, content: [] };
+        const bpin = { ...graph.nodes[1]!, id: "bpin", attachedTo: "b" };
+        const companion = { ...graph.nodes[2]!, id: "n", rides: leader, ...fields };
+        const refusal = (call: () => void) => {
+          try {
+            call();
+            return null;
+          } catch (error) {
+            return (error as { problem?: unknown }).problem;
+          }
+        };
+        const nodes = [...graph.nodes, b, bpin];
+        const load = refusal(() =>
+          window.comb.load({ nodes: [...nodes, companion], edges: [] } as GraphData),
+        );
+        window.comb.load({ nodes, edges: [] } as GraphData);
+        const add = refusal(() => window.comb.addNode(companion as GraphData["nodes"][number]));
+        return [load, add];
+      },
+      { graph: COMPANIONED, leader: rides, fields: change },
+    );
+    const refused = { kind: "invalidAttachment", node: "n", field: "rides" };
+    expect(problems, rides).toEqual([refused, refused]);
+    const ids = (await boxes(page)).map(({ id }) => id);
+    expect(ids, rides).toEqual(["act", "pin", "name", "other", "b", "bpin"]);
+  }
 });

@@ -19,23 +19,18 @@ export interface Drag {
 }
 
 /** The slots a drag of the node in `slot` moves: the node, where it is a container everything it
- *  holds at every depth, and the border nodes of each, as the engine names them, and `along`. */
-function draggedOf({ bridge }: Pick<Context, "bridge">, slot: number, along: readonly number[]) {
-  // The nodes a removal of the node would take along are those it holds, at every depth, and
-  // their border nodes: the one export that names them, read once a drag, its edges unused.
-  const nodes = [...bridge.removalOf(Uint32Array.of(slot)).nodes];
-  for (const other of along) if (!nodes.includes(other)) nodes.push(other);
-  return nodes;
+ *  holds at every depth, the border nodes of each, and the companions of a border node, as the
+ *  engine names them (ARCH-border-nodes-and-companions, *Leader moves*). */
+function draggedOf({ bridge }: Pick<Context, "bridge">, slot: number) {
+  // The nodes a removal of the node would take along are those it holds, at every depth, their
+  // border nodes, and a leader's companions: the one export that names them, read once a drag,
+  // its edges unused.
+  return [...bridge.removalOf(Uint32Array.of(slot)).nodes];
 }
 
-/** A drag of the node in `slot`, with what it holds and its border nodes, not yet moved, and with
- *  the nodes in `along` it moves besides them, a leader's companions
- *  (ARCH-border-nodes-and-companions, *Leader moves*). */
-export function drag(
-  context: Pick<Context, "store" | "bridge">,
-  slot: number,
-  along: readonly number[] = [],
-): Drag {
+/** A drag of the node in `slot`, with what it holds, its border nodes, and its companions, not
+ *  yet moved. */
+export function drag(context: Pick<Context, "store" | "bridge">, slot: number): Drag {
   const { store } = context;
   let started = false;
   return {
@@ -44,7 +39,7 @@ export function drag(
       if (started) store.getState().dragMoved();
       else {
         started = true;
-        store.getState().dragStarted(draggedOf(context, slot, along));
+        store.getState().dragStarted(draggedOf(context, slot));
       }
     },
     end(record) {

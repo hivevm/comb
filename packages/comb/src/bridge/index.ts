@@ -285,8 +285,10 @@ export interface Bridge {
   /** Checks `node` as a load checks a node and adds it into the container in the slot
    *  `container`, which `api` resolved, at its position relative to it, or onto the canvas for
    *  none, drawn and hit above every other node of its kind, and returns the slot the engine chose
-   *  for it (ARCH-engine-edits-nested-graph). Throws a `GraphDataProblem`, the graph as it was. */
-  addNode(node: NodeSnapshot, container?: number, attached?: number): number;
+   *  for it (ARCH-engine-edits-nested-graph). A border node rides the node in the slot `attached`
+   *  and a companion the leader in the slot `rides`, `NO_SLOT` for one the graph does not hold
+   *  (ARCH-border-nodes-and-companions). Throws a `GraphDataProblem`, the graph as it was. */
+  addNode(node: NodeSnapshot, container?: number, attached?: number, rides?: number): number;
   /** Where the border node in `slot` sits: the slot of the node it rides, its side, its offset
    *  as the engine keeps it, and the slots of its companions; none for a slot that holds no
    *  border node (ARCH-border-nodes-and-companions). */
@@ -933,7 +935,7 @@ function engineBridge(memory: WebAssembly.Memory): Bridge {
   const { u32, f32 } = viewsOn(memory);
   return {
     loadGraph: (snapshot) => load(engine, snapshot),
-    addNode: (node, container, attached) => engine.addNode(node, container, attached),
+    addNode: (node, container, attached, rides) => engine.addNode(node, container, attached, rides),
     ...borderCalls(engine),
     heightOf: (node) => engine.heightOf(node),
     ...regionCalls(engine),

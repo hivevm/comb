@@ -188,7 +188,7 @@ pub(crate) fn added(x: f64, y: f64, change: impl FnOnce(&mut NodeInput)) -> Node
 /// Adds `node` to `graph` as `addNode` does, in the fonts of no font handed over, and returns
 /// its slot.
 pub(super) fn add(graph: &mut Graph, node: &NodeInput) -> Result<u32, GraphDataProblem> {
-    add_node_to(graph, node, (None, None), &Fonts::default(), 0).map(|added| added.slot)
+    add_node_to(graph, node, (None, None, None), &Fonts::default(), 0).map(|added| added.slot)
 }
 
 /// The load of `columns` and no edges, as `loadGraph` checks it.

@@ -343,6 +343,16 @@ function attachedOf(snapshot: unknown, state: GraphState): number | undefined {
   throw new GraphDataError({ kind: "missingNode", borderNode, node: attachedTo });
 }
 
+/** The slot of the leader the companion `snapshot` names by its `rides` in the map of `state`,
+ *  `NO_SLOT` where the map holds no node of it, a region among them, or none where it names none.
+ *  The bridge crate refuses a leader it may not ride, `NO_SLOT` among them, as `invalidAttachment`
+ *  by `rides`, and a `rides` that is no string by its field (ARCH-border-nodes-and-companions). */
+function ridesOf(snapshot: unknown, state: GraphState): number | undefined {
+  const { rides } = snapshot as { rides?: unknown };
+  if (typeof rides !== "string") return undefined;
+  return nodeSlotOf(state, rides) ?? NO_SLOT;
+}
+
 /** `addNode`: an identifier the map holds already refused; the bridge refuses a container that
  *  cannot hold the node, one the map does not hold among them; the engine chooses the slot the
  *  store keeps the node in, and places it relative to its container
@@ -357,10 +367,12 @@ function addNode({ store, bridge, limits }: Editing, node: unknown): void {
         if (typeof named === "string" && state.slots.has(named))
           throw new GraphDataError({ kind: "duplicateNode", node: named });
       const attached = attachedOf(plain.snapshot, state);
-      return { ...plain, container: containerSlotOf(plain.snapshot, state), attached };
+      const rides = ridesOf(plain.snapshot, state);
+      return { ...plain, container: containerSlotOf(plain.snapshot, state), attached, rides };
     },
     idUnits: (plain, state) => state.idUnits + plain.idUnits,
-    engine: ({ snapshot, container, attached }) => bridge.addNode(snapshot, container, attached),
+    engine: ({ snapshot, container, attached, rides }) =>
+      bridge.addNode(snapshot, container, attached, rides),
     // The bridge took the node, so each field holds a value of its type.
     record: (state, { snapshot }, slot) => {
       const regions = [...bridge.regionsOf(slot)];

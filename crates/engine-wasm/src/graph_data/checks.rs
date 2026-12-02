@@ -1320,11 +1320,13 @@ mod node_rules {
         let loaded = load_columns(&OwnedColumns::of([Some(&a()), Some(&node)])).map(drop);
         let rides = bordered.then_some(0);
         let mut engine = Engine::new();
-        engine.add(&a(), (None, None)).unwrap();
-        let added = engine.add(&node, (None, rides)).map(drop);
+        engine.add(&a(), (None, None, None)).unwrap();
+        let added = engine.add(&node, (None, rides, None)).map(drop);
         let mut engine = Engine::new();
-        engine.add(&a(), (None, None)).unwrap();
-        let slot = engine.add(&p(bordered, &|_| ()), (None, rides)).unwrap();
+        engine.add(&a(), (None, None, None)).unwrap();
+        let slot = engine
+            .add(&p(bordered, &|_| ()), (None, rides, None))
+            .unwrap();
         let before = (engine.graph.sizes().to_vec(), engine.graph.regions_of(slot));
         let patch = NodePatch(patch.into_iter().map(|(k, v)| (k.to_owned(), v)).collect());
         let updated = engine
@@ -1501,11 +1503,11 @@ mod node_rules {
             assert_eq!(load_columns(&columns).map(drop), invalid("n", expected));
             let mut engine = Engine::new();
             container.is_container = Some(marked).into();
-            engine.add(&container, (None, None)).unwrap();
+            engine.add(&container, (None, None, None)).unwrap();
             // A slot that holds no node, as `api` names an identifier its map does not hold.
             let slot = slot.map(|s| if s == 7 { u32::MAX } else { s });
             assert_eq!(
-                engine.add(&n, (slot, None)).map(drop),
+                engine.add(&n, (slot, None, None)).map(drop),
                 invalid("n", expected)
             );
         }

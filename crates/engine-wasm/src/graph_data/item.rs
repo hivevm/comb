@@ -263,6 +263,9 @@ pub(super) fn node_of(
             offset,
         });
     }
+    // Its leader's identifier only has to be a string or none, as its container's: `api` resolves
+    // it, and the rule of a leader is checked as it rides (ARCH-border-nodes-and-companions).
+    item.read("rides", node.rides.clone(), A_NODE_ID_OR_NONE)?;
     let content = content_of(&item, node.content.0.as_ref())?;
     Ok((read, content, division))
 }

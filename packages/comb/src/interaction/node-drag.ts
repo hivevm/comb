@@ -139,11 +139,7 @@ function borderDrag(
   const pressed = bridge.borderOf(slot);
   const { companions, gaps } = companionsAt(context, pressed);
   let waiting = true;
-  const dragging = drag(
-    context,
-    slot,
-    companions.map((companion) => companion.slot),
-  );
+  const dragging = drag(context, slot);
   const clickAt = clickOn(context, slot, id);
   const taken = takenOf(slot, id);
   return {

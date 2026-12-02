@@ -156,9 +156,15 @@ mod tests {
         // As `addNode` adds one.
         let mut graph = graph_of(&batch(&[("a", 100.0, 50.0)], &[])).unwrap();
         let node = pin("p", "a", Side::Top, -4.0);
-        let slot = add_node_to(&mut graph, &node, (None, Some(0)), &Fonts::default(), 0)
-            .unwrap()
-            .slot;
+        let slot = add_node_to(
+            &mut graph,
+            &node,
+            (None, Some(0), None),
+            &Fonts::default(),
+            0,
+        )
+        .unwrap()
+        .slot;
         assert_eq!(graph.place_of(slot).unwrap().offset, 0.0);
         let size = graph.sizes()[slot as usize * 2 + 1];
         assert_eq!(graph.positions()[2], 95.0);
@@ -202,6 +208,87 @@ mod tests {
     }
 
     #[test]
+    fn a_companion_that_rides_wrongly_is_refused_by_a_load_and_by_add_node_by_rides() {
+        // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves, Q-7
+        let node = |id: &str, x| batch(&[(id, x, 0.0)], &[]).nodes.remove(0);
+        // Node `a` with pin `p` on top, `q` on its left, `r` riding `p`; node `b` with pin `s`.
+        let r = NodeInput {
+            rides: Some("p".to_owned()).into(),
+            ..pin("r", "a", Side::Top, 10.0)
+        };
+        let graph = [
+            node("a", 0.0),
+            pin("p", "a", Side::Top, 40.0),
+            pin("q", "a", Side::Left, 40.0),
+            r,
+            node("b", 400.0),
+            pin("s", "b", Side::Top, 40.0),
+        ];
+        let companion = |rides: &str| NodeInput {
+            rides: Some(rides.to_owned()).into(),
+            ..pin("n", "a", Side::Top, 70.0)
+        };
+        let by_rides = Err(GraphDataProblem::InvalidAttachment {
+            node: "n".into(),
+            field: "rides".into(),
+        });
+        // No node, no border node, a border node of another node, one that rides, another side.
+        for rides in ["z", "a", "s", "r", "q"] {
+            let wrong = companion(rides);
+            let nodes = graph.iter().chain([&wrong]).map(Some);
+            assert_eq!(load_columns(&OwnedColumns::of(nodes)).map(drop), by_rides);
+            let mut loaded = load_columns(&OwnedColumns::of(graph.iter().map(Some))).unwrap();
+            let slot = ["a", "p", "q", "r", "b", "s"]
+                .iter()
+                .position(|&id| id == rides)
+                .map_or(u32::MAX, |k| k as u32);
+            let nest = (None, Some(0), Some(slot));
+            let added = add_node_to(&mut loaded, &wrong, nest, &Fonts::default(), 0);
+            assert_eq!(added.map(drop), by_rides);
+            assert_eq!((loaded.nodes_in_use(), loaded.companions(1)), (6, &[3][..]));
+        }
+        // A node that is no border node rides none.
+        let plain = NodeInput {
+            rides: Some("p".to_owned()).into(),
+            ..node("n", 800.0)
+        };
+        let nodes = graph.iter().chain([&plain]).map(Some);
+        assert_eq!(load_columns(&OwnedColumns::of(nodes)).map(drop), by_rides);
+        let mut loaded = load_columns(&OwnedColumns::of(graph.iter().map(Some))).unwrap();
+        let added = add_node_to(
+            &mut loaded,
+            &plain,
+            (None, None, Some(1)),
+            &Fonts::default(),
+            0,
+        );
+        assert_eq!(added.map(drop), by_rides);
+        // Its leader right, `addNode` makes it ride.
+        let slot = add_node_to(
+            &mut loaded,
+            &companion("p"),
+            (None, Some(0), Some(1)),
+            &Fonts::default(),
+            0,
+        )
+        .unwrap()
+        .slot;
+        assert_eq!(loaded.companions(1), [3, slot]);
+        // A `rides` of the wrong type is refused by its field, as a load refuses it.
+        let typed = NodeInput {
+            rides: super::super::field::Field(None),
+            ..pin("t", "a", Side::Top, 90.0)
+        };
+        let nest = (None, Some(0), None);
+        let added = add_node_to(&mut loaded, &typed, nest, &Fonts::default(), 0);
+        assert!(matches!(
+            added.map(drop),
+            Err(GraphDataProblem::InvalidField { ref field, .. }) if field == "rides"
+        ));
+        assert_eq!(loaded.nodes_in_use(), 7);
+    }
+
+    #[test]
     fn a_border_node_past_the_world_where_it_rides_is_refused_by_a_load_add_node_and_update_node() {
         // Verifies: ARCH-border-nodes-ride-sides, ARCH-one-workspace-per-example
         use comb_engine::geometry::WORLD_LIMIT;
@@ -232,7 +319,7 @@ mod tests {
             add_node_to(
                 &mut graph,
                 &wide(Side::Right),
-                (None, Some(0)),
+                (None, Some(0), None),
                 &Fonts::default(),
                 0
             )
@@ -242,8 +329,10 @@ mod tests {
         assert_eq!(graph.nodes_in_use(), 1);
         // On the left side it lies within; moved to the right side, it is refused, and stays.
         let mut engine = crate::Engine::new();
-        engine.add(&a, (None, None)).unwrap();
-        let slot = engine.add(&wide(Side::Left), (None, Some(0))).unwrap();
+        engine.add(&a, (None, None, None)).unwrap();
+        let slot = engine
+            .add(&wide(Side::Left), (None, Some(0), None))
+            .unwrap();
         let before = engine.graph.positions().to_vec();
         let right = NodePatch(vec![(
             "side".to_owned(),
@@ -294,14 +383,14 @@ mod tests {
                 .nodes
                 .remove(0)
         };
-        engine.add(&a, (None, None)).unwrap();
+        engine.add(&a, (None, None, None)).unwrap();
         let p = NodeInput {
             width: e99.into(),
             shape: super::super::NodeShape::Circle.into(),
             content: super::super::tests::content(&[]).into(),
             ..pin("p", "a", Side::Bottom, 0.5)
         };
-        engine.add(&p, (None, Some(0))).unwrap();
+        engine.add(&p, (None, Some(0), None)).unwrap();
         let before = boxes(&engine);
         let taller = NodePatch(vec![(
             "height".to_owned(),
@@ -333,20 +422,20 @@ mod tests {
             regions: Some(vec![region("q1", 100.0), region("q2", 100.0)]).into(),
             ..batch(&[("a", 0.0, 0.0)], &[]).nodes.remove(0)
         };
-        engine.add(&act, (None, None)).unwrap();
+        engine.add(&act, (None, None, None)).unwrap();
         let q2 = engine.graph.regions_of(0)[1];
         let x = NodeInput {
             width: e100.into(),
             ..batch(&[("x", 0.0, 0.0)], &[]).nodes.remove(0)
         };
-        let x = engine.add(&x, (Some(q2), None)).unwrap();
+        let x = engine.add(&x, (Some(q2), None, None)).unwrap();
         let r = NodeInput {
             width: e99.into(),
             shape: super::super::NodeShape::Circle.into(),
             content: super::super::tests::content(&[]).into(),
             ..pin("r", "x", Side::Right, 0.5)
         };
-        engine.add(&r, (None, Some(x))).unwrap();
+        engine.add(&r, (None, Some(x), None)).unwrap();
         let before = boxes(&engine);
         let regions = NodePatch(vec![(
             "regions".to_owned(),
@@ -374,14 +463,14 @@ mod tests {
         let mut graph = load(&[p]).unwrap();
         let mut q = pin("q", "a", Side::Top, 0.0);
         q.regions = Some(Vec::new()).into();
-        let added = add_node_to(&mut graph, &q, (None, Some(0)), &Fonts::default(), 0);
+        let added = add_node_to(&mut graph, &q, (None, Some(0), None), &Fonts::default(), 0);
         assert!(added.is_ok());
         // Through `updateNode`, which refuses a list with a region by its rule of attachment.
         let mut engine = crate::Engine::new();
         let a = batch(&[("a", 100.0, 50.0)], &[]).nodes.remove(0);
-        engine.add(&a, (None, None)).unwrap();
+        engine.add(&a, (None, None, None)).unwrap();
         let slot = engine
-            .add(&pin("p", "a", Side::Top, 0.0), (None, Some(0)))
+            .add(&pin("p", "a", Side::Top, 0.0), (None, Some(0), None))
             .unwrap();
         let regions = |list: Vec<RegionInput>| {
             NodePatch(vec![
@@ -472,12 +561,12 @@ mod tests {
         let mut p = pin("p", "a", Side::Top, 0.0);
         p.resizable = Some(true).into();
         assert_eq!(
-            add_node_to(&mut graph, &p, (None, Some(0)), &Fonts::default(), 0).map(drop),
+            add_node_to(&mut graph, &p, (None, Some(0), None), &Fonts::default(), 0).map(drop),
             invalid("resizable")
         );
         let p = pin("p", "q", Side::Top, 0.0);
         assert_eq!(
-            add_node_to(&mut graph, &p, (None, Some(1)), &Fonts::default(), 0).map(drop),
+            add_node_to(&mut graph, &p, (None, Some(1), None), &Fonts::default(), 0).map(drop),
             invalid("attachedTo")
         );
         assert_eq!(
@@ -503,9 +592,14 @@ mod tests {
             let mut p = pin("p", "a", Side::Top, 0.0);
             p.x = x.into();
             let mut graph = load(&[]).unwrap();
-            let added = add_node_to(&mut graph, &p, (None, Some(0)), &Fonts::default(), 0);
+            let added = add_node_to(&mut graph, &p, (None, Some(0), None), &Fonts::default(), 0);
             assert_eq!(added.map(drop), invalid("x"));
         }
+    }
+
+    /// Adds `node` to `engine` into `container` or onto the node `on`, riding no leader.
+    fn put(engine: &mut crate::Engine, node: &NodeInput, nest: (Option<u32>, Option<u32>)) -> u32 {
+        engine.add(node, (nest.0, nest.1, None)).unwrap()
     }
 
     #[test]
@@ -530,40 +624,29 @@ mod tests {
         let mut held = batch(&[("box", 10.0, 20.0)], &[]).nodes.remove(0);
         held.width = 200.0.into();
         held.is_container = Some(true).into();
-        let container = engine.add(&held, (None, None)).unwrap();
+        let container = put(&mut engine, &held, (None, None));
         let inner = batch(&[("in", 5.0, 70.0)], &[]).nodes.remove(0);
-        engine.add(&inner, (Some(container), None)).unwrap();
-        engine
-            .add(&pin("p", "box", Side::Bottom, 0.5), (None, Some(container)))
-            .unwrap();
+        put(&mut engine, &inner, (Some(container), None));
+        let pin_p = pin("p", "box", Side::Bottom, 0.5);
+        put(&mut engine, &pin_p, (None, Some(container)));
         let mut act = batch(&[("act", 400.0, 20.0)], &[]).nodes.remove(0);
         act.divide = Some(Divide::Down).into();
         act.regions = Some(vec![region("r0"), region("r1")]).into();
-        let divided = engine.add(&act, (None, None)).unwrap();
+        let divided = put(&mut engine, &act, (None, None));
         let [r0, r1] = [0, 1].map(|k| engine.graph.regions_of(divided)[k]);
-        let in2 = engine
-            .add(
-                &batch(&[("in2", 3.0, 4.0)], &[]).nodes.remove(0),
-                (Some(r1), None),
-            )
-            .unwrap();
-        engine
-            .add(&pin("q", "act", Side::Bottom, 0.5), (None, Some(divided)))
-            .unwrap();
-        let q2 = engine
-            .add(&pin("q2", "in2", Side::Bottom, 0.5), (None, Some(in2)))
-            .unwrap();
+        let in2_node = batch(&[("in2", 3.0, 4.0)], &[]).nodes.remove(0);
+        let in2 = put(&mut engine, &in2_node, (Some(r1), None));
+        let pin_q = pin("q", "act", Side::Bottom, 0.5);
+        put(&mut engine, &pin_q, (None, Some(divided)));
+        let pin_q2 = pin("q2", "in2", Side::Bottom, 0.5);
+        let q2 = put(&mut engine, &pin_q2, (None, Some(in2)));
         let mut nest = batch(&[("nest", 2.0, 3.0)], &[]).nodes.remove(0);
         nest.divide = Some(Divide::Across).into();
         nest.regions = Some(vec![region("n0"), region("n1")]).into();
-        let nested = engine.add(&nest, (Some(r0), None)).unwrap();
+        let nested = put(&mut engine, &nest, (Some(r0), None));
         let n1 = engine.graph.regions_of(nested)[1];
-        let in3 = engine
-            .add(
-                &batch(&[("in3", 1.0, 2.0)], &[]).nodes.remove(0),
-                (Some(n1), None),
-            )
-            .unwrap();
+        let in3_node = batch(&[("in3", 1.0, 2.0)], &[]).nodes.remove(0);
+        let in3 = put(&mut engine, &in3_node, (Some(n1), None));
         let box_of = |engine: &crate::Engine, slot: u32| {
             let i = slot as usize * 2;
             let graph = &engine.graph;

@@ -5,11 +5,12 @@
 //! container's list of what it holds: it follows its node wherever that node lies, so that it lies
 //! in the same container, and goes with it. A border node may ride another of the same node as a
 //! companion, which a slide of its leader takes to the leader's side at the difference of offsets
-//! it had (ARCH-border-nodes-and-companions, *Companion*, *Leader moves*).
+//! it had, and whose own slide keeps it on that side (ARCH-border-nodes-and-companions,
+//! *Companion*, *Leader moves*, *Companion drag*).
 
 use super::{CANVAS, Graph, Laid, SlotError};
 use crate::geometry::{Point, Side, WORLD_LIMIT};
-use crate::shape::{held, side_length};
+use crate::shape::{along, held, side_length};
 
 /// `value`, a coordinate past the world's limit by at most a border node's size, as the `f32` the
 /// engine keeps.
@@ -109,22 +110,29 @@ impl Graph {
             .collect()
     }
 
+    /// Whether a border node attached to the node in `on` at `side` may ride the node in `leader`
+    /// as a companion: the leader is a border node of that node, on that side, and rides none
+    /// itself (ARCH-border-nodes-and-companions, *Companion*). What a load or `addNode` asks
+    /// before it adds the companion.
+    pub fn may_ride(&self, on: u32, side: Side, leader: u32) -> bool {
+        self.place_of(leader)
+            .is_some_and(|led| led.on == on && led.side == side)
+            && self.leader_of(leader).is_none()
+    }
+
     /// Makes the border node in `slot` ride the border node in `leader` as a companion
     /// (ARCH-border-nodes-and-companions, *Companion*). A slot that holds no node refuses the
     /// call; so does a node that is no border node, rides one already, or has companions of its
-    /// own, and a leader that is no border node, is attached to another node, rides one itself,
-    /// or lies on another side. The graph then stays as it was.
+    /// own, and a leader `may_ride` refuses. The graph then stays as it was.
     pub fn ride_with(&mut self, slot: u32, leader: u32) -> Result<(), AttachError> {
         self.nodes_held(&[slot, leader])?;
         let refused = AttachError::NotBorder { slot };
-        let (Some(own), Some(led)) = (self.place_of(slot), self.place_of(leader)) else {
+        let Some(own) = self.place_of(slot) else {
             return Err(refused);
         };
         if slot == leader
-            || own.on != led.on
-            || own.side != led.side
+            || !self.may_ride(own.on, own.side, leader)
             || self.leader_of(slot).is_some()
-            || self.leader_of(leader).is_some()
             || !self.companions(slot).is_empty()
         {
             return Err(refused);
@@ -211,8 +219,10 @@ impl Graph {
     /// new side at its new offset plus the companion's difference in `gaps`, held within the
     /// side's length: the differences a drag read at its press, so that a companion held at a
     /// side's end gets its difference back within the same drag. A companion past the end of
-    /// `gaps` keeps the difference it has. A difference that is not finite refuses the call as a
-    /// point does.
+    /// `gaps` keeps the difference it has. A companion itself slides only along its leader's
+    /// side, to the point of it nearest `point`, and moves nothing else
+    /// (ARCH-border-nodes-and-companions, *Companion drag*). A difference that is not finite
+    /// refuses the call as a point does.
     pub fn slide_kept(
         &mut self,
         slot: u32,
@@ -227,11 +237,7 @@ impl Graph {
             return Err(AttachError::NonFinite);
         }
         let kept = self.gaps(slot);
-        let box_ = self.node_bounds(place.on);
-        let (width, height) = (box_.max_x - box_.min_x, box_.max_y - box_.min_y);
-        let shape = self.shape(place.on);
-        let (x, y) = shape.nearest(width, height, point.x - box_.min_x, point.y - box_.min_y);
-        let (side, offset) = shape.side_of(width, height, x, y);
+        let (side, offset) = self.slid_to(slot, place, point);
         let place = Place {
             side,
             offset,
@@ -256,6 +262,22 @@ impl Graph {
         }
         self.keep_index();
         Ok(Slid { place, moved })
+    }
+
+    /// The side and the offset the border node in `slot` at `place` slides to towards the world
+    /// point `point`: the point of its node's outline nearest it, by the side its node shape
+    /// places it there from (`NodeShape::side_of`); for a companion, the point of its own side
+    /// nearest it, along that side, held within the side's length.
+    fn slid_to(&self, slot: u32, place: Place, point: Point) -> (Side, f64) {
+        let box_ = self.node_bounds(place.on);
+        let (width, height) = (box_.max_x - box_.min_x, box_.max_y - box_.min_y);
+        let (x, y) = (point.x - box_.min_x, point.y - box_.min_y);
+        if self.leader_of(slot).is_some() {
+            return (place.side, along(width, height, place.side, (x, y)));
+        }
+        let shape = self.shape(place.on);
+        let (x, y) = shape.nearest(width, height, x, y);
+        shape.side_of(width, height, x, y)
     }
 
     /// `offset` held within the length of `side` of the node in `on`.
@@ -393,16 +415,21 @@ impl Graph {
         }
     }
 
-    /// The nodes in `nodes` and the border nodes of each, each once, in that order: what goes
-    /// with a removal of them (ARCH-border-nodes-ride-sides, *Removal*).
+    /// The nodes in `nodes`, the border nodes of each, and the companions of each border node
+    /// among them, each once, in that order: what goes with a removal of them
+    /// (ARCH-border-nodes-ride-sides, *Removal*; ARCH-border-nodes-and-companions, *Companion
+    /// removal*).
     pub(super) fn with_borders(&self, mut nodes: Vec<u32>) -> Vec<u32> {
         let mut seen: std::collections::HashSet<u32> = nodes.iter().copied().collect();
-        for k in 0..nodes.len() {
-            for &border in self.borders(nodes[k]) {
+        let mut k = 0;
+        while k < nodes.len() {
+            let node = nodes[k];
+            for &border in self.borders(node).iter().chain(self.companions(node)) {
                 if seen.insert(border) {
                     nodes.push(border);
                 }
             }
+            k += 1;
         }
         nodes
     }
@@ -410,9 +437,11 @@ impl Graph {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{Level, Target, Visible};
+    use super::super::{EdgeSpec, End, Level, Target, Visible};
     use super::*;
     use crate::geometry::Rect;
+    use crate::geometry::Sides;
+    use crate::stroke::EdgeStyle;
 
     /// An action, 0, at (0, 0) 200 × 100, a pin, 1, 10 × 10 on its right side at 40, and a node,
     /// 2, added after the action where the pin lies.
@@ -636,7 +665,8 @@ mod tests {
             .unwrap();
         assert_eq!(graph.ride_with(on_elsewhere, 1), refused(on_elsewhere));
         assert_eq!(graph.companions(1), [3]);
-        // Removing the companion, then the leader, forgets them; a slot taken again rides none.
+        // Removing the companion forgets it; a slot taken again rides none until it is made to. A
+        // leader removed takes it along.
         assert_eq!(graph.remove_nodes(&[3]).unwrap().0, vec![3]);
         assert!(graph.companions(1).is_empty());
         let again = graph.add_node(0.0, 0.0, 10.0, 10.0).unwrap();
@@ -644,7 +674,48 @@ mod tests {
         graph.attach(again, 0, Side::Top, 0.0).unwrap();
         graph.ride_with(again, 1).unwrap();
         graph.remove_nodes(&[1]).unwrap();
-        assert_eq!(graph.leader_of(again), None);
+        assert!(!graph.holds_node(again) && graph.leader_of(again).is_none());
+    }
+
+    #[test]
+    fn a_companion_s_slide_keeps_to_its_leader_s_side_and_moves_it_alone() {
+        // Verifies: ARCH-border-nodes-and-companions
+        let mut graph = pin_with_companion();
+        let pin = at(&graph, 1);
+        // Towards the right side: the companion stays on the top side, nearest the pointer.
+        let slid = graph.slide(3, Point::new(260.0, 30.0)).unwrap();
+        assert_eq!((slid.place.side, slid.place.offset), (Side::Top, 200.0));
+        assert!(slid.moved.is_empty());
+        assert_eq!(at(&graph, 3), (Side::Top, 200.0, [195.0, -5.0]));
+        assert_eq!(at(&graph, 1), pin);
+        // Below the node, along the top side still; its difference changes with it.
+        graph.slide(3, Point::new(15.0, 300.0)).unwrap();
+        assert_eq!(at(&graph, 3).0, Side::Top);
+        assert_eq!(graph.gaps(1), [15.0 - 40.0]);
+        // A border node that rides none still goes round the corner.
+        let slid = graph.slide(1, Point::new(260.0, 30.0)).unwrap();
+        assert_eq!(slid.place.side, Side::Right);
+    }
+
+    #[test]
+    fn removing_a_leader_removes_its_companions_and_the_edges_at_them() {
+        // Verifies: ARCH-border-nodes-and-companions
+        let mut graph = pin_with_companion();
+        let edge = graph
+            .add_edge(EdgeSpec {
+                sides: Sides::default(),
+                source: End::Node(2),
+                target: End::Node(3),
+                labels: Vec::new(),
+                style: EdgeStyle::unstyled(),
+            })
+            .unwrap();
+        assert_eq!(graph.removal(&[1]).unwrap(), (vec![1, 3], vec![edge]));
+        // A companion goes alone, its leader stays.
+        assert_eq!(graph.removal(&[3]).unwrap(), (vec![3], vec![edge]));
+        assert_eq!(graph.remove_nodes(&[1]).unwrap(), (vec![1, 3], vec![edge]));
+        assert!(!graph.holds_node(3) && graph.holds_node(0));
+        assert!(graph.borders(0).is_empty());
     }
 
     #[test]

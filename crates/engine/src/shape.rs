@@ -718,7 +718,7 @@ fn sides_by_distance(width: f64, height: f64, x: f64, y: f64) -> [(Side, f64); 4
 
 /// The offset along `side` of a box `width` × `height` of the point `(x, y)`: its distance from
 /// the side's start, held within the side's length.
-fn along(width: f64, height: f64, side: Side, (x, y): (f64, f64)) -> f64 {
+pub(crate) fn along(width: f64, height: f64, side: Side, (x, y): (f64, f64)) -> f64 {
     let along = match side {
         Side::Top | Side::Bottom => x,
         Side::Right | Side::Left => y,

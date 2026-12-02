@@ -14,7 +14,7 @@ use super::borders::{attached, border_within, check_border, check_target, rode, 
 use super::checks::{
     Given, Holder, Naming, Nodes, check_attachment, check_container, checked_height, checked_node,
     content_fits_shape, content_of, divided, edges_of, given_height, id_length, ids_of,
-    names_within, nodes_of, within_world,
+    invalid_attachment, names_within, nodes_of, within_world,
 };
 use super::item::{Batch, Border, given_of, node_of};
 #[cfg(test)]
@@ -519,7 +519,7 @@ fn single_of(input: &NodeInput, fonts: &Fonts, held: u64) -> Result<Single, Grap
 pub(crate) fn add_node_to(
     graph: &mut Graph,
     node: &NodeInput,
-    (container, attached_to): (Option<u32>, Option<u32>),
+    (container, attached_to, rides): (Option<u32>, Option<u32>, Option<u32>),
     fonts: &Fonts,
     held: u64,
 ) -> Result<Added, GraphDataProblem> {
@@ -528,6 +528,7 @@ pub(crate) fn add_node_to(
     let nodes = f64::from(graph.nodes_in_use()) + 1.0 + single.regions.len() as f64;
     check_graph_size(nodes, 0.0)?;
     let ride = ridden(graph, node, &single, attached_to)?;
+    let leader = led(graph, node, ride.zip(single.border.as_ref()), rides)?;
     let Single {
         x,
         y,
@@ -593,6 +594,9 @@ pub(crate) fn add_node_to(
     if let (Some(on), Some(border)) = (ride, &border) {
         attached(graph, slot, on, border)?;
     }
+    if let Some(leader) = leader {
+        rode(graph, id, slot, leader)?;
+    }
     if divide.is_some() {
         graph
             .divide(slot, divide, &parts_of(&regions, &[]), RegionSlots::Added)
@@ -632,6 +636,31 @@ fn ridden(
         graph.is_border(s)
     })?;
     Ok(Some(on))
+}
+
+/// The slot of the leader the node `node` rides as a companion, `rides` as `api` resolved it, or
+/// none where it names none; `on` the node it is attached to and its place, none where it is no
+/// border node. A `rides` that names no node, or a leader on which it may not ride, is refused as
+/// a load refuses it, as `invalidAttachment` by `rides` (ARCH-border-nodes-and-companions,
+/// *Companion*).
+fn led(
+    graph: &Graph,
+    node: &NodeInput,
+    on: Option<(u32, &Border)>,
+    rides: Option<u32>,
+) -> Result<Option<u32>, GraphDataProblem> {
+    let named = node.rides.0.as_ref().and_then(Option::as_deref);
+    if named.is_none() {
+        return Ok(None);
+    }
+    let id = node.id.0.as_deref().unwrap_or_default();
+    let leader = rides.filter(|&slot| graph.holds_node(slot));
+    match (on, leader) {
+        (Some((on, border)), Some(leader)) if graph.may_ride(on, border.side, leader) => {
+            Ok(Some(leader))
+        }
+        _ => Err(invalid_attachment(id, "rides")),
+    }
 }
 
 /// The height the content of `node` lays out to at its width in `fonts`, checked as `add_node_to`
@@ -1369,7 +1398,8 @@ mod nesting_tests {
         node: &NodeInput,
         container: Option<u32>,
     ) -> Result<u32, GraphDataProblem> {
-        add_node_to(graph, node, (container, None), &Fonts::default(), 0).map(|added| added.slot)
+        add_node_to(graph, node, (container, None, None), &Fonts::default(), 0)
+            .map(|added| added.slot)
     }
 
     #[test]

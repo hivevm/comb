@@ -1185,18 +1185,21 @@ impl Engine {
     /// hit above every other node of its kind, and returns the slot the engine chose for it: the
     /// free slot freed last, or a new one after the highest (ARCH-engine-edits-nested-graph). A
     /// border node rides the node in the slot `attached`, which the shell resolved from its
-    /// `attachedTo`, or names none (ARCH-border-nodes-ride-sides). A refused node leaves the graph
-    /// as it was.
+    /// `attachedTo`, or names none (ARCH-border-nodes-ride-sides), and a companion the border node
+    /// in the slot `rides`, which the shell resolved from its `rides`, `u32::MAX` for an
+    /// identifier the graph does not hold (ARCH-border-nodes-and-companions). A refused node
+    /// leaves the graph as it was.
     #[wasm_bindgen(js_name = addNode)]
     pub fn add_node(
         &mut self,
         node: Ts<NodeInput>,
         container: Option<u32>,
         attached: Option<u32>,
+        rides: Option<u32>,
     ) -> Result<u32, GraphDataProblem> {
         trap::spring();
         let node = node.to_rust().map_err(unshaped)?;
-        self.add(&node, (container, attached))
+        self.add(&node, (container, attached, rides))
     }
 
     /// The height, in world units, the content of the node `heightOf` hands over lays out to at
@@ -1782,7 +1785,7 @@ impl Engine {
     fn add(
         &mut self,
         node: &NodeInput,
-        nest: (Option<u32>, Option<u32>),
+        nest: (Option<u32>, Option<u32>, Option<u32>),
     ) -> Result<u32, GraphDataProblem> {
         let units = self.content.units();
         let added = add_node_to(&mut self.graph, node, nest, &self.fonts, units)?;
@@ -2978,7 +2981,7 @@ pub(crate) mod tests {
     #[test]
     fn a_node_into_or_onto_a_freed_node_is_refused_as_into_or_onto_one_beyond_the_graph() {
         // Verifies: ARCH-engine-edits-nested-graph
-        type Nest = fn(u32) -> (Option<u32>, Option<u32>);
+        type Nest = fn(u32) -> (Option<u32>, Option<u32>, Option<u32>);
         let (mut engine, data) = freed();
         // A border node of c, which went.
         let mut pin = batch(&[("p", 0.0, 0.0)], &[]).nodes.remove(0);
@@ -2988,8 +2991,8 @@ pub(crate) mod tests {
         pin.side = Some(Side::Right).into();
         pin.offset = Some(10.0).into();
         let nests: [(&NodeInput, u32, Nest); 2] = [
-            (&data.nodes[0], 4, |s| (Some(s), None)),
-            (&pin, 2, |s| (None, Some(s))),
+            (&data.nodes[0], 4, |s| (Some(s), None, None)),
+            (&pin, 2, |s| (None, Some(s), None)),
         ];
         for (node, freed, nest) in nests {
             let beyond = engine.add(node, nest(99)).unwrap_err();

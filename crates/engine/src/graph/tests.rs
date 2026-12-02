@@ -1686,12 +1686,13 @@ fn centre_on(graph: &Graph, slot: u32, on: u32) -> (f64, f64) {
 }
 
 /// What the property test of border nodes gave each border node: the node it rides, its side,
-/// and its offset as the call that placed it returned it.
+/// its offset as the call that placed it returned it, and the leader it rides as a companion.
 struct Rider {
     slot: u32,
     on: u32,
     side: Side,
     offset: f64,
+    leader: Option<u32>,
 }
 
 /// Asserts that each of `riders` is centred on its node's outline, on the half of the box nearer
@@ -1725,6 +1726,12 @@ fn assert_riding(graph: &Graph, riders: &[Rider]) {
             rider.side,
             rider.offset
         );
+        // A companion lies on its leader's side (ARCH-border-nodes-and-companions, *Companion*).
+        if let Some(leader) = rider.leader {
+            let (own, led) = (graph.place_of(rider.slot), graph.place_of(leader));
+            assert_eq!(own.map(|p| p.side), led.map(|p| p.side));
+            assert_eq!(graph.leader_of(rider.slot), Some(leader));
+        }
     }
 }
 
@@ -1743,7 +1750,8 @@ const SIDES: [Side; 4] = [Side::Top, Side::Right, Side::Bottom, Side::Left];
 
 /// Per node shape, the steps whose check rests on the riders of a node of that shape: a move of
 /// such a node or of the container it lies in, its resize, a drag of one of its border nodes, and
-/// an update of one's place; and the drags checked against a scan of the outline.
+/// an update of one's place; the drags checked against a scan of the outline; and the drags of a
+/// leader that moved a companion, the drags of a companion, and the removals of a leader alone.
 #[derive(Default)]
 struct Counts {
     moved: [u32; NodeShape::ALL.len()],
@@ -1751,6 +1759,10 @@ struct Counts {
     slid: [u32; NodeShape::ALL.len()],
     placed: [u32; NodeShape::ALL.len()],
     nearest: u32,
+    carried: u32,
+    alone: u32,
+    leaders_removed: u32,
+    companion_edges_removed: u32,
 }
 
 /// The place of the node shape of the node in `slot` in `NodeShape::ALL`.
@@ -1792,10 +1804,21 @@ impl Bordered {
                 let side = SIDES[if n < 4 { n } else { rng.below(4) as usize }];
                 riders.push(attached(&mut graph, rng, node, side, [width, height]));
             }
+            // Now and then the fifth rides the one of the four on its side as a companion.
+            if rng.next() < 0.7 {
+                let at = riders.len() - 5;
+                let side = riders[at + 4].side;
+                let leader = riders[at + SIDES.iter().position(|&s| s == side).unwrap()].slot;
+                graph.ride_with(riders[at + 4].slot, leader).unwrap();
+                riders[at + 4].leader = Some(leader);
+            }
         }
         let mut edges = Vec::new();
-        for _ in 0..10 {
+        // The first companion, whose leader the test removes last, has an edge of its own.
+        let first = riders.iter().find(|r| r.leader.is_some()).map(|r| r.slot);
+        for k in 0..11 {
             let a = riders[rng.below(riders.len()) as usize].slot;
+            let a = if k == 0 { first.unwrap_or(a) } else { a };
             let b = riders[rng.below(riders.len()) as usize].slot;
             if a != b {
                 let spec = EdgeSpec {
@@ -1855,7 +1878,12 @@ impl Bordered {
             3 => self.slid(rng, counts),
             _ => {
                 let k = rng.below(self.riders.len()) as usize;
-                let side = SIDES[rng.below(4) as usize];
+                // An update of a leader's or a companion's side is ticket 03's: these keep theirs.
+                let side = if self.paired(k) {
+                    self.riders[k].side
+                } else {
+                    SIDES[rng.below(4) as usize]
+                };
                 let offset = rng.range(-100.0, 600.0);
                 let held = self.graph.set_place(self.riders[k].slot, side, offset);
                 (self.riders[k].side, self.riders[k].offset) = (side, held.unwrap());
@@ -1875,16 +1903,31 @@ impl Bordered {
         }
     }
 
+    /// Whether the rider `k` is a leader or a companion.
+    fn paired(&self, k: usize) -> bool {
+        let slot = self.riders[k].slot;
+        self.riders[k].leader.is_some() || self.riders.iter().any(|r| r.leader == Some(slot))
+    }
+
     /// A drag of a border node to a point around its node, inside it or out: its centre is then
-    /// the outline's point nearest the pointer, by a scan of the outline.
+    /// the outline's point nearest the pointer, by a scan of the outline. A leader's companions
+    /// go to its side at the difference of offsets they had; a companion slides along its
+    /// leader's side alone.
     fn slid(&mut self, rng: &mut Lcg, counts: &mut Counts) {
         let k = rng.below(self.riders.len()) as usize;
         let on = self.riders[k].on;
         let [x, y, w, h] = box_of(&self.graph, on);
         let point = Point::new(x + w * rng.range(-0.5, 1.5), y + h * rng.range(-0.5, 1.5));
-        let place = self.graph.slide(self.riders[k].slot, point).unwrap().place;
+        if self.riders[k].leader.is_some() {
+            self.slid_alone(k, point, counts);
+            return;
+        }
+        let before = self.riders[k].offset;
+        let slid = self.graph.slide(self.riders[k].slot, point).unwrap();
+        let place = slid.place;
         assert_eq!(place.on, on);
         (self.riders[k].side, self.riders[k].offset) = (place.side, place.offset);
+        self.carried(k, before, &slid.moved, counts);
         assert_riding(&self.graph, &self.riders);
         counts.slid[shape_code(&self.graph, on)] += 1;
         let shape = self.graph.shape(on);
@@ -1901,6 +1944,99 @@ impl Bordered {
             "{shape:?}: {found} > {scanned}"
         );
         counts.nearest += 1;
+    }
+
+    /// Takes the companions of the rider `k`, slid from the offset `before`, to its side at the
+    /// difference of offsets each had, held within the side's length, and asserts that the slide
+    /// named as moved those whose place changed.
+    fn carried(&mut self, k: usize, before: f64, moved: &[u32], counts: &mut Counts) {
+        let (slot, side, offset) = (
+            self.riders[k].slot,
+            self.riders[k].side,
+            self.riders[k].offset,
+        );
+        let [_, _, w, h] = box_of(&self.graph, self.riders[k].on);
+        let length = match side {
+            Side::Top | Side::Bottom => w,
+            Side::Right | Side::Left => h,
+        };
+        let mut expected = Vec::new();
+        for rider in self.riders.iter_mut().filter(|r| r.leader == Some(slot)) {
+            let at = (side, (offset + rider.offset - before).clamp(0.0, length));
+            if (rider.side, rider.offset) != at {
+                expected.push(rider.slot);
+            }
+            (rider.side, rider.offset) = at;
+            let place = self.graph.place_of(rider.slot).unwrap();
+            assert_eq!(place.side, side);
+            assert!((place.offset - rider.offset).abs() <= 1e-9 * (1.0 + length));
+            rider.offset = place.offset;
+        }
+        assert_eq!(moved, expected);
+        counts.carried += u32::from(!moved.is_empty());
+    }
+
+    /// A drag of the companion `k` to `point`: it stays on its side at the point of that side
+    /// nearest the pointer, and no other node moves.
+    fn slid_alone(&mut self, k: usize, point: Point, counts: &mut Counts) {
+        let slot = self.riders[k].slot;
+        let before = self.graph.positions().to_vec();
+        let slid = self.graph.slide(slot, point).unwrap();
+        assert!(slid.moved.is_empty());
+        assert_eq!(slid.place.side, self.riders[k].side);
+        let [x, y, w, h] = box_of(&self.graph, self.riders[k].on);
+        let (along, length) = match slid.place.side {
+            Side::Top | Side::Bottom => (point.x - x, w),
+            Side::Right | Side::Left => (point.y - y, h),
+        };
+        assert_eq!(slid.place.offset, along.clamp(0.0, length));
+        self.riders[k].offset = slid.place.offset;
+        let after = self.graph.positions();
+        for other in (0..before.len() / 2).filter(|&s| s != slot as usize) {
+            assert_eq!(
+                after[other * 2..other * 2 + 2],
+                before[other * 2..other * 2 + 2]
+            );
+        }
+        assert_riding(&self.graph, &self.riders);
+        counts.alone += 1;
+    }
+
+    /// Removes a leader alone, where the graph has one, and asserts that its companions and
+    /// every edge at them went with it; forgets them and their edges.
+    fn assert_leader_removal(&mut self, counts: &mut Counts) {
+        let Some(leader) = self.riders.iter().find_map(|r| r.leader) else {
+            return;
+        };
+        let mut expected = vec![leader];
+        expected.extend(
+            self.riders
+                .iter()
+                .filter(|r| r.leader == Some(leader))
+                .map(|r| r.slot),
+        );
+        let (removed, edges_removed) = self.graph.remove_nodes(&[leader]).unwrap();
+        assert_eq!(removed, expected);
+        let at = |spec: &EdgeSpec| {
+            expected.contains(&spec.nodes().0) || expected.contains(&spec.nodes().1)
+        };
+        let gone: Vec<u32> = self
+            .edges
+            .iter()
+            .filter(|(_, spec)| at(spec))
+            .map(|e| e.0)
+            .collect();
+        assert_eq!(edges_removed, gone);
+        let companions = &expected[1..];
+        let at_companion = |spec: &EdgeSpec| {
+            companions.contains(&spec.nodes().0) || companions.contains(&spec.nodes().1)
+        };
+        let at_companions = self.edges.iter().any(|(_, spec)| at_companion(spec));
+        counts.companion_edges_removed += u32::from(at_companions);
+        assert!(expected.iter().all(|&s| !self.graph.holds_node(s)));
+        self.riders.retain(|r| !expected.contains(&r.slot));
+        self.edges.retain(|(_, spec)| !at(spec));
+        counts.leaders_removed += 1;
     }
 
     /// Removes a node, and asserts that its border nodes and every edge at them went with it.
@@ -1942,12 +2078,13 @@ fn attached(graph: &mut Graph, rng: &mut Lcg, node: u32, side: Side, size: [f32;
         on: node,
         side,
         offset: held,
+        leader: None,
     }
 }
 
 #[test]
 fn border_nodes_stay_on_their_node_s_outline_at_their_side_through_moves_resizes_and_drags() {
-    // Verifies: ARCH-border-nodes-ride-sides, G-17
+    // Verifies: ARCH-border-nodes-ride-sides, ARCH-border-nodes-and-companions, G-17
     let mut rng = Lcg(0x000B_0DE5);
     let mut counts = Counts::default();
     for _ in 0..28 {
@@ -1956,6 +2093,7 @@ fn border_nodes_stay_on_their_node_s_outline_at_their_side_through_moves_resizes
         for _ in 0..60 {
             bordered.step(&mut rng, &mut counts);
         }
+        bordered.assert_leader_removal(&mut counts);
         bordered.assert_removal(&mut rng);
     }
     for (code, shape) in crate::shape::NodeShape::ALL.iter().enumerate() {
@@ -1967,6 +2105,18 @@ fn border_nodes_stay_on_their_node_s_outline_at_their_side_through_moves_resizes
         );
     }
     assert!(counts.nearest >= 100, "{} drags", counts.nearest);
+    let Counts {
+        carried,
+        alone,
+        leaders_removed,
+        companion_edges_removed,
+        ..
+    } = counts;
+    assert!(
+        carried >= 10 && alone >= 10 && leaders_removed >= 10 && companion_edges_removed >= 10,
+        "{carried} companions carried, {alone} slid alone, {leaders_removed} leaders removed, \
+         {companion_edges_removed} with edges at companions"
+    );
 }
 
 /// What a node of the combined property test is: a node, a container, a node divided into
@@ -2359,6 +2509,7 @@ impl Combined {
             on,
             side,
             offset: held,
+            leader: None,
         });
     }
 
