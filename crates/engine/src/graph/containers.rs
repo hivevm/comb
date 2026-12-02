@@ -230,8 +230,8 @@ impl Graph {
 
     /// What a removal of the nodes in `slots` takes along, named before anything is removed: the
     /// nodes, as `with_held` names them, then the border nodes of any of them
-    /// (ARCH-border-nodes-ride-sides, *Removal*), and the edges at any of those and the edges that
-    /// end on one of them, in ascending order (ARCH-engine-edits-nested-graph, *Removing a
+    /// (ARCH-border-nodes-and-companions, *Removal*), and the edges at any of those and the edges
+    /// that end on one of them, in ascending order (ARCH-engine-edits-nested-graph, *Removing a
     /// container*; API-edges-dock-nodes-or-edges, *Ends*). A slot that holds no node refuses the
     /// call.
     pub fn removal(&self, slots: &[u32]) -> Result<(Vec<u32>, Vec<u32>), SlotError> {
@@ -334,12 +334,12 @@ impl Graph {
     /// slot that holds no node, a container that holds no container or is divided into regions,
     /// and a container that is the node or a node it holds refuse the move, the shell's own
     /// mistakes, and the graph stays as it was. A move into the node's own container changes
-    /// nothing, its rank kept, as a drop within it keeps its rank (API-edits-report-division-moves,
-    /// *Vetoes*).
+    /// nothing, its rank kept, as a drop within it keeps its rank
+    /// (API-edits-report-companion-moves, *Vetoes*).
     pub fn move_into(&mut self, slot: u32, container: u32) -> Result<(), MoveIntoError> {
         self.nodes_held(&[slot])?;
         // A border node lies where its node lies, and goes into a container only with it
-        // (ARCH-border-nodes-ride-sides, *Attachment*).
+        // (ARCH-border-nodes-and-companions, *Attachment*).
         if container == self.container(slot) || self.is_border(slot) {
             return Ok(());
         }
@@ -386,7 +386,7 @@ impl Graph {
     /// The container a drop of the node in `dragged` at `point` lands in: of the containers whose
     /// outline holds `point`, neither `dragged` nor a node it holds at any depth, nor a node or a
     /// region divided into regions, whose regions take a drop in its place, the last in the order
-    /// of containers; none for the canvas (API-edits-report-division-moves, *Vetoes*). A slot that
+    /// of containers; none for the canvas (API-edits-report-companion-moves, *Vetoes*). A slot that
     /// holds no node refuses the call.
     pub fn container_at(&mut self, point: Point, dragged: u32) -> Result<Option<u32>, SlotError> {
         self.nodes_held(&[dragged])?;
@@ -457,7 +457,7 @@ impl Graph {
     /// node that is no container above every container, the others by their rank, each followed
     /// directly by its border nodes by theirs, a border node of a container at the place of the
     /// container's rank; and containers by their order (ARCH-engine-edits-nested-graph, *Draw
-    /// order of nodes*; ARCH-border-nodes-ride-sides, *Order*).
+    /// order of nodes*; ARCH-border-nodes-and-companions, *Order*).
     pub(super) fn draw_key(&self, slot: u32) -> (bool, u32, bool, u32) {
         if let Some(place) = self.place_of(slot) {
             (

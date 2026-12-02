@@ -8,6 +8,7 @@ use comb_engine::geometry::Side;
 use comb_engine::graph::{Axis, DivideError, Divided, Graph, Place, RegionSlots, SlotError};
 use comb_engine::shape::NodeShape;
 
+use super::checks::invalid_attachment;
 use super::edit::Patched;
 use super::{
     Checked, ContentData, GraphDataProblem, Naming, NodePatch, Region, check_attachment,
@@ -121,6 +122,13 @@ pub(crate) fn update_node_in(
     }
     // Then the rule of its attachment, after the budget, as a load and `addNode` check a node.
     check_attachment(id, place.is_some(), patched.given)?;
+    // A companion keeps to its leader's side (ARCH-border-nodes-and-companions, *Companion*).
+    if let (Some(place), Some(side)) = (place, patched.side) {
+        let led = graph.leader_of(slot);
+        if led.is_some_and(|leader| !graph.may_ride(place.on, side, leader)) {
+            return Err(invalid_attachment(id, "side").into());
+        }
+    }
     // The height the node then has, never less than its content, old or new, needs.
     let given = patched.height.or_else(|| graph.given_height(slot));
     let laid = patched.content.as_ref().map_or_else(
@@ -155,7 +163,7 @@ pub(crate) fn update_node_in(
 /// says, its regions keeping those `kept` names, would lay out a box past the world's limit: the
 /// node's own, its regions', and those of the nodes its regions would move, from the layout the
 /// engine then applies (`Graph::laid_out`); and a border node's where it would ride at its place
-/// after the patch, uncut (`Graph::border_laid`, ARCH-border-nodes-ride-sides). It changes
+/// after the patch, uncut (`Graph::border_laid`, ARCH-border-nodes-and-companions). It changes
 /// nothing (ARCH-one-workspace-per-example, *World*; the decisions of 2026-11-28).
 fn laid_within(
     graph: &Graph,
@@ -190,7 +198,7 @@ fn laid_within(
 }
 
 /// Gives the border node in `slot`, at `place`, the side and the offset a patch set, each kept
-/// where it set none (ARCH-border-nodes-ride-sides).
+/// where it set none (ARCH-border-nodes-and-companions).
 fn place_anew(
     graph: &mut Graph,
     slot: u32,
@@ -243,7 +251,7 @@ mod tests {
 
     #[test]
     fn a_patch_of_content_lays_the_node_out_anew_and_a_refused_one_changes_nothing() {
-        // Verifies: REN-node-content-and-outline-hits, API-edits-report-division-moves
+        // Verifies: REN-node-content-and-outline-hits, API-edits-report-companion-moves
         use crate::graph_data::tests::{TITLE, b_of, content, load_into, text};
         let mut engine = fonted();
         let nodes = b_of(&[&[TITLE]]);
@@ -303,7 +311,7 @@ mod tests {
 
     #[test]
     fn a_patch_of_a_node_its_regions_grew_lays_it_out_at_its_own_width_as_a_load_does() {
-        // Verifies: ARCH-regions-are-container-slots, API-edits-report-division-moves
+        // Verifies: ARCH-regions-are-container-slots, API-edits-report-companion-moves
         use crate::graph_data::tests::{added, content, load_into};
         use crate::graph_data::{Divide, Line, OwnedColumns, OwnedEdgeColumns, PatchValue};
         use crate::{Engine, RegionInput};
@@ -346,7 +354,7 @@ mod tests {
 
     #[test]
     fn a_patch_of_content_alone_lays_a_divided_node_out_from_its_regions_sizes_as_a_load_does() {
-        // Verifies: ARCH-regions-are-container-slots, API-edits-report-division-moves
+        // Verifies: ARCH-regions-are-container-slots, API-edits-report-companion-moves
         use crate::graph_data::tests::{TITLE, added, content, load_into};
         use crate::graph_data::{Divide, Line, OwnedColumns, OwnedEdgeColumns, PatchValue};
         use crate::{Engine, RegionInput};
@@ -396,7 +404,7 @@ mod tests {
 
     #[test]
     fn a_patch_of_height_and_resizable_raises_the_height_and_a_resize_stops_at_the_content() {
-        // Verifies: API-edits-report-division-moves, REN-node-shapes-cover-uml
+        // Verifies: API-edits-report-companion-moves, REN-node-shapes-cover-uml
         use crate::graph_data::PatchValue;
         use crate::graph_data::tests::{TITLE, b_of, content, load_into, text};
         let mut engine = fonted();

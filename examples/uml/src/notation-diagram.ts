@@ -6,10 +6,10 @@
 // initial node, an activity final and a flow final node, a merge node; a loop node, its setup,
 // test, and body each a region, and a conditional node, its clauses each a region; a structured
 // activity node; a value pin with its value beside it, a streaming pin with `{stream}` beside it,
-// and a parameter set around two pins (ARCH-border-nodes-ride-sides). The decision, the guards, the
-// call behavior action, and the comment that join them are of the load's notation too. Its palette
-// drops each of these elements and a partition, and its sidebar edits what each shows, the names of
-// the partitions on the frame.
+// and a parameter set around two pins (ARCH-border-nodes-and-companions). The decision, the guards,
+// the call behavior action, and the comment that join them are of the load's notation too. Its
+// palette drops each of these elements and a partition, and its sidebar edits what each shows, the
+// names of the partitions on the frame.
 import type { Comb, EdgeData } from "comb";
 import { activityData, ACTIVITY_EDITS, at, type FlowSeed, type Seed } from "./activity";
 import { styleOf, type RelationshipKind } from "./relationships";

@@ -131,6 +131,7 @@ pub(crate) fn batch(nodes: &[(&str, f64, f64)], edges: &[(&str, &str, &str)]) ->
                 attached_to: None.into(),
                 side: None.into(),
                 offset: None.into(),
+                rides: None.into(),
                 content: titled("x"),
             })
             .collect(),
@@ -187,7 +188,7 @@ pub(crate) fn added(x: f64, y: f64, change: impl FnOnce(&mut NodeInput)) -> Node
 /// Adds `node` to `graph` as `addNode` does, in the fonts of no font handed over, and returns
 /// its slot.
 pub(super) fn add(graph: &mut Graph, node: &NodeInput) -> Result<u32, GraphDataProblem> {
-    add_node_to(graph, node, (None, None), &Fonts::default(), 0).map(|added| added.slot)
+    add_node_to(graph, node, (None, None, None), &Fonts::default(), 0).map(|added| added.slot)
 }
 
 /// The load of `columns` and no edges, as `loadGraph` checks it.
@@ -343,6 +344,8 @@ pub(crate) fn load_into(
         &n.offset,
         &n.given,
         n.attached_missing.clone(),
+        &n.has_rides,
+        &n.rides,
         c.row_bounds.clone(),
         c.element_bounds.clone(),
         c.separators.clone(),

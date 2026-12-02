@@ -1,6 +1,6 @@
 // How a change the store records reaches the host application: `GraphChange`, what `onChange`
 // delivers, read from the store and the engine's buffer as copies no listener can reach into
-// (API-edits-report-division-moves), and the listeners of `onChange` and `onSelectionChange`
+// (API-edits-report-companion-moves), and the listeners of `onChange` and `onSelectionChange`
 // told from one subscription; the listeners of `onContentClick`, told of each click on an
 // element (REN-node-content-and-outline-hits); and `applyChange`, which applies a change to the
 // host application's copy of the graph (API-export-apply-change).
@@ -51,7 +51,7 @@ type AddedEdge = Readonly<
 
 /** The attributes `updateEdge` changes on an edge, as `edgeUpdated` reports them merged: its
  *  colour, arrowhead, lightning bolt, dash pattern or none, and labels, their places filled in,
- *  or none (API-edits-report-division-moves, API-edges-dock-nodes-or-edges). */
+ *  or none (API-edits-report-companion-moves, API-edges-dock-nodes-or-edges). */
 type EdgeChangePatch = {
   readonly [K in keyof EdgePatch]: K extends "labels"
     ? readonly Readonly<KeptLabel>[] | null
@@ -62,7 +62,7 @@ type EdgeChangePatch = {
 export type RegionSize = { readonly id: string; readonly size: number };
 
 /** One change of the graph, by its `kind` and by who made it, `"user"` or `"host"`, as
- *  `onChange` delivers it (API-edits-report-division-moves). */
+ *  `onChange` delivers it (API-edits-report-companion-moves). */
 export type GraphChange =
   /** `load` replaced the graph. */
   | { readonly kind: "loaded"; readonly by: "host" }
@@ -79,7 +79,7 @@ export type GraphChange =
       readonly patch: Readonly<NodePatch>;
     }
   /** A drag left the node `id` at `x`, `y`, relative to `container`, the identifier of the
-   *  container it lies in, or on the canvas for `null` (API-edits-report-division-moves); or, by
+   *  container it lies in, or on the canvas for `null` (API-edits-report-companion-moves); or, by
    *  the host, `updateNode` moved it into the first region of a region it divided anew, or, of
    *  the node it divided while that node held it, into the region at its position, else the
    *  first (ARCH-regions-are-container-slots). */
@@ -92,10 +92,12 @@ export type GraphChange =
       readonly container: string | null;
     }
   /** A drag left the border node `id` on `side` of the node it rides, at `offset` along it
-   *  (ARCH-border-nodes-ride-sides, API-edits-report-division-moves). */
+   *  (ARCH-border-nodes-and-companions, API-edits-report-companion-moves); or a change of the place
+   *  of the leader it rides as a companion moved it there, by whoever made that change
+   *  (API-edits-report-companion-moves). */
   | {
       readonly kind: "nodeMoved";
-      readonly by: "user";
+      readonly by: By;
       readonly id: string;
       readonly side: Side;
       readonly offset: number;
@@ -103,7 +105,7 @@ export type GraphChange =
   /** A resize left the node `id` at `x`, `y`, relative to its container, `width` × `height`; of
    *  the nodes that lie directly in it, `moved` names each whose position relative to it changed,
    *  with that position, since a resize at the left or the top keeps them where they lie in the
-   *  world (API-edits-report-division-moves). */
+   *  world (API-edits-report-companion-moves). */
   | {
       readonly kind: "nodeResized";
       readonly by: "user";
@@ -238,7 +240,7 @@ export const NODE_PATCH_READS: {
   divide: ({ state, slot }) => state.nodes[slot]!.divide,
   regions: ({ state, bridge, slot }) => regionsAt(state, bridge, slot),
   // A border node's side, and its offset as the engine holds it within that side, so that the
-  // host's copy follows what Comb took (ARCH-border-nodes-ride-sides).
+  // host's copy follows what Comb took (ARCH-border-nodes-and-companions).
   side: ({ bridge, slot }) => bridge.borderOf(slot)?.side,
   offset: ({ bridge, slot }) => bridge.borderOf(slot)?.offset,
 };
@@ -336,6 +338,30 @@ function movedOf(state: GraphState, bridge: Bridge, moved: readonly string[]) {
   });
 }
 
+/** The border node in `slot` as `nodeAdded` delivers it: `width` wide, with `outline` where it has
+ *  one, on `side` at the offset the engine held within it (ARCH-border-nodes-and-companions), with
+ *  its height as raised where given, and as a companion with the leader it rides
+ *  (API-edits-report-companion-moves). */
+function borderAddedOf(
+  state: GraphState,
+  bridge: Bridge,
+  slot: number,
+  {
+    width,
+    outline,
+    side,
+    offset,
+  }: { width: number; outline?: Outline; side: Side; offset: number },
+): NodeData {
+  const { id, shape, attachedTo, rides, heightGiven } = state.nodes[slot]!;
+  const content = bridge.content(slot);
+  const border: NodeData = { id, width, shape, content, attachedTo: attachedTo!, side, offset };
+  if (rides !== undefined) border.rides = rides;
+  if (outline !== undefined) border.outline = outline;
+  if (heightGiven) border.height = heightAt(bridge, slot);
+  return border;
+}
+
 /** The change `nodeAdded` as `onChange` delivers it: the node as Comb took it, its position
  *  relative to its container, its height as raised, and its content built for this delivery. */
 function nodeAddedOf(
@@ -351,13 +377,7 @@ function nodeAddedOf(
   const width = bridge.nodeBuffers().sizes[slot * 2]!;
   const place = bridge.borderOf(slot);
   if (place) {
-    // A border node, at the offset the engine held within its side (ARCH-border-nodes-ride-sides).
-    const { attachedTo } = state.nodes[slot]!;
-    const content = bridge.content(slot);
-    const { side, offset } = place;
-    const border: NodeData = { id, width, shape, content, attachedTo: attachedTo!, side, offset };
-    if (outline !== undefined) border.outline = outline;
-    if (heightGiven) border.height = heightAt(bridge, slot);
+    const border = borderAddedOf(state, bridge, slot, { width, outline, ...place });
     return { kind: change.kind, by: change.by, node: border };
   }
   const { x, y, container } = placeOf(state, bridge, slot);
@@ -377,7 +397,7 @@ function nodeAddedOf(
 
 /** Where the node in `slot` lies: its position relative to its container, the difference of the
  *  world positions the engine keeps, or its world position on the canvas, and the identifier of
- *  its container, or `null` on the canvas (API-edits-report-division-moves). */
+ *  its container, or `null` on the canvas (API-edits-report-companion-moves). */
 function placeOf(state: GraphState, bridge: Bridge, slot: number) {
   const positions = bridge.positions();
   const { container } = state.nodes[slot]!;
@@ -388,7 +408,7 @@ function placeOf(state: GraphState, bridge: Bridge, slot: number) {
 }
 
 /** The change `nodeMoved` as `onChange` delivers it: where the node lies relative to its
- *  container, or a border node's side and offset (ARCH-border-nodes-ride-sides). */
+ *  container, or a border node's side and offset (ARCH-border-nodes-and-companions). */
 function nodeMovedOf(
   change: Extract<StoreChange, { kind: "nodeMoved" }>,
   state: GraphState,
@@ -398,7 +418,7 @@ function nodeMovedOf(
   const place = bridge.borderOf(slot);
   if (place) {
     const { side, offset } = place;
-    return { kind: change.kind, by: "user", id: change.id, side, offset };
+    return { kind: change.kind, by: change.by, id: change.id, side, offset };
   }
   const { x, y, container } = placeOf(state, bridge, slot);
   return { kind: change.kind, by: change.by, id: change.id, x, y, container };

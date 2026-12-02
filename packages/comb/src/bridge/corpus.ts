@@ -247,6 +247,11 @@ export const CORPUS: readonly Case[] = [
     invalid("nodes", SECOND, "b", "offset", "a finite number"),
   ),
   nodeCase(
+    "Rides",
+    [node("a"), border("b", { rides: true })],
+    invalid("nodes", SECOND, "b", "rides", "the identifier of a node, or none"),
+  ),
+  nodeCase(
     "Content",
     [node("a", { content: "c" })],
     invalid("nodes", FIRST, "a", "content", "a list of rows"),

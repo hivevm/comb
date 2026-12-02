@@ -23,7 +23,7 @@ pub struct NodeInput {
     #[tsify(type = "string")]
     pub id: Field<String>,
     /// Its position, which a border node has none of: absent where left out or null, and none
-    /// where of another type (ARCH-border-nodes-ride-sides).
+    /// where of another type (ARCH-border-nodes-and-companions).
     #[tsify(type = "number", optional)]
     #[serde(default = "Field::absent")]
     pub x: Field<Option<f64>>,
@@ -51,7 +51,7 @@ pub struct NodeInput {
     #[tsify(type = "boolean", optional)]
     pub is_container: Field<Option<bool>>,
     /// Whether the user may resize it by its resize handles; none where not
-    /// (API-edits-report-division-moves).
+    /// (API-edits-report-companion-moves).
     #[tsify(type = "boolean", optional)]
     pub resizable: Field<Option<bool>>,
     /// The direction its regions divide it in; none where it has none
@@ -63,7 +63,7 @@ pub struct NodeInput {
     pub regions: Field<Option<Vec<RegionInput>>>,
     /// The identifier of the node it is attached to as a border node, which `api` resolves to a
     /// slot, in place of `x`, `y`, and `container`; none where it is no border node
-    /// (ARCH-border-nodes-ride-sides).
+    /// (ARCH-border-nodes-and-companions).
     #[tsify(type = "string", optional)]
     pub attached_to: Field<Option<String>>,
     /// The side of that node's box a border node sits on.
@@ -74,6 +74,10 @@ pub struct NodeInput {
     #[tsify(type = "number", optional)]
     #[serde(default = "Field::absent")]
     pub offset: Field<Option<f64>>,
+    /// The identifier of the border node it rides as a companion, its leader; none where it rides
+    /// none (ARCH-border-nodes-and-companions, *Companion*).
+    #[tsify(type = "string", optional)]
+    pub rides: Field<Option<String>>,
     #[tsify(type = "NodeContent")]
     pub content: Field<ContentInput>,
 }

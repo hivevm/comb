@@ -221,7 +221,7 @@ impl Graph {
         }
         let named;
         // A border node follows its node and is moved by nothing else
-        // (ARCH-border-nodes-ride-sides, *Moves and resizes*).
+        // (ARCH-border-nodes-and-companions, *Moves and resizes*).
         let roots = if slots.len() > 1 || slots.iter().any(|&s| self.is_border(s)) {
             named = self.roots_of(slots);
             named.as_slice()
@@ -294,7 +294,7 @@ impl Graph {
     /// Puts the node in `slot` at the world position `(x, y)`, and what it holds, at every depth,
     /// at the sum along its chain, as `translate` moves them, so that a drag taken back puts the
     /// node and its content where they were and not where a sum of the drag's `f32` deltas would
-    /// (API-edits-report-division-moves, *Vetoes*). A slot that holds no node, or a point that is
+    /// (API-edits-report-companion-moves, *Vetoes*). A slot that holds no node, or a point that is
     /// not finite, refuses the call, which then changes nothing.
     pub fn place(&mut self, slot: u32, x: f64, y: f64) -> Result<(), MoveError> {
         self.shift(&[slot], Shift::To([x, y]))
@@ -311,7 +311,7 @@ impl Graph {
     }
 
     /// Takes the box the node in `slot` now has into the index, and places its edges and its border
-    /// nodes again (ARCH-border-nodes-ride-sides).
+    /// nodes again (ARCH-border-nodes-and-companions).
     pub(super) fn reboxed(&mut self, slot: u32) {
         // A border node of another size stays centred on its node's outline.
         self.position_border(slot);

@@ -3,7 +3,7 @@
 // separator, composite states divided into orthogonal regions, a submachine state with connection
 // point references on its border, a state list, the pseudostates and final states in Comb's node
 // shapes (REN-node-shapes-cover-uml), history holding H and H*, entry and exit points riding a
-// border with their names beside them (ARCH-border-nodes-ride-sides), transitions with an open
+// border with their names beside them (ARCH-border-nodes-and-companions), transitions with an open
 // arrowhead labelled by trigger, guard, and effect, a send and a receive signal symbol on a
 // transition, and comments anchored on a state and on a transition (API-edges-dock-nodes-or-edges);
 // every transition docked on the outline (API-edges-dock-nodes-or-edges), and a loop on Ready.
@@ -206,7 +206,7 @@ function expectShown(
 test("the state diagram shows each notation element of G-20 in its node shape, its container, its region, or its border", async ({
   page,
 }) => {
-  // Verifies: G-20, G-12, REN-node-shapes-cover-uml, ARCH-border-nodes-ride-sides
+  // Verifies: G-20, G-12, REN-node-shapes-cover-uml, ARCH-border-nodes-and-companions
   await page.goto("/");
   await open(page);
   await chooseStates(page);

@@ -906,8 +906,8 @@ impl Graph {
     /// every depth, where that region moves; for a division anew, only what a kept region holds
     /// that lands in its part at its position relative to it, since the rest lands at its world
     /// position; and each border node that rides the node or a node it moves, where it rides on
-    /// the new box (ARCH-border-nodes-ride-sides). A slot that holds no node or a region, or parts
-    /// that `check_order` refuses, refuse the call.
+    /// the new box (ARCH-border-nodes-and-companions). A slot that holds no node or a region, or
+    /// parts that `check_order` refuses, refuse the call.
     pub fn laid_out(
         &self,
         slot: u32,

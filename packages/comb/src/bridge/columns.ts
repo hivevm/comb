@@ -93,7 +93,7 @@ export interface NodeColumns {
   readonly hasContainer: Uint8Array;
   readonly container: Uint32Array;
   readonly isContainer: Uint8Array;
-  /** Per node whether the user may resize it, 1 or 0 (API-edits-report-division-moves). */
+  /** Per node whether the user may resize it, 1 or 0 (API-edits-report-companion-moves). */
   readonly resizable: Uint8Array;
   /** Per node the direction its regions divide it in, 0 for none, 1 across, 2 down, and the
    *  regions of the load (ARCH-regions-are-container-slots). */
@@ -103,13 +103,18 @@ export interface NodeColumns {
    *  among the nodes, `NO_SLOT` where none has that identifier; its side as its code; its offset;
    *  which of its `x`, `y`, `container`, `side`, and `offset` it gives at all, by the bits of
    *  `GivenBit`, by which the bridge crate checks its attachment; and the identifier the first
-   *  border node attached to no node names (ARCH-border-nodes-ride-sides). */
+   *  border node attached to no node names (ARCH-border-nodes-and-companions). */
   readonly hasAttached: Uint8Array;
   readonly attached: Uint32Array;
   readonly side: Uint8Array;
   readonly offset: Float64Array;
   readonly given: Uint8Array;
   readonly attachedMissing: string | undefined;
+  /** Per node whether it names a leader by `rides`, 1 or 0, and the slot of the node it names
+   *  among the nodes, `NO_SLOT` where none has that identifier
+   *  (ARCH-border-nodes-and-companions, *Companion*). */
+  readonly hasRides: Uint8Array;
+  readonly rides: Uint32Array;
   readonly content: ContentColumns;
   readonly refused:
     | {
@@ -194,8 +199,12 @@ export interface NodeColumnWriter {
    *  it a border node, whose side crosses as its code and whose offset as given, each refused
    *  where it is of another type or left out; an `attachedTo` of another type is refused, and
    *  none leaves the node no border node, whose side or offset, where given, refuses it
-   *  (ARCH-border-nodes-ride-sides). */
+   *  (ARCH-border-nodes-and-companions). */
   border(attachedTo: unknown, side: unknown, offset: unknown): void;
+  /** The node's leader, after `border`, `rides` as `node` was handed it: a string names the
+   *  border node it rides as a companion, any other value but none is refused
+   *  (ARCH-border-nodes-and-companions). */
+  rides(rides: unknown): void;
   /** The node's content is no list: refused by its type, and the node holds no rows. */
   noContent(): void;
   /** The next element of the row: an element's kind and role cross as their codes, its weight as
@@ -405,6 +414,10 @@ class NodeWriter implements NodeColumnWriter {
   private readonly given: Uint8Array;
   /** The identifier each border node's `attachedTo` names, by the node's index. */
   private readonly attachments = new Map<number, string>();
+  private readonly hasRides: Uint8Array;
+  private readonly leaderSlots: Uint32Array;
+  /** The identifier each companion's `rides` names, by the node's index. */
+  private readonly leaders = new Map<number, string>();
   /** The regions written, each by what it divides: a node by its index, a region by its own
    *  index past the nodes, which `columns` numbers once every node is written. */
   private readonly regionIds: ReturnType<typeof stringColumn>;
@@ -467,6 +480,8 @@ class NodeWriter implements NodeColumnWriter {
     this.divide = new Uint8Array(count);
     this.hasAttached = new Uint8Array(count);
     this.attached = new Uint32Array(count);
+    this.hasRides = new Uint8Array(count);
+    this.leaderSlots = new Uint32Array(count);
     this.side = codeColumn(count, SIDES, SideCode.Unnamed);
     this.offset = new Float64Array(count);
     this.given = new Uint8Array(count);
@@ -557,7 +572,7 @@ class NodeWriter implements NodeColumnWriter {
 
   /** The position of the node being written: a border node has none, one left out is none, and
    *  one given, as a container given, the bridge refuses beside its `attachedTo`
-   *  (ARCH-border-nodes-ride-sides). */
+   *  (ARCH-border-nodes-and-companions). */
   private position(x: unknown, y: unknown, container: unknown, attachedTo: unknown): void {
     const bordered = typeof attachedTo === "string";
     this.give(GivenBit.X, x);
@@ -760,6 +775,15 @@ class NodeWriter implements NodeColumnWriter {
     this.number(this.offset, offset, NodeField.Offset);
   }
 
+  rides(rides: unknown): void {
+    if (typeof rides !== "string") {
+      if (!absent(rides)) this.refuse(NodeField.Rides);
+      return;
+    }
+    this.hasRides[this.at] = 1;
+    this.leaders.set(this.at, rides);
+  }
+
   /** The strings an element of `code` fills: a text of a `text`, an `action`, and a `badge`, the
    *  three of a metric being `metric`'s to fill, and a name of an action and of an icon. */
   private strings(code: KindCode, text: unknown, id: unknown): void {
@@ -823,8 +847,9 @@ class NodeWriter implements NodeColumnWriter {
    *  one none has; a map of the identifiers only where a node is a border node. */
   private borderColumns() {
     const attached = this.attached.subarray(0, this.at);
+    const rides = this.leaderSlots.subarray(0, this.at);
     let attachedMissing: string | undefined;
-    if (this.attachments.size > 0) {
+    if (this.attachments.size > 0 || this.leaders.size > 0) {
       const byId = new Map<string, number>();
       this.named.forEach((id, slot) => {
         if (typeof id === "string" && !byId.has(id)) byId.set(id, slot);
@@ -834,6 +859,7 @@ class NodeWriter implements NodeColumnWriter {
         attached[at] = slot ?? NO_SLOT;
         if (slot === undefined) attachedMissing ??= id;
       }
+      for (const [at, id] of this.leaders) rides[at] = byId.get(id) ?? NO_SLOT;
     }
     return {
       hasAttached: this.hasAttached.subarray(0, this.at),
@@ -842,6 +868,8 @@ class NodeWriter implements NodeColumnWriter {
       offset: this.offset.subarray(0, this.at),
       given: this.given.subarray(0, this.at),
       attachedMissing,
+      hasRides: this.hasRides.subarray(0, this.at),
+      rides,
     };
   }
 

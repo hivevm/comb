@@ -516,7 +516,7 @@ describe("bridge columns of nesting", () => {
 
 describe("bridge columns of border nodes", () => {
   test("what a node gives of x, y, container, side, and offset crosses as bits the bridge checks", () => {
-    // Verifies: API-bridge-gives-height-back, ARCH-border-nodes-ride-sides
+    // Verifies: API-bridge-gives-height-back, ARCH-border-nodes-and-companions
     const pin = { id: "p", width: 10, content: [], attachedTo: "a", side: "top", offset: 0 };
     const { snapshot } = snapshotted([
       node("a", 0, 0),
@@ -538,7 +538,7 @@ describe("bridge columns of border nodes", () => {
 
 describe("bridge answers", () => {
   test("a border node's place and slide cross by the side's name, so a renumbered SideCode draws alike", () => {
-    // Verifies: API-bridge-gives-height-back, ARCH-border-nodes-ride-sides
+    // Verifies: API-bridge-gives-height-back, ARCH-border-nodes-and-companions
     // A border node on each side of `a`, at (0, 0) 100 wide and 64 high, each written by the name
     // of its side and handed back by it, never by the place of its code.
     const sides = ["top", "right", "bottom", "left"] as const;
@@ -546,14 +546,15 @@ describe("bridge answers", () => {
     const { snapshot } = snapshotted([node("a", 0, 0), ...pins.map((p) => ({ ...p, offset: 0 }))]);
     bridge.loadGraph(snapshot);
     sides.forEach((side, index) =>
-      expect(bridge.borderOf(1 + index)).toEqual({ on: 0, side, offset: 0 }),
+      expect(bridge.borderOf(1 + index)).toEqual({ on: 0, side, offset: 0, companions: [] }),
     );
     expect(bridge.borderOf(0)).toBeUndefined();
-    // The border node on top slid towards a point below `a` rides its bottom.
-    const slid = bridge.slide(1, 50, 200);
+    // The border node on top slid towards a point below `a` rides its bottom, no companion moved.
+    const { moved, ...slid } = bridge.slide(1, 50, 200);
     expect(Object.keys(slid).sort()).toEqual(["offset", "side"]);
+    expect(moved).toEqual([]);
     expect(slid.side).toBe("bottom");
-    expect(bridge.borderOf(1)).toEqual({ on: 0, ...slid });
+    expect(bridge.borderOf(1)).toEqual({ on: 0, ...slid, companions: [] });
   });
 
   test("an inner rectangle, a label's point and place, and a removal cross by their fields", () => {

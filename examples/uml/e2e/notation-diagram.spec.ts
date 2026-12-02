@@ -6,9 +6,9 @@
 // divided into named regions one above the other, and a structured activity node, each a dashed
 // rounded rectangle below its keyword; a value pin with its value beside it, a streaming pin with
 // `{stream}` beside it, and a parameter set, a dashed border node around two pins, which follow
-// their action as it moves (ARCH-border-nodes-ride-sides). Its palette drops each element in the
-// nested partition under the pointer or on an action's side, a parameter set there around two new
-// pins and refused elsewhere, and a partition onto the frame or an empty partition, refused
+// their action as it moves (ARCH-border-nodes-and-companions). Its palette drops each element in
+// the nested partition under the pointer or on an action's side, a parameter set there around two
+// new pins and refused elsewhere, and a partition onto the frame or an empty partition, refused
 // elsewhere; its sidebar edits a value, `{stream}`, a comment's lines, the names of an action, a
 // call behavior action, and a clause, and the names of the frame's partitions.
 import { expect, test, type Page } from "@playwright/test";
@@ -209,7 +209,7 @@ function expectShown(
 test("the notation diagram shows each element the load does not hold, in its node shape, its partition, its region, or its border", async ({
   page,
 }) => {
-  // Verifies: G-20, REN-node-shapes-cover-uml, ARCH-border-nodes-ride-sides,
+  // Verifies: G-20, REN-node-shapes-cover-uml, ARCH-border-nodes-and-companions,
   // Verifies: ARCH-regions-are-container-slots
   await page.goto("/");
   await open(page);
@@ -278,7 +278,7 @@ test("the notation diagram shows each element the load does not hold, in its nod
 });
 
 test("a parameter set and its pins follow their action as it moves", async ({ page }) => {
-  // Verifies: G-20, ARCH-border-nodes-ride-sides
+  // Verifies: G-20, ARCH-border-nodes-and-companions
   await page.goto("/");
   await open(page);
   await chooseNotation(page);
@@ -439,7 +439,7 @@ for (const [name, kind, added] of PALETTE.filter(([, , each]) => each.beside !==
   test(`the palette adds ${name.toLowerCase()} on the side of the action nearest the drop, with the text beside it`, async ({
     page,
   }) => {
-    // Verifies: G-20, G-1, ARCH-border-nodes-ride-sides
+    // Verifies: G-20, G-1, ARCH-border-nodes-and-companions
     await page.goto("/");
     await open(page);
     await chooseNotation(page);
@@ -518,7 +518,7 @@ const NO_ACTION = "A parameter set groups pins of an action; drop it on an actio
 test("a parameter set dropped on the canvas is refused and the sidebar says why; dropped on an action's side, it lies there around two new input pins drawn above it", async ({
   page,
 }) => {
-  // Verifies: G-20, ARCH-border-nodes-ride-sides
+  // Verifies: G-20, ARCH-border-nodes-and-companions
   await page.goto("/");
   await open(page);
   await chooseNotation(page);
@@ -625,6 +625,7 @@ test("the sidebar's {stream} of a pin removes the text beside it, and adds it ag
     texts: [["{stream}"]],
     outlined: "none",
   });
+  expect((await dataOf(page, "follow-point-stream"))?.rides).toBe("follow-point");
   // On the other side of the pin from its name.
   expect(text!.y + text!.height).toBeLessThanOrEqual(point!.y);
   expect(name!.y).toBeGreaterThanOrEqual(point!.y + point!.height);

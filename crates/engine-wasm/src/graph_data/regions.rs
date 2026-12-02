@@ -1,5 +1,5 @@
 //! The regions a node is divided into (ARCH-regions-are-container-slots,
-//! API-edits-report-division-moves): as the host application hands them over to `addNode` and
+//! API-edits-report-companion-moves): as the host application hands them over to `addNode` and
 //! `updateNode`, as a load's columns carry them (API-bridge-gives-height-back), checked, and
 //! handed to the engine's division as its parts.
 
@@ -103,7 +103,7 @@ impl<'de> Visitor<'de> for LineVisitor {
     }
 }
 
-/// A region as `api` hands it over (API-edits-report-division-moves, *Graph data of nesting*): its
+/// A region as `api` hands it over (API-edits-report-companion-moves, *Graph data of nesting*): its
 /// identifier, its name, its size along the direction of the division it lies in, the line after
 /// it, its own division, and `of`, the index in the same list of the region it lies in, none for
 /// one that divides the node itself. `api` flattens the host application's tree of regions into
@@ -546,7 +546,7 @@ mod tests {
 
     #[test]
     fn a_node_in_a_divided_node_an_edge_to_a_region_and_regions_out_of_rule_are_refused() {
-        // Verifies: ARCH-regions-are-container-slots, API-edits-report-division-moves
+        // Verifies: ARCH-regions-are-container-slots, API-edits-report-companion-moves
         let in_divided = activity_columns().nested(&[None, Some(0)], &[false, false]);
         assert_eq!(
             load_columns(&in_divided).err(),
@@ -628,14 +628,20 @@ mod tests {
 
     fn add_node_to_divided(graph: &mut Graph, container: u32) -> Result<u32, GraphDataProblem> {
         let node = added(10.0, 10.0, |n| n.id = "x".to_owned().into());
-        super::super::add_node_to(graph, &node, (Some(container), None), &Fonts::default(), 0)
-            .map(|added| added.slot)
+        super::super::add_node_to(
+            graph,
+            &node,
+            (Some(container), None, None),
+            &Fonts::default(),
+            0,
+        )
+        .map(|added| added.slot)
     }
 
     #[test]
     fn an_update_that_leaves_a_region_out_removes_its_content_and_keeps_that_of_a_region_it_keeps()
     {
-        // Verifies: ARCH-regions-are-container-slots, API-edits-report-division-moves
+        // Verifies: ARCH-regions-are-container-slots, API-edits-report-companion-moves
         let mut engine = crate::Engine::new();
         let (divide, regions) = partitions();
         let act = added(0.0, 0.0, |n| {
@@ -643,12 +649,12 @@ mod tests {
             n.divide = divide.into();
             n.regions = Some(regions).into();
         });
-        let slot = engine.add(&act, (None, None)).unwrap();
+        let slot = engine.add(&act, (None, None, None)).unwrap();
         let [p1, p3] = [1, 5];
         let x = added(10.0, 40.0, |n| n.id = "x".to_owned().into());
-        let x = engine.add(&x, (Some(p1), None)).unwrap();
+        let x = engine.add(&x, (Some(p1), None, None)).unwrap();
         let y = added(10.0, 40.0, |n| n.id = "y".to_owned().into());
-        let y = engine.add(&y, (Some(p3), None)).unwrap();
+        let y = engine.add(&y, (Some(p3), None, None)).unwrap();
         // Keeps the third partition first and leaves the others out.
         let regions = vec![
             region("p3", 120.0, Some("Three"), None, None),
@@ -681,7 +687,7 @@ mod tests {
     #[test]
     fn an_update_that_divides_a_container_moves_each_node_it_held_into_the_region_at_its_position()
     {
-        // Verifies: ARCH-regions-are-container-slots, API-edits-report-division-moves
+        // Verifies: ARCH-regions-are-container-slots, API-edits-report-companion-moves
         // A load and `addNode` refuse a node in a divided node (`AN_UNDIVIDED`), and a node added
         // holds nothing, so `updateNode` alone divides a node that holds nodes. The maintainer's
         // decisions of 2026-11-25: each goes, where it lay, into the region whose box holds its
@@ -692,11 +698,11 @@ mod tests {
             n.id = "c".to_owned().into();
             n.is_container = Some(true).into();
         });
-        let c = engine.add(&c, (None, None)).unwrap();
+        let c = engine.add(&c, (None, None, None)).unwrap();
         let held =
             [("x", 10.0, 100.0), ("y", 300.0, 100.0), ("z", 900.0, 100.0)].map(|(id, x, y)| {
                 let node = added(x, y, |n| n.id = id.to_owned().into());
-                engine.add(&node, (Some(c), None)).unwrap()
+                engine.add(&node, (Some(c), None, None)).unwrap()
             });
         let before = held.map(|s| rect(&engine.graph, s));
         let (divide, regions) = partitions();
@@ -729,7 +735,7 @@ mod tests {
     #[test]
     fn an_update_that_divides_a_container_and_sets_its_content_moves_what_it_held_below_that_content()
      {
-        // Verifies: ARCH-regions-are-container-slots, API-edits-report-division-moves
+        // Verifies: ARCH-regions-are-container-slots, API-edits-report-companion-moves
         // As above, the patch giving `c` four rows of content too: its regions lie below that
         // content, and what it held lands where it lay, the engine handed the content before it
         // divides `c`, so that no later layout moves what landed.
@@ -740,10 +746,10 @@ mod tests {
             n.id = "c".to_owned().into();
             n.is_container = Some(true).into();
         });
-        let c = engine.add(&c, (None, None)).unwrap();
+        let c = engine.add(&c, (None, None, None)).unwrap();
         let held = [("x", 10.0, 100.0), ("y", 300.0, 100.0)].map(|(id, x, y)| {
             let node = added(x, y, |n| n.id = id.to_owned().into());
-            engine.add(&node, (Some(c), None)).unwrap()
+            engine.add(&node, (Some(c), None, None)).unwrap()
         });
         let before = held.map(|s| rect(&engine.graph, s));
         let top = engine.graph.top(c);
@@ -825,7 +831,7 @@ mod tests {
             n.divide = divide.into();
             n.regions = Some(regions).into();
         });
-        let slot = engine.add(&act, (None, None)).unwrap();
+        let slot = engine.add(&act, (None, None, None)).unwrap();
         (engine, slot)
     }
 
@@ -848,15 +854,15 @@ mod tests {
         let (mut engine, _) = engine_with_activity();
         let x = added(0.0, 0.0, |n| n.id = "x".to_owned().into());
         assert!(matches!(
-            engine.add(&x, (Some(2), None)),
+            engine.add(&x, (Some(2), None, None)),
             Err(GraphDataProblem::InvalidContainer { .. })
         ));
-        assert!(engine.add(&x, (Some(3), None)).is_ok());
+        assert!(engine.add(&x, (Some(3), None, None)).is_ok());
     }
 
     #[test]
     fn an_update_into_no_regions_leaves_the_node_undivided_no_container_and_as_wide_as_its_data() {
-        // Verifies: ARCH-regions-are-container-slots, API-edits-report-division-moves
+        // Verifies: ARCH-regions-are-container-slots, API-edits-report-companion-moves
         use super::super::PatchValue;
         for fields in [
             vec![("regions", PatchValue::Regions(Some(Vec::new()).into()))],
@@ -894,7 +900,7 @@ mod tests {
         let loaded = load_columns(&OwnedColumns::of([Some(&act)])).unwrap();
         undivided(&loaded, 0);
         let mut engine = crate::Engine::new();
-        let slot = engine.add(&act, (None, None)).unwrap();
+        let slot = engine.add(&act, (None, None, None)).unwrap();
         undivided(&engine.graph, slot);
         let (mut engine, slot) = engine_with_activity();
         let fields = vec![
@@ -941,10 +947,10 @@ mod tests {
             n.divide = divide.into();
             n.regions = Some(regions).into();
         });
-        assert!(past(engine.add(&act, (None, None)).map(drop)));
+        assert!(past(engine.add(&act, (None, None, None)).map(drop)));
         TEST_BUDGET.set(Some(18));
         assert!(load_columns(&activity_columns()).is_ok());
-        let slot = engine.add(&act, (None, None)).unwrap();
+        let slot = engine.add(&act, (None, None, None)).unwrap();
         // A patch whose names hold 18 code units, beside the title's 1, where those it replaces
         // held 16.
         let named = vec![region("q", 10.0, Some("123456789012345678"), None, None)];
@@ -986,11 +992,11 @@ mod tests {
             OwnedColumns::of([Some(&act), Some(&x)]).nested(&[None, Some(6)], &[false, false]);
         assert_eq!(load_columns(&columns).err(), Some(beyond()));
         let mut engine = crate::Engine::new();
-        assert_eq!(engine.add(&act, (None, None)), Err(beyond()));
+        assert_eq!(engine.add(&act, (None, None, None)), Err(beyond()));
         assert_eq!(engine.graph.nodes_in_use(), 0);
         // Patched onto an undivided node, the graph as it was.
         let plain = added(0.0, 0.0, |n| n.id = "act".to_owned().into());
-        let slot = engine.add(&plain, (None, None)).unwrap();
+        let slot = engine.add(&plain, (None, None, None)).unwrap();
         let before = engine.graph.sizes().to_vec();
         let fields = vec![
             ("divide", PatchValue::Divide(Some(Divide::Across).into())),
@@ -1032,7 +1038,7 @@ mod tests {
             field: "height".into(),
             limit: WORLD_LIMIT,
         };
-        assert_eq!(engine.add(&down, (None, None)), Err(height));
+        assert_eq!(engine.add(&down, (None, None, None)), Err(height));
         // Each region counts along the division and across it at most once: two of a quarter of
         // the limit down, at 0.6 of it across; across into two, each down into four of a fifth.
         let quarter = WORLD_LIMIT / 4.0;
@@ -1063,7 +1069,7 @@ mod tests {
                 n.regions = Some(regions).into();
             });
             let mut engine = crate::Engine::new();
-            assert!(engine.add(&fits, (None, None)).is_ok(), "{x}");
+            assert!(engine.add(&fits, (None, None, None)).is_ok(), "{x}");
             assert!(engine.graph.sizes().iter().all(|size| size.is_finite()));
         }
     }
@@ -1206,13 +1212,13 @@ mod tests {
             Some(beyond("p2"))
         );
         let mut engine = crate::Engine::new();
-        assert_eq!(engine.add(&act, (None, None)), Err(beyond("act")));
+        assert_eq!(engine.add(&act, (None, None, None)), Err(beyond("act")));
         assert_eq!(engine.graph.nodes_in_use(), 0);
         let plain = added(x, 0.0, |n| {
             n.id = "act".to_owned().into();
             n.width = width.into();
         });
-        let slot = engine.add(&plain, (None, None)).unwrap();
+        let slot = engine.add(&plain, (None, None, None)).unwrap();
         let before = (
             engine.graph.positions().to_vec(),
             engine.graph.sizes().to_vec(),
@@ -1286,14 +1292,14 @@ mod tests {
         assert_eq!(graph.regions_of(0).len(), 2);
         assert!(regions_within(&graph, 0), "loaded {:?}", graph.sizes());
         let mut engine = crate::Engine::new();
-        let slot = engine.add(&node(true), (None, None)).unwrap();
+        let slot = engine.add(&node(true), (None, None, None)).unwrap();
         assert!(
             regions_within(&engine.graph, slot),
             "added {:?}",
             engine.graph.sizes()
         );
         let mut engine = crate::Engine::new();
-        let slot = engine.add(&node(false), (None, None)).unwrap();
+        let slot = engine.add(&node(false), (None, None, None)).unwrap();
         let fields = vec![
             ("divide", PatchValue::Divide(Some(Divide::Across).into())),
             ("regions", PatchValue::Regions(Some(regions()).into())),
@@ -1324,10 +1330,10 @@ mod tests {
             ])
             .into();
         });
-        let slot = engine.add(&act, (None, None)).unwrap();
+        let slot = engine.add(&act, (None, None, None)).unwrap();
         let p2 = engine.graph.regions_of(slot)[1];
         let x = added(0.9 * WORLD_LIMIT, 0.0, |n| n.id = "x".to_owned().into());
-        engine.add(&x, (Some(p2), None)).unwrap();
+        engine.add(&x, (Some(p2), None, None)).unwrap();
         assert!(all_within(&engine.graph));
         let before = (
             engine.graph.positions().to_vec(),
@@ -1387,7 +1393,7 @@ mod tests {
         });
         let mut engine = crate::Engine::new();
         assert_eq!(
-            engine.add(&act, (None, None)),
+            engine.add(&act, (None, None, None)),
             Err(GraphDataProblem::BeyondWorld {
                 list: GraphList::Nodes,
                 id: "act".into(),
@@ -1399,7 +1405,7 @@ mod tests {
 
     #[test]
     fn an_update_of_a_region_slot_is_refused_and_changes_nothing() {
-        // Verifies: ARCH-regions-are-container-slots, API-edits-report-division-moves
+        // Verifies: ARCH-regions-are-container-slots, API-edits-report-companion-moves
         use super::super::PatchValue;
         let (mut engine, slot) = engine_with_activity();
         let region = engine.graph.regions_of(slot)[0];

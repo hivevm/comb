@@ -10,11 +10,11 @@ use comb_engine::graph::{
 };
 use comb_engine::shape::{NodeShape, Outline};
 
-use super::borders::{attached, border_within, check_border, check_target, target_of};
+use super::borders::{attached, border_within, check_border, check_target, rode, target_of};
 use super::checks::{
     Given, Holder, Naming, Nodes, check_attachment, check_container, checked_height, checked_node,
     content_fits_shape, content_of, divided, edges_of, given_height, id_length, ids_of,
-    names_within, nodes_of, within_world,
+    invalid_attachment, names_within, nodes_of, within_world,
 };
 use super::item::{Batch, Border, given_of, node_of};
 #[cfg(test)]
@@ -116,6 +116,12 @@ pub(crate) fn load_of(
             border_within(graph, batch.nodes[slot as usize].id, (on, &border), size)?;
             attached(graph, slot, on, &border)?;
         }
+        // Then each companion, once every leader sits on its side.
+        for (index, node) in batch.nodes.iter().enumerate() {
+            if columns.has_rides[index] == 1 {
+                rode(graph, node.id, numbered(index), columns.rides[index])?;
+            }
+        }
         Ok(())
     })?;
     Ok(Loaded {
@@ -154,7 +160,7 @@ fn given_sizing_and_looks(graph: &mut Graph, nodes: &Nodes) {
 }
 
 /// The border nodes of a load, checked in slot order, each with the slot of the node it rides
-/// and its place (ARCH-border-nodes-ride-sides): every node by the rule of its attachment, a
+/// and its place (ARCH-border-nodes-and-companions): every node by the rule of its attachment, a
 /// border node then by its own fields, then by what it is attached to, one attached to no node
 /// named by the identifier the snapshot handed over.
 fn border_targets(
@@ -459,7 +465,7 @@ struct Single {
     /// (ARCH-regions-are-container-slots).
     divide: Option<Axis>,
     regions: Vec<Region>,
-    /// Its place where it is a border node (ARCH-border-nodes-ride-sides).
+    /// Its place where it is a border node (ARCH-border-nodes-and-companions).
     border: Option<Border>,
 }
 
@@ -513,7 +519,7 @@ fn single_of(input: &NodeInput, fonts: &Fonts, held: u64) -> Result<Single, Grap
 pub(crate) fn add_node_to(
     graph: &mut Graph,
     node: &NodeInput,
-    (container, attached_to): (Option<u32>, Option<u32>),
+    (container, attached_to, rides): (Option<u32>, Option<u32>, Option<u32>),
     fonts: &Fonts,
     held: u64,
 ) -> Result<Added, GraphDataProblem> {
@@ -522,6 +528,7 @@ pub(crate) fn add_node_to(
     let nodes = f64::from(graph.nodes_in_use()) + 1.0 + single.regions.len() as f64;
     check_graph_size(nodes, 0.0)?;
     let ride = ridden(graph, node, &single, attached_to)?;
+    let leader = led(graph, node, ride.zip(single.border.as_ref()), rides)?;
     let Single {
         x,
         y,
@@ -587,6 +594,9 @@ pub(crate) fn add_node_to(
     if let (Some(on), Some(border)) = (ride, &border) {
         attached(graph, slot, on, border)?;
     }
+    if let Some(leader) = leader {
+        rode(graph, id, slot, leader)?;
+    }
     if divide.is_some() {
         graph
             .divide(slot, divide, &parts_of(&regions, &[]), RegionSlots::Added)
@@ -601,7 +611,7 @@ pub(crate) fn add_node_to(
 
 /// The slot of the node the border node `node`, read as `single`, rides, `attached_to` as `api`
 /// resolved it, checked as a load checks a border node; none where it is no border node
-/// (ARCH-border-nodes-ride-sides).
+/// (ARCH-border-nodes-and-companions).
 fn ridden(
     graph: &Graph,
     node: &NodeInput,
@@ -626,6 +636,31 @@ fn ridden(
         graph.is_border(s)
     })?;
     Ok(Some(on))
+}
+
+/// The slot of the leader the node `node` rides as a companion, `rides` as `api` resolved it, or
+/// none where it names none; `on` the node it is attached to and its place, none where it is no
+/// border node. A `rides` that names no node, or a leader on which it may not ride, is refused as
+/// a load refuses it, as `invalidAttachment` by `rides` (ARCH-border-nodes-and-companions,
+/// *Companion*).
+fn led(
+    graph: &Graph,
+    node: &NodeInput,
+    on: Option<(u32, &Border)>,
+    rides: Option<u32>,
+) -> Result<Option<u32>, GraphDataProblem> {
+    let named = node.rides.0.as_ref().and_then(Option::as_deref);
+    if named.is_none() {
+        return Ok(None);
+    }
+    let id = node.id.0.as_deref().unwrap_or_default();
+    let leader = rides.filter(|&slot| graph.holds_node(slot));
+    match (on, leader) {
+        (Some((on, border)), Some(leader)) if graph.may_ride(on, border.side, leader) => {
+            Ok(Some(leader))
+        }
+        _ => Err(invalid_attachment(id, "rides")),
+    }
 }
 
 /// The height the content of `node` lays out to at its width in `fonts`, checked as `add_node_to`
@@ -1363,12 +1398,13 @@ mod nesting_tests {
         node: &NodeInput,
         container: Option<u32>,
     ) -> Result<u32, GraphDataProblem> {
-        add_node_to(graph, node, (container, None), &Fonts::default(), 0).map(|added| added.slot)
+        add_node_to(graph, node, (container, None, None), &Fonts::default(), 0)
+            .map(|added| added.slot)
     }
 
     #[test]
     fn a_node_added_into_a_container_lies_at_the_sum_of_its_position_and_the_container_s() {
-        // Verifies: ARCH-engine-edits-nested-graph, API-edits-report-division-moves
+        // Verifies: ARCH-engine-edits-nested-graph, API-edits-report-companion-moves
         let mut graph = loaded_three();
         let node = batch(&[("n", 5.0, 7.0)], &[]).nodes.remove(0);
         let slot = add_into(&mut graph, &node, Some(0)).unwrap();
@@ -1386,7 +1422,7 @@ mod nesting_tests {
 
     #[test]
     fn a_node_added_into_no_container_or_past_the_world_is_refused_and_the_graph_stays() {
-        // Verifies: ARCH-engine-edits-nested-graph, API-edits-report-division-moves, Q-7
+        // Verifies: ARCH-engine-edits-nested-graph, API-edits-report-companion-moves, Q-7
         let mut graph = loaded_three();
         let node = batch(&[("n", 5.0, 7.0)], &[]).nodes.remove(0);
         // A node that is no container, a slot that holds no node.

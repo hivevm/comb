@@ -3,7 +3,7 @@
 //! the box of an actor's and an hourglass's drawing above it (`drawing`), its hit test, the point
 //! where a line from its centre crosses its outline, how far inside a side the outline lies at a
 //! point of the side (`inset`), where a border node sits on it by a side and an offset along it
-//! (ARCH-border-nodes-ride-sides), and the dashes of a dashed outline.
+//! (ARCH-border-nodes-and-companions), and the dashes of a dashed outline.
 //! All of it is in the node's own coordinates, its top-left corner at the origin, so that it holds
 //! wherever the node lies in the world.
 
@@ -718,7 +718,7 @@ fn sides_by_distance(width: f64, height: f64, x: f64, y: f64) -> [(Side, f64); 4
 
 /// The offset along `side` of a box `width` × `height` of the point `(x, y)`: its distance from
 /// the side's start, held within the side's length.
-fn along(width: f64, height: f64, side: Side, (x, y): (f64, f64)) -> f64 {
+pub(crate) fn along(width: f64, height: f64, side: Side, (x, y): (f64, f64)) -> f64 {
     let along = match side {
         Side::Top | Side::Bottom => x,
         Side::Right | Side::Left => y,
@@ -729,7 +729,7 @@ fn along(width: f64, height: f64, side: Side, (x, y): (f64, f64)) -> f64 {
 /// The side of a box `width` × `height` nearest the point `(x, y)` of its own coordinates, ties
 /// in the order top, right, bottom, left, and the point's offset along it, its distance from the
 /// side's start, its left end or its top end, held within the side's length
-/// (ARCH-border-nodes-ride-sides, *Drag*).
+/// (ARCH-border-nodes-and-companions, *Drag*).
 pub(crate) fn side_of(width: f64, height: f64, x: f64, y: f64) -> (Side, f64) {
     let side = sides_by_distance(width, height, x, y)[0].0;
     (side, along(width, height, side, (x, y)))
@@ -744,7 +744,7 @@ impl NodeShape {
     /// The centre of a border node on `side` of a node of this shape and `width` × `height`, at
     /// `offset` from the side's start, held within its length: where the line through that point
     /// at right angles to the side meets the outline, at the meeting point nearer the side
-    /// (ARCH-border-nodes-ride-sides, *Place*).
+    /// (ARCH-border-nodes-and-companions, *Place*).
     pub(crate) fn on_side(self, width: f64, height: f64, side: Side, offset: f64) -> (f64, f64) {
         let at = held(offset, side_length(width, height, side));
         let inset = self.inset(side, width, height, at);
@@ -760,7 +760,7 @@ impl NodeShape {
     /// `(x, y)` of the outline of a node of this shape and `width` × `height`: the nearest side of
     /// the box whose perpendicular through the point meets the outline there first, ties in the
     /// order top, right, bottom, left; the nearest side of the box where none does, as for a point
-    /// off the outline (ARCH-border-nodes-ride-sides, *Drag*). A point of a notch, which no
+    /// off the outline (ARCH-border-nodes-and-companions, *Drag*). A point of a notch, which no
     /// perpendicular from the top or the bottom reaches, takes the left side.
     pub(crate) fn side_of(self, width: f64, height: f64, x: f64, y: f64) -> (Side, f64) {
         let sides = sides_by_distance(width, height, x, y);
@@ -777,7 +777,7 @@ impl NodeShape {
     }
 
     /// The point of the outline of a node of this shape and `width` × `height` nearest the point
-    /// `(x, y)`, inside the node or outside it (ARCH-border-nodes-ride-sides, *Drag*).
+    /// `(x, y)`, inside the node or outside it (ARCH-border-nodes-and-companions, *Drag*).
     pub(crate) fn nearest(self, width: f64, height: f64, x: f64, y: f64) -> (f64, f64) {
         let (a, b) = (width / 2.0, height / 2.0);
         if a <= 0.0 || b <= 0.0 {
@@ -1653,7 +1653,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_border_node_sits_on_the_outline_at_its_offset_on_the_half_of_its_side() {
-        // Verifies: ARCH-border-nodes-ride-sides
+        // Verifies: ARCH-border-nodes-and-companions
         for shape in NodeShape::ALL {
             for (width, height) in BORDERED {
                 for side in SIDES {
@@ -1681,7 +1681,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_nearest_point_of_the_outline_is_nearer_than_every_point_a_scan_of_it_finds() {
-        // Verifies: ARCH-border-nodes-ride-sides
+        // Verifies: ARCH-border-nodes-and-companions
         let mut far = 0;
         let mut inside = 0;
         for shape in NodeShape::ALL {
@@ -1721,7 +1721,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_point_of_the_outline_leads_back_to_itself_by_its_nearest_side_and_its_offset() {
-        // Verifies: ARCH-border-nodes-ride-sides
+        // Verifies: ARCH-border-nodes-and-companions
         for shape in NodeShape::ALL {
             for (width, height) in BORDERED {
                 let scale = width.max(height);

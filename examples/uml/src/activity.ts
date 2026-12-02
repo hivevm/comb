@@ -5,24 +5,24 @@
 // an accept time event action an hourglass above its time; an object node is a rectangle, a data
 // store and a central buffer the same below «datastore» and «centralBuffer»; a pin is a small
 // rectangle riding its action's border, its name a further border node beside it without an
-// outline (ARCH-border-nodes-ride-sides), and so are a value pin's value and `{stream}` beside a
-// streaming pin; a parameter set is a dashed border node around its pins; an activity parameter
-// node is a rectangle of its name riding the frame's border. An initial node is a filled circle,
-// an activity final a ringed circle, a flow final a crossed circle, a decision and a merge
-// diamonds, a fork and a join bars given a height. An interruptible region is a dashed rounded
-// rectangle that holds nodes, and so are an expansion region, its mode in the corner, and a
-// structured activity node below «structured»; an expansion node is three small rectangles side by
-// side on its region's border; a conditional node and a loop node are dashed rounded rectangles
-// below «conditional» and «loop», divided one above the other into their named clauses, or their
-// setup, test, and body (ARCH-regions-are-container-slots). A connector is an ellipse holding its
-// letter, as wide as the letter makes it high, 90.51, so that it is round: the human chose that
-// for history on 2026-11-19, and the connector takes the same. A control flow and an object flow
-// are edges with an open arrowhead, labelled by their guard and weight; the interrupting edge and
-// the edge of the exception handler are lightning bolts. A comment is a note, anchored by a dashed
-// edge on a node or at the middle of an edge (API-edges-dock-nodes-or-edges). The frame of the
-// activity is divided side by side into its partitions, and a partition may be divided again. The
-// user moves a node between partitions and regions, never out of the frame onto the canvas
-// (API-edits-report-division-moves).
+// outline (ARCH-border-nodes-and-companions), and so are a value pin's value and `{stream}` beside
+// a streaming pin; a parameter set is a dashed border node around its pins; an activity parameter
+// node is a rectangle of its name riding the frame's border. An initial node is a filled circle, an
+// activity final a ringed circle, a flow final a crossed circle, a decision and a merge diamonds, a
+// fork and a join bars given a height. An interruptible region is a dashed rounded rectangle that
+// holds nodes, and so are an expansion region, its mode in the corner, and a structured activity
+// node below «structured»; an expansion node is three small rectangles side by side on its region's
+// border; a conditional node and a loop node are dashed rounded rectangles below «conditional» and
+// «loop», divided one above the other into their named clauses, or their setup, test, and body
+// (ARCH-regions-are-container-slots). A connector is an ellipse holding its letter, as wide as the
+// letter makes it high, 90.51, so that it is round: the human chose that for history on 2026-11-19,
+// and the connector takes the same. A control flow and an object flow are edges with an open
+// arrowhead, labelled by their guard and weight; the interrupting edge and the edge of the
+// exception handler are lightning bolts. A comment is a note, anchored by a dashed edge on a node
+// or at the middle of an edge (API-edges-dock-nodes-or-edges). The frame of the activity is divided
+// side by side into its partitions, and a partition may be divided again. The user moves a node
+// between partitions and regions, never out of the frame onto the canvas
+// (API-edits-report-companion-moves).
 import type {
   BorderNodeData,
   Comb,
@@ -365,9 +365,9 @@ function regionsOf(regions: readonly Region[], divide: Divide): RegionData[] {
 
 /** The border nodes of `node` on the side `place` names: a pin and the node of its name beside
  *  it, or a value pin and the node of its value, each where it stands among `standing` where it
- *  does, with `{stream}` on its other side where it
- *  streams; an expansion node, the middle of three rectangles side by side, each as wide as it;
- *  a parameter set as high as `size` gives it, and an activity parameter node, alone. */
+ *  does, with `{stream}` on its other side where it streams, each beside it riding it; an
+ *  expansion node, the middle of three rectangles side by side, each as wide as it, the outer two
+ *  riding it; a parameter set as high as `size` gives it, and an activity parameter node, alone. */
 function borderNodesOf(
   node: ActivityNode,
   own: Omit<BorderNodeData, "attachedTo" | "side" | "offset">,
@@ -388,13 +388,13 @@ function borderNodesOf(
   const [before, after] = outerBoxesOf(node.id);
   return [
     { ...own, ...at },
-    { ...own, ...at, id: before!, offset: place.offset - own.width },
-    { ...own, ...at, id: after!, offset: place.offset + own.width },
+    { ...own, ...at, id: before!, offset: place.offset - own.width, rides: own.id },
+    { ...own, ...at, id: after!, offset: place.offset + own.width, rides: own.id },
   ];
 }
 
-/** The node of `{stream}` beside the pin `pin`, without an outline, 4 before it on its side where
- *  its name `name` stands after it, else 4 after it. */
+/** The node of `{stream}` beside the pin `pin`, riding it, without an outline, 4 before it on its
+ *  side where its name `name` stands after it, else 4 after it. */
 function streamNodeOf(
   pin: BorderNodeData,
   name: BorderNodeData,
@@ -412,6 +412,7 @@ function streamNodeOf(
     attachedTo: pin.attachedTo,
     side: pin.side,
     offset: name.offset > pin.offset ? pin.offset - reach : pin.offset + reach,
+    rides: pin.id,
   };
 }
 

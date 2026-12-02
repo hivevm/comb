@@ -208,7 +208,7 @@ fn the_corpus_holds_a_case_per_field_the_shell_refuses_by_its_type() {
 
 #[test]
 fn a_node_that_is_no_border_node_and_gives_side_or_offset_is_refused_by_that_field() {
-    // Verifies: API-bridge-gives-height-back, ARCH-border-nodes-ride-sides
+    // Verifies: API-bridge-gives-height-back, ARCH-border-nodes-and-companions
     for (name, field) in [
         ("a node that is no border node and gives side", "side"),
         ("a node that is no border node and gives offset", "offset"),

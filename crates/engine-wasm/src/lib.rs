@@ -464,7 +464,7 @@ pub enum Hit {
 }
 
 /// A resize handle of a selected node, at a corner or the middle of a side
-/// (API-edits-report-division-moves, *Resizing*), as a hit names it and `resizeNode` takes it.
+/// (API-edits-report-companion-moves, *Resizing*), as a hit names it and `resizeNode` takes it.
 #[derive(Tsify, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum ResizeHandle {
@@ -569,7 +569,7 @@ pub struct InnerRect {
 }
 
 /// The box of a node in world coordinates, `x, y` its top-left corner, as `resizeNode` takes the
-/// box it had at the press (API-edits-report-division-moves, *Resizing*).
+/// box it had at the press (API-edits-report-companion-moves, *Resizing*).
 #[derive(Tsify, Deserialize, Clone, Copy, Debug, PartialEq)]
 pub struct NodeBox {
     pub x: f64,
@@ -578,21 +578,26 @@ pub struct NodeBox {
     pub height: f64,
 }
 
-/// Where a border node sits, as `borderOf` hands it back (ARCH-border-nodes-ride-sides): the slot
-/// of the node it rides, its side, and its offset along that side.
-#[derive(Tsify, Serialize, Clone, Copy, Debug, PartialEq)]
+/// Where a border node sits, as `borderOf` hands it back (ARCH-border-nodes-and-companions): the
+/// slot of the node it rides, its side, and its offset along that side; and the slots of the
+/// companions that ride it, in the order they ride it (ARCH-border-nodes-and-companions,
+/// *Companion*).
+#[derive(Tsify, Serialize, Clone, Debug, PartialEq)]
 pub struct BorderPlace {
     pub on: u32,
     pub side: Side,
     pub offset: f64,
+    pub companions: Vec<u32>,
 }
 
-/// The side and the offset a border node slid to, as `slide` hands them back
-/// (ARCH-border-nodes-ride-sides, *Drag*).
-#[derive(Tsify, Serialize, Clone, Copy, Debug, PartialEq)]
+/// The side and the offset a border node slid to, and the slots of the companions it took along
+/// whose side or offset changed, as `slide` hands them back (ARCH-border-nodes-and-companions,
+/// *Drag*, *Leader moves*).
+#[derive(Tsify, Serialize, Clone, Debug, PartialEq)]
 pub struct SidePlace {
     pub side: Side,
     pub offset: f64,
+    pub moved: Vec<u32>,
 }
 
 /// A point in world coordinates, as `labelPoint` hands back the point of an edge label.
@@ -880,8 +885,9 @@ impl Engine {
     /// per border node the slot it is attached to, its side, and its offset, per node which of its
     /// `x`, `y`, `container`, `side`, and `offset` it gives, with the identifier the first border
     /// node attached to no node names
-    /// (ARCH-border-nodes-ride-sides), the content as the columns of `ContentColumns`, a byte per
-    /// row saying whether it is a separator among them, its texts
+    /// (ARCH-border-nodes-and-companions), per node whether it names a leader by `rides` and that
+    /// leader's slot (ARCH-border-nodes-and-companions), the content as the columns of
+    /// `ContentColumns`, a byte per row saying whether it is a separator among them, its texts
     /// in pieces as the identifiers are,
     /// with per text whether it is a text, and the first value the shell refused by its type, the
     /// index of its node, the code of its `NodeField`, and for a shape of content its row and
@@ -942,6 +948,8 @@ impl Engine {
         offset: &[f64],
         given: &[u8],
         attached_missing: Option<String>,
+        has_rides: &[u8],
+        rides: &[u32],
         row_bounds: Vec<u32>,
         element_bounds: Vec<u32>,
         separators: Vec<u8>,
@@ -1085,6 +1093,8 @@ impl Engine {
             offset,
             given,
             attached_missing: attached_missing.as_deref(),
+            has_rides,
+            rides,
             content: content.view(),
             refused,
         };
@@ -1176,18 +1186,21 @@ impl Engine {
     /// hit above every other node of its kind, and returns the slot the engine chose for it: the
     /// free slot freed last, or a new one after the highest (ARCH-engine-edits-nested-graph). A
     /// border node rides the node in the slot `attached`, which the shell resolved from its
-    /// `attachedTo`, or names none (ARCH-border-nodes-ride-sides). A refused node leaves the graph
-    /// as it was.
+    /// `attachedTo`, or names none (ARCH-border-nodes-and-companions), and a companion the border
+    /// node in the slot `rides`, which the shell resolved from its `rides`, `u32::MAX` for an
+    /// identifier the graph does not hold (ARCH-border-nodes-and-companions). A refused node leaves
+    /// the graph as it was.
     #[wasm_bindgen(js_name = addNode)]
     pub fn add_node(
         &mut self,
         node: Ts<NodeInput>,
         container: Option<u32>,
         attached: Option<u32>,
+        rides: Option<u32>,
     ) -> Result<u32, GraphDataProblem> {
         trap::spring();
         let node = node.to_rust().map_err(unshaped)?;
-        self.add(&node, (container, attached))
+        self.add(&node, (container, attached, rides))
     }
 
     /// The height, in world units, the content of the node `heightOf` hands over lays out to at
@@ -1360,9 +1373,10 @@ impl Engine {
     }
 
     /// Puts the node in `slot` at the world position `(x, y)`, everything it holds with it: a drag
-    /// taken back puts the node exactly where it lay at the press (API-edits-report-division-moves,
-    /// *Vetoes*). A slot that holds no node throws a `SlotError`, and a point that is not finite a
-    /// `NumberError` `nonFinitePoint`; either way nothing moves.
+    /// taken back puts the node exactly where it lay at the press
+    /// (API-edits-report-companion-moves, *Vetoes*). A slot that holds no node throws a
+    /// `SlotError`, and a point that is not finite a `NumberError` `nonFinitePoint`; either way
+    /// nothing moves.
     pub fn place(&mut self, slot: u32, x: f64, y: f64) -> Result<(), CallRefusal> {
         trap::spring();
         self.graph.place(slot, x, y).map_err(|error| match error {
@@ -1372,7 +1386,7 @@ impl Engine {
     }
 
     /// Resizes the node in `slot`, whose box was `from` at the press, by a
-    /// drag of `handle` by `(dx, dy)` world units (API-edits-report-division-moves, *Resizing*):
+    /// drag of `handle` by `(dx, dy)` world units (API-edits-report-companion-moves, *Resizing*):
     /// the sides the handle pulls move by the drag, never so far that the node is less than 8
     /// world units a side, lower than its content needs, an actor and an hourglass their drawing
     /// and their content at the new width, or leaves out a box of the nodes that lie directly in
@@ -1507,7 +1521,7 @@ impl Engine {
 
     /// Where the border node in `slot` sits: the slot of the node it rides, its side, and its
     /// offset along that side as the engine keeps it, held within the side's length when it was
-    /// given; none for a slot that holds no border node (ARCH-border-nodes-ride-sides).
+    /// given; none for a slot that holds no border node (ARCH-border-nodes-and-companions).
     #[wasm_bindgen(js_name = borderOf)]
     pub fn border_of(&self, slot: u32) -> Result<Option<Ts<BorderPlace>>, CallRefusal> {
         trap::spring();
@@ -1515,18 +1529,28 @@ impl Engine {
     }
 
     /// Slides the border node in `slot` to the point of its node's outline nearest the world point
-    /// `(x, y)`, onto the side of the box nearest that point, and returns its side and its offset
-    /// (ARCH-border-nodes-ride-sides, *Drag*). A slot that holds no
-    /// border node throws a `SlotError`, and a point that is not finite a `NumberError`
-    /// `nonFinitePoint`; either way nothing moves.
-    pub fn slide(&mut self, slot: u32, x: f64, y: f64) -> Result<Ts<SidePlace>, CallRefusal> {
+    /// `(x, y)`, onto the side of the box nearest that point, takes each of its companions to that
+    /// side at its offset plus the companion's difference in `gaps`, held within the side's
+    /// length, and returns its side, its offset, and the companions whose place changed
+    /// (ARCH-border-nodes-and-companions, *Drag*, *Leader moves*). `gaps` holds the difference
+    /// between each companion's offset and the leader's, in the order `borderOf` lists the
+    /// companions, as a drag read them at its press; a companion past its end keeps the difference
+    /// it has. A slot that holds no border node throws a `SlotError`, and a point or a difference
+    /// that is not finite a `NumberError` `nonFinitePoint`; either way nothing moves.
+    pub fn slide(
+        &mut self,
+        slot: u32,
+        x: f64,
+        y: f64,
+        gaps: &[f64],
+    ) -> Result<Ts<SidePlace>, CallRefusal> {
         trap::spring();
-        handed(&self.slid(slot, x, y)?)
+        handed(&self.slid(slot, x, y, gaps)?)
     }
 
     /// The slot of the container a drop of the node in `dragged` at the world point `(x, y)` lands
     /// in: of the containers whose outline holds the point, neither the node nor one it holds at
-    /// any depth, the topmost; none for the canvas (API-edits-report-division-moves, *Vetoes*). A
+    /// any depth, the topmost; none for the canvas (API-edits-report-companion-moves, *Vetoes*). A
     /// slot that holds no node throws a `SlotError`, and a point that is not finite a
     /// `NumberError` `nonFinitePoint`.
     #[wasm_bindgen(js_name = containerAt)]
@@ -1763,7 +1787,7 @@ impl Engine {
     fn add(
         &mut self,
         node: &NodeInput,
-        nest: (Option<u32>, Option<u32>),
+        nest: (Option<u32>, Option<u32>, Option<u32>),
     ) -> Result<u32, GraphDataProblem> {
         let units = self.content.units();
         let added = add_node_to(&mut self.graph, node, nest, &self.fonts, units)?;
@@ -1962,16 +1986,19 @@ impl Engine {
             on: place.on,
             side: place.side.into(),
             offset: place.offset,
+            companions: self.graph.companions(slot).to_vec(),
         })
     }
 
-    /// `slide` of the border node in `slot` towards the world point `(x, y)`, as it hands it back.
-    fn slid(&mut self, slot: u32, x: f64, y: f64) -> Result<SidePlace, CallRefusal> {
+    /// `slide` of the border node in `slot` towards the world point `(x, y)`, its companions at
+    /// `gaps`, as it hands it back.
+    fn slid(&mut self, slot: u32, x: f64, y: f64, gaps: &[f64]) -> Result<SidePlace, CallRefusal> {
         let point = checked_point(x, y)?;
-        match self.graph.slide(slot, point) {
-            Ok(place) => Ok(SidePlace {
-                side: place.side.into(),
-                offset: place.offset,
+        match self.graph.slide_kept(slot, point, gaps) {
+            Ok(slid) => Ok(SidePlace {
+                side: slid.place.side.into(),
+                offset: slid.place.offset,
+                moved: slid.moved,
             }),
             Err(AttachError::Slot(error)) => Err(error.into()),
             Err(AttachError::NotBorder { slot }) => Err(GraphSlotError::NoNode { slot }.into()),
@@ -2918,7 +2945,7 @@ pub(crate) mod tests {
             let from = [0.0, 0.0, 300.0, 200.0];
             let resized = engine.resize(slot, Handle::Right, &NodeBox::of(from), [10.0, 0.0]);
             assert_eq!(resized, Err(no_node(slot)));
-            assert_eq!(engine.slid(slot, 600.0, 0.0), Err(no_node(slot)));
+            assert_eq!(engine.slid(slot, 600.0, 0.0, &[]), Err(no_node(slot)));
             let updated = engine.update_with(slot, "c", &patch, &[]);
             assert_eq!(updated, Err(no_node(slot)));
             let moved = engine.move_line(slot, 50.0);
@@ -2956,7 +2983,7 @@ pub(crate) mod tests {
     #[test]
     fn a_node_into_or_onto_a_freed_node_is_refused_as_into_or_onto_one_beyond_the_graph() {
         // Verifies: ARCH-engine-edits-nested-graph
-        type Nest = fn(u32) -> (Option<u32>, Option<u32>);
+        type Nest = fn(u32) -> (Option<u32>, Option<u32>, Option<u32>);
         let (mut engine, data) = freed();
         // A border node of c, which went.
         let mut pin = batch(&[("p", 0.0, 0.0)], &[]).nodes.remove(0);
@@ -2966,8 +2993,8 @@ pub(crate) mod tests {
         pin.side = Some(Side::Right).into();
         pin.offset = Some(10.0).into();
         let nests: [(&NodeInput, u32, Nest); 2] = [
-            (&data.nodes[0], 4, |s| (Some(s), None)),
-            (&pin, 2, |s| (None, Some(s))),
+            (&data.nodes[0], 4, |s| (Some(s), None, None)),
+            (&pin, 2, |s| (None, Some(s), None)),
         ];
         for (node, freed, nest) in nests {
             let beyond = engine.add(node, nest(99)).unwrap_err();
@@ -4399,7 +4426,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_font_whose_region_moves_a_node_whose_border_node_then_passes_the_limit_is_refused() {
-        // Verifies: ARCH-one-workspace-per-example, ARCH-border-nodes-ride-sides
+        // Verifies: ARCH-one-workspace-per-example, ARCH-border-nodes-and-companions
         // Verifies: REN-node-content-and-outline-hits
         use comb_engine::geometry::WORLD_LIMIT;
         use graph_data::tests::added;

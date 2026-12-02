@@ -1,6 +1,6 @@
 // The edits of the graph: every method of `Comb` that changes it, and the user's connection and
 // deletion, each run through `edit`, which holds their order (Q-7,
-// API-edits-report-division-moves, ARCH-one-workspace-per-example); and `heightOf`, which reads
+// API-edits-report-companion-moves, ARCH-one-workspace-per-example); and `heightOf`, which reads
 // and checks as `addNode` does and changes nothing (REN-node-content-and-outline-hits). Refuse once
 // the engine is lost; read the host's input once, whole, into plain data; refuse what the store's
 // map shows, as it stands after the read, since a getter of the input is the host's code and may
@@ -9,7 +9,7 @@
 // and record the change, by whom it names. The user's edits come after the host application's veto,
 // asked here for each, the connection, the deletion, and the move into a container, and a veto
 // during whose call the store records a change, which Comb tells to `onChange`, ends its gesture
-// with nothing done (API-edits-report-division-moves).
+// with nothing done (API-edits-report-companion-moves).
 import {
   NO_SLOT,
   refuseIfLost,
@@ -212,7 +212,8 @@ function updateNode({ store, bridge, limits }: Editing, id: string, patch: unkno
       const divides = "regions" in plain || "divide" in plain;
       const old = divides ? [...bridge.regionsOf(slot)] : [];
       const kept = divides ? keptOf(plain.regions, old, state) : new Uint32Array();
-      return { slot, plain, old, kept, held: divides ? heldIn(id, old, state) : [] };
+      const held = divides ? heldIn(id, old, state) : [];
+      return { slot, plain, old, kept, held, companions: companionsOf(bridge, state, slot) };
     },
     idUnits(plain, state) {
       const old = [...bridge.regionsOf(state.slots.get(id)!)];
@@ -220,7 +221,7 @@ function updateNode({ store, bridge, limits }: Editing, id: string, patch: unkno
       return state.idUnits - before + idsIn(plain.regions).reduce((n, i) => n + i.length, 0);
     },
     engine: ({ slot, plain, kept }) => bridge.updateNode(slot, id, plain, kept),
-    record: (state, { slot, plain, old, held }, removal) => {
+    record: (state, { slot, plain, old, held, companions }, removal) => {
       const divided = old.length > 0 || "regions" in plain || "divide" in plain;
       // What went with a region the patch left out goes as the host's removal, before the change
       // of the node (ARCH-regions-are-container-slots, *Removing a region*).
@@ -233,10 +234,35 @@ function updateNode({ store, bridge, limits }: Editing, id: string, patch: unkno
       // What the division moved into another region, where the engine put it, the host's move.
       for (const { node, into } of movedBy(bridge, store.getState(), held))
         store.getState().nodeMoved(node, into, "host");
+      tellCompanions(store, bridge, companions);
       // The regions moved, or a border node, which a query the scene keeps does not survive.
       if (divided || "side" in plain || "offset" in plain) store.getState().positionsMoved();
     },
   });
+}
+
+/** The companions of the border node in `slot`, each with its slot, its identifier, and its place
+ *  before an edit, in their order; none for a node that leads none
+ *  (ARCH-border-nodes-and-companions). */
+function companionsOf(bridge: Bridge, state: GraphState, slot: number) {
+  return [...(bridge.borderOf(slot)?.companions ?? [])].map((at) => {
+    const { side, offset } = bridge.borderOf(at)!;
+    return { slot: at, id: state.nodes[at]!.id, side, offset };
+  });
+}
+
+/** Tells, as the host's move, each of `companions`, read before an edit, whose side or offset the
+ *  leader's new place changed, in their order (API-edits-report-companion-moves). */
+function tellCompanions(
+  store: Editing["store"],
+  bridge: Bridge,
+  companions: ReturnType<typeof companionsOf>,
+): void {
+  for (const { slot, id, side, offset } of companions) {
+    const now = bridge.borderOf(slot);
+    if (now && (now.side !== side || now.offset !== offset))
+      store.getState().nodeMoved(id, null, "host");
+  }
 }
 
 /** How the patch `plain` divided the node in `slot` anew, which held the regions in `old`: in
@@ -323,7 +349,7 @@ function keptOf(regions: unknown, old: readonly number[], state: GraphState): Ui
 /** The slot of the container the node `snapshot` names in the map of `state`, `NO_SLOT` where
  *  the map holds no such identifier, or none on the canvas. The bridge crate refuses a container
  *  by the one rule a load refuses it by, `NO_SLOT` as no node of the graph
- *  (API-edits-report-division-moves), and a container that is no string by its field. */
+ *  (API-edits-report-companion-moves), and a container that is no string by its field. */
 function containerSlotOf(snapshot: unknown, state: GraphState): number | undefined {
   const { container } = snapshot as { container?: unknown };
   if (typeof container !== "string") return undefined;
@@ -332,7 +358,7 @@ function containerSlotOf(snapshot: unknown, state: GraphState): number | undefin
 
 /** The slot of the node the border node `snapshot` names by its `attachedTo` in the map of
  *  `state`, or none where it names none; refuses one the graph does not hold, a region among
- *  them, as `missingNode`, as an edge's end is (ARCH-border-nodes-ride-sides). An `attachedTo`
+ *  them, as `missingNode`, as an edge's end is (ARCH-border-nodes-and-companions). An `attachedTo`
  *  that is no string the bridge refuses by its field. */
 function attachedOf(snapshot: unknown, state: GraphState): number | undefined {
   const { id, attachedTo } = snapshot as { id?: unknown; attachedTo?: unknown };
@@ -341,6 +367,16 @@ function attachedOf(snapshot: unknown, state: GraphState): number | undefined {
   if (slot !== undefined) return slot;
   const borderNode = typeof id === "string" ? id : "";
   throw new GraphDataError({ kind: "missingNode", borderNode, node: attachedTo });
+}
+
+/** The slot of the leader the companion `snapshot` names by its `rides` in the map of `state`,
+ *  `NO_SLOT` where the map holds no node of it, a region among them, or none where it names none.
+ *  The bridge crate refuses a leader it may not ride, `NO_SLOT` among them, as `invalidAttachment`
+ *  by `rides`, and a `rides` that is no string by its field (ARCH-border-nodes-and-companions). */
+function ridesOf(snapshot: unknown, state: GraphState): number | undefined {
+  const { rides } = snapshot as { rides?: unknown };
+  if (typeof rides !== "string") return undefined;
+  return nodeSlotOf(state, rides) ?? NO_SLOT;
 }
 
 /** `addNode`: an identifier the map holds already refused; the bridge refuses a container that
@@ -357,10 +393,12 @@ function addNode({ store, bridge, limits }: Editing, node: unknown): void {
         if (typeof named === "string" && state.slots.has(named))
           throw new GraphDataError({ kind: "duplicateNode", node: named });
       const attached = attachedOf(plain.snapshot, state);
-      return { ...plain, container: containerSlotOf(plain.snapshot, state), attached };
+      const rides = ridesOf(plain.snapshot, state);
+      return { ...plain, container: containerSlotOf(plain.snapshot, state), attached, rides };
     },
     idUnits: (plain, state) => state.idUnits + plain.idUnits,
-    engine: ({ snapshot, container, attached }) => bridge.addNode(snapshot, container, attached),
+    engine: ({ snapshot, container, attached, rides }) =>
+      bridge.addNode(snapshot, container, attached, rides),
     // The bridge took the node, so each field holds a value of its type.
     record: (state, { snapshot }, slot) => {
       const regions = [...bridge.regionsOf(slot)];
@@ -510,7 +548,7 @@ function removeEdges({ store, bridge, limits }: Editing, ids: unknown, by: By): 
 }
 
 /** The host application's vetoes of the user's connection, deletion, and move into a container
- *  (API-edits-report-division-moves). */
+ *  (API-edits-report-companion-moves). */
 export interface Vetoes {
   readonly canConnect?: ((proposal: Proposal) => unknown) | undefined;
   readonly canDelete?: ((deletion: Deletion) => unknown) | undefined;
@@ -519,7 +557,7 @@ export interface Vetoes {
 
 /** What the veto `ask` answers, or `undefined` where the store recorded a change of the graph
  *  during its call, a change Comb tells to `onChange`: its answer was given about a graph that is
- *  gone, so the gesture ends with nothing done, and no error (API-edits-report-division-moves).
+ *  gone, so the gesture ends with nothing done, and no error (API-edits-report-companion-moves).
  *  An error it throws is
  *  thrown on. */
 function answerOf(store: GraphStore, ask: () => unknown): unknown {
@@ -531,7 +569,7 @@ function answerOf(store: GraphStore, ask: () => unknown): unknown {
 /** The user's move of a node into a container, or onto the canvas, after the host application's
  *  `canMoveInto`, without which it is allowed: the engine puts the node there at the world
  *  position it has, and the store records `nodeMoved` with its container
- *  (API-edits-report-division-moves). */
+ *  (API-edits-report-companion-moves). */
 function moveIntoOf({ store, bridge }: Editing, canMoveInto: Vetoes["canMoveInto"]): MoveInto {
   return ({ node, container }) => {
     if (canMoveInto && answerOf(store, () => canMoveInto({ node, container })) !== true)

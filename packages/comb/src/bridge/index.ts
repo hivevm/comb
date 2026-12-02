@@ -285,18 +285,22 @@ export interface Bridge {
   /** Checks `node` as a load checks a node and adds it into the container in the slot
    *  `container`, which `api` resolved, at its position relative to it, or onto the canvas for
    *  none, drawn and hit above every other node of its kind, and returns the slot the engine chose
-   *  for it (ARCH-engine-edits-nested-graph). Throws a `GraphDataProblem`, the graph as it was. */
-  addNode(node: NodeSnapshot, container?: number, attached?: number): number;
-  /** Where the border node in `slot` sits: the slot of the node it rides, its side, and its
-   *  offset as the engine keeps it; none for a slot that holds no border node
-   *  (ARCH-border-nodes-ride-sides). */
+   *  for it (ARCH-engine-edits-nested-graph). A border node rides the node in the slot `attached`
+   *  and a companion the leader in the slot `rides`, `NO_SLOT` for one the graph does not hold
+   *  (ARCH-border-nodes-and-companions). Throws a `GraphDataProblem`, the graph as it was. */
+  addNode(node: NodeSnapshot, container?: number, attached?: number, rides?: number): number;
+  /** Where the border node in `slot` sits: the slot of the node it rides, its side, its offset
+   *  as the engine keeps it, and the slots of its companions; none for a slot that holds no
+   *  border node (ARCH-border-nodes-and-companions). */
   borderOf(slot: number): BorderPlace | undefined;
   /** Slides the border node in `slot` to the point of its node's outline nearest the world point
-   *  `(x, y)`, onto the side of the box nearest it, and returns its side and offset
-   *  (ARCH-border-nodes-ride-sides, *Drag*). Throws a `SlotError` where `slot` holds no border
-   *  node, and a `NumberError` `nonFinitePoint` for a point that is not finite, before anything
-   *  moves. */
-  slide(slot: number, x: number, y: number): SidePlace;
+   *  `(x, y)`, onto the side of the box nearest it, takes each companion to that side at its
+   *  difference of offsets in `gaps`, in the order `borderOf` lists them, and returns its side,
+   *  its offset, and the companions whose place changed (ARCH-border-nodes-and-companions,
+   *  *Drag*, *Leader moves*). A companion past the end of `gaps` keeps the difference it has.
+   *  Throws a `SlotError` where `slot` holds no border node, and a `NumberError`
+   *  `nonFinitePoint` for a point or a difference that is not finite, before anything moves. */
+  slide(slot: number, x: number, y: number, gaps?: Float64Array): SidePlace;
   /** The height, in world units, the content of `node` lays out to at its width, checked as
    *  `addNode` checks a node and added to nothing; `api` names it `""` and puts it at the origin
    *  (REN-node-content-and-outline-hits). Throws a `GraphDataProblem`. */
@@ -413,13 +417,13 @@ export interface Bridge {
   translate(slots: Uint32Array, dx: number, dy: number): void;
   /** Puts the node in `slot` at the world position `(x, y)`, everything it holds with it, as
    *  `translate` moves them: a drag taken back puts the node exactly where it lay at the press
-   *  (API-edits-report-division-moves). Throws a `SlotError`, and a `NumberError`
+   *  (API-edits-report-companion-moves). Throws a `SlotError`, and a `NumberError`
    *  `nonFinitePoint` for a point that is not finite, before anything moves
    *  (API-shell-mistake-refused-as-shells). */
   place(slot: number, x: number, y: number): void;
   /** The slot of the container a drop of the node in `dragged` at the world point `(x, y)` lands
    *  in: of the containers whose outline holds the point, neither the node nor one it holds at
-   *  any depth, the topmost; none for the canvas (API-edits-report-division-moves). Throws a
+   *  any depth, the topmost; none for the canvas (API-edits-report-companion-moves). Throws a
    *  `SlotError`, and a `NumberError` `nonFinitePoint` for a point that is not finite. */
   containerAt(x: number, y: number, dragged: number): number | undefined;
   /** Puts the node in `slot` into the container in the slot `container`, or onto the canvas for
@@ -472,7 +476,7 @@ export interface Bridge {
   /** Resizes the node in `slot`, whose box was `from` at the press, by a
    *  drag of `handle` by `(dx, dy)` world units, never smaller than 8 a side, than its content, or
    *  than the boxes of the nodes that lie directly in it; what it holds keeps its world position
-   *  (API-edits-report-division-moves). Throws a `SlotError`, and a `NumberError`
+   *  (API-edits-report-companion-moves). Throws a `SlotError`, and a `NumberError`
    *  `nonFinitePoint` for a box or a drag that is not finite, before anything changes. */
   resizeNode(slot: number, handle: ResizeHandle, from: NodeBox, dx: number, dy: number): void;
   /** The height the node in `slot` is given, by its data, a patch, or a resize, none where it is
@@ -718,6 +722,8 @@ function nodeValues(nodes: NodeColumns) {
     nodes.offset,
     nodes.given,
     nodes.attachedMissing,
+    nodes.hasRides,
+    nodes.rides,
     c.rowBounds,
     c.elementBounds,
     c.separators,
@@ -902,11 +908,14 @@ function removalCalls(
   };
 }
 
-/** The calls of border nodes (ARCH-border-nodes-ride-sides), each side by its name. */
+/** The differences of no companion, which a slide of a border node without a press keeps. */
+const NO_GAPS = new Float64Array(0);
+
+/** The calls of border nodes (ARCH-border-nodes-and-companions), each side by its name. */
 function borderCalls(engine: Engine): Pick<Bridge, "borderOf" | "slide"> {
   return {
     borderOf: (slot) => engine.borderOf(slot),
-    slide: (slot, x, y) => engine.slide(slot, x, y),
+    slide: (slot, x, y, gaps = NO_GAPS) => engine.slide(slot, x, y, gaps),
   };
 }
 
@@ -926,7 +935,7 @@ function engineBridge(memory: WebAssembly.Memory): Bridge {
   const { u32, f32 } = viewsOn(memory);
   return {
     loadGraph: (snapshot) => load(engine, snapshot),
-    addNode: (node, container, attached) => engine.addNode(node, container, attached),
+    addNode: (node, container, attached, rides) => engine.addNode(node, container, attached, rides),
     ...borderCalls(engine),
     heightOf: (node) => engine.heightOf(node),
     ...regionCalls(engine),

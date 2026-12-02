@@ -1,7 +1,7 @@
 // What `onChange` delivers, what the vetoes are asked, and what `onSelectionChange` tells: the
 // fields `nodeUpdated` reads, and, for every kind of change and for the selection, that no object
 // or array handed to the host application is one the store keeps
-// (API-edits-report-division-moves, *Delivery*; the convention *Hand the host copies*); and that
+// (API-edits-report-companion-moves, *Delivery*; the convention *Hand the host copies*); and that
 // a copy `applyChange` keeps from those changes alone follows the graph Comb holds
 // (API-export-apply-change).
 import { beforeAll, expect, test } from "bun:test";
@@ -44,7 +44,7 @@ const keys: { readonly [K in keyof Required<NodePatch>]: K } = {
 };
 
 test("the delivery of nodeUpdated names for each field of a patch where it reads it, once", () => {
-  // Verifies: API-edits-report-division-moves
+  // Verifies: API-edits-report-companion-moves
   expect(Object.keys(NODE_PATCH_READS).sort()).toEqual(Object.keys(keys).sort());
 });
 
@@ -93,10 +93,13 @@ const nodesMAndB = (): NodeData[] => [
     content: [],
     outline: [1, 1],
   },
+  // A companion of b, which goes with it (ARCH-border-nodes-and-companions).
+  { id: "bc", attachedTo: "m", side: "top", offset: 30, rides: "b", width: 12, content: [] },
 ];
 
 /** A graph that holds an object of every sort a change can tell: dashed outlines, a container
- *  divided into regions, one of them divided again, a border node, a node in a region and one,
+ *  divided into regions, one of them divided again, a border node and its companion, a node in a
+ *  region and one,
  *  `o`, in an inner region, which a drag of a line before it moves, content with a metric and a
  *  progress bar, an edge with a dash and a label, and an edge that ends on that edge. Each node
  *  is given a height, so that a copy of the host's holds it as the engine does. */
@@ -396,10 +399,12 @@ const DRIVES: { readonly [K in GraphChange["kind"]]: readonly [Drive, ...Drive[]
     ({ user }) => user.moveInto({ node: "n", container: null }),
     ({ user }) => user.moveInto({ node: "m", container: "r2a" }),
     ({ store }) => store.getState().nodeMoved("b", null),
-    // A border node dragged along to another side, as the drag of a border node moves it.
+    // A border node dragged along to another side, as the drag of a border node moves it, its
+    // companion with it, each told.
     ({ store, bridge }) => {
-      bridge.slide(store.getState().slots.get("b")!, 700, 30);
+      const { moved } = bridge.slide(store.getState().slots.get("b")!, 700, 30);
       store.getState().nodeMoved("b", null);
+      for (const slot of moved) store.getState().nodeMoved(store.getState().nodes[slot]!.id, null);
     },
   ],
   nodeResized: [
@@ -496,7 +501,7 @@ const HEAVY = 30_000;
 test(
   "no change onChange delivers, no veto's arguments, and no selection onSelectionChange tells hold an object or array the store keeps",
   () => {
-    // Verifies: API-edits-report-division-moves
+    // Verifies: API-edits-report-companion-moves
     const unmade: string[] = [];
     const found: string[] = [];
     const vetoesAsked = new Set<string>();
@@ -518,7 +523,7 @@ test(
 );
 
 test("a listener of onSelectionChange that writes into what it hears changes neither the store's selection nor a later one", () => {
-  // Verifies: API-edits-report-division-moves
+  // Verifies: API-edits-report-companion-moves
   const { store, bridge, context } = comb();
   const listeners = listenersOf(store, bridge);
   const heard: Selection[] = [];
@@ -544,7 +549,7 @@ test("a listener of onSelectionChange that writes into what it hears changes nei
 });
 
 test("onSelectionChange tells every listener of a selection one copy of it, never the store's object, and null once it is cleared", () => {
-  // Verifies: API-edits-report-division-moves
+  // Verifies: API-edits-report-companion-moves
   const { store, bridge } = comb();
   const listeners = listenersOf(store, bridge);
   const first: Readonly<Selection>[] = [];
@@ -669,7 +674,7 @@ test("a content patch of a node given a height tells the height the engine holds
 
 test("a resize released on the box it began at gives the node back the height it was given at the press, so that a later edit changes nothing the host is not told", () => {
   // Verifies: API-bridge-gives-height-back
-  // Verifies: API-edits-report-division-moves, API-export-apply-change
+  // Verifies: API-edits-report-companion-moves, API-export-apply-change
   const { host, store, bridge, context, copy, told } = comb();
   // `v` given no height, `g` given one below what its content needs; each with a twin never
   // resized.

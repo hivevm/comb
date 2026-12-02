@@ -1,6 +1,6 @@
 # API-edits-report-companion-moves: Comb applies edits at once, reports every change through one listener as a typed change, and lets the host application refuse a user's connection, deletion, or move into a container, a veto during whose call Comb tells a change ending the gesture with nothing done, and tells each node a division moves out of the node it divides and each companion its leader's move takes along
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-12-01
 - **Deciders:** Markus Brigl
 - **Applies to:** `CombOptions` and the `Comb` interface in `packages/comb/src/api/`, the change types `comb` exports, the store's actions in `packages/comb/src/store/`, the gestures of `packages/comb/src/interaction/` that change the graph, and the fields of `NodeData` for containers, regions, border nodes, companions, and resizing
@@ -157,8 +157,9 @@ Comb told no change of the graph during the veto's call.
   - A change of a leader's place moves its companions
     ([ARCH-border-nodes-and-companions](ARCH-border-nodes-and-companions.md)).
     Comb delivers a `nodeMoved` for each companion whose side or offset changed, with the `by` of
-    the change that moved its leader. It comes after the leader's `nodeMoved`, `nodeUpdated`, or
-    `nodeResized`, in the order of the companions in the graph.
+    the change that moved its leader. It comes after the leader's `nodeMoved` or `nodeUpdated`,
+    in the order of the companions in the graph. A resize moves no leader and tells no companion,
+    as the human decided on 2026-12-02.
   - `nodeResized`: the node's new position, relative to its container, and size; `moved` lists
     `{ id, x, y }` for each node the node holds whose position relative to it changed, since a
     resize at the left or the top keeps the content's world position; `regions` lists

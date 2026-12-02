@@ -2,7 +2,7 @@
 // state diagram's point and an activity diagram's pin each come with a node of its name on the
 // same side, without an outline, its name one row of body text, the role a name beside a node takes
 // where its node shows no title, written here rather than read from the example.
-// Verifies: G-20, ARCH-border-nodes-ride-sides
+// Verifies: G-20, ARCH-border-nodes-and-companions
 import { expect, test } from "bun:test";
 import type { Comb } from "comb";
 import { nodesOf as activityNodesOf } from "./activity";
@@ -26,12 +26,13 @@ for (const [what, nodes] of [
     activityNodesOf({ id: "p", kind: "input-pin", name: "resume" }, PLACE, heightOf),
   ],
 ] as const)
-  test(`${what}'s name is a node beside it of one row of body text, without an outline`, () => {
+  test(`${what}'s name is a node beside it riding it, of one row of body text, without an outline`, () => {
     const name = nodes.find(({ id }) => id === "p-name");
     expect(name).toMatchObject({
       attachedTo: "owner",
       side: "left",
       outline: "none",
+      rides: "p",
       content: [[{ kind: "text", role: "body", text: "resume" }]],
     });
   });

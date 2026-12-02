@@ -1,6 +1,6 @@
 # ARCH-border-nodes-and-companions: A border node sits on a side of the node it is attached to, at an offset along that side, and moves with it, and a companion moves with the border node it rides
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-12-01
 - **Deciders:** Markus Brigl
 - **Applies to:** border nodes and companions in `crates/engine/src/graph.rs`, `crates/engine/src/shape.rs`, `crates/engine-wasm/`, and `packages/comb/src/store/`, their drawing in `packages/comb/src/render/`, and their drag in `packages/comb/src/interaction/`
@@ -80,7 +80,9 @@ with that node, and with the border node it rides where it is a companion.
    - The companion lies on its leader's side.
    - The engine refuses a load, an addition, or an update that breaks one of these.
 9. **Leader moves.** A change of a leader's place moves each of its companions in the same call.
-   - This holds for a drag, an update of the leader's side or offset, and a resize.
+   - This holds for a drag and an update of the leader's side or offset.
+   - A resize changes no leader's place. It holds a companion's offset within the side's length as
+     clause 3 holds any, and the stored offset stays, as the human decided on 2026-12-02.
    - Each companion takes its leader's new side.
    - Each companion keeps the difference between its offset and its leader's offset that it had
      before the change.

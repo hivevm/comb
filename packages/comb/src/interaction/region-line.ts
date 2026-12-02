@@ -7,7 +7,7 @@
 // drag changed in size, as the engine holds it, and which nodes in them it moved relative to their
 // region, unless it changed none. Comb still tells a region's changed size after a drag whose
 // line or box ends where it began. Each region the drag changed then holds the extent it ended at
-// (API-edits-report-division-moves).
+// (API-edits-report-companion-moves).
 import type { Hit } from "../bridge";
 import type { GraphState } from "../store";
 import { drag, takenOf } from "./drag";

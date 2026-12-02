@@ -33,7 +33,7 @@ pub(super) struct Nodes<'a> {
     /// How each node's outline is drawn, as the engine keeps it (REN-node-shapes-cover-uml).
     pub(super) outlines: Vec<Outline>,
     /// The height each node's data gives, as the engine keeps it, or none, and whether the user
-    /// may resize it (API-edits-report-division-moves).
+    /// may resize it (API-edits-report-companion-moves).
     pub(super) given: Vec<Option<f32>>,
     pub(super) resizable: Vec<bool>,
     /// The rows and padding of each node's content, as the engine takes them (`content_of`): it
@@ -208,7 +208,7 @@ pub(crate) fn content_fits_shape(
 
 /// The bit of each field of a node in its byte of the column `given` of a load
 /// (API-bridge-gives-height-back, *Codes*), set where the node gives that field, which the
-/// shell writes by name (ARCH-border-nodes-ride-sides).
+/// shell writes by name (ARCH-border-nodes-and-companions).
 #[wasm_bindgen]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GivenBit {
@@ -244,10 +244,10 @@ impl GivenBit {
     };
 }
 
-/// What a node's data gives that the rule of its attachment reads (ARCH-border-nodes-ride-sides):
-/// whether it gives `x`, `y`, `container`, `side`, and `offset` at all, of any type; whether it
-/// marks the node a container; whether it divides it into regions, as `divided` finds; and
-/// whether it makes it resizable.
+/// What a node's data gives that the rule of its attachment reads
+/// (ARCH-border-nodes-and-companions): whether it gives `x`, `y`, `container`, `side`, and `offset`
+/// at all, of any type; whether it marks the node a container; whether it divides it into regions,
+/// as `divided` finds; and whether it makes it resizable.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Given {
     pub x: bool,
@@ -306,7 +306,7 @@ impl Given {
 }
 
 /// The refusal of the node `node` as `invalidAttachment` by its field `field`
-/// (ARCH-border-nodes-ride-sides).
+/// (ARCH-border-nodes-and-companions).
 pub(crate) fn invalid_attachment(node: &str, field: &str) -> GraphDataProblem {
     GraphDataProblem::InvalidAttachment {
         node: node.to_owned(),
@@ -317,7 +317,7 @@ pub(crate) fn invalid_attachment(node: &str, field: &str) -> GraphDataProblem {
 /// Refuses as `invalidAttachment` the node `id`, a border node where `bordered`, by the first field
 /// of what its data gives, `given`, that it may not have: a border node no `x`, `y`, or
 /// `container`, no mark as a container, no regions, and no resizing; any other node no `side` and
-/// no `offset` (ARCH-border-nodes-ride-sides). The one rule of a node's attachment that a load,
+/// no `offset` (ARCH-border-nodes-and-companions). The one rule of a node's attachment that a load,
 /// `addNode`, and `updateNode` reach.
 pub(crate) fn check_attachment(
     id: &str,
@@ -1132,6 +1132,7 @@ mod tests {
                     attached_to: None.into(),
                     side: None.into(),
                     offset: None.into(),
+                    rides: None.into(),
                     content: titled("x"),
                 })
                 .collect(),
@@ -1319,11 +1320,13 @@ mod node_rules {
         let loaded = load_columns(&OwnedColumns::of([Some(&a()), Some(&node)])).map(drop);
         let rides = bordered.then_some(0);
         let mut engine = Engine::new();
-        engine.add(&a(), (None, None)).unwrap();
-        let added = engine.add(&node, (None, rides)).map(drop);
+        engine.add(&a(), (None, None, None)).unwrap();
+        let added = engine.add(&node, (None, rides, None)).map(drop);
         let mut engine = Engine::new();
-        engine.add(&a(), (None, None)).unwrap();
-        let slot = engine.add(&p(bordered, &|_| ()), (None, rides)).unwrap();
+        engine.add(&a(), (None, None, None)).unwrap();
+        let slot = engine
+            .add(&p(bordered, &|_| ()), (None, rides, None))
+            .unwrap();
         let before = (engine.graph.sizes().to_vec(), engine.graph.regions_of(slot));
         let patch = NodePatch(patch.into_iter().map(|(k, v)| (k.to_owned(), v)).collect());
         let updated = engine
@@ -1345,7 +1348,7 @@ mod node_rules {
 
     #[test]
     fn the_attachment_is_refused_by_the_same_field_in_a_load_add_node_and_update_node() {
-        // Verifies: ARCH-border-nodes-ride-sides, ARCH-one-workspace-per-example
+        // Verifies: ARCH-border-nodes-and-companions, ARCH-one-workspace-per-example
         let across = || PatchValue::Divide(Some(Divide::Across).into());
         let resizable = |n: &mut NodeInput| n.resizable = Some(true).into();
         let divided = |n: &mut NodeInput| {
@@ -1400,7 +1403,7 @@ mod node_rules {
 
     #[test]
     fn a_patch_is_checked_by_every_field_before_the_rule_of_its_attachment_as_a_load_is() {
-        // Verifies: ARCH-border-nodes-ride-sides, ARCH-one-workspace-per-example
+        // Verifies: ARCH-border-nodes-and-companions, ARCH-one-workspace-per-example
         // A border node's regions without a division are refused by the division they lack.
         let undivided = |n: &mut NodeInput| n.regions = Some(regions()).into();
         let patch = vec![("regions", PatchValue::Regions(Some(regions()).into()))];
@@ -1425,7 +1428,7 @@ mod node_rules {
 
     #[test]
     fn a_patch_is_held_to_the_budget_of_its_regions_names_before_the_rule_of_its_attachment() {
-        // Verifies: ARCH-border-nodes-ride-sides, ARCH-regions-are-container-slots
+        // Verifies: ARCH-border-nodes-and-companions, ARCH-regions-are-container-slots
         use super::super::TEST_BUDGET;
         // The titles of `a` and `p` hold 2 code units; a border node's region named by 6 passes a
         // budget of 4 before its regions are refused, in all three as in a load.
@@ -1456,7 +1459,7 @@ mod node_rules {
     #[test]
     fn an_empty_list_of_regions_divides_no_node_and_no_border_node_in_a_load_add_node_and_update_node()
      {
-        // Verifies: ARCH-regions-are-container-slots, ARCH-border-nodes-ride-sides
+        // Verifies: ARCH-regions-are-container-slots, ARCH-border-nodes-and-companions
         let none = |n: &mut NodeInput| {
             n.divide = Some(Divide::Across).into();
             n.regions = Some(Vec::new()).into();
@@ -1500,11 +1503,11 @@ mod node_rules {
             assert_eq!(load_columns(&columns).map(drop), invalid("n", expected));
             let mut engine = Engine::new();
             container.is_container = Some(marked).into();
-            engine.add(&container, (None, None)).unwrap();
+            engine.add(&container, (None, None, None)).unwrap();
             // A slot that holds no node, as `api` names an identifier its map does not hold.
             let slot = slot.map(|s| if s == 7 { u32::MAX } else { s });
             assert_eq!(
-                engine.add(&n, (slot, None)).map(drop),
+                engine.add(&n, (slot, None, None)).map(drop),
                 invalid("n", expected)
             );
         }

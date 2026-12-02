@@ -1,7 +1,7 @@
 // The diagram the example edits (G-12, G-20): its copy of the graph, the record of each node of a
 // kind, which the family of the diagram shown describes, the kind of each relationship, the
 // trigger, guard, and effect of each transition, and the guard and weight of each flow, kept from
-// every change Comb tells (API-edits-report-division-moves), as a host application that
+// every change Comb tells (API-edits-report-companion-moves), as a host application that
 // persists keeps its own. An edge the user connected arrives without a kind; it becomes the kind a
 // connection adds in the diagram shown, drawn as one, and docked as the diagram's descriptor says.
 // The diagram asks Comb where a node or a region lies in the world (API-host-asks-world-box), so
@@ -583,29 +583,16 @@ export class Diagram {
   }
 
   /** Drops the records of the nodes and the edges a removal names, which `applyChange` dropped
-   *  from the graph; and asks Comb, once the change is told, to remove what went with each node
-   *  removed and is left, a point's or a pin's name and an expansion node's outer rectangles. */
+   *  from the graph. Comb removed with each node what rides it, a point's or a pin's name and an
+   *  expansion node's outer rectangles, and the removal names them
+   *  (ARCH-border-nodes-and-companions). */
   private removed(nodes: readonly string[], edges: readonly string[]): void {
-    const goneNodes = new Set(nodes);
-    const names = nodes
-      .flatMap((id) => this.companionsOf(id))
-      .filter((name) => !goneNodes.has(name) && this.node(name));
     for (const id of nodes) this.nodes.delete(id);
     for (const id of edges) {
       this.kinds.delete(id);
       this.transitions.delete(id);
       this.flows.delete(id);
     }
-    if (names.length > 0)
-      // After the change that removed the point is told: Comb takes no edit from inside a listener.
-      queueMicrotask(() => {
-        try {
-          this.comb.removeNodes(names);
-        } catch (error) {
-          // A lost engine: the name stays with the canvas that keeps its last frame.
-          console.warn("uml: what went with a removed node was not removed", error);
-        }
-      });
   }
 
   /** Whether the user may delete `nodes`: what goes with a node, a point's or a pin's name and an

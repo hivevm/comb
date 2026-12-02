@@ -30,12 +30,12 @@ pub(super) struct Node<'a> {
     /// The height its data gives, or none (REN-node-shapes-cover-uml, *Height*), not yet checked
     /// as the engine keeps it.
     pub(super) height: Option<f64>,
-    /// Whether the user may resize it by its resize handles (API-edits-report-division-moves).
+    /// Whether the user may resize it by its resize handles (API-edits-report-companion-moves).
     pub(super) resizable: bool,
     /// Whether it is a container: read from the node of `addNode`; a load keeps its marks in its
     /// columns of nesting (API-bridge-gives-height-back).
     pub(super) is_container: bool,
-    /// Its place where it is a border node (ARCH-border-nodes-ride-sides).
+    /// Its place where it is a border node (ARCH-border-nodes-and-companions).
     pub(super) border: Option<Border>,
 }
 
@@ -263,13 +263,16 @@ pub(super) fn node_of(
             offset,
         });
     }
+    // Its leader's identifier only has to be a string or none, as its container's: `api` resolves
+    // it, and the rule of a leader is checked as it rides (ARCH-border-nodes-and-companions).
+    item.read("rides", node.rides.clone(), A_NODE_ID_OR_NONE)?;
     let content = content_of(&item, node.content.0.as_ref())?;
     Ok((read, content, division))
 }
 
 /// What `node` gives of `x`, `y`, `container`, `side`, and `offset`, each given where it holds a
 /// value, of any type, as the snapshot of a load says it in its column `given`; the rest of what
-/// the rule of its attachment reads its reading says (ARCH-border-nodes-ride-sides).
+/// the rule of its attachment reads its reading says (ARCH-border-nodes-and-companions).
 pub(super) const fn given_of(node: &NodeInput) -> Given {
     const fn gives<T>(field: &Field<Option<T>>) -> bool {
         !matches!(field.0, Some(None))

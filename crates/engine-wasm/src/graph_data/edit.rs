@@ -254,7 +254,7 @@ pub(crate) fn update_edge_in(
 
 /// The attributes `updateNode` changes on a node, by name: its content, which it replaces whole
 /// (REN-node-content-and-outline-hits), its height, whether it is resizable
-/// (API-edits-report-division-moves), and how its outline is drawn (REN-node-shapes-cover-uml).
+/// (API-edits-report-companion-moves), and how its outline is drawn (REN-node-shapes-cover-uml).
 /// Read from a plain object alone: `api` hands over a copy of a plain object's fields up to the
 /// first it does not know, its content as plain data; a patch that is no plain object, a `Map` or
 /// an array among them, or that has a key that is no string, `api` cannot read, and refuses as
@@ -276,7 +276,7 @@ pub enum PatchValue {
     Resizable(Field<bool>),
     Divide(Field<Option<Divide>>),
     Regions(Field<Option<Vec<RegionInput>>>),
-    /// A border node's side and offset (ARCH-border-nodes-ride-sides).
+    /// A border node's side and offset (ARCH-border-nodes-and-companions).
     Side(Field<Side>),
     Offset(Field<f64>),
     /// How the node's outline is drawn (REN-node-shapes-cover-uml, *Outline*).
@@ -350,13 +350,13 @@ pub(crate) struct Patched {
     /// has (ARCH-regions-are-container-slots, *Removing a region*).
     pub regions: Option<(Option<Axis>, Vec<Region>)>,
     /// A border node's new side and offset, each none where the patch keeps it
-    /// (ARCH-border-nodes-ride-sides).
+    /// (ARCH-border-nodes-and-companions).
     pub side: Option<graph_side::Side>,
     pub offset: Option<f64>,
     /// How the node's outline is to be drawn, none where the patch keeps it.
     pub outline: Option<shape::Outline>,
     /// What the patch gives that the rule of the node's attachment reads, which `update_node_in`
-    /// checks after the budget, as a load checks a node (ARCH-border-nodes-ride-sides).
+    /// checks after the budget, as a load checks a node (ARCH-border-nodes-and-companions).
     pub given: Given,
 }
 

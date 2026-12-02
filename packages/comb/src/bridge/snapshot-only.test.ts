@@ -17,12 +17,11 @@ type Same<A, B> =
 // generated parameters, pinned, the column of node shapes, the columns of nesting
 // (API-bridge-gives-height-back), the height a node's data gives with its byte of presence,
 // whether it is resizable, the division of each node and the columns of the regions, the columns of
-// border nodes (ARCH-border-nodes-ride-sides), the outlines (REN-node-shapes-cover-uml), and the
-// content columns of `text`, `action`, `badge`, `progress`, and `metric` and the separators of rows
-// among them and no title
-// column. A refused field crosses as the code of its `NodeField` or `EdgeField`, a plain number,
-// a shape of content with its row and column, and a field of an edge label with the label's place
-// (API-edges-dock-nodes-or-edges).
+// border nodes and of companions (ARCH-border-nodes-and-companions), the outlines
+// (REN-node-shapes-cover-uml), and the content columns of `text`, `action`, `badge`, `progress`,
+// and `metric` and the separators of rows among them and no title column. A refused field crosses
+// as the code of its `NodeField` or `EdgeField`, a plain number, a shape of content with its row
+// and column, and a field of an edge label with the label's place (API-edges-dock-nodes-or-edges).
 const columns: Same<
   Parameters<Engine["loadGraph"]>,
   [
@@ -59,6 +58,8 @@ const columns: Same<
     offset: Float64Array | number[],
     given: Uint8Array | number[],
     attachedMissing: string | null | undefined,
+    hasRides: Uint8Array | number[],
+    rides: Uint32Array | number[],
     rowBounds: Uint32Array | number[],
     elementBounds: Uint32Array | number[],
     separators: Uint8Array | number[],

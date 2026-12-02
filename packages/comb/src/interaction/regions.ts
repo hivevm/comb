@@ -1,6 +1,7 @@
 // Where the regions of a divided node stand, and what a gesture that moves them changed of them
-// (ARCH-regions-are-container-slots, API-edits-report-division-moves): the resize of a divided node
-// and the drag of a line between its regions read them at the press and compare at the release.
+// (ARCH-regions-are-container-slots, API-edits-report-companion-moves): the resize of a divided
+// node and the drag of a line between its regions read them at the press and compare at the
+// release.
 import type { Bridge } from "../bridge";
 import type { GraphState } from "../store";
 

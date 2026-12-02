@@ -505,10 +505,11 @@ const NODE_OUTLINE = "solid";
 const absent = (value: unknown) => value === undefined || value === null;
 
 /** Where the node of `addNode` lies, read once: its position and its container, or as a border
- *  node the node it rides, its side, and its offset, each with no key where it is left out, since
- *  a border node has no position (ARCH-border-nodes-ride-sides). */
+ *  node the node it rides, its side, its offset, and the leader it rides as a companion, each
+ *  with no key where it is left out, since a border node has no position
+ *  (ARCH-border-nodes-and-companions). */
 function placeRead(read: Reader, fields: Fields) {
-  const { x, y, container, attachedTo, side, offset } = fields;
+  const { x, y, container, attachedTo, side, offset, rides } = fields;
   const place: Fields = {};
   if (!absent(x)) place.x = read.number(x);
   if (!absent(y)) place.y = read.number(y);
@@ -516,6 +517,7 @@ function placeRead(read: Reader, fields: Fields) {
   if (!absent(attachedTo)) place.attachedTo = read.reference(attachedTo);
   if (!absent(side)) place.side = read.text(side);
   if (!absent(offset)) place.offset = read.number(offset);
+  if (!absent(rides)) place.rides = read.reference(rides);
   return place;
 }
 
@@ -524,7 +526,7 @@ function placeRead(read: Reader, fields: Fields) {
  *  that the node as Comb took it holds none. */
 function nodeOf(read: Reader, node: Fields) {
   const { id, x, y, width, shape, outline, container, isContainer, content } = node;
-  const { height, resizable, divide, regions, attachedTo, side, offset } = node;
+  const { height, resizable, divide, regions, attachedTo, side, offset, rides } = node;
   const snapshot: {
     id: unknown;
     x?: unknown;
@@ -541,6 +543,7 @@ function nodeOf(read: Reader, node: Fields) {
     attachedTo?: unknown;
     side?: unknown;
     offset?: unknown;
+    rides?: unknown;
     content: unknown;
   } = {
     id: read.id(id),
@@ -548,7 +551,7 @@ function nodeOf(read: Reader, node: Fields) {
     shape: read.text(shape) ?? NODE_SHAPE,
     content: read.content(content),
   };
-  Object.assign(snapshot, placeRead(read, { x, y, container, attachedTo, side, offset }));
+  Object.assign(snapshot, placeRead(read, { x, y, container, attachedTo, side, offset, rides }));
   snapshot.outline = absent(outline) ? NODE_OUTLINE : outlineOf(read, outline);
   if (!absent(isContainer)) snapshot.isContainer = isContainer;
   if (!absent(height)) snapshot.height = read.number(height);
@@ -563,7 +566,7 @@ function nodeOf(read: Reader, node: Fields) {
  *  its columns, and returns what the store keeps of it: its identifier, its node shape, and its
  *  container, its mark, whether it has a height, whether it is resizable, and its division where it
  *  has them, no copy of its size or its content (REN-node-content-and-outline-hits,
- *  API-edits-report-division-moves); and the views of its regions, which take the slots after the
+ *  API-edits-report-companion-moves); and the views of its regions, which take the slots after the
  *  nodes. */
 function written(
   read: Reader,
@@ -583,6 +586,7 @@ function written(
     resizable?: unknown;
     divide?: unknown;
     attachedTo?: unknown;
+    rides?: unknown;
   } = {
     id: read.id(id),
     shape: read.text(shape) ?? NODE_SHAPE,
@@ -601,15 +605,29 @@ function written(
   if (!absent(height)) kept.heightGiven = true;
   if (!absent(resizable)) kept.resizable = resizable;
   const divide = writtenRegions(read, node, columns, limits, kept.id);
-  // A border node's side and offset are the engine's, which `api` reads as it delivers them
-  // (ARCH-border-nodes-ride-sides).
-  columns.border(on, read.text(node.side), read.number(node.offset));
-  if (typeof on === "string") kept.attachedTo = on;
+  Object.assign(kept, writtenBorder(read, node, columns, on));
   if (divide) {
     kept.divide = divide.divide;
     regionViews.push(...regionViewsOf(kept.id as string, divide.divide, divide.regions));
   }
   walkContent(read, content, columnSink(read, columns, limits, kept.id), limits);
+  return kept;
+}
+
+/** Writes where the border node `node`, attached to `on`, sits into `columns`, read once by
+ *  `read`, and returns what the store keeps of it: the node it is attached to and the leader it
+ *  rides, each with no key where it has none. */
+function writtenBorder(read: Reader, node: Fields, columns: NodeColumnWriter, on: unknown) {
+  // A border node's side and offset are the engine's, which `api` reads as it delivers them
+  // (ARCH-border-nodes-and-companions).
+  columns.border(on, read.text(node.side), read.number(node.offset));
+  // A companion's leader is the engine's, which a slide asks for, and kept by its identifier,
+  // which `nodeAdded` tells (ARCH-border-nodes-and-companions, API-edits-report-companion-moves).
+  const leader = read.reference(node.rides);
+  columns.rides(leader);
+  const kept: { attachedTo?: string; rides?: string } = {};
+  if (typeof on === "string") kept.attachedTo = on;
+  if (typeof leader === "string") kept.rides = leader;
   return kept;
 }
 
@@ -936,7 +954,7 @@ const NODE_PATCH: Record<string, (read: Reader, value: unknown) => unknown> = {
     const regions = regionsRead(read, value);
     return regions === undefined ? [] : regions && regionInputs(regions);
   },
-  // A border node's place (ARCH-border-nodes-ride-sides).
+  // A border node's place (ARCH-border-nodes-and-companions).
   side: (read, value) => read.text(value),
   offset: (read, value) => read.number(value),
   // How its outline is drawn (REN-node-shapes-cover-uml).
