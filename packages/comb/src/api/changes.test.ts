@@ -16,8 +16,10 @@ import {
   type GraphData,
   type GraphStore,
   type NodeContent,
+  type BorderNodeData,
   type NodeData,
   type NodePatch,
+  type PlacedNodeData,
   type Selection,
 } from "../store";
 import {
@@ -97,12 +99,48 @@ const nodesMAndB = (): NodeData[] => [
   { id: "bc", attachedTo: "m", side: "top", offset: 30, rides: "b", width: 12, content: [] },
 ];
 
-/** A graph that holds an object of every sort a change can tell: dashed outlines, a container
- *  divided into regions, one of them divided again, a border node and its companion, a node in a
- *  region and one,
- *  `o`, in an inner region, which a drag of a line before it moves, content with a metric and a
- *  progress bar, an edge with a dash and a label, and an edge that ends on that edge. Each node
- *  is given a height, so that a copy of the host's holds it as the engine does. */
+/** Each key of `NodeData`, of both its variants, which the type checker holds complete: a key
+ *  either variant has that it lacks, or one neither has, fails to compile. */
+const nodeKeys: {
+  readonly [K in keyof Required<PlacedNodeData> | keyof Required<BorderNodeData>]: K;
+} = {
+  id: "id",
+  shape: "shape",
+  outline: "outline",
+  width: "width",
+  height: "height",
+  content: "content",
+  x: "x",
+  y: "y",
+  container: "container",
+  isContainer: "isContainer",
+  resizable: "resizable",
+  divide: "divide",
+  regions: "regions",
+  attachedTo: "attachedTo",
+  side: "side",
+  offset: "offset",
+  rides: "rides",
+};
+
+/** The node `shaped` of the graph below: an empty container of its own node shape. */
+const shaped = (): NodeData => ({
+  id: "shaped",
+  x: 800,
+  y: 0,
+  width: 80,
+  height: 60,
+  content: titled("shaped"),
+  shape: "rounded-rectangle",
+  isContainer: true,
+});
+
+/** A graph that holds an object of every sort a change can tell, and every key of `NodeData`:
+ *  dashed outlines, a container divided into regions, one of them divided again, an empty
+ *  container `shaped` of its own node shape, a border node and its companion, a node in a region
+ *  and one, `o`, in an inner region, which a drag of a line before it moves, content with a metric
+ *  and a progress bar, an edge with a dash and a label, and an edge that ends on that edge. Each
+ *  node is given a height, so that a copy of the host's holds it as the engine does. */
 const graph = (): GraphData => ({
   nodes: [
     {
@@ -141,6 +179,7 @@ const graph = (): GraphData => ({
       outline: [4, 2],
     },
     { id: "o", x: 10, y: 10, width: 40, height: 60, content: titled("o"), container: "r2b" },
+    shaped(),
     ...nodesMAndB(),
   ],
   edges: [
@@ -153,6 +192,16 @@ const graph = (): GraphData => ({
     },
     { id: "e-m", sourceEdge: "n-m", sourceT: 0.5, target: "m", targetSide: "outline" },
   ],
+});
+
+test("the round-trip graph sets every key of NodeData on one of its nodes", () => {
+  // Verifies: API-export-apply-change
+  const set = new Set(
+    graph().nodes.flatMap((node) =>
+      Object.entries(node).flatMap(([key, value]) => (value === undefined ? [] : [key])),
+    ),
+  );
+  expect(Object.keys(nodeKeys).filter((key) => !set.has(key))).toEqual([]);
 });
 
 /** Every object and array the store's state reaches, through maps and sets too. */
