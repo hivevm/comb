@@ -157,8 +157,9 @@ Comb told no change of the graph during the veto's call.
   - A change of a leader's place moves its companions
     ([ARCH-border-nodes-and-companions](ARCH-border-nodes-and-companions.md)).
     Comb delivers a `nodeMoved` for each companion whose side or offset changed, with the `by` of
-    the change that moved its leader. It comes after the leader's `nodeMoved`, `nodeUpdated`, or
-    `nodeResized`, in the order of the companions in the graph.
+    the change that moved its leader. It comes after the leader's `nodeMoved` or `nodeUpdated`,
+    in the order of the companions in the graph. A resize moves no leader and tells no companion,
+    as the human decided on 2026-12-02.
   - `nodeResized`: the node's new position, relative to its container, and size; `moved` lists
     `{ id, x, y }` for each node the node holds whose position relative to it changed, since a
     resize at the left or the top keeps the content's world position; `regions` lists
