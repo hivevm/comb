@@ -597,3 +597,84 @@ test("a companion that rides wrongly is refused by load and addNode by rides, th
     expect(ids, rides).toEqual(["act", "pin", "name", "other", "b", "bpin"]);
   }
 });
+
+test("updateNode moving a pin to the left side takes its companion there, told after it by the host", async ({
+  page,
+}) => {
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves,
+  // API-export-apply-change
+  await open(page);
+  await loaded(page, COMPANIONED);
+  await page.evaluate(() => window.comb.updateNode("pin", { side: "left", offset: 10 }));
+  expect(await told(page)).toEqual([
+    { kind: "nodeUpdated", by: "host", id: "pin", patch: { side: "left", offset: 10 } },
+    { kind: "nodeMoved", by: "host", id: "name", side: "left", offset: 40 },
+  ]);
+  const placed = await centreOn(page, "name", "act");
+  expect([sideOf(placed), Math.abs(placed.y - 40) <= Q4]).toEqual(["left", true]);
+  // An offset alone: the companion keeps its difference, told after the update.
+  await page.evaluate(() => window.comb.updateNode("pin", { offset: 20 }));
+  expect((await told(page)).slice(-2)).toEqual([
+    { kind: "nodeUpdated", by: "host", id: "pin", patch: { offset: 20 } },
+    { kind: "nodeMoved", by: "host", id: "name", side: "left", offset: 50 },
+  ]);
+  const copy = await page.evaluate(() => window.exampleGraph());
+  const name = copy.nodes.find(({ id }) => id === "name") as BorderNodeData;
+  expect([name.side, name.offset, name.rides]).toEqual(["left", 50, "pin"]);
+});
+
+test("a patch that sets rides is refused as unknownPatchField and the companion keeps its leader", async ({
+  page,
+}) => {
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves, Q-7
+  await open(page);
+  await loaded(page, COMPANIONED);
+  const problem = await page.evaluate(() => {
+    try {
+      window.comb.updateNode("name", { rides: "act" } as never);
+      return null;
+    } catch (error) {
+      return (error as { problem?: unknown }).problem;
+    }
+  });
+  expect(problem).toEqual({ kind: "unknownPatchField", node: "name", field: "rides" });
+  await page.evaluate(() => window.comb.updateNode("pin", { offset: 100 }));
+  expect((await told(page)).at(-1)).toEqual({
+    kind: "nodeMoved",
+    by: "host",
+    id: "name",
+    side: "top",
+    offset: 130,
+  });
+});
+
+test("a resize below a companion's difference holds it at the side's end, tells it not, and gives it back", async ({
+  page,
+}) => {
+  // Verifies: ARCH-border-nodes-and-companions, ARCH-border-nodes-ride-sides,
+  // API-edits-report-companion-moves
+  await open(page);
+  const graph: GraphData = {
+    nodes: [
+      { ...node("act", 100, 100), content: [], height: 64, resizable: true },
+      pin("pin", "act", "top", 40),
+      { ...pin("name", "act", "top", 100), rides: "pin" } as BorderNodeData,
+    ],
+    edges: [],
+  };
+  await loaded(page, graph);
+  await clickWorld(page, 140, 140);
+  // The right side's handle in from 320 to 170: the top side 70 long, the name held at its end.
+  await dragWorld(page, [320, 132], [170, 132]);
+  const held = await centreOn(page, "name", "act");
+  expect([held.width, sideOf(held), Math.abs(held.x - 70) <= Q4]).toEqual([70, "top", true]);
+  const kinds = (await told<{ kind: string; id: string }>(page)).map((c) => `${c.kind} ${c.id}`);
+  expect(kinds).toEqual(["nodeResized act"]);
+  // Out again, it lies 60 past the pin once more.
+  await dragWorld(page, [170, 132], [320, 132]);
+  const back = await centreOn(page, "name", "act");
+  expect([sideOf(back), Math.abs(back.x - 100) <= Q4]).toEqual(["top", true]);
+  const copy = await page.evaluate(() => window.exampleGraph());
+  const name = copy.nodes.find(({ id }) => id === "name") as BorderNodeData;
+  expect(name.offset).toBe(100);
+});

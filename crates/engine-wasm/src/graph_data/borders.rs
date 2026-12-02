@@ -289,6 +289,59 @@ mod tests {
     }
 
     #[test]
+    fn update_node_takes_a_leader_s_companion_along_and_keeps_a_companion_on_its_side() {
+        // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves
+        let a = batch(&[("a", 0.0, 0.0)], &[]).nodes.remove(0);
+        let n = NodeInput {
+            rides: Some("p".to_owned()).into(),
+            ..pin("n", "a", Side::Top, 70.0)
+        };
+        let nodes = [a, pin("p", "a", Side::Top, 40.0), n];
+        let mut engine = crate::Engine::new();
+        let columns = OwnedColumns::of(nodes.iter().map(Some));
+        super::super::tests::load_into(&mut engine, &columns, &OwnedEdgeColumns::of([])).unwrap();
+        let patch = |fields: Vec<(&str, PatchValue)>| {
+            NodePatch(fields.into_iter().map(|(k, v)| (k.to_owned(), v)).collect())
+        };
+        let left = patch(vec![("side", PatchValue::Side(Side::Left.into()))]);
+        engine.update(1, "p", &left).unwrap();
+        let place = |engine: &crate::Engine, slot| engine.graph.place_of(slot).unwrap();
+        let side = comb_engine::geometry::Side::Left;
+        assert_eq!(
+            (place(&engine, 2).side, place(&engine, 2).offset),
+            (side, 64.0)
+        );
+        // A companion given another side is refused by its side, and stays.
+        let top = patch(vec![("side", PatchValue::Side(Side::Top.into()))]);
+        let by_side = GraphDataProblem::InvalidAttachment {
+            node: "n".into(),
+            field: "side".into(),
+        };
+        assert_eq!(
+            engine.update(2, "n", &top),
+            Err(crate::CallRefusal::Data(by_side))
+        );
+        assert_eq!(place(&engine, 2).side, side);
+        // Its offset alone it may take; a patch that sets `rides` is refused as unknown.
+        let offset = patch(vec![("offset", PatchValue::Offset(10.0.into()))]);
+        engine.update(2, "n", &offset).unwrap();
+        assert_eq!(
+            (place(&engine, 2).offset, place(&engine, 1).offset),
+            (10.0, 40.0)
+        );
+        let rides = patch(vec![("rides", PatchValue::Other)]);
+        let unknown = GraphDataProblem::UnknownPatchField {
+            node: "n".into(),
+            field: "rides".into(),
+        };
+        assert_eq!(
+            engine.update(2, "n", &rides),
+            Err(crate::CallRefusal::Data(unknown))
+        );
+        assert_eq!(engine.graph.companions(1), [2]);
+    }
+
+    #[test]
     fn a_border_node_past_the_world_where_it_rides_is_refused_by_a_load_add_node_and_update_node() {
         // Verifies: ARCH-border-nodes-ride-sides, ARCH-one-workspace-per-example
         use comb_engine::geometry::WORLD_LIMIT;

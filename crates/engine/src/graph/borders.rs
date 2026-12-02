@@ -29,7 +29,8 @@ const fn kept(value: f64) -> f32 {
 pub enum AttachError {
     Slot(SlotError),
     /// The node is attached to itself or to a border node, is a container, lies in a container,
-    /// or has border nodes of its own; or, for a place or a slide, is no border node.
+    /// or has border nodes of its own; or, for a place or a slide, is no border node; or a
+    /// companion would ride a leader it may not, or leave its leader's side.
     NotBorder {
         slot: u32,
     },
@@ -87,7 +88,7 @@ impl Graph {
     }
 
     /// The border node the border node in `slot` rides as a companion, or none.
-    pub(crate) fn leader_of(&self, slot: u32) -> Option<u32> {
+    pub fn leader_of(&self, slot: u32) -> Option<u32> {
         self.leaders.get(slot as usize).copied().flatten()
     }
 
@@ -182,10 +183,13 @@ impl Graph {
     }
 
     /// Gives the border node in `slot` the side `side` and the offset `offset`, held within that
-    /// side's length, and places it there; returns the offset held (`updateNode`,
-    /// API-edits-report-division-moves). A slot that holds no border node, or an offset that is
-    /// not finite, refuses the call, which then changes nothing.
-    pub fn set_place(&mut self, slot: u32, side: Side, offset: f64) -> Result<f64, AttachError> {
+    /// side's length, and places it there; returns its place and the companions it moved
+    /// (`updateNode`, API-edits-report-companion-moves). Each companion of a leader takes its side
+    /// and keeps the difference of offsets it had, held within the side's length
+    /// (ARCH-border-nodes-and-companions, *Leader moves*). A slot that holds no border node, an
+    /// offset that is not finite, or a companion given a side other than its leader's refuses the
+    /// call, which then changes nothing.
+    pub fn set_place(&mut self, slot: u32, side: Side, offset: f64) -> Result<Slid, AttachError> {
         self.nodes_held(&[slot])?;
         let Some(place) = self.place_of(slot) else {
             return Err(AttachError::NotBorder { slot });
@@ -193,15 +197,42 @@ impl Graph {
         if !offset.is_finite() {
             return Err(AttachError::NonFinite);
         }
+        let led = self.leader_of(slot);
+        if led.is_some_and(|leader| !self.may_ride(place.on, side, leader)) {
+            return Err(AttachError::NotBorder { slot });
+        }
+        let gaps = self.gaps(slot);
         let offset = self.held_on(place.on, side, offset);
-        self.places[slot as usize] = Some(Place {
+        let place = Place {
             side,
             offset,
             ..place
-        });
+        };
+        self.places[slot as usize] = Some(place);
         self.ride_one(slot);
+        let moved = self.carry(slot, place, &gaps);
         self.keep_index();
-        Ok(offset)
+        Ok(Slid { place, moved })
+    }
+
+    /// Places each companion of the border node in `slot`, now at `place`, on its side at its
+    /// offset plus the companion's difference in `gaps`, one per companion read before the move,
+    /// held within the side's length, and returns those whose place changed.
+    fn carry(&mut self, slot: u32, place: Place, gaps: &[f64]) -> Vec<u32> {
+        let mut moved = Vec::new();
+        let companions = self.companions(slot).to_vec();
+        for (&companion, &gap) in companions.iter().zip(gaps) {
+            let at = Place {
+                offset: self.held_on(place.on, place.side, place.offset + gap),
+                ..place
+            };
+            if self.place_of(companion) != Some(at) {
+                self.places[companion as usize] = Some(at);
+                self.ride_one(companion);
+                moved.push(companion);
+            }
+        }
+        moved
     }
 
     /// Slides the border node in `slot` to the point of its node's outline nearest the world point
@@ -245,21 +276,12 @@ impl Graph {
         };
         self.places[slot as usize] = Some(place);
         self.ride_one(slot);
-        let mut moved = Vec::new();
-        let companions = self.companions(slot).to_vec();
-        for (k, &companion) in companions.iter().enumerate() {
-            let gap = gaps.get(k).copied().unwrap_or(kept[k]);
-            let at = Place {
-                side,
-                offset: self.held_on(place.on, side, offset + gap),
-                ..place
-            };
-            if self.place_of(companion) != Some(at) {
-                self.places[companion as usize] = Some(at);
-                self.ride_one(companion);
-                moved.push(companion);
-            }
-        }
+        let gaps = if gaps.len() < kept.len() {
+            [gaps, &kept[gaps.len()..]].concat()
+        } else {
+            gaps.to_vec()
+        };
+        let moved = self.carry(slot, place, &gaps);
         self.keep_index();
         Ok(Slid { place, moved })
     }
@@ -698,6 +720,39 @@ mod tests {
     }
 
     #[test]
+    fn a_leader_s_new_place_takes_its_companion_along_and_a_companion_keeps_to_its_side() {
+        // Verifies: ARCH-border-nodes-and-companions
+        let mut graph = pin_with_companion();
+        // Onto the left side: the companion takes it at the same difference, 30.
+        let set = graph.set_place(1, Side::Left, 20.0).unwrap();
+        assert_eq!(
+            (set.place.side, set.place.offset, set.moved),
+            (Side::Left, 20.0, vec![3])
+        );
+        assert_eq!(at(&graph, 3), (Side::Left, 50.0, [-5.0, 45.0]));
+        // Near the side's end the companion is held within its length.
+        graph.set_place(1, Side::Left, 90.0).unwrap();
+        assert_eq!(at(&graph, 3).1, 100.0);
+        // An offset that leaves the companion where it lies moves none.
+        assert!(
+            graph
+                .set_place(1, Side::Left, 90.0)
+                .unwrap()
+                .moved
+                .is_empty()
+        );
+        // A companion takes another offset on its side alone, never another side.
+        let set = graph.set_place(3, Side::Left, 10.0).unwrap();
+        assert!(set.moved.is_empty());
+        assert_eq!(at(&graph, 1).1, 90.0);
+        assert_eq!(
+            graph.set_place(3, Side::Top, 10.0),
+            Err(AttachError::NotBorder { slot: 3 })
+        );
+        assert_eq!(at(&graph, 3).0, Side::Left);
+    }
+
+    #[test]
     fn removing_a_leader_removes_its_companions_and_the_edges_at_them() {
         // Verifies: ARCH-border-nodes-and-companions
         let mut graph = pin_with_companion();
@@ -759,7 +814,10 @@ mod tests {
             graph.attach(2, 99, Side::Top, 0.0),
             Err(AttachError::Slot(SlotError::NoNode { slot: 99 }))
         );
-        assert_eq!(graph.set_place(2, Side::Top, 0.0), refused(2));
+        assert_eq!(
+            graph.set_place(2, Side::Top, 0.0),
+            Err(AttachError::NotBorder { slot: 2 })
+        );
         assert_eq!(
             graph.slide(2, Point::new(0.0, 0.0)),
             Err(AttachError::NotBorder { slot: 2 })

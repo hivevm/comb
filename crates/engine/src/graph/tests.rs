@@ -1726,6 +1726,11 @@ fn assert_riding(graph: &Graph, riders: &[Rider]) {
             rider.side,
             rider.offset
         );
+        // Its place is the one last given it: a move or a resize of its node keeps it, and with
+        // it a companion's difference of offsets (ARCH-border-nodes-and-companions, *Leader
+        // moves*).
+        let place = graph.place_of(rider.slot).unwrap();
+        assert_eq!((place.side, place.offset), (rider.side, rider.offset));
         // A companion lies on its leader's side (ARCH-border-nodes-and-companions, *Companion*).
         if let Some(leader) = rider.leader {
             let (own, led) = (graph.place_of(rider.slot), graph.place_of(leader));
@@ -1763,6 +1768,8 @@ struct Counts {
     alone: u32,
     leaders_removed: u32,
     companion_edges_removed: u32,
+    leaders_placed: u32,
+    sides_refused: u32,
 }
 
 /// The place of the node shape of the node in `slot` in `NodeShape::ALL`.
@@ -1876,20 +1883,7 @@ impl Bordered {
                 counts.resized[shape_code(&self.graph, slot)] += 1;
             }
             3 => self.slid(rng, counts),
-            _ => {
-                let k = rng.below(self.riders.len()) as usize;
-                // An update of a leader's or a companion's side is ticket 03's: these keep theirs.
-                let side = if self.paired(k) {
-                    self.riders[k].side
-                } else {
-                    SIDES[rng.below(4) as usize]
-                };
-                let offset = rng.range(-100.0, 600.0);
-                let held = self.graph.set_place(self.riders[k].slot, side, offset);
-                (self.riders[k].side, self.riders[k].offset) = (side, held.unwrap());
-                assert_riding(&self.graph, &self.riders);
-                counts.placed[shape_code(&self.graph, self.riders[k].on)] += 1;
-            }
+            _ => self.placed(rng, counts),
         }
         // The edges at border nodes lie where their ends now are.
         for (edge, spec) in &self.edges {
@@ -1903,10 +1897,29 @@ impl Bordered {
         }
     }
 
-    /// Whether the rider `k` is a leader or a companion.
-    fn paired(&self, k: usize) -> bool {
-        let slot = self.riders[k].slot;
-        self.riders[k].leader.is_some() || self.riders.iter().any(|r| r.leader == Some(slot))
+    /// An update of a border node's place to a random side and offset: a leader's companions go
+    /// to its side at the difference of offsets they had; a companion given another side than
+    /// its leader's is refused, and nothing changes.
+    fn placed(&mut self, rng: &mut Lcg, counts: &mut Counts) {
+        let k = rng.below(self.riders.len()) as usize;
+        let (slot, on) = (self.riders[k].slot, self.riders[k].on);
+        let side = SIDES[rng.below(4) as usize];
+        let offset = rng.range(-100.0, 600.0);
+        if self.riders[k].leader.is_some() && side != self.riders[k].side {
+            let before = self.graph.positions().to_vec();
+            let refused = self.graph.set_place(slot, side, offset);
+            assert_eq!(refused, Err(AttachError::NotBorder { slot }));
+            assert_eq!(self.graph.positions(), before);
+            counts.sides_refused += 1;
+            return;
+        }
+        let before = self.riders[k].offset;
+        let set = self.graph.set_place(slot, side, offset).unwrap();
+        (self.riders[k].side, self.riders[k].offset) = (side, set.place.offset);
+        counts.leaders_placed += u32::from(!set.moved.is_empty());
+        self.carried(k, before, &set.moved, counts);
+        assert_riding(&self.graph, &self.riders);
+        counts.placed[shape_code(&self.graph, on)] += 1;
     }
 
     /// A drag of a border node to a point around its node, inside it or out: its centre is then
@@ -2110,8 +2123,14 @@ fn border_nodes_stay_on_their_node_s_outline_at_their_side_through_moves_resizes
         alone,
         leaders_removed,
         companion_edges_removed,
+        leaders_placed,
+        sides_refused,
         ..
     } = counts;
+    assert!(
+        leaders_placed >= 10 && sides_refused >= 10,
+        "{leaders_placed} leaders placed anew, {sides_refused} companions' sides refused"
+    );
     assert!(
         carried >= 10 && alone >= 10 && leaders_removed >= 10 && companion_edges_removed >= 10,
         "{carried} companions carried, {alone} slid alone, {leaders_removed} leaders removed, \

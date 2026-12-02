@@ -212,7 +212,8 @@ function updateNode({ store, bridge, limits }: Editing, id: string, patch: unkno
       const divides = "regions" in plain || "divide" in plain;
       const old = divides ? [...bridge.regionsOf(slot)] : [];
       const kept = divides ? keptOf(plain.regions, old, state) : new Uint32Array();
-      return { slot, plain, old, kept, held: divides ? heldIn(id, old, state) : [] };
+      const held = divides ? heldIn(id, old, state) : [];
+      return { slot, plain, old, kept, held, companions: companionsOf(bridge, state, slot) };
     },
     idUnits(plain, state) {
       const old = [...bridge.regionsOf(state.slots.get(id)!)];
@@ -220,7 +221,7 @@ function updateNode({ store, bridge, limits }: Editing, id: string, patch: unkno
       return state.idUnits - before + idsIn(plain.regions).reduce((n, i) => n + i.length, 0);
     },
     engine: ({ slot, plain, kept }) => bridge.updateNode(slot, id, plain, kept),
-    record: (state, { slot, plain, old, held }, removal) => {
+    record: (state, { slot, plain, old, held, companions }, removal) => {
       const divided = old.length > 0 || "regions" in plain || "divide" in plain;
       // What went with a region the patch left out goes as the host's removal, before the change
       // of the node (ARCH-regions-are-container-slots, *Removing a region*).
@@ -233,10 +234,35 @@ function updateNode({ store, bridge, limits }: Editing, id: string, patch: unkno
       // What the division moved into another region, where the engine put it, the host's move.
       for (const { node, into } of movedBy(bridge, store.getState(), held))
         store.getState().nodeMoved(node, into, "host");
+      tellCompanions(store, bridge, companions);
       // The regions moved, or a border node, which a query the scene keeps does not survive.
       if (divided || "side" in plain || "offset" in plain) store.getState().positionsMoved();
     },
   });
+}
+
+/** The companions of the border node in `slot`, each with its slot, its identifier, and its place
+ *  before an edit, in their order; none for a node that leads none
+ *  (ARCH-border-nodes-and-companions). */
+function companionsOf(bridge: Bridge, state: GraphState, slot: number) {
+  return [...(bridge.borderOf(slot)?.companions ?? [])].map((at) => {
+    const { side, offset } = bridge.borderOf(at)!;
+    return { slot: at, id: state.nodes[at]!.id, side, offset };
+  });
+}
+
+/** Tells, as the host's move, each of `companions`, read before an edit, whose side or offset the
+ *  leader's new place changed, in their order (API-edits-report-companion-moves). */
+function tellCompanions(
+  store: Editing["store"],
+  bridge: Bridge,
+  companions: ReturnType<typeof companionsOf>,
+): void {
+  for (const { slot, id, side, offset } of companions) {
+    const now = bridge.borderOf(slot);
+    if (now && (now.side !== side || now.offset !== offset))
+      store.getState().nodeMoved(id, null, "host");
+  }
 }
 
 /** How the patch `plain` divided the node in `slot` anew, which held the regions in `old`: in

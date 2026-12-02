@@ -92,10 +92,12 @@ export type GraphChange =
       readonly container: string | null;
     }
   /** A drag left the border node `id` on `side` of the node it rides, at `offset` along it
-   *  (ARCH-border-nodes-ride-sides, API-edits-report-division-moves). */
+   *  (ARCH-border-nodes-ride-sides, API-edits-report-division-moves); or a change of the place of
+   *  the leader it rides as a companion moved it there, by whoever made that change
+   *  (API-edits-report-companion-moves). */
   | {
       readonly kind: "nodeMoved";
-      readonly by: "user";
+      readonly by: By;
       readonly id: string;
       readonly side: Side;
       readonly offset: number;
@@ -398,7 +400,7 @@ function nodeMovedOf(
   const place = bridge.borderOf(slot);
   if (place) {
     const { side, offset } = place;
-    return { kind: change.kind, by: "user", id: change.id, side, offset };
+    return { kind: change.kind, by: change.by, id: change.id, side, offset };
   }
   const { x, y, container } = placeOf(state, bridge, slot);
   return { kind: change.kind, by: change.by, id: change.id, x, y, container };

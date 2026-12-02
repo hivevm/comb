@@ -8,6 +8,7 @@ use comb_engine::geometry::Side;
 use comb_engine::graph::{Axis, DivideError, Divided, Graph, Place, RegionSlots, SlotError};
 use comb_engine::shape::NodeShape;
 
+use super::checks::invalid_attachment;
 use super::edit::Patched;
 use super::{
     Checked, ContentData, GraphDataProblem, Naming, NodePatch, Region, check_attachment,
@@ -121,6 +122,13 @@ pub(crate) fn update_node_in(
     }
     // Then the rule of its attachment, after the budget, as a load and `addNode` check a node.
     check_attachment(id, place.is_some(), patched.given)?;
+    // A companion keeps to its leader's side (ARCH-border-nodes-and-companions, *Companion*).
+    if let (Some(place), Some(side)) = (place, patched.side) {
+        let led = graph.leader_of(slot);
+        if led.is_some_and(|leader| !graph.may_ride(place.on, side, leader)) {
+            return Err(invalid_attachment(id, "side").into());
+        }
+    }
     // The height the node then has, never less than its content, old or new, needs.
     let given = patched.height.or_else(|| graph.given_height(slot));
     let laid = patched.content.as_ref().map_or_else(
