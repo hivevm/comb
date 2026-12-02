@@ -33,13 +33,13 @@ export interface PlacedNodeData extends NodeFields {
   x: number;
   y: number;
   /** The identifier of the container it lies in, its `x` and `y` then relative to the container's
-   *  top left corner; on the canvas where left out (API-edits-report-division-moves). */
+   *  top left corner; on the canvas where left out (API-edits-report-companion-moves). */
   container?: string;
   /** `true` for a container, which may hold nodes even while empty, and is drawn below the edges
    *  and the other nodes. */
   isContainer?: boolean;
   /** `true` where the user may resize it by its resize handles once it is selected
-   *  (API-edits-report-division-moves). */
+   *  (API-edits-report-companion-moves). */
   resizable?: boolean;
   /** The direction its `regions` divide it in: `across` side by side, `down` one above the other
    *  (ARCH-regions-are-container-slots). */
@@ -53,7 +53,7 @@ export interface PlacedNodeData extends NodeFields {
   rides?: never;
 }
 
-/** A border node (ARCH-border-nodes-ride-sides): attached to the node `attachedTo`, which is no
+/** A border node (ARCH-border-nodes-and-companions): attached to the node `attachedTo`, which is no
  *  border node, centred on its outline on `side` of its box, `offset` world units from that
  *  side's start, its left end or its top end, held within the side's length; it moves with that
  *  node and lies in its container. It is no container and not resizable. */
@@ -198,7 +198,7 @@ export interface EdgePatch {
 /** A node as the store keeps it: its identifier, its node shape, which `api` fills in, the
  *  identifier of its container, its mark as a container, whether the host gave it a height,
  *  whether it is resizable, the node it is attached to, and the leader it rides as a companion,
- *  each where the node has one (API-edits-report-division-moves,
+ *  each where the node has one (API-edits-report-companion-moves,
  *  API-edits-report-companion-moves). Its position, its size, and its content are the engine's,
  *  which every reader takes from the engine's buffers (ARCH-graph-in-zustand-store,
  *  REN-node-content-and-outline-hits); a new object for every change of its content, so that a
@@ -289,7 +289,7 @@ export type KeptEdge = Omit<EdgeFields, "labels"> & {
 
 /** What `updateNode` may change of a node: its content, which it replaces whole
  *  (REN-node-content-and-outline-hits), its height, a height below its content's raised to it, and
- *  whether the user may resize it (API-edits-report-division-moves). */
+ *  whether the user may resize it (API-edits-report-companion-moves). */
 export interface NodePatch {
   content?: NodeContent;
   height?: number;
@@ -301,7 +301,7 @@ export interface NodePatch {
    *  (ARCH-regions-are-container-slots, *Removing a region*). */
   regions?: RegionData[];
   /** A border node's side and offset anew, the offset held within that side's length; a node
-   *  that is no border node has neither (ARCH-border-nodes-ride-sides). */
+   *  that is no border node has neither (ARCH-border-nodes-and-companions). */
   side?: Side;
   offset?: number;
   /** How its outline is drawn anew (REN-node-shapes-cover-uml, *Outline*). */
@@ -336,7 +336,7 @@ export interface NodeUpdate {
 export type By = "user" | "host";
 
 /** The change the last action that changed the graph made, by kind and the identifier it touched,
- *  never a coordinate (ARCH-graph-in-zustand-store, API-edits-report-division-moves): `api`
+ *  never a coordinate (ARCH-graph-in-zustand-store, API-edits-report-companion-moves): `api`
  *  delivers it to the host application, reading what it carries from the store and the engine's
  *  buffers. A new object for every change, so
  *  that one is told from the next by identity. */
@@ -418,7 +418,7 @@ export interface GraphView {
   readonly edgeSlots: ReadonlyMap<string, number>;
   /** The UTF-16 code units of every identifier the graph holds, a node's, an edge's, and each
    *  edge's source and target, which the limits of a load bound after every edit
-   *  (API-edits-report-division-moves). */
+   *  (API-edits-report-companion-moves). */
   readonly idUnits: number;
   /** The change the last action that changed the graph made, or none before the first. */
   readonly change: StoreChange | null;
@@ -458,7 +458,7 @@ export interface GraphState extends GraphView {
   updateNode(update: NodeUpdate): void;
   /** Records that a resize, now released, changed the size of the node `id`, which the engine
    *  keeps, the positions relative to it of the nodes `moved`, and the sizes of its regions
-   *  `regions` (API-edits-report-division-moves), and marks the node as given a height. */
+   *  `regions` (API-edits-report-companion-moves), and marks the node as given a height. */
   nodeResized(id: string, moved: readonly string[], regions?: readonly string[]): void;
   /** Records that the drag of a line of the divided node `node`, now released, changed the sizes
    *  of its regions `regions` and the positions relative to their region of the nodes `moved`
@@ -476,7 +476,7 @@ export interface GraphState extends GraphView {
   /** Records that the point a connection is dragged to moved, where interaction keeps it. */
   pointerMoved(): void;
   /** Records that a drag, now released, left the node `id` where the engine keeps it, in the
-   *  container `container`, or on the canvas for `null` (API-edits-report-division-moves); by the
+   *  container `container`, or on the canvas for `null` (API-edits-report-companion-moves); by the
    *  host where an `updateNode` moved it into a region (ARCH-regions-are-container-slots). */
   nodeMoved(id: string, container: string | null, by?: By): void;
   /** Forgets the nodes in `nodeSlots` and the edges in `edgeSlots`, which the engine removed,
@@ -745,7 +745,7 @@ function heightMarked({ nodes, slots }: GraphView, id: string): GraphView["nodes
 
 /** The change `updateNode` records of the node `id`: the fields `patch` set, and with a side the
  *  offset, which the engine holds within the new side
- *  (ARCH-border-nodes-ride-sides), and with a division anew its direction and its regions. */
+ *  (ARCH-border-nodes-and-companions), and with a division anew its direction and its regions. */
 function updateOf(id: string, patch: Readonly<NodePatch>, divided: boolean): StoreChange {
   const fields = new Set(Object.keys(patch) as (keyof NodePatch)[]);
   if (fields.has("side")) fields.add("offset");

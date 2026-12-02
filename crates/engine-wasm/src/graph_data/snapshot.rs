@@ -420,10 +420,10 @@ impl OwnedColumns {
     }
 
     /// Writes the attachment of the node at `index`, `node`, as the snapshot does
-    /// (ARCH-border-nodes-ride-sides): its `attachedTo`, resolved once every node is written; its
-    /// side as its code, `Unnamed` where missing or of another type; its offset, its refusal named
-    /// where missing or of another type; and of any node which of `x`, `y`, `container`, `side`,
-    /// and `offset` it gives.
+    /// (ARCH-border-nodes-and-companions): its `attachedTo`, resolved once every node is written;
+    /// its side as its code, `Unnamed` where missing or of another type; its offset, its refusal
+    /// named where missing or of another type; and of any node which of `x`, `y`, `container`,
+    /// `side`, and `offset` it gives.
     fn push_border(&mut self, index: u32, node: &NodeInput) {
         let given = super::item::given_of(node).bits();
         let Some(Some(on)) = node.attached_to.0.clone() else {
@@ -1266,7 +1266,7 @@ mod tests {
         ];
         // The container and the mark may be left out: none is no refused value. Nor is a position
         // left out, which a border node has none of; reading a node refuses it then
-        // (ARCH-border-nodes-ride-sides).
+        // (ARCH-border-nodes-and-companions).
         let required = [
             ("id", true),
             ("x", false),

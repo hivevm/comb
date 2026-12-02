@@ -1,5 +1,5 @@
 //! The regions a node is divided into (ARCH-regions-are-container-slots,
-//! API-edits-report-division-moves): as the host application hands them over to `addNode` and
+//! API-edits-report-companion-moves): as the host application hands them over to `addNode` and
 //! `updateNode`, as a load's columns carry them (API-bridge-gives-height-back), checked, and
 //! handed to the engine's division as its parts.
 
@@ -103,7 +103,7 @@ impl<'de> Visitor<'de> for LineVisitor {
     }
 }
 
-/// A region as `api` hands it over (API-edits-report-division-moves, *Graph data of nesting*): its
+/// A region as `api` hands it over (API-edits-report-companion-moves, *Graph data of nesting*): its
 /// identifier, its name, its size along the direction of the division it lies in, the line after
 /// it, its own division, and `of`, the index in the same list of the region it lies in, none for
 /// one that divides the node itself. `api` flattens the host application's tree of regions into
@@ -546,7 +546,7 @@ mod tests {
 
     #[test]
     fn a_node_in_a_divided_node_an_edge_to_a_region_and_regions_out_of_rule_are_refused() {
-        // Verifies: ARCH-regions-are-container-slots, API-edits-report-division-moves
+        // Verifies: ARCH-regions-are-container-slots, API-edits-report-companion-moves
         let in_divided = activity_columns().nested(&[None, Some(0)], &[false, false]);
         assert_eq!(
             load_columns(&in_divided).err(),
@@ -641,7 +641,7 @@ mod tests {
     #[test]
     fn an_update_that_leaves_a_region_out_removes_its_content_and_keeps_that_of_a_region_it_keeps()
     {
-        // Verifies: ARCH-regions-are-container-slots, API-edits-report-division-moves
+        // Verifies: ARCH-regions-are-container-slots, API-edits-report-companion-moves
         let mut engine = crate::Engine::new();
         let (divide, regions) = partitions();
         let act = added(0.0, 0.0, |n| {
@@ -687,7 +687,7 @@ mod tests {
     #[test]
     fn an_update_that_divides_a_container_moves_each_node_it_held_into_the_region_at_its_position()
     {
-        // Verifies: ARCH-regions-are-container-slots, API-edits-report-division-moves
+        // Verifies: ARCH-regions-are-container-slots, API-edits-report-companion-moves
         // A load and `addNode` refuse a node in a divided node (`AN_UNDIVIDED`), and a node added
         // holds nothing, so `updateNode` alone divides a node that holds nodes. The maintainer's
         // decisions of 2026-11-25: each goes, where it lay, into the region whose box holds its
@@ -735,7 +735,7 @@ mod tests {
     #[test]
     fn an_update_that_divides_a_container_and_sets_its_content_moves_what_it_held_below_that_content()
      {
-        // Verifies: ARCH-regions-are-container-slots, API-edits-report-division-moves
+        // Verifies: ARCH-regions-are-container-slots, API-edits-report-companion-moves
         // As above, the patch giving `c` four rows of content too: its regions lie below that
         // content, and what it held lands where it lay, the engine handed the content before it
         // divides `c`, so that no later layout moves what landed.
@@ -862,7 +862,7 @@ mod tests {
 
     #[test]
     fn an_update_into_no_regions_leaves_the_node_undivided_no_container_and_as_wide_as_its_data() {
-        // Verifies: ARCH-regions-are-container-slots, API-edits-report-division-moves
+        // Verifies: ARCH-regions-are-container-slots, API-edits-report-companion-moves
         use super::super::PatchValue;
         for fields in [
             vec![("regions", PatchValue::Regions(Some(Vec::new()).into()))],
@@ -1405,7 +1405,7 @@ mod tests {
 
     #[test]
     fn an_update_of_a_region_slot_is_refused_and_changes_nothing() {
-        // Verifies: ARCH-regions-are-container-slots, API-edits-report-division-moves
+        // Verifies: ARCH-regions-are-container-slots, API-edits-report-companion-moves
         use super::super::PatchValue;
         let (mut engine, slot) = engine_with_activity();
         let region = engine.graph.regions_of(slot)[0];

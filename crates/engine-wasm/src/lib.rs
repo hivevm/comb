@@ -464,7 +464,7 @@ pub enum Hit {
 }
 
 /// A resize handle of a selected node, at a corner or the middle of a side
-/// (API-edits-report-division-moves, *Resizing*), as a hit names it and `resizeNode` takes it.
+/// (API-edits-report-companion-moves, *Resizing*), as a hit names it and `resizeNode` takes it.
 #[derive(Tsify, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum ResizeHandle {
@@ -569,7 +569,7 @@ pub struct InnerRect {
 }
 
 /// The box of a node in world coordinates, `x, y` its top-left corner, as `resizeNode` takes the
-/// box it had at the press (API-edits-report-division-moves, *Resizing*).
+/// box it had at the press (API-edits-report-companion-moves, *Resizing*).
 #[derive(Tsify, Deserialize, Clone, Copy, Debug, PartialEq)]
 pub struct NodeBox {
     pub x: f64,
@@ -578,9 +578,10 @@ pub struct NodeBox {
     pub height: f64,
 }
 
-/// Where a border node sits, as `borderOf` hands it back (ARCH-border-nodes-ride-sides): the slot
-/// of the node it rides, its side, and its offset along that side; and the slots of the companions
-/// that ride it, in the order they ride it (ARCH-border-nodes-and-companions, *Companion*).
+/// Where a border node sits, as `borderOf` hands it back (ARCH-border-nodes-and-companions): the
+/// slot of the node it rides, its side, and its offset along that side; and the slots of the
+/// companions that ride it, in the order they ride it (ARCH-border-nodes-and-companions,
+/// *Companion*).
 #[derive(Tsify, Serialize, Clone, Debug, PartialEq)]
 pub struct BorderPlace {
     pub on: u32,
@@ -884,7 +885,7 @@ impl Engine {
     /// per border node the slot it is attached to, its side, and its offset, per node which of its
     /// `x`, `y`, `container`, `side`, and `offset` it gives, with the identifier the first border
     /// node attached to no node names
-    /// (ARCH-border-nodes-ride-sides), per node whether it names a leader by `rides` and that
+    /// (ARCH-border-nodes-and-companions), per node whether it names a leader by `rides` and that
     /// leader's slot (ARCH-border-nodes-and-companions), the content as the columns of
     /// `ContentColumns`, a byte per row saying whether it is a separator among them, its texts
     /// in pieces as the identifiers are,
@@ -1185,10 +1186,10 @@ impl Engine {
     /// hit above every other node of its kind, and returns the slot the engine chose for it: the
     /// free slot freed last, or a new one after the highest (ARCH-engine-edits-nested-graph). A
     /// border node rides the node in the slot `attached`, which the shell resolved from its
-    /// `attachedTo`, or names none (ARCH-border-nodes-ride-sides), and a companion the border node
-    /// in the slot `rides`, which the shell resolved from its `rides`, `u32::MAX` for an
-    /// identifier the graph does not hold (ARCH-border-nodes-and-companions). A refused node
-    /// leaves the graph as it was.
+    /// `attachedTo`, or names none (ARCH-border-nodes-and-companions), and a companion the border
+    /// node in the slot `rides`, which the shell resolved from its `rides`, `u32::MAX` for an
+    /// identifier the graph does not hold (ARCH-border-nodes-and-companions). A refused node leaves
+    /// the graph as it was.
     #[wasm_bindgen(js_name = addNode)]
     pub fn add_node(
         &mut self,
@@ -1372,9 +1373,10 @@ impl Engine {
     }
 
     /// Puts the node in `slot` at the world position `(x, y)`, everything it holds with it: a drag
-    /// taken back puts the node exactly where it lay at the press (API-edits-report-division-moves,
-    /// *Vetoes*). A slot that holds no node throws a `SlotError`, and a point that is not finite a
-    /// `NumberError` `nonFinitePoint`; either way nothing moves.
+    /// taken back puts the node exactly where it lay at the press
+    /// (API-edits-report-companion-moves, *Vetoes*). A slot that holds no node throws a
+    /// `SlotError`, and a point that is not finite a `NumberError` `nonFinitePoint`; either way
+    /// nothing moves.
     pub fn place(&mut self, slot: u32, x: f64, y: f64) -> Result<(), CallRefusal> {
         trap::spring();
         self.graph.place(slot, x, y).map_err(|error| match error {
@@ -1384,7 +1386,7 @@ impl Engine {
     }
 
     /// Resizes the node in `slot`, whose box was `from` at the press, by a
-    /// drag of `handle` by `(dx, dy)` world units (API-edits-report-division-moves, *Resizing*):
+    /// drag of `handle` by `(dx, dy)` world units (API-edits-report-companion-moves, *Resizing*):
     /// the sides the handle pulls move by the drag, never so far that the node is less than 8
     /// world units a side, lower than its content needs, an actor and an hourglass their drawing
     /// and their content at the new width, or leaves out a box of the nodes that lie directly in
@@ -1519,7 +1521,7 @@ impl Engine {
 
     /// Where the border node in `slot` sits: the slot of the node it rides, its side, and its
     /// offset along that side as the engine keeps it, held within the side's length when it was
-    /// given; none for a slot that holds no border node (ARCH-border-nodes-ride-sides).
+    /// given; none for a slot that holds no border node (ARCH-border-nodes-and-companions).
     #[wasm_bindgen(js_name = borderOf)]
     pub fn border_of(&self, slot: u32) -> Result<Option<Ts<BorderPlace>>, CallRefusal> {
         trap::spring();
@@ -1548,7 +1550,7 @@ impl Engine {
 
     /// The slot of the container a drop of the node in `dragged` at the world point `(x, y)` lands
     /// in: of the containers whose outline holds the point, neither the node nor one it holds at
-    /// any depth, the topmost; none for the canvas (API-edits-report-division-moves, *Vetoes*). A
+    /// any depth, the topmost; none for the canvas (API-edits-report-companion-moves, *Vetoes*). A
     /// slot that holds no node throws a `SlotError`, and a point that is not finite a
     /// `NumberError` `nonFinitePoint`.
     #[wasm_bindgen(js_name = containerAt)]
@@ -4424,7 +4426,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_font_whose_region_moves_a_node_whose_border_node_then_passes_the_limit_is_refused() {
-        // Verifies: ARCH-one-workspace-per-example, ARCH-border-nodes-ride-sides
+        // Verifies: ARCH-one-workspace-per-example, ARCH-border-nodes-and-companions
         // Verifies: REN-node-content-and-outline-hits
         use comb_engine::geometry::WORLD_LIMIT;
         use graph_data::tests::added;

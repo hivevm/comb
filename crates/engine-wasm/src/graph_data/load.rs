@@ -160,7 +160,7 @@ fn given_sizing_and_looks(graph: &mut Graph, nodes: &Nodes) {
 }
 
 /// The border nodes of a load, checked in slot order, each with the slot of the node it rides
-/// and its place (ARCH-border-nodes-ride-sides): every node by the rule of its attachment, a
+/// and its place (ARCH-border-nodes-and-companions): every node by the rule of its attachment, a
 /// border node then by its own fields, then by what it is attached to, one attached to no node
 /// named by the identifier the snapshot handed over.
 fn border_targets(
@@ -465,7 +465,7 @@ struct Single {
     /// (ARCH-regions-are-container-slots).
     divide: Option<Axis>,
     regions: Vec<Region>,
-    /// Its place where it is a border node (ARCH-border-nodes-ride-sides).
+    /// Its place where it is a border node (ARCH-border-nodes-and-companions).
     border: Option<Border>,
 }
 
@@ -611,7 +611,7 @@ pub(crate) fn add_node_to(
 
 /// The slot of the node the border node `node`, read as `single`, rides, `attached_to` as `api`
 /// resolved it, checked as a load checks a border node; none where it is no border node
-/// (ARCH-border-nodes-ride-sides).
+/// (ARCH-border-nodes-and-companions).
 fn ridden(
     graph: &Graph,
     node: &NodeInput,
@@ -1404,7 +1404,7 @@ mod nesting_tests {
 
     #[test]
     fn a_node_added_into_a_container_lies_at_the_sum_of_its_position_and_the_container_s() {
-        // Verifies: ARCH-engine-edits-nested-graph, API-edits-report-division-moves
+        // Verifies: ARCH-engine-edits-nested-graph, API-edits-report-companion-moves
         let mut graph = loaded_three();
         let node = batch(&[("n", 5.0, 7.0)], &[]).nodes.remove(0);
         let slot = add_into(&mut graph, &node, Some(0)).unwrap();
@@ -1422,7 +1422,7 @@ mod nesting_tests {
 
     #[test]
     fn a_node_added_into_no_container_or_past_the_world_is_refused_and_the_graph_stays() {
-        // Verifies: ARCH-engine-edits-nested-graph, API-edits-report-division-moves, Q-7
+        // Verifies: ARCH-engine-edits-nested-graph, API-edits-report-companion-moves, Q-7
         let mut graph = loaded_three();
         let node = batch(&[("n", 5.0, 7.0)], &[]).nodes.remove(0);
         // A node that is no container, a slot that holds no node.

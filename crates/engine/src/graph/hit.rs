@@ -640,7 +640,7 @@ mod tests {
 
     #[test]
     fn a_press_in_the_middle_half_of_a_small_border_node_hits_it_beside_other_nodes_connectors() {
-        // Verifies: REN-node-content-and-outline-hits, ARCH-border-nodes-ride-sides, G-5
+        // Verifies: REN-node-content-and-outline-hits, ARCH-border-nodes-and-companions, G-5
         // A press there lies on the action's connector, within 8 screen pixels of a connector
         // of the name's node, or of the rectangle beside it: the small node holds the press.
         let (mut graph, _, _, small) = small_border_nodes();

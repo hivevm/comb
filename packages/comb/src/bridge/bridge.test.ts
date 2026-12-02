@@ -516,7 +516,7 @@ describe("bridge columns of nesting", () => {
 
 describe("bridge columns of border nodes", () => {
   test("what a node gives of x, y, container, side, and offset crosses as bits the bridge checks", () => {
-    // Verifies: API-bridge-gives-height-back, ARCH-border-nodes-ride-sides
+    // Verifies: API-bridge-gives-height-back, ARCH-border-nodes-and-companions
     const pin = { id: "p", width: 10, content: [], attachedTo: "a", side: "top", offset: 0 };
     const { snapshot } = snapshotted([
       node("a", 0, 0),
@@ -538,7 +538,7 @@ describe("bridge columns of border nodes", () => {
 
 describe("bridge answers", () => {
   test("a border node's place and slide cross by the side's name, so a renumbered SideCode draws alike", () => {
-    // Verifies: API-bridge-gives-height-back, ARCH-border-nodes-ride-sides
+    // Verifies: API-bridge-gives-height-back, ARCH-border-nodes-and-companions
     // A border node on each side of `a`, at (0, 0) 100 wide and 64 high, each written by the name
     // of its side and handed back by it, never by the place of its code.
     const sides = ["top", "right", "bottom", "left"] as const;

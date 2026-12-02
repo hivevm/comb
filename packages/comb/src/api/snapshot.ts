@@ -507,7 +507,7 @@ const absent = (value: unknown) => value === undefined || value === null;
 /** Where the node of `addNode` lies, read once: its position and its container, or as a border
  *  node the node it rides, its side, its offset, and the leader it rides as a companion, each
  *  with no key where it is left out, since a border node has no position
- *  (ARCH-border-nodes-ride-sides, ARCH-border-nodes-and-companions). */
+ *  (ARCH-border-nodes-and-companions). */
 function placeRead(read: Reader, fields: Fields) {
   const { x, y, container, attachedTo, side, offset, rides } = fields;
   const place: Fields = {};
@@ -566,7 +566,7 @@ function nodeOf(read: Reader, node: Fields) {
  *  its columns, and returns what the store keeps of it: its identifier, its node shape, and its
  *  container, its mark, whether it has a height, whether it is resizable, and its division where it
  *  has them, no copy of its size or its content (REN-node-content-and-outline-hits,
- *  API-edits-report-division-moves); and the views of its regions, which take the slots after the
+ *  API-edits-report-companion-moves); and the views of its regions, which take the slots after the
  *  nodes. */
 function written(
   read: Reader,
@@ -619,7 +619,7 @@ function written(
  *  rides, each with no key where it has none. */
 function writtenBorder(read: Reader, node: Fields, columns: NodeColumnWriter, on: unknown) {
   // A border node's side and offset are the engine's, which `api` reads as it delivers them
-  // (ARCH-border-nodes-ride-sides).
+  // (ARCH-border-nodes-and-companions).
   columns.border(on, read.text(node.side), read.number(node.offset));
   // A companion's leader is the engine's, which a slide asks for, and kept by its identifier,
   // which `nodeAdded` tells (ARCH-border-nodes-and-companions, API-edits-report-companion-moves).
@@ -954,7 +954,7 @@ const NODE_PATCH: Record<string, (read: Reader, value: unknown) => unknown> = {
     const regions = regionsRead(read, value);
     return regions === undefined ? [] : regions && regionInputs(regions);
   },
-  // A border node's place (ARCH-border-nodes-ride-sides).
+  // A border node's place (ARCH-border-nodes-and-companions).
   side: (read, value) => read.text(value),
   offset: (read, value) => read.number(value),
   // How its outline is drawn (REN-node-shapes-cover-uml).

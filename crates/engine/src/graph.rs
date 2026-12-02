@@ -13,7 +13,7 @@
 //! `hit` the hit test, `labels` the edge labels, `query` what a rectangle meets, `resize` the
 //! resize of a node by its resize handles, `regions` the regions a node is divided into
 //! (ARCH-regions-are-container-slots), and `borders` the border nodes that ride a node's outline
-//! (ARCH-border-nodes-ride-sides).
+//! (ARCH-border-nodes-and-companions).
 
 use crate::geometry::{EdgePath, Point, Rect, Sides};
 use crate::shape::{NodeShape, Outline};
@@ -255,7 +255,7 @@ pub struct Graph {
     /// past its end is solid.
     outlines: Vec<Outline>,
     /// The height each node slot's data gives, or a resize left, or none; a slot past its end
-    /// has none (API-edits-report-division-moves).
+    /// has none (API-edits-report-companion-moves).
     given: Vec<Option<f32>>,
     /// Whether the user may resize each node slot by its resize handles; a slot past its end may
     /// not.
@@ -310,7 +310,7 @@ pub struct Graph {
     /// is neither a region nor divided.
     divisions: Vec<regions::Division>,
     /// Where each border node sits, none for a node that is no border node; a slot past its end
-    /// is none (ARCH-border-nodes-ride-sides).
+    /// is none (ARCH-border-nodes-and-companions).
     places: Vec<Option<Place>>,
     /// The border nodes attached to each node slot, in the order they were attached; a slot past
     /// its end has none.

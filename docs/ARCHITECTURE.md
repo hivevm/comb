@@ -201,7 +201,7 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   to it kept anew, and its regions laid out below the top its new width gives: the node keeps the
   box the drag left, the first region gives way where that top moves down, and the node grows by
   only what the first region lacks of its least
-  ([API-edits-report-division-moves](adr/API-edits-report-division-moves.md)); `containers`,
+  ([API-edits-report-companion-moves](adr/API-edits-report-companion-moves.md)); `containers`,
   which node each node lies in: a load's `Nesting` checked so that a node lies only in a container
   and never in itself or a node it holds, the world positions as the sums along each chain of
   containers, the lists of what each container holds, and the order of the containers, each after
@@ -255,41 +255,39 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   names the border nodes of every node it takes and the companions of every leader, and
   `draw_key` draws and hits it directly after its node, at the node's rank, a container's border
   node among the other nodes
-  ([ARCH-border-nodes-ride-sides](adr/ARCH-border-nodes-ride-sides.md),
-  [ARCH-border-nodes-and-companions](adr/ARCH-border-nodes-and-companions.md)); each with its tests,
-  `tests` with the graphs they build and the property tests of the
-  whole graph against a scan, and `budget`, the property test of the mesh budget. `add_node_in`
-  takes the free slot freed last, or a new one after the highest, and the next rank, and puts the
-  node into the grid in place; a load ranks node `i` as `i`; `add_edge` takes the edge slot freed
-  last, or a new one, and puts the edge into the lists of its ends, of a node or of the edge an end
-  lies on, and the grid in place, and `update_edge` restyles and re-places one; placing an edge
-  re-places the edges that end on it, one level deep
-  ([API-edges-dock-nodes-or-edges](adr/API-edges-dock-nodes-or-edges.md)); `remove_nodes` frees
-  the node slots and those of the edges at them, `remove_edges` edge slots, each with the edges
-  that end on those edges, and both take the items out of the grids and the lists at the nodes and
-  edges; a free slot holds nothing, no query or hit returns it, a rebuild covers only the
-  slots in use, and a call that names one refuses it as it refuses a slot beyond the graph, as a
-  slot that holds nothing (`SlotError`). Its query returns the slots a rectangle meets, each node
-  by its own box, the containers in their order and the other node slots in ascending rank, and
-  `hit_at` what a press at a point hits
+  ([ARCH-border-nodes-and-companions](adr/ARCH-border-nodes-and-companions.md)); each with its
+  tests, `tests` with the graphs they build and the property tests of the whole graph against a
+  scan, and `budget`, the property test of the mesh budget. `add_node_in` takes the free slot freed
+  last, or a new one after the highest, and the next rank, and puts the node into the grid in place;
+  a load ranks node `i` as `i`; `add_edge` takes the edge slot freed last, or a new one, and puts
+  the edge into the lists of its ends, of a node or of the edge an end lies on, and the grid in
+  place, and `update_edge` restyles and re-places one; placing an edge re-places the edges that end
+  on it, one level deep ([API-edges-dock-nodes-or-edges](adr/API-edges-dock-nodes-or-edges.md));
+  `remove_nodes` frees the node slots and those of the edges at them, `remove_edges` edge slots,
+  each with the edges that end on those edges, and both take the items out of the grids and the
+  lists at the nodes and edges; a free slot holds nothing, no query or hit returns it, a rebuild
+  covers only the slots in use, and a call that names one refuses it as it refuses a slot beyond the
+  graph, as a slot that holds nothing (`SlotError`). Its query returns the slots a rectangle meets,
+  each node by its own box, the containers in their order and the other node slots in ascending
+  rank, and `hit_at` what a press at a point hits
   ([REN-node-content-and-outline-hits](adr/REN-node-content-and-outline-hits.md)): the node that is
   no container drawn on top there, the one of the highest rank, else the edge in the highest slot
   within 4 screen pixels of its path as the stroke of the level flattens it, the parts of the path
-  far from the point as chords, else the last container in their order; where the
-  shell asks for connectors, at the near and middle level, a connector within 8 screen pixels, of
-  the node of the highest rank, comes before them all. Inside its node's outline a connector reaches
-  no further than a quarter of the node's height (top, bottom) or width (right, left), so that the
-  middle half of a node, a bar's too, is the node's; beside the outline, in a corner of a circle's
-  rectangle too, it reaches the 8 pixels. Inside the outline of a node that is no container only
-  that node's connectors count (`holder_at`,
+  far from the point as chords, else the last container in their order; where the shell asks for
+  connectors, at the near and middle level, a connector within 8 screen pixels, of the node of the
+  highest rank, comes before them all. Inside its node's outline a connector reaches no further than
+  a quarter of the node's height (top, bottom) or width (right, left), so that the middle half of a
+  node, a bar's too, is the node's; beside the outline, in a corner of a circle's rectangle too, it
+  reaches the 8 pixels. Inside the outline of a node that is no container only that node's
+  connectors count (`holder_at`,
   [REN-node-content-and-outline-hits](adr/REN-node-content-and-outline-hits.md)), so that a small
   node beside another's connector is still the node's; a container, a region among them, keeps no
   connector out. At the near level a label whose pill, as the labels layer measures and hands it
-  over (`setLabelSize`), holds the point comes before a node, named by its
-  edge's slot and its place in the edge's list of labels; `move_label` places the one dragged label
-  at the path parameter nearest a point and its distance along the normal there; `mesh_at` meshes
-  every edge at given node slots and of given edge slots, found by a query or not, as the query
-  meshes the edges it found, what a drag redraws of the nodes it moves and an edit of what it added
+  over (`setLabelSize`), holds the point comes before a node, named by its edge's slot and its place
+  in the edge's list of labels; `move_label` places the one dragged label at the path parameter
+  nearest a point and its distance along the normal there; `mesh_at` meshes every edge at given node
+  slots and of given edge slots, found by a query or not, as the query meshes the edges it found,
+  what a drag redraws of the nodes it moves and an edit of what it added
   ([REN-moving-layer-uploads-each-change](adr/REN-moving-layer-uploads-each-change.md)). `stroke`
   flattens the found edges within a tolerance and strokes them into the triangles of one mesh, with
   each edge's colour, dash pattern, and arrowhead, a filled triangle, two open strokes the edge's
@@ -697,7 +695,7 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   and an image Comb would fetch, cannot draw, that has not loaded, or whose pixels the page may not
   read, and copies the image into a canvas of its own (`api/icons.ts`), and `destroy`; `onChange`
   delivers each change the store records as a `GraphChange`
-  ([API-edits-report-division-moves](adr/API-edits-report-division-moves.md)), a copy that holds
+  ([API-edits-report-companion-moves](adr/API-edits-report-companion-moves.md)), a copy that holds
   no object or array the store keeps, its positions read from the engine's buffer, synchronously
   from one subscription to the store that tells a change before the selection it cleared, and
   `applyChange`, which `comb` exports, applies such a change to the host application's copy of the
@@ -1045,7 +1043,7 @@ connection, deletion, and move into a container, which `interaction` hands to `a
 are asked of their veto there, in one place: only an identifier `canConnect` returns connects, only
 `true` from `canDelete` deletes and from `canMoveInto` moves, and a veto during whose call Comb
 tells a change to `onChange` ends its gesture with nothing done and no error, whatever it returned
-([API-edits-report-division-moves](adr/API-edits-report-division-moves.md)). Then the
+([API-edits-report-companion-moves](adr/API-edits-report-companion-moves.md)). Then the
 connection and the deletion run through the same function, the deletion through `removeNodes` where
 its `Deletion` names nodes, else through `removeEdges`, recorded as `by: "user"`, which every store
 action whose change may be either's requires; a move into a container calls the bridge's `moveInto`
@@ -1059,9 +1057,9 @@ in; `api` refuses a region named where a call names a node, an edge's end as `mi
 keeps a border node's `attachedTo` and a companion's `rides`, and the engine their side and
 offset, which `api` reads as it delivers `nodeAdded`, `nodeUpdated`, and `nodeMoved`; `api` refuses
 an `attachedTo` its map does not hold as a node as `missingNode`
-([ARCH-border-nodes-ride-sides](adr/ARCH-border-nodes-ride-sides.md)); `updateNode` of a leader
-tells, after its `nodeUpdated`, a `nodeMoved` by the host for each companion whose place changed
-([API-edits-report-companion-moves](adr/API-edits-report-companion-moves.md)).
+([ARCH-border-nodes-and-companions](adr/ARCH-border-nodes-and-companions.md)); `updateNode` of a
+leader tells, after its `nodeUpdated`, a `nodeMoved` by the host for each companion whose place
+changed ([API-edits-report-companion-moves](adr/API-edits-report-companion-moves.md)).
 
 **Panning and zooming.** `interaction` sets the store's viewport. While the viewport stays inside
 the rectangle the scene last queried, and that rectangle within the viewport grown by twice the

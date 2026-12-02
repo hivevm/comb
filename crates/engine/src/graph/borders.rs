@@ -1,7 +1,7 @@
-//! Border nodes (ARCH-border-nodes-ride-sides): a node attached to the outline of another, which
-//! is no border node, at a side of that node's box and an offset along it. The engine keeps its
-//! world position from its place, the node's box, and its node shape, and places it again in the
-//! same call as anything moves, resizes, or reshapes that node. A border node lies in no
+//! Border nodes (ARCH-border-nodes-and-companions): a node attached to the outline of another,
+//! which is no border node, at a side of that node's box and an offset along it. The engine keeps
+//! its world position from its place, the node's box, and its node shape, and places it again in
+//! the same call as anything moves, resizes, or reshapes that node. A border node lies in no
 //! container's list of what it holds: it follows its node wherever that node lies, so that it lies
 //! in the same container, and goes with it. A border node may ride another of the same node as a
 //! companion, which a slide of its leader takes to the leader's side at the difference of offsets
@@ -23,7 +23,7 @@ const fn kept(value: f64) -> f32 {
 }
 
 /// Why a border node was not attached, placed, or slid: a slot that holds no node, or a node the
-/// call cannot take as a border node (ARCH-border-nodes-ride-sides, *Attachment*). Each is the
+/// call cannot take as a border node (ARCH-border-nodes-and-companions, *Attachment*). Each is the
 /// shell's own mistake, which the bridge refuses in the graph data first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AttachError {
@@ -147,7 +147,7 @@ impl Graph {
 
     /// Attaches the node in `slot` to the node in `on` at `side` and `offset`, held within the
     /// side's length, and places it there, its edges with it; returns the offset held
-    /// (ARCH-border-nodes-ride-sides, *Attachment*, *Place*). A slot that holds no node, a node
+    /// (ARCH-border-nodes-and-companions, *Attachment*, *Place*). A slot that holds no node, a node
     /// attached to itself or to a border node, and one that is a container, lies in a container,
     /// or has border nodes of its own, refuse the call, as does an offset that is not finite; the
     /// graph then stays as it was.
@@ -343,7 +343,7 @@ impl Graph {
     /// on the node in `on` at `side` and `offset`, held within the side's length as `attach` and
     /// `set_place` hold it: centred on that point of the node's outline, uncut, so that a caller
     /// holds it to the world's limit before it attaches or places the border node
-    /// (ARCH-border-nodes-ride-sides, *Place*; ARCH-one-workspace-per-example, *World*).
+    /// (ARCH-border-nodes-and-companions, *Place*; ARCH-one-workspace-per-example, *World*).
     pub fn border_laid(&self, on: u32, (side, offset): (Side, f64), size: [f32; 2]) -> Laid {
         let offset = self.held_on(on, side, offset);
         let at = self.border_at((on, self.laid(on)), (side, offset), size);
@@ -352,7 +352,7 @@ impl Graph {
 
     /// Pushes onto `laid` the box of each border node of the node in `on`, with its slot, where it
     /// rides once that node's box is `on_box`, uncut: what `ride` would write
-    /// (ARCH-border-nodes-ride-sides, *Moves and resizes*).
+    /// (ARCH-border-nodes-and-companions, *Moves and resizes*).
     pub(super) fn riders_laid(&self, on: u32, on_box: Laid, laid: &mut Vec<(u32, Laid)>) {
         for &border in self.borders(on) {
             let Some(Place { side, offset, .. }) = self.place_of(border) else {
@@ -439,8 +439,7 @@ impl Graph {
 
     /// The nodes in `nodes`, the border nodes of each, and the companions of each border node
     /// among them, each once, in that order: what goes with a removal of them
-    /// (ARCH-border-nodes-ride-sides, *Removal*; ARCH-border-nodes-and-companions, *Companion
-    /// removal*).
+    /// (ARCH-border-nodes-and-companions, *Removal* and *Companion removal*).
     pub(super) fn with_borders(&self, mut nodes: Vec<u32>) -> Vec<u32> {
         let mut seen: std::collections::HashSet<u32> = nodes.iter().copied().collect();
         let mut k = 0;
@@ -486,7 +485,7 @@ mod tests {
 
     #[test]
     fn a_border_node_is_centred_on_its_side_and_drawn_and_hit_directly_after_its_node() {
-        // Verifies: ARCH-border-nodes-ride-sides, ARCH-engine-edits-nested-graph
+        // Verifies: ARCH-border-nodes-and-companions, ARCH-engine-edits-nested-graph
         let mut graph = action_with_pin();
         assert_eq!(&graph.positions()[2..4], [195.0, 35.0]);
         // After its action, below the node added after it, which its action lies below too.
@@ -522,7 +521,7 @@ mod tests {
 
     #[test]
     fn a_border_node_moves_with_its_node_into_a_container_and_keeps_its_place_through_a_resize() {
-        // Verifies: ARCH-border-nodes-ride-sides
+        // Verifies: ARCH-border-nodes-and-companions
         let mut graph = action_with_pin();
         let container = graph
             .add_node_in(CANVAS, true, [-500.0, -500.0, 2000.0, 2000.0])
@@ -775,7 +774,7 @@ mod tests {
 
     #[test]
     fn a_border_node_is_removed_alone_or_with_its_node_and_its_slot_taken_again_is_none() {
-        // Verifies: ARCH-border-nodes-ride-sides
+        // Verifies: ARCH-border-nodes-and-companions
         let mut graph = action_with_pin();
         assert_eq!(graph.removal(&[0]).unwrap().0, vec![0, 1]);
         assert_eq!(graph.removal(&[1, 0]).unwrap().0, vec![1, 0]);
@@ -793,7 +792,7 @@ mod tests {
     #[test]
     fn a_border_node_on_itself_on_a_border_node_or_that_holds_nodes_is_refused_and_nothing_changes()
     {
-        // Verifies: ARCH-border-nodes-ride-sides
+        // Verifies: ARCH-border-nodes-and-companions
         let mut graph = action_with_pin();
         let refused = |slot| Err(AttachError::NotBorder { slot });
         assert_eq!(graph.attach(2, 2, Side::Top, 0.0), refused(2));

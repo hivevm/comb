@@ -8,8 +8,8 @@
 // an initial pseudostate and a smaller one for a junction, a cross for a terminate, a diamond for a
 // choice, a bar for a fork and a join, a round ellipse of 90.51 holding `H` or `H*` for history,
 // the least an ellipse with content is high, and a hollow or a crossed circle for an entry or an
-// exit point, ridden on the border of its composite state (ARCH-border-nodes-ride-sides), its name
-// a further border node beside it without an outline. A transition is an edge with an open
+// exit point, ridden on the border of its composite state (ARCH-border-nodes-and-companions), its
+// name a further border node beside it without an outline. A transition is an edge with an open
 // arrowhead, labelled by its trigger, guard, and effect; one that sends or receives a signal runs
 // through a pentagon or a notched rectangle naming it, as two edges, the first carrying the label.
 // A comment is a note, anchored by a dashed edge on a state or, at the middle, on a transition

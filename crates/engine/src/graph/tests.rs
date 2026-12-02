@@ -2097,7 +2097,7 @@ fn attached(graph: &mut Graph, rng: &mut Lcg, node: u32, side: Side, size: [f32;
 
 #[test]
 fn border_nodes_stay_on_their_node_s_outline_at_their_side_through_moves_resizes_and_drags() {
-    // Verifies: ARCH-border-nodes-ride-sides, ARCH-border-nodes-and-companions, G-17
+    // Verifies: ARCH-border-nodes-and-companions, G-17
     let mut rng = Lcg(0x000B_0DE5);
     let mut counts = Counts::default();
     for _ in 0..28 {
@@ -3323,7 +3323,7 @@ impl Combined {
 #[test]
 fn nested_graphs_with_regions_border_nodes_and_edges_on_edges_match_a_model_through_random_edits() {
     // Verifies: ARCH-engine-edits-nested-graph, ARCH-regions-are-container-slots,
-    // ARCH-border-nodes-ride-sides, API-edges-dock-nodes-or-edges,
+    // ARCH-border-nodes-and-companions, API-edges-dock-nodes-or-edges,
     // REN-node-content-and-outline-hits Per clause, the cases it rests on: see `Mixed`.
     let mut rng = Lcg(0x00C0_FFEE);
     let mut counts = Mixed::default();

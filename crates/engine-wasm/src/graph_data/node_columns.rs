@@ -108,7 +108,7 @@ pub struct Refused {
 /// names, which the snapshot found by its identifier, or one past the slots where it names none,
 /// and its mark as a container as 1 or 0 (API-bridge-gives-height-back); its height as whether
 /// its data gives one, 1 or 0, and the number given, and whether it is resizable as 1 or 0
-/// (API-edits-report-division-moves); the content crosses
+/// (API-edits-report-companion-moves); the content crosses
 /// as the columns of `ContentColumns`. `refused` is the first value the shell read that the first
 /// pass refuses, or none; a node shape that names none is no such value, and the first pass finds
 /// its code.
@@ -140,7 +140,7 @@ pub struct NodeColumns<'a> {
     /// none; its side as the code of `SideCode`; its offset as handed over; and per node which of
     /// its `x`, `y`, `container`, `side`, and `offset` its data gives at all, by the bits
     /// `Given::of_bits` reads, which the rule of its attachment refuses by
-    /// (ARCH-border-nodes-ride-sides). `attached_missing` is the identifier the first border
+    /// (ARCH-border-nodes-and-companions). `attached_missing` is the identifier the first border
     /// node attached to no node names, in slot order.
     pub has_attached: &'a [u8],
     pub attached: &'a [u32],

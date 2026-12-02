@@ -1,4 +1,4 @@
-//! Border nodes in graph data (ARCH-border-nodes-ride-sides): the checks of a node with
+//! Border nodes in graph data (ARCH-border-nodes-and-companions): the checks of a node with
 //! `attachedTo`, `side`, and `offset`, of a load and of `addNode`, beside the rule of its
 //! attachment in `checks`, and their attachment in the engine once the graph holds the node they
 //! ride.
@@ -79,7 +79,7 @@ pub(super) fn rode(
 /// Refuses as `beyondWorld`, naming the node `id` and the axis passed, a border node of `size`
 /// whose box on the node in `on` at the place `border` lies past the world's limit: the box the
 /// engine computes, uncut, before it attaches or places the border node, which it would cut at
-/// the limit (`Graph::border_laid`, ARCH-border-nodes-ride-sides; `within_world`,
+/// the limit (`Graph::border_laid`, ARCH-border-nodes-and-companions; `within_world`,
 /// ARCH-one-workspace-per-example, *World*; the human's decision of 2026-11-28). A load, `addNode`,
 /// and `updateNode` ask it before a border node rides.
 pub(super) fn border_within(
@@ -143,7 +143,7 @@ mod tests {
 
     #[test]
     fn a_loaded_border_node_rides_its_node_at_its_offset_held_within_its_side() {
-        // Verifies: ARCH-border-nodes-ride-sides, API-bridge-gives-height-back
+        // Verifies: ARCH-border-nodes-and-companions, API-bridge-gives-height-back
         let graph = load(&[pin("p", "a", Side::Right, 1e9)]).unwrap();
         let place = graph.place_of(1).unwrap();
         let height = f64::from(graph.sizes()[1]);
@@ -343,7 +343,7 @@ mod tests {
 
     #[test]
     fn a_border_node_past_the_world_where_it_rides_is_refused_by_a_load_add_node_and_update_node() {
-        // Verifies: ARCH-border-nodes-ride-sides, ARCH-one-workspace-per-example
+        // Verifies: ARCH-border-nodes-and-companions, ARCH-one-workspace-per-example
         use comb_engine::geometry::WORLD_LIMIT;
         // `a`, its right side on the limit; `p`, 2^99 wide, centred on that side, half of it past
         // the limit: refused, never cut (the human's decision of 2026-11-28).
@@ -422,7 +422,7 @@ mod tests {
 
     #[test]
     fn a_patch_growing_a_node_carries_its_border_node_past_the_world_and_is_refused() {
-        // Verifies: ARCH-border-nodes-ride-sides, ARCH-one-workspace-per-example
+        // Verifies: ARCH-border-nodes-and-companions, ARCH-one-workspace-per-example
         use comb_engine::geometry::WORLD_LIMIT;
         let [e97, e98, e99, e100] = [97, 98, 99, 100].map(|e| 2_f64.powi(e));
         // `a`, 2^98 high, its bottom 2^99 + 2^98 within the limit; `p`, a circle 2^99 wide,
@@ -455,7 +455,7 @@ mod tests {
 
     #[test]
     fn regions_moving_a_node_carry_its_border_node_past_the_world_and_are_refused() {
-        // Verifies: ARCH-border-nodes-ride-sides, ARCH-one-workspace-per-example
+        // Verifies: ARCH-border-nodes-and-companions, ARCH-one-workspace-per-example
         use comb_engine::geometry::WORLD_LIMIT;
         let [e97, e99, e100] = [97, 99, 100].map(|e| 2_f64.powi(e));
         // `act` across into `q1` and `q2`; `x`, 2^100 wide, at `q2`'s corner, `r`, a circle 2^99
@@ -510,7 +510,7 @@ mod tests {
     #[test]
     fn an_empty_list_of_regions_is_no_regions_of_a_border_node_in_a_load_add_node_and_update_node()
     {
-        // Verifies: ARCH-border-nodes-ride-sides
+        // Verifies: ARCH-border-nodes-and-companions
         let mut p = pin("p", "a", Side::Top, 0.0);
         p.regions = Some(Vec::new()).into();
         let mut graph = load(&[p]).unwrap();
@@ -552,7 +552,7 @@ mod tests {
 
     #[test]
     fn a_border_node_that_cannot_be_one_is_refused_naming_it_and_its_field() {
-        // Verifies: ARCH-border-nodes-ride-sides, API-edits-report-division-moves, Q-7
+        // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves, Q-7
         type Change = fn(&mut NodeInput);
         let cases: [(Change, Result<(), GraphDataProblem>); 9] = [
             (
@@ -635,7 +635,7 @@ mod tests {
 
     #[test]
     fn a_border_node_s_position_not_finite_is_refused_by_its_attachment_as_a_load_refuses_it() {
-        // Verifies: ARCH-border-nodes-ride-sides, Q-7
+        // Verifies: ARCH-border-nodes-and-companions, Q-7
         // A border node has no position of its own: one given is refused by the rule of its
         // attachment, whatever number it is, in a load and by `addNode` alike.
         for x in [f64::NAN, f64::INFINITY, 1e39] {
@@ -657,7 +657,7 @@ mod tests {
 
     #[test]
     fn the_boxes_laid_out_computes_are_those_set_content_lays_out() {
-        // Verifies: ARCH-one-workspace-per-example, ARCH-border-nodes-ride-sides
+        // Verifies: ARCH-one-workspace-per-example, ARCH-border-nodes-and-companions
         // Verifies: ARCH-regions-are-container-slots
         // A container holding a node, a divided node holding a node in its second region and a
         // divided node in its first, each ridden by a border node on its bottom, the node in the

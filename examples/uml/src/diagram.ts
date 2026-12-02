@@ -1,7 +1,7 @@
 // The diagram the example edits (G-12, G-20): its copy of the graph, the record of each node of a
 // kind, which the family of the diagram shown describes, the kind of each relationship, the
 // trigger, guard, and effect of each transition, and the guard and weight of each flow, kept from
-// every change Comb tells (API-edits-report-division-moves), as a host application that
+// every change Comb tells (API-edits-report-companion-moves), as a host application that
 // persists keeps its own. An edge the user connected arrives without a kind; it becomes the kind a
 // connection adds in the diagram shown, drawn as one, and docked as the diagram's descriptor says.
 // The diagram asks Comb where a node or a region lies in the world (API-host-asks-world-box), so

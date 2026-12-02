@@ -417,13 +417,13 @@ export interface Bridge {
   translate(slots: Uint32Array, dx: number, dy: number): void;
   /** Puts the node in `slot` at the world position `(x, y)`, everything it holds with it, as
    *  `translate` moves them: a drag taken back puts the node exactly where it lay at the press
-   *  (API-edits-report-division-moves). Throws a `SlotError`, and a `NumberError`
+   *  (API-edits-report-companion-moves). Throws a `SlotError`, and a `NumberError`
    *  `nonFinitePoint` for a point that is not finite, before anything moves
    *  (API-shell-mistake-refused-as-shells). */
   place(slot: number, x: number, y: number): void;
   /** The slot of the container a drop of the node in `dragged` at the world point `(x, y)` lands
    *  in: of the containers whose outline holds the point, neither the node nor one it holds at
-   *  any depth, the topmost; none for the canvas (API-edits-report-division-moves). Throws a
+   *  any depth, the topmost; none for the canvas (API-edits-report-companion-moves). Throws a
    *  `SlotError`, and a `NumberError` `nonFinitePoint` for a point that is not finite. */
   containerAt(x: number, y: number, dragged: number): number | undefined;
   /** Puts the node in `slot` into the container in the slot `container`, or onto the canvas for
@@ -476,7 +476,7 @@ export interface Bridge {
   /** Resizes the node in `slot`, whose box was `from` at the press, by a
    *  drag of `handle` by `(dx, dy)` world units, never smaller than 8 a side, than its content, or
    *  than the boxes of the nodes that lie directly in it; what it holds keeps its world position
-   *  (API-edits-report-division-moves). Throws a `SlotError`, and a `NumberError`
+   *  (API-edits-report-companion-moves). Throws a `SlotError`, and a `NumberError`
    *  `nonFinitePoint` for a box or a drag that is not finite, before anything changes. */
   resizeNode(slot: number, handle: ResizeHandle, from: NodeBox, dx: number, dy: number): void;
   /** The height the node in `slot` is given, by its data, a patch, or a resize, none where it is
@@ -911,7 +911,7 @@ function removalCalls(
 /** The differences of no companion, which a slide of a border node without a press keeps. */
 const NO_GAPS = new Float64Array(0);
 
-/** The calls of border nodes (ARCH-border-nodes-ride-sides), each side by its name. */
+/** The calls of border nodes (ARCH-border-nodes-and-companions), each side by its name. */
 function borderCalls(engine: Engine): Pick<Bridge, "borderOf" | "slide"> {
   return {
     borderOf: (slot) => engine.borderOf(slot),

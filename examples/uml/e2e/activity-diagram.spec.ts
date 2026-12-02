@@ -2,7 +2,7 @@
 // 2.5.1, inside the frame of its activity divided into the partitions of the host application,
 // the shell, and the engine (ARCH-regions-are-container-slots): actions and call behavior actions,
 // send signal, accept event, and accept time event actions, object nodes and pins with their names
-// beside them (ARCH-border-nodes-ride-sides), a data store and a central buffer, the veto as a
+// beside them (ARCH-border-nodes-and-companions), a data store and a central buffer, the veto as a
 // decision with guards, a fork and a join, an interruptible region with its interrupting edge, an
 // exception handler, an expansion region over the rows of content with its expansion nodes,
 // connectors, comments, and the frame's activity parameter nodes, each in the node shape the
@@ -169,7 +169,7 @@ function expectShown(
 test("the activity diagram shows each element of the load in its node shape, its partition, its region, or its border", async ({
   page,
 }) => {
-  // Verifies: G-20, REN-node-shapes-cover-uml, ARCH-border-nodes-ride-sides,
+  // Verifies: G-20, REN-node-shapes-cover-uml, ARCH-border-nodes-and-companions,
   // Verifies: ARCH-regions-are-container-slots
   await page.goto("/");
   await open(page);

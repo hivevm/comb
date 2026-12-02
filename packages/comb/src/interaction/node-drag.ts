@@ -4,12 +4,12 @@
 // (REN-moving-layer-uploads-each-change, ARCH-engine-edits-nested-graph). Released over a container
 // other than its own, or outside every container while it lies in one, it hands the drop to the
 // host application's veto, which moves the node there or has the whole drag taken back; else it
-// records once, where it moved it, where the release left it (API-edits-report-division-moves).
+// records once, where it moved it, where the release left it (API-edits-report-companion-moves).
 // A press released on the canvas within the slop is a click: where the release point lies on an
 // element of the content of the node pressed, it tells the host application which
 // (REN-node-content-and-outline-hits). A border node is dragged along its node's outline instead,
 // to the point of it nearest the pointer, asks no veto, and records its move only where its side or
-// its offset changed (ARCH-border-nodes-ride-sides, *Drag*).
+// its offset changed (ARCH-border-nodes-and-companions, *Drag*).
 import { positionAt, type BorderPlace, type Hit } from "../bridge";
 import type { GraphState } from "../store";
 import { toWorld } from "../store/viewport";

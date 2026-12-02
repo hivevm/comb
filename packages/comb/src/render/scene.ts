@@ -144,7 +144,7 @@ export interface SceneSnapshot {
   /** How many times the connectors layer drew its connectors anew. */
   connectorRedraws: number;
   /** The resize handles the overlay draws of the selected node, each its node, which one it is,
-   *  and its middle in world units (API-edits-report-division-moves). */
+   *  and its middle in world units (API-edits-report-companion-moves). */
   handles: DrawnHandle[];
   /** The squares of those handles as the overlay fills them, in screen pixels. */
   handleSquares: { x: number; y: number; width: number; height: number }[];

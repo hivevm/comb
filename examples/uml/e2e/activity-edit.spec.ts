@@ -1,8 +1,8 @@
 // Browser tests of editing the UML example's activity diagram (G-20): the palette's elements, each
 // in its node shape where it was dropped, in the partition under the pointer, a pin, an expansion
-// node, or a parameter node on the border nearest the drop (ARCH-border-nodes-ride-sides); a move
-// between partitions the example's veto allows, and one out of the frame it refuses
-// (API-edits-report-division-moves); the connections the table of refusals refuses, saying why,
+// node, or a parameter node on the border nearest the drop (ARCH-border-nodes-and-companions); a
+// move between partitions the example's veto allows, and one out of the frame it refuses
+// (API-edits-report-companion-moves); the connections the table of refusals refuses, saying why,
 // and others that add a control or an object flow; a pin dragged around its action; a flow's guard
 // and weight the sidebar edits; the names of the frame's partitions; and a press on a resize
 // handle, on a line between two partitions, and on a flow over a partition
@@ -113,7 +113,7 @@ for (const [name, kind, shape] of PALETTE)
   test(`the palette adds ${name.toLowerCase()} where it was dropped, in the partition under the pointer or on the border nearest it`, async ({
     page,
   }) => {
-    // Verifies: G-20, G-1, ARCH-border-nodes-ride-sides
+    // Verifies: G-20, G-1, ARCH-border-nodes-and-companions
     await page.goto("/");
     await open(page);
     await chooseActivity(page);
@@ -211,7 +211,7 @@ async function dragNodeTo(page: Page, id: string, x: number, y: number): Promise
 test("an action dragged into another partition moves there, and one dragged out of the frame stands where it stood", async ({
   page,
 }) => {
-  // Verifies: G-20, G-14, API-edits-report-division-moves
+  // Verifies: G-20, G-14, API-edits-report-companion-moves
   await page.goto("/");
   await open(page);
   await chooseActivity(page);
@@ -371,7 +371,7 @@ test("a connection the activity diagram's table allows adds a control or an obje
 test("a pin dragged around the corner of its action rides its new side, and the example's copy holds its side and offset", async ({
   page,
 }) => {
-  // Verifies: G-20, G-14, ARCH-border-nodes-ride-sides
+  // Verifies: G-20, G-14, ARCH-border-nodes-and-companions
   await page.goto("/");
   await open(page);
   await chooseActivity(page);

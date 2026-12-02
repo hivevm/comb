@@ -1,8 +1,8 @@
-// Border nodes (G-17, ARCH-border-nodes-ride-sides): an action with a pin, a small node without
+// Border nodes (G-17, ARCH-border-nodes-and-companions): an action with a pin, a small node without
 // content attached to its outline by a side and an offset, which the engine centres on the outline,
 // moves with the action through drags, drops, and resizes, slides along the outline under the
 // user's drag, removes with the action, and reports through `onChange` as the public interface
-// says (API-edits-report-division-moves). A companion rides a pin and goes with its drag
+// says (API-edits-report-companion-moves). A companion rides a pin and goes with its drag
 // (ARCH-border-nodes-and-companions, API-edits-report-companion-moves).
 import { expect, test, type Page } from "@playwright/test";
 import type { BorderNodeData, GraphData } from "comb";
@@ -60,7 +60,7 @@ function sideOf({ x, y, width, height }: { x: number; y: number; width: number; 
 test("a pin loads centred on its action's right side and is drawn directly after the action", async ({
   page,
 }) => {
-  // Verifies: ARCH-border-nodes-ride-sides, ARCH-engine-edits-nested-graph, G-17
+  // Verifies: ARCH-border-nodes-and-companions, ARCH-engine-edits-nested-graph, G-17
   await open(page);
   // `late`, added after the action, covers the pin; `early`, before it, too.
   const graph: GraphData = {
@@ -79,7 +79,7 @@ test("a pin loads centred on its action's right side and is drawn directly after
 test("a pin dragged around its action's corner stays on the outline and is told once", async ({
   page,
 }) => {
-  // Verifies: ARCH-border-nodes-ride-sides, API-edits-report-division-moves, G-17
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves, G-17
   await open(page);
   await loaded(page, ACTION);
   await page.evaluate(() => {
@@ -296,7 +296,7 @@ test("Delete on the selected pin names its companion and the edge at it to canDe
 test("a pin dragged straight out of its side stays where it was and is not told", async ({
   page,
 }) => {
-  // Verifies: ARCH-border-nodes-ride-sides, API-edits-report-division-moves
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves
   await open(page);
   await loaded(page, ACTION);
   const start = (await centreOn(page, "pin", "act")).at;
@@ -309,7 +309,7 @@ test("a pin dragged straight out of its side stays where it was and is not told"
 test("the pin and the edge docked on it follow the dragged action in each frame", async ({
   page,
 }) => {
-  // Verifies: ARCH-border-nodes-ride-sides, REN-moving-layer-uploads-each-change, G-17
+  // Verifies: ARCH-border-nodes-and-companions, REN-moving-layer-uploads-each-change, G-17
   await open(page);
   const graph: GraphData = {
     nodes: [...ACTION.nodes, node("other", 600, 300)],
@@ -336,7 +336,7 @@ test("the pin and the edge docked on it follow the dragged action in each frame"
 test("a pin rides its action into a container, keeps its place through a resize, and is told with neither", async ({
   page,
 }) => {
-  // Verifies: ARCH-border-nodes-ride-sides, API-edits-report-division-moves
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves
   await open(page);
   const graph: GraphData = {
     nodes: [
@@ -372,7 +372,7 @@ test("a pin rides its action into a container, keeps its place through a resize,
 });
 
 test("removing the action removes its pin and the edge at the pin", async ({ page }) => {
-  // Verifies: ARCH-border-nodes-ride-sides, API-edits-report-division-moves
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves
   await open(page);
   const graph: GraphData = {
     nodes: [...ACTION.nodes, node("other", 600, 300)],
@@ -390,7 +390,7 @@ test("removing the action removes its pin and the edge at the pin", async ({ pag
 test("Delete on the selected action names its pin and the edge at it to canDelete", async ({
   page,
 }) => {
-  // Verifies: ARCH-border-nodes-ride-sides, API-edits-report-division-moves
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves
   await open(page);
   const graph: GraphData = {
     nodes: [...ACTION.nodes, node("other", 600, 300)],
@@ -414,7 +414,7 @@ test("Delete on the selected action names its pin and the edge at it to canDelet
 });
 
 test("a pin is selected and deleted alone with the edge at it", async ({ page }) => {
-  // Verifies: ARCH-border-nodes-ride-sides, API-edits-report-division-moves
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves
   await open(page);
   const graph: GraphData = {
     nodes: [...ACTION.nodes, node("other", 600, 300)],
@@ -433,7 +433,7 @@ test("a pin is selected and deleted alone with the edge at it", async ({ page })
 test("updateNode that sets a pin's side alone tells the offset Comb held within that side", async ({
   page,
 }) => {
-  // Verifies: ARCH-border-nodes-ride-sides, API-edits-report-division-moves
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves
   await open(page);
   await loaded(page, { nodes: [node("act", 100, 100), pin("pin", "act", "top", 200)], edges: [] });
   await page.evaluate(() => window.comb.updateNode("pin", { side: "right" }));
@@ -447,7 +447,7 @@ test("updateNode that sets a pin's side alone tells the offset Comb held within 
 test("updateNode puts a pin on another side, at that side's end past its length", async ({
   page,
 }) => {
-  // Verifies: ARCH-border-nodes-ride-sides, API-edits-report-division-moves
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves
   await open(page);
   await loaded(page, ACTION);
   await page.evaluate(() => window.comb.updateNode("pin", { side: "top", offset: 1e6 }));
@@ -489,7 +489,7 @@ test("updateNode puts a pin on another side, at that side's end past its length"
 test("a side or an offset of a node that is no border node is refused by its field in load, addNode, and updateNode", async ({
   page,
 }) => {
-  // Verifies: ARCH-border-nodes-ride-sides, API-edits-report-division-moves, Q-7
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves, Q-7
   await open(page);
   await loaded(page, ACTION);
   const problems = await page.evaluate(() => {
@@ -529,7 +529,7 @@ test("a side or an offset of a node that is no border node is refused by its fie
 test("a pin on a pin, a resizable pin, and a pin beside x are refused by their field; one on no node as missingNode", async ({
   page,
 }) => {
-  // Verifies: ARCH-border-nodes-ride-sides, API-edits-report-division-moves, Q-7
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves, Q-7
   await open(page);
   await loaded(page, ACTION);
   const cases: [string, object][] = [
@@ -664,8 +664,7 @@ test("a patch that sets rides is refused as unknownPatchField and the companion 
 test("a resize below a companion's difference holds it at the side's end, tells it not, and gives it back", async ({
   page,
 }) => {
-  // Verifies: ARCH-border-nodes-and-companions, ARCH-border-nodes-ride-sides,
-  // API-edits-report-companion-moves
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves
   await open(page);
   const graph: GraphData = {
     nodes: [

@@ -93,7 +93,7 @@ export interface NodeColumns {
   readonly hasContainer: Uint8Array;
   readonly container: Uint32Array;
   readonly isContainer: Uint8Array;
-  /** Per node whether the user may resize it, 1 or 0 (API-edits-report-division-moves). */
+  /** Per node whether the user may resize it, 1 or 0 (API-edits-report-companion-moves). */
   readonly resizable: Uint8Array;
   /** Per node the direction its regions divide it in, 0 for none, 1 across, 2 down, and the
    *  regions of the load (ARCH-regions-are-container-slots). */
@@ -103,7 +103,7 @@ export interface NodeColumns {
    *  among the nodes, `NO_SLOT` where none has that identifier; its side as its code; its offset;
    *  which of its `x`, `y`, `container`, `side`, and `offset` it gives at all, by the bits of
    *  `GivenBit`, by which the bridge crate checks its attachment; and the identifier the first
-   *  border node attached to no node names (ARCH-border-nodes-ride-sides). */
+   *  border node attached to no node names (ARCH-border-nodes-and-companions). */
   readonly hasAttached: Uint8Array;
   readonly attached: Uint32Array;
   readonly side: Uint8Array;
@@ -199,7 +199,7 @@ export interface NodeColumnWriter {
    *  it a border node, whose side crosses as its code and whose offset as given, each refused
    *  where it is of another type or left out; an `attachedTo` of another type is refused, and
    *  none leaves the node no border node, whose side or offset, where given, refuses it
-   *  (ARCH-border-nodes-ride-sides). */
+   *  (ARCH-border-nodes-and-companions). */
   border(attachedTo: unknown, side: unknown, offset: unknown): void;
   /** The node's leader, after `border`, `rides` as `node` was handed it: a string names the
    *  border node it rides as a companion, any other value but none is refused
@@ -572,7 +572,7 @@ class NodeWriter implements NodeColumnWriter {
 
   /** The position of the node being written: a border node has none, one left out is none, and
    *  one given, as a container given, the bridge refuses beside its `attachedTo`
-   *  (ARCH-border-nodes-ride-sides). */
+   *  (ARCH-border-nodes-and-companions). */
   private position(x: unknown, y: unknown, container: unknown, attachedTo: unknown): void {
     const bordered = typeof attachedTo === "string";
     this.give(GivenBit.X, x);

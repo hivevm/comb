@@ -1,4 +1,4 @@
-// The type checker pins `GraphChange` to the table of API-edits-report-division-moves: exactly
+// The type checker pins `GraphChange` to the table of API-edits-report-companion-moves: exactly
 // its kinds, each with the `by` the table gives it, and `applyChange` to take each of them
 // (API-export-apply-change). Each assignment below compiles only while the types are equal, and
 // `tsc` fails on a `@ts-expect-error` that has no error to expect.
@@ -44,8 +44,8 @@ function narrows(change: GraphChange): void {
   change.by = "user";
 }
 
-test("GraphChange admits exactly the kinds of API-edits-report-division-moves's table, each by whom it names", () => {
-  // Verifies: API-edits-report-division-moves
+test("GraphChange admits exactly the kinds of API-edits-report-companion-moves's table, each by whom it names", () => {
+  // Verifies: API-edits-report-companion-moves
   expect([kinds, by, typeof narrows]).toEqual([true, true, "function"]);
 });
 

@@ -161,7 +161,7 @@ pub enum GraphDataProblem {
     DuplicateNode { node: String },
     /// The node `node` lies, by its field `field`, in no node of the graph, in a node that is no
     /// container, or in itself or a node it holds (ARCH-engine-edits-nested-graph,
-    /// API-edits-report-division-moves); `expected` says in words what the field holds.
+    /// API-edits-report-companion-moves); `expected` says in words what the field holds.
     #[serde(rename_all = "camelCase")]
     InvalidContainer {
         node: String,
@@ -173,7 +173,7 @@ pub enum GraphDataProblem {
     DuplicateEdge { edge: String },
     /// An edge, `edge`, or a border node by its `attachedTo`, `borderNode`, names a node `node`
     /// that is not in the batch, or, for `addEdge` and `addNode`, one the graph does not hold
-    /// (ARCH-border-nodes-ride-sides).
+    /// (ARCH-border-nodes-and-companions).
     #[serde(rename_all = "camelCase")]
     MissingNode {
         #[tsify(optional)]
@@ -197,7 +197,7 @@ pub enum GraphDataProblem {
     /// The border node `node` cannot be one by its field `field`: `attachedTo` names itself or
     /// another border node; `isContainer`, `regions`, or `resizable` makes it a container or
     /// resizable; or `x`, `y`, or `container` stands beside `attachedTo`
-    /// (ARCH-border-nodes-ride-sides, *Attachment*).
+    /// (ARCH-border-nodes-and-companions, *Attachment*).
     #[serde(rename_all = "camelCase")]
     InvalidAttachment { node: String, field: String },
     /// The path parameter or label offset of the edge label `label` of the edge `edge` is NaN or
@@ -340,7 +340,7 @@ pub(super) const AN_EDGE_ID: &str = "a well-formed string of at most 256 code un
                                       end names no node";
 /// What the path parameter of an end on an edge expects.
 pub(super) const A_PARAMETER: &str = "a number from 0 to 1";
-/// What a border node's side expects (ARCH-border-nodes-ride-sides).
+/// What a border node's side expects (ARCH-border-nodes-and-companions).
 pub(super) const A_BORDER_SIDE: &str = "\"top\", \"right\", \"bottom\", or \"left\"";
 /// What a border node's `attachedTo` expects.
 pub(super) const A_NODE_ID_OR_NONE: &str = "the identifier of a node, or none";

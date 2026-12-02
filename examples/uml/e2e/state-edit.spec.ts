@@ -185,7 +185,7 @@ for (const [name, kind, shape, size] of PALETTE)
   test(`the palette adds a ${name.toLowerCase()} where it was dropped${size ? ", as small as its node shape allows" : ""}`, async ({
     page,
   }) => {
-    // Verifies: G-20, G-12, G-1, ARCH-border-nodes-ride-sides
+    // Verifies: G-20, G-12, G-1, ARCH-border-nodes-and-companions
     await page.goto("/");
     await open(page);
     await choose(page, "state");
@@ -337,7 +337,7 @@ test("a point's name goes with the point as it slides along its state", async ({
 test("a point on a top side renamed to a longer name keeps its name beside it, clear of the point", async ({
   page,
 }) => {
-  // Verifies: G-20, ARCH-border-nodes-ride-sides
+  // Verifies: G-20, ARCH-border-nodes-and-companions
   await page.goto("/");
   await open(page);
   await choose(page, "state");
@@ -359,7 +359,7 @@ test("a point on a top side renamed to a longer name keeps its name beside it, c
 test("a point dropped near the end of a side has its name on the side of it with room", async ({
   page,
 }) => {
-  // Verifies: G-20, ARCH-border-nodes-ride-sides
+  // Verifies: G-20, ARCH-border-nodes-and-companions
   await page.goto("/");
   await open(page);
   await choose(page, "state");

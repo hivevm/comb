@@ -2509,7 +2509,7 @@ proptest! {
         patch in edge_patch(),
         bound in piece_bound(),
     ) {
-        // Verifies: ARCH-one-workspace-per-example, API-edits-report-division-moves, Q-7
+        // Verifies: ARCH-one-workspace-per-example, API-edits-report-companion-moves, Q-7
         let mut graph = loaded(bound, two_nodes(vec![Value::Object(base_edge())])).unwrap();
         let before = graph.edge(0).cloned();
         let other = patch
@@ -3287,7 +3287,7 @@ fn a_random_division_by_a_load_by_add_node_and_by_update_node_gives_equal_boxes_
 
 /// What a node of nested graph data is: a node that holds nothing, a container, a node divided
 /// into regions, or a border node (ARCH-engine-edits-nested-graph,
-/// ARCH-regions-are-container-slots, ARCH-border-nodes-ride-sides).
+/// ARCH-regions-are-container-slots, ARCH-border-nodes-and-companions).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
     Plain,
@@ -4141,7 +4141,7 @@ fn taken_case(
 #[test]
 fn a_node_of_nested_data_is_refused_alike_by_a_load_by_add_node_and_by_update_node() {
     // Verifies: ARCH-engine-edits-nested-graph, ARCH-regions-are-container-slots
-    // Verifies: ARCH-border-nodes-ride-sides, API-edits-report-division-moves, Q-7
+    // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves, Q-7
     let cases = TakenCases::default();
     let mut config = ProptestConfig::with_cases(4_000);
     config.source_file = Some(file!());
@@ -4300,7 +4300,7 @@ fn patch() -> impl Strategy<Value = Value> {
 /// either, as it sets them, a division alone dividing the node into none and regions alone in the
 /// node's division; and the side of a border node, set alone, at the offset `held` the engine
 /// held before the patch, which `nodeUpdated` tells the host application with it (README,
-/// `updateNode`; ARCH-border-nodes-ride-sides). None where the patch names a field it does not
+/// `updateNode`; ARCH-border-nodes-and-companions). None where the patch names a field it does not
 /// know.
 fn patched_node(target: &Value, patch: &[(String, Value)], held: Option<f64>) -> Option<Value> {
     let mut fields = fields_of(target).expect("a node is an object").to_vec();
@@ -4446,8 +4446,8 @@ fn patch_case(
 
 #[test]
 fn a_patch_of_any_field_is_accepted_and_refused_alike_with_a_load_of_the_node_it_makes() {
-    // Verifies: API-edits-report-division-moves, ARCH-regions-are-container-slots
-    // Verifies: ARCH-border-nodes-ride-sides, REN-node-content-and-outline-hits, Q-7
+    // Verifies: API-edits-report-companion-moves, ARCH-regions-are-container-slots
+    // Verifies: ARCH-border-nodes-and-companions, REN-node-content-and-outline-hits, Q-7
     let cases = PatchCases::default();
     let mut config = ProptestConfig::with_cases(4_000);
     config.source_file = Some(file!());
@@ -4626,7 +4626,7 @@ fn load_world(engine: &Engine, nested: &Nested, slot: u32) -> [f64; 2] {
 }
 
 /// Whether each border node `engine` holds lies where it rides, uncut: where `border_laid` puts
-/// it at its place on its node's box (ARCH-border-nodes-ride-sides).
+/// it at its place on its node's box (ARCH-border-nodes-and-companions).
 fn borders_uncut(engine: &Engine) -> bool {
     let graph = &engine.graph;
     (0..graph.positions().len() / 2).all(|i| {

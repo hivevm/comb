@@ -1,7 +1,7 @@
 // What `onChange` delivers, what the vetoes are asked, and what `onSelectionChange` tells: the
 // fields `nodeUpdated` reads, and, for every kind of change and for the selection, that no object
 // or array handed to the host application is one the store keeps
-// (API-edits-report-division-moves, *Delivery*; the convention *Hand the host copies*); and that
+// (API-edits-report-companion-moves, *Delivery*; the convention *Hand the host copies*); and that
 // a copy `applyChange` keeps from those changes alone follows the graph Comb holds
 // (API-export-apply-change).
 import { beforeAll, expect, test } from "bun:test";
@@ -44,7 +44,7 @@ const keys: { readonly [K in keyof Required<NodePatch>]: K } = {
 };
 
 test("the delivery of nodeUpdated names for each field of a patch where it reads it, once", () => {
-  // Verifies: API-edits-report-division-moves
+  // Verifies: API-edits-report-companion-moves
   expect(Object.keys(NODE_PATCH_READS).sort()).toEqual(Object.keys(keys).sort());
 });
 
@@ -501,7 +501,7 @@ const HEAVY = 30_000;
 test(
   "no change onChange delivers, no veto's arguments, and no selection onSelectionChange tells hold an object or array the store keeps",
   () => {
-    // Verifies: API-edits-report-division-moves
+    // Verifies: API-edits-report-companion-moves
     const unmade: string[] = [];
     const found: string[] = [];
     const vetoesAsked = new Set<string>();
@@ -523,7 +523,7 @@ test(
 );
 
 test("a listener of onSelectionChange that writes into what it hears changes neither the store's selection nor a later one", () => {
-  // Verifies: API-edits-report-division-moves
+  // Verifies: API-edits-report-companion-moves
   const { store, bridge, context } = comb();
   const listeners = listenersOf(store, bridge);
   const heard: Selection[] = [];
@@ -549,7 +549,7 @@ test("a listener of onSelectionChange that writes into what it hears changes nei
 });
 
 test("onSelectionChange tells every listener of a selection one copy of it, never the store's object, and null once it is cleared", () => {
-  // Verifies: API-edits-report-division-moves
+  // Verifies: API-edits-report-companion-moves
   const { store, bridge } = comb();
   const listeners = listenersOf(store, bridge);
   const first: Readonly<Selection>[] = [];
@@ -674,7 +674,7 @@ test("a content patch of a node given a height tells the height the engine holds
 
 test("a resize released on the box it began at gives the node back the height it was given at the press, so that a later edit changes nothing the host is not told", () => {
   // Verifies: API-bridge-gives-height-back
-  // Verifies: API-edits-report-division-moves, API-export-apply-change
+  // Verifies: API-edits-report-companion-moves, API-export-apply-change
   const { host, store, bridge, context, copy, told } = comb();
   // `v` given no height, `g` given one below what its content needs; each with a twin never
   // resized.
