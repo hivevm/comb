@@ -196,14 +196,24 @@ export interface EdgePatch {
 }
 
 /** A node as the store keeps it: its identifier, its node shape, which `api` fills in, the
- *  identifier of its container, its mark as a container, whether the host gave it a height, and
- *  whether it is resizable, each where the node has one (API-edits-report-division-moves). Its
- *  position, its size, and its content are the engine's, which every reader takes from the
- *  engine's buffers (ARCH-graph-in-zustand-store, REN-node-content-and-outline-hits); a new object
- *  for every change of its content, so that a view tells the change by identity. */
+ *  identifier of its container, its mark as a container, whether the host gave it a height,
+ *  whether it is resizable, the node it is attached to, and the leader it rides as a companion,
+ *  each where the node has one (API-edits-report-division-moves,
+ *  API-edits-report-companion-moves). Its position, its size, and its content are the engine's,
+ *  which every reader takes from the engine's buffers (ARCH-graph-in-zustand-store,
+ *  REN-node-content-and-outline-hits); a new object for every change of its content, so that a
+ *  view tells the change by identity. */
 export type NodeView = Pick<
   NodeData,
-  "id" | "shape" | "outline" | "container" | "isContainer" | "resizable" | "divide" | "attachedTo"
+  | "id"
+  | "shape"
+  | "outline"
+  | "container"
+  | "isContainer"
+  | "resizable"
+  | "divide"
+  | "attachedTo"
+  | "rides"
 > & {
   /** Set where its data or a patch of `updateNode` gave it a height, or a resize left one. */
   heightGiven?: true;
@@ -213,12 +223,14 @@ export type NodeView = Pick<
 };
 
 /** What the store keeps of `node`: no key for a container, a mark, a height given, whether it is
- *  resizable, a division, a region, or a node it rides it has none of. */
+ *  resizable, a division, a region, a node it is attached to, or a leader it rides it has none
+ *  of. */
 export function nodeViewOf(node: NodeView): NodeView {
   const { id, shape, container, isContainer, heightGiven, resizable, divide, region } = node;
   const view: NodeView = { id, shape };
   if (node.outline !== undefined) view.outline = node.outline;
   if (node.attachedTo !== undefined) view.attachedTo = node.attachedTo;
+  if (node.rides !== undefined) view.rides = node.rides;
   if (container !== undefined) view.container = container;
   if (isContainer !== undefined) view.isContainer = isContainer;
   if (heightGiven) view.heightGiven = heightGiven;

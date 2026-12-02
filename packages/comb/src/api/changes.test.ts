@@ -93,10 +93,13 @@ const nodesMAndB = (): NodeData[] => [
     content: [],
     outline: [1, 1],
   },
+  // A companion of b, which goes with it (ARCH-border-nodes-and-companions).
+  { id: "bc", attachedTo: "m", side: "top", offset: 30, rides: "b", width: 12, content: [] },
 ];
 
 /** A graph that holds an object of every sort a change can tell: dashed outlines, a container
- *  divided into regions, one of them divided again, a border node, a node in a region and one,
+ *  divided into regions, one of them divided again, a border node and its companion, a node in a
+ *  region and one,
  *  `o`, in an inner region, which a drag of a line before it moves, content with a metric and a
  *  progress bar, an edge with a dash and a label, and an edge that ends on that edge. Each node
  *  is given a height, so that a copy of the host's holds it as the engine does. */
@@ -396,10 +399,12 @@ const DRIVES: { readonly [K in GraphChange["kind"]]: readonly [Drive, ...Drive[]
     ({ user }) => user.moveInto({ node: "n", container: null }),
     ({ user }) => user.moveInto({ node: "m", container: "r2a" }),
     ({ store }) => store.getState().nodeMoved("b", null),
-    // A border node dragged along to another side, as the drag of a border node moves it.
+    // A border node dragged along to another side, as the drag of a border node moves it, its
+    // companion with it, each told.
     ({ store, bridge }) => {
-      bridge.slide(store.getState().slots.get("b")!, 700, 30);
+      const { moved } = bridge.slide(store.getState().slots.get("b")!, 700, 30);
       store.getState().nodeMoved("b", null);
+      for (const slot of moved) store.getState().nodeMoved(store.getState().nodes[slot]!.id, null);
     },
   ],
   nodeResized: [

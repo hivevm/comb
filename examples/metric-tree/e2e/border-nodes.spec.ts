@@ -254,6 +254,19 @@ test("removing a pin removes its companion and the edge at the companion", async
   expect(await page.evaluate(() => window.inspect().edges.length)).toBe(0);
 });
 
+test("addNode of a companion tells nodeAdded with the leader it rides", async ({ page }) => {
+  // Verifies: API-edits-report-companion-moves
+  await open(page);
+  await loaded(page, COMPANIONED);
+  const name = { ...pin("name", "act", "top", 70), rides: "pin" } as BorderNodeData;
+  await page.evaluate((companion) => {
+    window.comb.removeNodes(["name"]);
+    window.comb.addNode(companion);
+  }, name);
+  const added = (await told<{ kind: string }>(page)).find(({ kind }) => kind === "nodeAdded");
+  expect(added).toMatchObject({ node: { id: "name", side: "top", offset: 70, rides: "pin" } });
+});
+
 test("Delete on the selected pin names its companion and the edge at it to canDelete", async ({
   page,
 }) => {

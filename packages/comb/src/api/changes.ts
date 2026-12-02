@@ -338,6 +338,30 @@ function movedOf(state: GraphState, bridge: Bridge, moved: readonly string[]) {
   });
 }
 
+/** The border node in `slot` as `nodeAdded` delivers it: `width` wide, with `outline` where it has
+ *  one, on `side` at the offset the engine held within it (ARCH-border-nodes-ride-sides), with its
+ *  height as raised where given, and as a companion with the leader it rides
+ *  (API-edits-report-companion-moves). */
+function borderAddedOf(
+  state: GraphState,
+  bridge: Bridge,
+  slot: number,
+  {
+    width,
+    outline,
+    side,
+    offset,
+  }: { width: number; outline?: Outline; side: Side; offset: number },
+): NodeData {
+  const { id, shape, attachedTo, rides, heightGiven } = state.nodes[slot]!;
+  const content = bridge.content(slot);
+  const border: NodeData = { id, width, shape, content, attachedTo: attachedTo!, side, offset };
+  if (rides !== undefined) border.rides = rides;
+  if (outline !== undefined) border.outline = outline;
+  if (heightGiven) border.height = heightAt(bridge, slot);
+  return border;
+}
+
 /** The change `nodeAdded` as `onChange` delivers it: the node as Comb took it, its position
  *  relative to its container, its height as raised, and its content built for this delivery. */
 function nodeAddedOf(
@@ -353,13 +377,7 @@ function nodeAddedOf(
   const width = bridge.nodeBuffers().sizes[slot * 2]!;
   const place = bridge.borderOf(slot);
   if (place) {
-    // A border node, at the offset the engine held within its side (ARCH-border-nodes-ride-sides).
-    const { attachedTo } = state.nodes[slot]!;
-    const content = bridge.content(slot);
-    const { side, offset } = place;
-    const border: NodeData = { id, width, shape, content, attachedTo: attachedTo!, side, offset };
-    if (outline !== undefined) border.outline = outline;
-    if (heightGiven) border.height = heightAt(bridge, slot);
+    const border = borderAddedOf(state, bridge, slot, { width, outline, ...place });
     return { kind: change.kind, by: change.by, node: border };
   }
   const { x, y, container } = placeOf(state, bridge, slot);

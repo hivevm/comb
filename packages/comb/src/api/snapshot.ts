@@ -586,6 +586,7 @@ function written(
     resizable?: unknown;
     divide?: unknown;
     attachedTo?: unknown;
+    rides?: unknown;
   } = {
     id: read.id(id),
     shape: read.text(shape) ?? NODE_SHAPE,
@@ -604,18 +605,29 @@ function written(
   if (!absent(height)) kept.heightGiven = true;
   if (!absent(resizable)) kept.resizable = resizable;
   const divide = writtenRegions(read, node, columns, limits, kept.id);
-  // A border node's side and offset are the engine's, which `api` reads as it delivers them
-  // (ARCH-border-nodes-ride-sides).
-  columns.border(on, read.text(node.side), read.number(node.offset));
-  // A companion's leader is the engine's, which a slide asks for
-  // (ARCH-border-nodes-and-companions).
-  columns.rides(read.reference(node.rides));
-  if (typeof on === "string") kept.attachedTo = on;
+  Object.assign(kept, writtenBorder(read, node, columns, on));
   if (divide) {
     kept.divide = divide.divide;
     regionViews.push(...regionViewsOf(kept.id as string, divide.divide, divide.regions));
   }
   walkContent(read, content, columnSink(read, columns, limits, kept.id), limits);
+  return kept;
+}
+
+/** Writes where the border node `node`, attached to `on`, sits into `columns`, read once by
+ *  `read`, and returns what the store keeps of it: the node it is attached to and the leader it
+ *  rides, each with no key where it has none. */
+function writtenBorder(read: Reader, node: Fields, columns: NodeColumnWriter, on: unknown) {
+  // A border node's side and offset are the engine's, which `api` reads as it delivers them
+  // (ARCH-border-nodes-ride-sides).
+  columns.border(on, read.text(node.side), read.number(node.offset));
+  // A companion's leader is the engine's, which a slide asks for, and kept by its identifier,
+  // which `nodeAdded` tells (ARCH-border-nodes-and-companions, API-edits-report-companion-moves).
+  const leader = read.reference(node.rides);
+  columns.rides(leader);
+  const kept: { attachedTo?: string; rides?: string } = {};
+  if (typeof on === "string") kept.attachedTo = on;
+  if (typeof leader === "string") kept.rides = leader;
   return kept;
 }
 
