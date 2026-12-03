@@ -174,6 +174,10 @@ vertices per query, and choose by zoom between three levels of detail.
 a container redraws what it contains, which
 [REN-moving-layer-uploads-each-change](REN-moving-layer-uploads-each-change.md) decides.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 - **Containers in `nodes`, bound by rank** — the layers `edges`, `particles`, `nodes`, and `labels`

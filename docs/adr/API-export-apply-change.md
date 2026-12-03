@@ -76,6 +76,10 @@ The function obeys these rules:
 and classifiers, which it still updates from the same change; applying several changes at once;
 undo; persisting the copy anywhere.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 - **Each host application writes its own copy of the rules** — no interface, and every host

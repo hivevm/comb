@@ -70,6 +70,10 @@ A run records that name, and is compared only with baselines of its runner kind 
 **Out of scope:** other graphs, such as a UML diagram at scale or graphs of other sizes, and a
 benchmark of the UML example; the reference workload, which stays one per run.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 - **Every run measures both graphs** — nothing can be forgotten, but every run, local ones

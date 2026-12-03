@@ -20,6 +20,10 @@ without Compose services.
 
 **Out of scope:** nothing beyond the sentence above.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 None — cheap to reverse.

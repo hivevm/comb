@@ -51,6 +51,10 @@ cached instance and the compiled module kept
 ([API-host-hands-comb-engine](API-host-hands-comb-engine.md));
 persisting the graph across the reload.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 - **Instantiate anew automatically** — Comb keeps the compiled `WebAssembly.Module`, builds a fresh

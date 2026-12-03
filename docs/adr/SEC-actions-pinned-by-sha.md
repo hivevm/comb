@@ -28,6 +28,10 @@ carries in a trailing comment, and let Dependabot's `github-actions` updates kee
 **Out of scope:** auditing workflows beyond their references, such as zizmor's other audits; the
 schedule of Dependabot's updates.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 - **Major version tag** — what the template ships, with fixes within a major arriving without a pull

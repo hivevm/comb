@@ -42,6 +42,10 @@ application to import it.
 use ([REN-webgl2-or-canvas-fallback](REN-webgl2-or-canvas-fallback.md)); a policy stricter than
 Q-6's.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 - **Leave it to the host application** — the host imports `pixi.js/unsafe-eval` when its policy

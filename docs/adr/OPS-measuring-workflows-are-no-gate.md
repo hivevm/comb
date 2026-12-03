@@ -46,6 +46,10 @@ where the script that runs it runs.
 **Out of scope:** which workflows Comb runs, which
 [DEV-bun-vite-wasm-pack](DEV-bun-vite-wasm-pack.md) and the ADRs of each measurement decide.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 - **Every workflow a gate** — the benchmark and the mutation run would be required checks that no

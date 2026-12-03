@@ -69,6 +69,10 @@ of the regions.
 **Out of scope:** how the host application describes regions in its graph data and how a line's
 drag is reported, which the public interface decides; a selection of a region of its own.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 - **Regions drawn by the scene alone, without slots** — no slot per region, but every drop, hit

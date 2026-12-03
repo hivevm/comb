@@ -36,6 +36,10 @@ from `createComb` that names the renderer PixiJS offered, unless the host applic
 **Out of scope:** WebGPU, which PixiJS offers too and which a later decision may take up; any
 fallback below Canvas 2D.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 - **Refusal without an option** — the simplest contract, and it keeps the tests honest; but it

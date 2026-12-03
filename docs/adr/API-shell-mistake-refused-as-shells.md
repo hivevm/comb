@@ -43,6 +43,10 @@ call, so no refusal of this type is reached from an input event.
 decide; what the shell answers in place of a refused call, which each caller decides as `targetAt`
 and the label drag do today.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 - **Refuse the point and the pixel as `malformed`** — no type beside `GraphDataProblem` for

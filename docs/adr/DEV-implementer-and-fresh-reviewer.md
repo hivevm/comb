@@ -61,6 +61,10 @@ reviews every change to the protected parts, and caps open agent work at two.
 back work the maintainer could review; a second maintainer; which tools the review uses beyond
 the `review` skill.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 - **One agent, the maintainer reviews every change** — the simplest form, but every change waits

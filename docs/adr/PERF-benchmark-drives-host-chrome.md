@@ -50,6 +50,10 @@ Container in a Chrome on the host, reached through a forwarder on the host's Doc
 stands in for it, which [PERF-benchmark-slows-page-cpu](PERF-benchmark-slows-page-cpu.md) decides;
 which machine is the reference, which is the specification's.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 - **The GPU into the container** — `--device=/dev/dri`, the render groups, a Mesa driver in the
