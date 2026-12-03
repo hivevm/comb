@@ -38,6 +38,10 @@ and Comb will never resolve, fetch, or inline that file itself.
 **Out of scope:** how a host application caches or preloads the file; a WebAssembly-free build of
 Comb.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 - **Accept a URL and let the initialiser fetch it** — the shortest host code, but the request

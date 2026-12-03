@@ -4,34 +4,42 @@
 - **Date:** 2026-11-25
 - **Deciders:** Markus Brigl
 - **Applies to:** `.devcontainer/`, `.vscode/launch.json`, `.vscode/extensions.json`, the CI job that sets up the toolchain, the `shell` job of `.github/workflows/checks.yml`, the version line of `scripts/check-shell.sh`, `scripts/check-container.sh`, `scripts/test-check-container.sh`, and `.github/workflows/devcontainer.yml`
-- **Supersedes:** [DEV-container-adds-bun-and-rust](DEV-container-adds-bun-and-rust.md)
 
 ## Context
 
-[DEV-container-adds-bun-and-rust](DEV-container-adds-bun-and-rust.md) builds the Dev Container
-from a Dockerfile, pins its images by digest, takes Rust as a locked Feature, and keeps Node.js
-out. It takes ShellCheck from the base image's Debian archive, and leaves the CI image to set up
-the same versions by its own means. For ShellCheck, CI has no means of its own: the shell job of
-`checks.yml` runs the ShellCheck the GitHub-hosted runner image ships.
+The specification asks for a Docker-based Dev Container in VS Code with Bun, Rust stable, and
+wasm-pack, and lets Node.js run only what does not yet run on Bun
+([Constraints](../SPECIFICATION.md#constraints)).
+[DEV-bun-vite-wasm-pack](DEV-bun-vite-wasm-pack.md) names what runs: Bun for installing, building,
+and testing, the Playwright test runner included, Rust with clippy and rustfmt, wasm-pack as a
+development dependency pinned by `bun.lock`, and Chromium for the browser tests. Nothing of it runs
+on Node.js. G-9 asks for the example to start from a VS Code launch configuration and open in the
+browser.
 
-The two differ. The container's Debian archive carries ShellCheck 0.10.0. The runner behind
-`ubuntu-latest` moved to Ubuntu 26.04 in November 2026, whose package is 0.11.0. On 2026-11-08 the
+[NUC-container-hides-host-daemon](NUC-container-hides-host-daemon.md) keeps the host's container
+engine out of reach and locks the Features by `.devcontainer/devcontainer-lock.json`. It leaves the
+base image, the Features, and the toolchain to the project. What a Dockerfile installs with its own
+commands is outside that lock, so the lock holds only where the toolchain comes as Features. The
+official Feature for Rust takes a version, additional targets, and components. No official Feature
+installs Bun; a community Feature does, at version 0.0.1. The official `oven/bun` image carries the
+Bun binary and can be pinned by digest, and so can the base image
+`mcr.microsoft.com/devcontainers/base:debian`.
+
+The container has no browser window. The example's development server runs inside it; VS Code
+forwards its port and can open the forwarded address in the host's browser. The VS Code extensions
+for ESLint and Prettier run on the Node.js that VS Code itself ships, not on one in the container.
+
+The shell lint has to give the same verdict in the container and in CI, or the local gate of
+[NUC-checks-are-bash §6](NUC-checks-are-bash.md) promises less than CI holds. Left to their
+packages, the two differ: the base image's Debian archive carries ShellCheck 0.10.0, and the runner
+behind `ubuntu-latest`, Ubuntu 26.04 since November 2026, carries 0.11.0. On 2026-11-08 the
 self-test of `scripts/check-commits.sh` passed the shell lint in the container and failed it in CI,
-where 0.11 reported SC2329, a code 0.10 does not know (f6c062da). The local gate of
-[NUC-checks-are-bash §6](NUC-checks-are-bash.md) then promises less than CI holds, and the
-runner's release moves with its image without a change in this repository.
+where 0.11 reported SC2329, a code 0.10 does not know (f6c062da). The runner's release also moves
+with its image without a change in this repository.
 
 ShellCheck publishes static binaries for Linux on x86_64 and aarch64 with each GitHub release. The
 release ships no checksum file, but GitHub records a SHA-256 digest for each asset of the release,
 and a download recomputes it. The binary needs no library and no package manager.
-
-The rest of the predecessor's context stands: the specification asks for a Docker-based Dev
-Container in VS Code with Bun, Rust stable, and wasm-pack, and lets Node.js run only what does not
-yet run on Bun ([Constraints](../SPECIFICATION.md#constraints)).
-[NUC-container-hides-host-daemon](NUC-container-hides-host-daemon.md) locks the Features, and what
-a Dockerfile installs with its own commands is outside that lock. No official Feature installs
-Bun, and the official `oven/bun` image can be pinned by digest. G-9 asks for the example to start
-from a VS Code launch configuration and open in the browser.
 
 ## Decision
 
@@ -77,25 +85,53 @@ None.
 
 ## Alternatives considered
 
-- **CI's ShellCheck pinned to the container's, 0.10.0** — the older release, and the runner
-  still ships its own beside it; it lints by codes CI's image has already moved past.
-- **ShellCheck from the runner and the container both left to their packages** — the state that
-  failed on 2026-11-08; Debian and Ubuntu move their releases apart.
-- **A ShellCheck action from the Marketplace** — a third party between the release and the
-  job, pinned by SHA, but its own download of ShellCheck is not held by the pin of this
-  repository.
+The container:
+
+- **Node.js 24 as a Feature, as Playwright's fallback runtime** — but
+  [DEV-bun-vite-wasm-pack](DEV-bun-vite-wasm-pack.md) runs Playwright on Bun without it, so it
+  would only enlarge the container.
+- **Everything installed by the Dockerfile**, Rust and wasm-pack by their install scripts — one
+  file to read, but outside the lock of
+  [NUC-container-hides-host-daemon](NUC-container-hides-host-daemon.md), and with an install script
+  fetched from the network at build time.
+- **The community Bun Feature** — fits the Features model, but at version 0.0.1 from a single
+  author it is a supply-chain risk without a gain over the official image.
+- **Bun's install script** — the documented way, but it fetches and runs a script at build time;
+  the official image pinned by digest yields the same binary without one.
+- **An image built from `oven/bun` as the base** — Bun in place, but the user, sudo, and
+  conventions of the Dev Containers base images would have to be rebuilt.
+- **wasm-pack installed with `cargo install`** — no npm package, but a long compile on every
+  rebuild, and its version outside `bun.lock`.
+
+ShellCheck:
+
+- **ShellCheck from the base image's Debian archive, CI's from the runner image** — no script and
+  no download, but Debian and Ubuntu move their releases apart: the state that failed on
+  2026-11-08.
+- **CI's ShellCheck pinned to the container's, 0.10.0** — the older release, and the runner still
+  ships its own beside it; it lints by codes CI's image has already moved past.
+- **A ShellCheck action from the Marketplace** — a third party between the release and the job,
+  pinned by SHA, but its own download of ShellCheck is not held by the pin of this repository.
 - **The ShellCheck image `koalaman/shellcheck` copied with `COPY --from` by digest** — the Bun
   pattern, but CI would need the image too, or a second place that names the version.
 - **`ADD --checksum` in the Dockerfile** — Docker verifies the download itself, but CI cannot run
   the Dockerfile's line, so the version would stand in two places.
 - **A check that compares two pins** — two places to bump, where one script both read needs no
   comparison.
-- **Everything installed by the Dockerfile, the community Bun Feature, Bun's install script, an
-  image built from `oven/bun`, Node.js as a Feature, wasm-pack by `cargo install`** — rejected by
-  the predecessor for the reasons it gives.
 
 ## Sources / Prior art
 
+- Dev Container Feature for Rust, with its `targets` and `components` options —
+  <https://github.com/devcontainers/features/tree/main/src/rust>.
+- Docker Hub `oven/bun`, tag `1.4.3-debian`, digest
+  `sha256:923bedb355f7746666659f71e724998159a5c8c54bd1cb1030e1975a0698415b` (checked 2026-10-17);
+  Microsoft Container Registry `devcontainers/base:debian`, pinned by the digest the Dockerfile
+  names.
+- Community Bun Feature `ghcr.io/shyim/devcontainers-features/bun`, tag `0.0.1` (checked
+  2026-10-17).
+- Rust stable 1.99.1 (checked 2026-10-17).
+- VS Code, `serverReadyAction` in launch configurations —
+  <https://code.visualstudio.com/docs/debugtest/debugging-configuration>.
 - ShellCheck release v0.11.0, published 2025-08-04, the latest on 2026-11-25 —
   <https://github.com/koalaman/shellcheck/releases/tag/v0.11.0>.
 - The SHA-256 digests GitHub records for its assets, read from
@@ -110,23 +146,31 @@ None.
   <https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2604-Readme.md>,
   <https://github.com/actions/runner-images/issues/14748>. The shell job's run of 2026-11-23 on
   `main` reports the image `ubuntu-26.04`, version 20261116.202.1.
-- The Dev Container's ShellCheck: `shellcheck --version` names 0.10.0 on 2026-11-25.
-- The predecessor's sources, for Bun, Rust, and VS Code:
-  [DEV-container-adds-bun-and-rust](DEV-container-adds-bun-and-rust.md).
+- The ShellCheck of the base image's Debian archive: `shellcheck --version` named 0.10.0 in the Dev
+  Container on 2026-11-25.
 
 ## Consequences
 
-- Positive: the container and the shell job lint with one release, so a green local lint
-  predicts the shell job's.
-- Positive: a new runner image no longer moves the shell lint.
-- Positive: one file names the version and its digests, and a bump changes that file alone.
-- Negative / trade-offs: the container's build and each run of the shell job download about 3 MB
-  from GitHub.
-- Negative / trade-offs: no bot refreshes the release; a maintainer bumps the version and its two
-  digests by hand.
+- Positive: every runtime and toolchain version is pinned: the images by digest, the Feature by the
+  lock, ShellCheck by its install script, the JavaScript tools by `bun.lock`.
+- Positive: one JavaScript runtime in the container, and the example starts with one click in
+  VS Code and opens in the host's browser.
+- Positive: the container and the shell job lint with one release, so a green local lint predicts
+  the shell job's, and a new runner image no longer moves it.
+- Positive: one file names the ShellCheck version and its digests, and a bump changes that file
+  alone.
+- Negative / trade-offs: three places pin versions, the Dockerfile, the lock, and the install
+  script; a digest goes stale without a process that refreshes it, and a maintainer bumps the
+  ShellCheck version and its two digests by hand.
+- Negative / trade-offs: the container carries Bun, Rust, and Chromium, and takes minutes to build
+  the first time; its build and each run of the shell job download about 3 MB of ShellCheck from
+  GitHub.
+- Negative / trade-offs: an editor extension that expects Node.js on the container's `PATH` does
+  not find it; none of those listed above is known to.
 - Negative / trade-offs: a host outside the container lints with whatever ShellCheck it has; the
   version line shows which.
-- Follow-ups: how the digests and the ShellCheck release are refreshed.
+- Follow-ups: how the digests and the ShellCheck release are refreshed, for instance by
+  Dependabot's Docker ecosystem.
 
 ## Enforcement
 

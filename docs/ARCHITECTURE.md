@@ -134,8 +134,8 @@ or a `Symbol.hasInstance` of `Uint8Array`, which the generated glue reaches.
 ## Building blocks
 
 The functional core and its shell follow
-[ARCH-one-workspace-per-example](adr/ARCH-one-workspace-per-example.md), which restates the
-superseded ARCH-functional-core-imperative-shell with one workspace for each example.
+[ARCH-one-workspace-per-example](adr/ARCH-one-workspace-per-example.md), with one workspace for
+each example.
 
 - **Engine** (`crates/engine`) — pure geometry: `geometry` holds edge paths as cubic Bézier curves
   between the docks of two nodes, each end at the connector of a side, the middle of its `top`,
@@ -764,7 +764,7 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   sidebar chooses between its six diagrams, the class diagram first, and lists the legend of the
   kinds of relationship, each a line drawn in its colour, dash pattern, and arrowhead beside its
   name and label, one legend for the class and the package diagram. Chosen, the state diagram
-  (`src/state-diagram.ts`) shows a Comb's life in the notation of UML 2.5.1 (G-20), inside a frame
+  (`src/state-diagram.ts`) shows a Comb's life in the notation of UML 2.5.1 (G-12), inside a frame
   of its state machine that holds every node: states as rounded rectangles of their name and, below
   a separator, their entry, do, and exit behaviours, internal transitions, and deferred triggers;
   composite states divided into orthogonal regions by dashed lines, each region a container its
@@ -786,7 +786,7 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   effect, which its label shows; a connection adds a transition docked on the outline at both ends,
   or a loop on the side it left by, and from a comment its anchor; and Delete removes a point's name
   with its point and refuses it alone. Chosen, the activity diagram (`src/activity-diagram.ts`)
-  shows a load of Comb from `createComb` to the first frame in the notation of UML 2.5.1 (G-20),
+  shows a load of Comb from `createComb` to the first frame in the notation of UML 2.5.1 (G-12),
   inside the frame of its
   activity, which is divided across into the partitions of the host application, the shell, and the
   engine, named in their bands: actions and call behavior actions, a rake icon the example registers
@@ -867,7 +867,7 @@ superseded ARCH-functional-core-imperative-shell with one workspace for each exa
   diagram's data or the palette: a class, an interface, an abstract class, or a package, kept in its
   record `Classifier` (which carries a package too, though UML counts no package as a classifier),
   and changed by no edit of its stereotype; and a state diagram's node's, a state or any other
-  notation element of G-20's state diagram, with its state, beside the trigger, guard, and effect of
+  notation element of G-12's state diagram, with its state, beside the trigger, guard, and effect of
   each transition; and an activity diagram's node's, with its activity node, beside the guard and
   weight of each flow; and a use case diagram's node's, with its node. Each of these records is of
   a family of node, the classifiers, the states, the activity nodes, or the use case diagram's

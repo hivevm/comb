@@ -1,4 +1,4 @@
-# ARCH-graph-in-zustand-store: The graph's structure and what the pointer is over live in a vanilla Zustand store; no coordinate does, and each kind of move is signalled by a counter of its own, an added node by its slot
+# ARCH-graph-in-zustand-store: The graph's structure and what the pointer is over live in a vanilla Zustand store, and the graph's coordinates in the engine
 
 - **Status:** 🟢 accepted
 - **Date:** 2026-11-02
@@ -15,77 +15,91 @@ The specification asks for a lightweight TypeScript store, such as Zustand or si
 What decides Q-1 is not the library but what passes through it. With 50,000 nodes, an immutable
 update of every position on every frame of a drag rebuilds a large object for each frame, and a
 signal per node keeps 50,000 reactive objects alive.
-[API-bridge-takes-serde-and-columns](API-bridge-takes-serde-and-columns.md) puts
-node positions, edge path points, and culling results into buffers the engine owns. The store then
-holds what changes at the pace of the user's edits, not of the frames: the structure of the graph,
-attributes, node content, edge appearance, the selection, and the viewport.
+[API-bridge-gives-height-back](API-bridge-gives-height-back.md) puts node positions, edge path
+points, and culling results into buffers the engine owns. The store then holds what changes at the
+pace of the user's edits, not of the frames: the structure of the graph, attributes, node content,
+edge appearance, the selection, and the viewport.
 
-Connecting ([API-one-connector-per-side](API-one-connector-per-side.md)) and hovering keep state of
-their own: the
-node under the pointer, and the connection the user drags, with its source, side, the node it is
-over, compatibility, and the connector a release connects to. That state changes at the pace of
-what the pointer is over, not of its moves, and belongs with the rest of the store. The world point
-a connection is dragged to is a coordinate too, but no part of the graph and in no engine buffer:
-the engine derives nothing from it, and a store update for it every frame is the cost the store
-avoids for positions.
+Connecting ([API-edges-dock-nodes-or-edges](API-edges-dock-nodes-or-edges.md)) and hovering keep
+state of their own: the node under the pointer, and the connection the user drags, with its
+source, side, the node it is over, compatibility, and the connector a release connects to. That
+state changes at the pace of what the pointer is over, not of its moves, and belongs with the rest
+of the store.
+The world point a connection is dragged to is a coordinate too, but no part of the graph and in no
+engine buffer: the engine derives nothing from it, and a store update for it every frame is the
+cost the store avoids for positions.
 
 A coordinate outside the store reaches its readers only through a signal, and the scene reads
 each signal for what it may keep. A drag keeps the query of its press and redraws what it moves in
 a layer of its own, and an edit at the far level keeps the query too
-([REN-moving-layer-redraws-changes](REN-moving-layer-redraws-changes.md)); the scene can do that
-only where
-it tells a move of the dragged nodes, and an added node, from a change of positions no kept query
-survives, such as a load. One counter cannot say which. The scene reads an edit from the slots in
-which the store's arrays differ from the ones it drew, so an added node's slot is a signal
-already; a drag's moves need a counter of their own, and the store names the nodes a drag moves.
+([REN-moving-layer-uploads-each-change](REN-moving-layer-uploads-each-change.md)). The scene can
+do that only where it tells a move of the dragged nodes, and an added node, from a change of
+positions no kept query survives, such as a load. One counter cannot say which. The scene reads an
+edit from the slots in which the store's arrays differ from the ones it drew, so an added node's
+slot is a signal already; a drag's moves need a counter of their own, and the store names the nodes
+a drag moves.
 
 ## Decision
 
 We will keep the structure of the graph, its attributes, node content, edge appearance, the
 selection, the viewport, and what the pointer is over in one store created with `createStore` from
-`zustand/vanilla`, and keep every coordinate out of it: the graph's in the engine's buffers, the
-pointer's in interaction's own state, each kind signalled to its readers by a counter of its own
-that the store increments when it moves.
+`zustand/vanilla`, and keep every coordinate out of it, each kind signalled by a counter of its
+own.
 
-- **Writers:** `api` and `interaction` change the store through its actions; `render` only reads
-  it ([ARCH-functional-core-imperative-shell](ARCH-functional-core-imperative-shell.md)).
-- **Rendering:** `api` subscribes to the store and schedules at most one render per animation
-  frame, however many changes it carries; `whenRendered` resolves once every change made before
-  the call is drawn and is part of the public interface. The scene decides itself what changed
-  since it last drew ([REN-virtualized-scene-graph](REN-virtualized-scene-graph.md)), so no selector
-  narrows the
-  subscription.
-- **The graph's coordinates:** a drag of nodes writes positions into the engine's buffer; its
-  first move names the dragged slots in the store's `dragged`, and each pointer move, which a
-  browser delivers at most once a frame, increments `movesVersion`, which a query the scene keeps
-  survives ([REN-moving-layer-redraws-changes](REN-moving-layer-redraws-changes.md)); its release
-  clears
-  `dragged` and increments `positionsVersion`. `positionsVersion` counts the changes of positions a
-  kept query does not survive: a load, a drag's release, and each move of a label drag. An added
-  node increments none of them: its slot in the store's `nodes` is the signal, which the scene
-  compares with the arrays it last drew
-  ([REN-moving-layer-redraws-changes](REN-moving-layer-redraws-changes.md)). No position is copied
-  into the
-  store. The scene compares the counters with the ones it last drew.
-- **What the pointer is over:** the node under the pointer and the connection the user drags,
-  without the point it is dragged to, are written only where one of them changes, so a move that
-  changes none writes nothing of them.
-- **The pointer's coordinate:** the world point a connection is dragged to is interaction's,
-  handed by `api` to each render; a move of it increments `pointerVersion` and nothing else, so
-  that the frame it schedules redraws the connection's line without querying the engine or
-  redrawing the connectors. The counter is the signal of the move; no reader needs its value.
-- **Events to the host application** (G-5) are derived from store changes in `api`, so the host
+- **Coordinates:** the store holds no coordinate.
+  - The graph's coordinates live in the engine's buffers.
+  - The pointer's coordinate lives in interaction's own state.
+  - The store increments a counter of its own for each kind of coordinate when it moves. The
+    counter signals the move to its readers.
+- **Writers:** `api` and `interaction` change the store through its actions. `render` only reads
+  it ([ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md)).
+- **Rendering:** `api` subscribes to the store.
+  - `api` schedules at most one render per animation frame, however many changes it carries.
+  - `whenRendered` resolves once every change made before the call is drawn. It is part of the
+    public interface.
+  - The scene decides itself what changed since it last drew
+    ([REN-virtualized-nested-scene](REN-virtualized-nested-scene.md)), so no selector narrows the
+    subscription.
+- **The graph's coordinates:** a drag of nodes writes positions into the engine's buffer.
+  - Its first move names the dragged slots in the store's `dragged`.
+  - Each pointer move increments `movesVersion`. A browser delivers a pointer move at most once a
+    frame.
+  - A query the scene keeps survives `movesVersion`
+    ([REN-moving-layer-uploads-each-change](REN-moving-layer-uploads-each-change.md)).
+  - The drag's release clears `dragged` and increments `positionsVersion`.
+  - `positionsVersion` counts the changes of positions a kept query does not survive: a load, a
+    drag's release, and each move of a label drag.
+  - An added node increments none of these counters. Its slot in the store's `nodes` is the
+    signal, which the scene compares with the arrays it last drew
+    ([REN-moving-layer-uploads-each-change](REN-moving-layer-uploads-each-change.md)).
+  - No position is copied into the store.
+  - The scene compares the counters with the ones it last drew.
+- **What the pointer is over:** the store holds the node under the pointer. It holds the
+  connection the user drags, without the point it is dragged to.
+  - Every writer writes them only where one of them changes.
+  - A move that changes none of them writes nothing of them.
+- **The pointer's coordinate:** the world point a connection is dragged to belongs to interaction.
+  - `api` hands it to each render.
+  - A move of it increments `pointerVersion` and nothing else.
+  - The frame it schedules redraws the connection's line without querying the engine or
+    redrawing the connectors.
+  - The counter is the signal of the move. No reader needs its value.
+- **Events to the host application** (G-5): `api` derives them from store changes, so the host
   application sees one sequence of events whatever caused them.
 
 **Out of scope:** persistence and undo, which the host application owns; batching several actions
 into one notification; where a coordinate of a later gesture lives, which follows this decision.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 - **The graph's coordinates in the store** — one place for all state, but an update per frame of
   a drag through an immutable store works against Q-1, and
-  [API-bridge-takes-serde-and-columns](API-bridge-takes-serde-and-columns.md) already moves them
-  through buffers.
+  [API-bridge-gives-height-back](API-bridge-gives-height-back.md) already moves them through
+  buffers.
 - **The dragged point in the store** — one place for all state besides the graph's coordinates,
   but a store update per frame of a connection drag, the cost the store avoids for positions.
 - **The dragged point in an engine buffer** — one home for every coordinate, but the engine
@@ -94,11 +108,12 @@ into one notification; where a coordinate of a later gesture lives, which follow
   store and the engine's buffers, but a connection drag would have the scene query the engine and
   redraw the connectors on every move, and a node drag's every move could not be told from a
   load, so the scene would query every frame, which
-  [REN-moving-layer-redraws-changes](REN-moving-layer-redraws-changes.md) decides it does not.
+  [REN-moving-layer-uploads-each-change](REN-moving-layer-uploads-each-change.md) decides it does
+  not.
 - **An added node counted in `positionsVersion`** — every change of positions behind one counter,
   but the scene cannot tell it from a load, so an edit at the far level would query the whole
-  view, which [REN-moving-layer-redraws-changes](REN-moving-layer-redraws-changes.md) decides it
-  does not.
+  view, which [REN-moving-layer-uploads-each-change](REN-moving-layer-uploads-each-change.md)
+  decides it does not.
 - **A notification without a counter** (`set({})`) — the same render, but a write that names no
   field shows in no test of what a move writes; the counter makes the move visible.
 - **Signals with `@preact/signals-core`** — fine-grained updates without selectors, but one signal
@@ -117,7 +132,7 @@ into one notification; where a coordinate of a later gesture lives, which follow
 - Preact Signals core — <https://github.com/preactjs/signals>; npm `@preact/signals-core` 1.14.4,
   MIT (checked 2026-10-17).
 - `packages/comb/src/store/index.ts` (`Connection`, `pointerVersion`), `interaction/connect.ts`,
-  `render/connectors.ts` (`ConnectionLine`), as they stand on 2026-10-25.
+  and `render/connectors.ts` (`ConnectionLine`).
 
 ## Consequences
 
@@ -137,19 +152,22 @@ into one notification; where a coordinate of a later gesture lives, which follow
 
 Each test below cites this ADR with `Verifies: ARCH-graph-in-zustand-store`.
 
-- A test in `packages/comb` adds a node and asserts that `positionsVersion` stays and the node's
-  slot is in the store's `nodes` (`packages/comb/src/store/store.test.ts`).
-- A test in `packages/comb` drags a node across many frames and asserts that the store's graph
-  object stays the same reference while `movesVersion` rises once per frame, `positionsVersion`
-  stays, and `dragged` names the node's slot, and that the release clears `dragged` and
-  increments `positionsVersion` (`packages/comb/src/interaction/interaction.test.ts`).
-- A test in `packages/comb` drags a connection across the empty canvas, one move a frame, and
-  asserts that each move writes `pointerVersion` alone while the line follows the pointer
-  (`packages/comb/src/interaction/interaction.test.ts`).
-- A browser test drags a connection and asserts that it neither queries the engine nor redraws the
-  connectors per move (`examples/metric-tree/e2e/connect.spec.ts`).
+- A test in `packages/comb` adds a node. It asserts that `positionsVersion` stays and that the
+  node's slot is in the store's `nodes` (`packages/comb/src/store/store.test.ts`).
+- A test in `packages/comb` drags a node across many frames
+  (`packages/comb/src/interaction/interaction.test.ts`). It asserts the following:
+  - the store's graph object stays the same reference;
+  - `movesVersion` rises once per frame;
+  - `positionsVersion` stays;
+  - `dragged` names the node's slot;
+  - the release clears `dragged` and increments `positionsVersion`.
+- A test in `packages/comb` drags a connection across the empty canvas, one move a frame
+  (`packages/comb/src/interaction/interaction.test.ts`). It asserts that each move writes
+  `pointerVersion` alone while the line follows the pointer.
+- A browser test drags a connection (`examples/metric-tree/e2e/connect.spec.ts`). It asserts that
+  the drag neither queries the engine nor redraws the connectors per move.
 - The structural check of
-  [ARCH-functional-core-imperative-shell](ARCH-functional-core-imperative-shell.md) fails when
-  `render`
-  reaches a writing action, and `scripts/check-dependencies.sh` fails when `packages/comb` depends
-  on a store library other than `zustand`.
+  [ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md) fails when `render` reaches a
+  writing action.
+- `scripts/check-dependencies.sh` fails when `packages/comb` depends on a store library other than
+  `zustand`.

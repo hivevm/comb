@@ -42,6 +42,10 @@ measures by on their machine is 2.
 **Out of scope:** slowing the GPU; deriving the factor from a measurement of a reference laptop,
 which a later change takes up when one exists.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 - **No throttling** — the numbers as the machine gives them; Q-2 stays indicative only on a

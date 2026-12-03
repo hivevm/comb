@@ -1,4 +1,4 @@
-// Browser tests of the UML example's use case diagram (G-20): the developer, the user, and the host
+// Browser tests of the UML example's use case diagram (G-12): the developer, the user, and the host
 // application as actors outside the subject Comb, which holds the use cases of G-1 to G-17
 // (API-edits-report-companion-moves); a use case's extension points below a separator
 // (REN-node-shapes-cover-uml); associations with a multiplicity at each end, include and extend
@@ -172,7 +172,7 @@ function expectShown(id: string, element: Element, node: Drawn, data: NodeData |
 test("the use case diagram shows its actors outside the subject, and the use cases of G-1 to G-17 in it, with their extension points", async ({
   page,
 }) => {
-  // Verifies: G-20, REN-node-shapes-cover-uml
+  // Verifies: G-12, REN-node-shapes-cover-uml
   await page.goto("/");
   await open(page);
   await chooseUseCase(page);
@@ -199,7 +199,7 @@ test("the use case diagram shows its actors outside the subject, and the use cas
 test("associations carry a multiplicity at each end, include and extend are dashed with an open arrowhead and their keyword, the extend's condition is anchored on it, and generalizations end in a hollow triangle", async ({
   page,
 }) => {
-  // Verifies: G-20, G-19, API-edges-dock-nodes-or-edges
+  // Verifies: G-12, G-19, API-edges-dock-nodes-or-edges
   await page.goto("/");
   await open(page);
   await chooseUseCase(page);
@@ -263,7 +263,7 @@ async function dropAtWorld(page: Page, kind: string, x: number, y: number): Prom
 test("the palette offers each element, and a use case dropped over the subject lies in it, an actor on the canvas with its name below its drawing", async ({
   page,
 }) => {
-  // Verifies: G-20, G-1, REN-node-shapes-cover-uml
+  // Verifies: G-12, G-1, REN-node-shapes-cover-uml
   await page.goto("/");
   await open(page);
   await chooseUseCase(page);
@@ -324,7 +324,7 @@ async function dragFrom(page: Page, at: [number, number], x: number, y: number):
 }
 
 test("an actor dragged into the subject is refused and stands where it stood", async ({ page }) => {
-  // Verifies: G-20, G-14, API-edits-report-companion-moves
+  // Verifies: G-12, G-14, API-edits-report-companion-moves
   await page.goto("/");
   await open(page);
   await chooseUseCase(page);
@@ -452,7 +452,7 @@ type State = Awaited<ReturnType<typeof state>>;
 test("a connection the use case diagram's table of refusals holds is refused and the sidebar says why", async ({
   page,
 }) => {
-  // Verifies: G-20, G-3
+  // Verifies: G-12, G-3
   await connectEach(page, REFUSALS, async ([source, , target, , why], before, after) => {
     expect({ source, target, after }).toEqual({ source, target, after: before });
     await expect(page.locator("#connection-refusal")).toHaveText(why);
@@ -462,7 +462,7 @@ test("a connection the use case diagram's table of refusals holds is refused and
 test("a connection the table allows adds an association, a generalization, an include, or an anchor", async ({
   page,
 }) => {
-  // Verifies: G-20, G-3
+  // Verifies: G-12, G-3
   await connectEach(page, ALLOWED, async ([source, , target, , kind], _, after) => {
     const added = after.graph.edges.filter(
       (edge) => "source" in edge && edge.source === source && edge.target === target,
@@ -492,7 +492,7 @@ async function selectEdge(page: Page, id: string): Promise<void> {
 test("the sidebar edits an association's multiplicities, changes a relationship between two use cases among include, extend, and generalization, and edits a use case's extension points", async ({
   page,
 }) => {
-  // Verifies: G-20, G-5
+  // Verifies: G-12, G-5
   await page.goto("/");
   await open(page);
   await chooseUseCase(page);
@@ -550,7 +550,7 @@ test("the sidebar edits an association's multiplicities, changes a relationship 
 test("a use case at an end of the extend moved, the condition stays anchored at the middle of the extend", async ({
   page,
 }) => {
-  // Verifies: G-20, G-19, API-edges-dock-nodes-or-edges
+  // Verifies: G-12, G-19, API-edges-dock-nodes-or-edges
   await page.goto("/");
   await open(page);
   await chooseUseCase(page);
@@ -579,7 +579,7 @@ test("a use case at an end of the extend moved, the condition stays anchored at 
 test("an extend changed to another kind loses its condition, the comment and its anchor removed as Comb tells", async ({
   page,
 }) => {
-  // Verifies: G-20, G-4, API-edits-report-companion-moves
+  // Verifies: G-12, G-4, API-edits-report-companion-moves
   await page.goto("/");
   await open(page);
   await chooseUseCase(page);

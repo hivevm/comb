@@ -9,47 +9,33 @@
 
 The specification leaves persistence to the host application
 ([Non-Goals](../SPECIFICATION.md#non-goals)), and
-[API-edits-report-division-moves](API-edits-report-division-moves.md) has Comb apply each edit at
+[API-edits-report-companion-moves](API-edits-report-companion-moves.md) has Comb apply each edit at
 once and tell the host application every change as a typed `GraphChange` through one listener,
 so that a host that persists keeps its own copy of the graph from `onChange` alone. The convention
 *A host application's copy follows what Comb took* asks that such a copy be written only from what
-Comb tells.
-
-Both examples keep such a copy, and both write the same code for it, which
-[ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md) keeps them from sharing:
-
-- `patched`, which merges an `EdgePatch` into an edge as Comb merges it, `null` clearing a dash
-  or a label, is the same function, comment included, in `examples/metric-tree/src/main.ts` and
-  `examples/uml/src/diagram.ts`;
-- `sized`, which gives the regions a `nodeResized` or a `regionsMoved` names their sizes at every
-  depth, is the same function, comment included, in both;
-- the table `MIRROR` of one handler per kind of change, typed so that the type checker fails it
-  where a kind is left out, and `removed`, which drops the nodes and edges a removal names, are the
-  same in both, each example adding its own records beside them.
+Comb tells. Both examples keep such a copy.
 
 How a patch merges, which fields `nodeUpdated` and `edgeUpdated` carry, and that a removal of
-nodes names the edges it took with them are Comb's rules. A host application writes them a second
-time from the documentation, and a change of the merge, such as a further field that `null`
-clears, reaches its copy only where its author reads the change. As with the heights that
-[REN-node-content-and-hits](REN-node-content-and-hits.md) answers by `heightOf`, the copied
-rule is a public interface nobody declared. The design revision of 2026-11-07, which closed the
-state-diagram feature, found the two copies in its survey of `examples/`.
+nodes names the edges it took with them are Comb's rules. A host application that writes them a
+second time from the documentation copies a public interface nobody declared: a change of the
+merge, such as a further field that `null` clears, reaches its copy only where its author reads
+the change. The examples cannot share such code either, since
+[ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md) keeps each a workspace that
+imports no other.
 
-xyflow, which API-edits-report-division-moves names for the controlled data flow, exports
-`applyNodeChanges(changes,
-nodes)` and `applyEdgeChanges` for the same need, returning the nodes with the changes applied.
+xyflow, which API-edits-report-companion-moves names for the controlled data flow, exports
+`applyNodeChanges(changes, nodes)` and `applyEdgeChanges` for the same need, returning the nodes
+with the changes applied.
 
-No `G-n` or `Q-n` names a host's copy. The human decided on 2026-11-29 that the function serves
-Q-3, a public interface fully typed in TypeScript, and the Non-Goal that leaves persistence to the
-host application; that it belongs to the entry `comb`, the one
-[ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md) lets a host import for the
-public interface; and that it changes the copy in place.
+No `G-n` or `Q-n` names a host's copy. The function serves Q-3, a public interface fully typed in
+TypeScript, and the Non-Goal that leaves persistence to the host application. It belongs to the
+entry `comb`, the one ARCH-one-workspace-per-example lets a host import for the public interface.
 
 ## Decision
 
 We will export from `comb` a function `applyChange(graph, change)`. It applies one `GraphChange`
 to the host application's `GraphData`, in place, as Comb applied it. It handles every kind of
-change that API-edits-report-division-moves lists:
+change that API-edits-report-companion-moves lists:
 
 - `loaded` changes nothing. After a load, the copy is the graph the host application handed over,
   and the defaults Comb filled in are not told.
@@ -90,13 +76,18 @@ The function obeys these rules:
 and classifiers, which it still updates from the same change; applying several changes at once;
 undo; persisting the copy anywhere.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
-- **Each host application writes its own copy of the rules** — today's state; no interface, and
-  every host repeats the patch merge and the removal, held to Comb only by its own tests.
+- **Each host application writes its own copy of the rules** — no interface, and every host
+  repeats the patch merge and the removal, held to Comb only by its own tests. Both examples once
+  did so, in the same functions with the same comments.
 - **Return a new `GraphData`**, as xyflow's helpers return a new array — suits a host application
   that keeps its graph immutable, but copies the lists of 50,000 nodes (Q-1) for every change, and
-  both examples change their copy in place today.
+  both examples change their copy in place.
 - **Comb hands out its whole graph on request** (`comb.graph()`) — no copy to keep, but a host
   that persists after each change would read the whole graph each time, and the store keeps no
   coordinates ([ARCH-graph-in-zustand-store](ARCH-graph-in-zustand-store.md)), so each read gathers
@@ -113,19 +104,19 @@ undo; persisting the copy anywhere.
   <https://reactflow.dev/api-reference/utils/apply-node-changes>, read 2026-11-07. Whether it
   mutates its input was not confirmed from the page; its example passes the result to a state
   setter.
-- The two copies in this tree: `patched`, `sized`, `removed`, and `MIRROR` in
-  `examples/metric-tree/src/main.ts` and `examples/uml/src/diagram.ts`.
+- The two copies the examples kept in `examples/metric-tree/src/main.ts` and
+  `examples/uml/src/diagram.ts` before this function: an edge's patch merge, the sizes of regions
+  at every depth, the removal, and one handler per kind of change.
 
 ## Consequences
 
 - Positive: a host application keeps its copy from `onChange` with one call, and a change of how
-  Comb merges a patch reaches every copy through the function.
-- Positive: the two examples lose their copies of the rules, and each keeps only its own records.
+  Comb merges a patch reaches every copy through the function. Each example keeps only its own
+  records beside it.
 - Negative / trade-offs: one more export of the public interface, which every new kind of change
   and every new field of a patch keeps; an in-place function does not suit a host that keeps its
   graph immutable, which copies first.
-- Follow-ups: the examples call it, and the convention *A host application's copy follows what
-  Comb took* can then point to it.
+- Follow-ups: none.
 
 ## Enforcement
 

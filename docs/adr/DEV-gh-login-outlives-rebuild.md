@@ -46,6 +46,10 @@ change here. A push and every `gh` action still wait for a human's instruction
 made on the host is shared only if the host writes `hosts.yml` in plain text); other credentials;
 hardening the container.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 - **A host `GH_TOKEN` handed in through `remoteEnv`** — no file in the container, but the token

@@ -8,9 +8,9 @@
 ## Context
 
 Comb is a library for the browser with no database or service of its own; its browser tests run
-Chromium inside the Dev Container ([DEV-bun-vite-and-wasm-pack](DEV-bun-vite-and-wasm-pack.md),
-[DEV-container-adds-bun-and-rust](DEV-container-adds-bun-and-rust.md)). Nothing in the work needs a
-container engine.
+Chromium inside the Dev Container ([DEV-bun-vite-wasm-pack](DEV-bun-vite-wasm-pack.md),
+[DEV-container-adds-bun-rust-shellcheck](DEV-container-adds-bun-rust-shellcheck.md)). Nothing in
+the work needs a container engine.
 
 ## Decision
 
@@ -19,6 +19,10 @@ We will keep the Dev Container without any container engine, neither the host's
 without Compose services.
 
 **Out of scope:** nothing beyond the sentence above.
+
+## Latitude
+
+None.
 
 ## Alternatives considered
 

@@ -9,12 +9,12 @@
 
 Q-1 and Q-2 are measured on the reference machine, a laptop with an integrated GPU of the class of
 Intel Iris Xe or AMD Radeon 680M, in current stable Chrome, by `BENCH_HEADED=1 bun run bench`
-([DEV-bun-vite-and-wasm-pack](DEV-bun-vite-and-wasm-pack.md), ticket 16 of revision-2026-10-18).
-That command launches
-Playwright's Chromium in the place it runs. The Dev Container has no display and no GPU: it sees no
+([DEV-bun-vite-wasm-pack](DEV-bun-vite-wasm-pack.md)). That command launches Playwright's
+Chromium in the place it runs. The Dev Container has no display and no GPU: it sees no
 `/dev/dri`, and Chromium in it renders on SwiftShader, whose frame times are raster-bound and say
-nothing about a GPU. So the measurement has to run outside the container, with Bun, Rust, and the
-WebAssembly target set up on the host a second time, though the maintainer works from the container.
+nothing about a GPU. A launched browser measures a GPU only outside the container, with Bun, Rust,
+and the WebAssembly target set up on the host a second time, though the maintainer works from the
+container.
 
 A Chrome on the host draws with the host's GPU and its drivers, which is what Q-1 and Q-2 ask.
 Playwright attaches to a running Chromium-based browser through the DevTools protocol
@@ -49,6 +49,10 @@ Container in a Chrome on the host, reached through a forwarder on the host's Doc
 **Out of scope:** throttling the measured page's CPU, so that a machine faster than the reference
 stands in for it, which [PERF-benchmark-slows-page-cpu](PERF-benchmark-slows-page-cpu.md) decides;
 which machine is the reference, which is the specification's.
+
+## Latitude
+
+None.
 
 ## Alternatives considered
 

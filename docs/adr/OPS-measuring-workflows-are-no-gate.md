@@ -24,10 +24,6 @@ same job. Under the base clause the inner script stands in neither list and fail
 human's instruction. A script that reads what a workflow named as no gate alone produces, such as
 `scripts/check-mutants.sh` on the output of the mutation run, is none of them.
 
-Until the take-up of NUC v0.9.1 these two rules stood in the inherited ADR-0002, which Comb had
-extended in place. The base is fixed now
-([NUC-base-is-fixed §1](NUC-base-is-fixed.md)), so they stand in an ADR of Comb's own.
-
 ## Decision
 
 We will treat a workflow that checks what the local gate cannot as no gate, and count a script
@@ -48,7 +44,11 @@ where the script that runs it runs.
    nothing.
 
 **Out of scope:** which workflows Comb runs, which
-[DEV-bun-vite-and-wasm-pack](DEV-bun-vite-and-wasm-pack.md) and the ADRs of each measurement decide.
+[DEV-bun-vite-wasm-pack](DEV-bun-vite-wasm-pack.md) and the ADRs of each measurement decide.
+
+## Latitude
+
+None.
 
 ## Alternatives considered
 
@@ -63,9 +63,8 @@ where the script that runs it runs.
 ## Sources / Prior art
 
 - [NUC-checks-are-bash §5](NUC-checks-are-bash.md) and
-  [NUC-checks-are-bash §7](NUC-checks-are-bash.md), the clauses this ADR extends.
-- The inherited ADR-0002 at NUC v0.7.0, extended in place by Comb, whose added clause this ADR
-  restates.
+  [NUC-checks-are-bash §7](NUC-checks-are-bash.md), the clauses this ADR extends, which a
+  project ADR extends rather than changes ([NUC-base-is-fixed §1](NUC-base-is-fixed.md)).
 
 ## Consequences
 

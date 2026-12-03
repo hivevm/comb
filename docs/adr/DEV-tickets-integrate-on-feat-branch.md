@@ -17,18 +17,14 @@ that deletes its file reaches `main`.
 `feat/` branch, which reaches `main` by one pull request. The steps stand under *Integration
 branches* in [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 
-The two do not meet for a spec whose tickets build on each other. The human decided on 2026-11-18
-to land the fourteen tickets of `docs/plan/uml-diagrams/` one after another on
-`feat/uml-diagrams`, by a single pull request. Its first ticket is integrated there. On `main` its
-file stays until that pull request merges, so every later ticket stays blocked there. A ticket
-branch created at `main` would also lack the code its blockers added.
-
-Without a decision, every ticket after the first would be worked against
-[NUC-large-work-is-planned §4](NUC-large-work-is-planned.md), and a reader without this
-conversation would take that for a mistake. The alternatives are a pull request per ticket, which
-the human declined, or a fork of the template, which nothing here needs: the frontier on
-`main` stays as it is, and this ADR adds a second one for the work that integrates on a `feat/`
-branch.
+The two do not meet for a spec whose tickets build on each other and that the human wants on
+`main` whole, by one pull request. Once its first ticket is integrated on the `feat/` branch, its
+file stays on `main` until that pull request merges, so every later ticket stays blocked there. A
+ticket branch created at `main` would also lack the code its blockers added. Worked anyway, every
+ticket after the first would go against
+[NUC-large-work-is-planned §4](NUC-large-work-is-planned.md), and a reader without the conversation
+would take that for a mistake. This ADR leaves the frontier on `main` as it is, and adds a second
+one for the work that integrates on a `feat/` branch.
 
 The frontier sensor [`scripts/sensor-plan-frontier.sh`](../../scripts/sensor-plan-frontier.sh) and
 the claim script of the `work-tickets` skill belong to the template. The sensor takes `--root`, the
@@ -36,7 +32,7 @@ checkout whose `docs/plan/` it reads, and reads the claims from the branches of 
 Run on a checkout of the `feat/` branch, it lists that branch's frontier unchanged.
 
 This ADR serves no goal of [`docs/SPECIFICATION.md`](../SPECIFICATION.md) directly. It decides how
-the work on G-14 to G-20 is planned and integrated.
+the work on G-12 and G-14 to G-19 is planned and integrated.
 
 ## Decision
 
@@ -78,10 +74,10 @@ None.
 ## Alternatives considered
 
 - **A pull request into `main` per ticket** — every blocker closes on `main` as
-  [NUC-large-work-is-planned §4](NUC-large-work-is-planned.md) expects, but the
-  human chose one pull request for the spec, so that `main` gains the UML diagrams whole.
+  [NUC-large-work-is-planned §4](NUC-large-work-is-planned.md) expects, but `main` gains the
+  feature piece by piece instead of whole, by one pull request.
 - **Stacked pull requests, each based on the one before** — each ticket gets its pull request, but
-  every merge retargets the next, and the human still reviews fourteen times instead of once.
+  every merge retargets the next, and the human still reviews once per ticket instead of once.
 - **One ticket for the whole spec** — no blocker remains, but a ticket larger than one session
   breaks [NUC-large-work-is-planned §1](NUC-large-work-is-planned.md).
 - **Changing the template's sensor and claim script to take a base branch** — the frontier would be

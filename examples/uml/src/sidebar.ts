@@ -1,4 +1,4 @@
-// The sidebar's forms (G-12, G-20, G-5): the selected classifier's name, stereotype, attributes,
+// The sidebar's forms (G-12, G-5): the selected classifier's name, stereotype, attributes,
 // and operations, one member per line; the selected state's name, entry, do, and exit behaviours,
 // internal transitions, and deferred triggers; a submachine state's name and state machine; a
 // comment's lines; or the name alone of a package, a state list, a point, a signal, the state

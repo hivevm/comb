@@ -40,6 +40,10 @@ beside the three of NUC-checks-are-bash §7.
 names and its self-test holds against `package.json` and `scripts/check-code.sh`; whether CI runs
 the checks on each commit of a pull request.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 - **The second kind of NUC-checks-are-bash §7, read wide** — no ADR of Comb's own, but the clause

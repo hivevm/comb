@@ -9,11 +9,12 @@
 ## Problem
 
 Developers who build browser applications around large node graphs (dataflow pipelines, visual
-programs, dependency graphs) need an editor in which a user creates, connects, moves, and deletes
-nodes and edges directly on a canvas, and which stays fluid with tens of thousands of nodes. Comb
-is that editor, published as a general-purpose open-source framework. Its maintainers have no node
-editor today and want one whose rendering pipeline, data model, and engine they own
-end to end, instead of adopting an existing framework such as xyflow, Rete.js, or litegraph.js.
+programs, dependency graphs, and nested diagrams such as those of UML) need an editor in which a
+user creates, connects, moves, and deletes nodes and edges directly on a canvas, and which stays
+fluid with tens of thousands of nodes. Comb is that editor, published as a general-purpose
+open-source framework. Its maintainers want a node editor whose rendering pipeline, data model,
+and engine they own end to end, instead of adopting an existing framework such as xyflow, Rete.js,
+or litegraph.js.
 
 ## Mission
 
@@ -30,8 +31,8 @@ today are split up, simplified, or shown as static pictures are edited directly.
 Spend work only on what is visible: draw only what lies on screen, draw like elements together,
 and move heavy geometry and graph computation out of the UI thread's scripting language into
 compiled code. Keep the canvas to direct manipulation and leave every form to the host's HTML.
-Measure first: from the first slice on, a benchmark at 10k and 50k nodes decides every performance
-claim, and no optimisation lands without a number that justifies it.
+Measure first: a benchmark at 50,000 nodes and 50,000 edges decides every performance claim, and
+no optimisation lands without a number that justifies it.
 
 ## Goals / Success Criteria
 
@@ -81,17 +82,44 @@ Only a normalization renumbers them
     way.
 12. **G-12** — When the developer starts the launch configuration *Example: UML* in VS Code, the
     system shall build the engine, serve a second example host application, and open it in the
-    browser. Its sidebar switches between three UML diagrams of Comb itself. A class diagram of
-    Comb's public interface shows each class or interface as a node with its stereotype, its name,
-    its attributes, and its operations, and each relationship as an edge whose colour, dash
-    pattern, arrowhead, and label tell its kind. A package diagram of Comb's modules and crates
-    shows each package as a node with the stereotype «package» and its name, and each dependency
-    as a dashed edge with an arrowhead and the label «import» or «use». A state diagram of a
-    Comb's life shows each state in the node shape UML gives it, an initial state, a final state,
-    and a choice among them, and each transition as an edge docked on the outline, labelled by its
-    event. A palette adds classes, interfaces, abstract classes, packages, states, initial and
-    final states, and choices; a connection adds a relationship, which the example refuses where
-    UML does not allow it; and the sidebar edits the selected node or edge.
+    browser. Its sidebar switches between five UML diagrams of Comb itself, which show each
+    notation element in the notation UML 2.5.1 gives it.
+
+    A class diagram of Comb's public interface shows each class or interface as a node with its
+    stereotype, its name, its attributes, and its operations, and each relationship as an edge
+    whose colour, dash pattern, arrowhead, and label tell its kind.
+
+    A package diagram of Comb's modules and crates shows each package as a node with the
+    stereotype «package» and its name, and each dependency as a dashed edge with an arrowhead
+    and the label «import» or «use».
+
+    An activity diagram shows actions, call behavior actions, send signal actions, accept event
+    actions, accept time event actions, structured activity nodes, conditional nodes, loop nodes,
+    object nodes, data stores, central buffers, pins, value pins, activity parameter nodes,
+    parameter sets, streaming parameters, initial nodes, activity final nodes, flow final nodes,
+    decision and merge nodes, fork and join nodes, control flows and object flows with their
+    guards and weights, activity partitions, nested ones among them, interruptible activity
+    regions with their interrupting edges, expansion regions with their expansion nodes,
+    exception handlers, connectors, and the frame of the activity.
+
+    A use case diagram shows actors, use cases with their extension points, subjects,
+    associations with their multiplicities, include and extend relationships, the condition of
+    an extend, and generalizations between actors and between use cases.
+
+    A state diagram of a Comb's life shows states with their entry, do, and exit behaviours,
+    their internal transitions, and their deferred triggers, state lists, composite states,
+    orthogonal regions, submachine states, initial, terminate, choice, junction, fork, and join
+    pseudostates, final states, shallow and deep history, entry and exit points, connection
+    point references, transitions docked on the outline with their trigger, guard, and effect,
+    the send and receive signal symbols of a transition, and the frame of the state machine.
+
+    Each diagram shows comments, attached to the diagram element they annotate. A palette adds each
+    of these notation elements; a connection adds each relationship, flow, or transition, which the
+    example refuses between notation elements that UML 2.5.1 does not let it connect, by a table of
+    the pairs it refuses that the example states and its tests hold; and the sidebar edits the
+    selected node or edge, in the activity, use case, and state diagrams every property the
+    notation shows, such as a name, a guard, a trigger, an effect, a multiplicity, a stereotype, or
+    a condition.
 13. **G-13** — When the host application sets a node's node shape (a rectangle, a rounded
     rectangle, an ellipse, a circle, a ringed circle, a diamond, or a bar), the system shall draw
     the node in that node shape, hit it within its outline, and lay its content out inside it.
@@ -133,32 +161,6 @@ Only a normalization renumbers them
     application draws an edge as a lightning bolt, the system shall draw a zigzag in the middle
     of its path. When the host application gives an edge an open arrowhead or a hollow
     triangle at its target, the system shall draw it that way.
-20. **G-20** — When the developer starts the launch configuration *Example: UML* in VS Code, its
-    sidebar switches, beside the diagrams of G-12, to an activity diagram and a use case diagram of
-    Comb itself, and its state diagram uses the full notation. Together they show these notation
-    elements of UML 2.5.1, each in the notation UML 2.5.1 gives it. The activity diagram shows
-    actions, call behavior actions, send signal actions, accept event actions, accept time event
-    actions, structured activity nodes, conditional nodes, loop nodes, object nodes, data stores,
-    central buffers, pins, value pins, activity parameter nodes, parameter sets, streaming
-    parameters, initial nodes, activity final nodes, flow final nodes, decision and merge nodes,
-    fork and join nodes, control flows and object flows with their guards and weights, activity
-    partitions, nested ones among them, interruptible activity regions with their interrupting
-    edges, expansion regions with their expansion nodes, exception handlers, connectors, and the
-    frame of the activity. The use case diagram shows actors, use cases with their extension points,
-    subjects, associations with their multiplicities, include and extend relationships, the
-    condition of an extend, and generalizations between actors and between use cases. The state
-    diagram shows states with their entry, do, and exit behaviours, their internal transitions, and
-    their deferred triggers, state lists, composite states, orthogonal regions, submachine states,
-    initial, terminate, choice, junction, fork, and join pseudostates, final states, shallow and
-    deep history, entry and exit points, connection point references, transitions with their
-    trigger, guard, and effect, the send and receive signal symbols of a transition, and the frame
-    of the state machine. Each diagram shows comments, attached to the diagram element they
-    annotate. A palette adds each of these notation elements; a connection adds each relationship,
-    flow, or transition, which the example refuses between notation elements that UML 2.5.1 does not
-    let it connect, by a table of the pairs it refuses that the example states and its tests hold;
-    and the sidebar edits every property the notation shows, such as a name, a guard, a trigger, an
-    effect, a multiplicity, a stereotype, or a condition.
-
 
 ## Quality Goals
 
@@ -275,8 +277,9 @@ maintained.
 - Developers outside the maintainers want such a framework. No user research backs this yet.
 - Graphs that matter stay around 50,000 nodes and 50,000 edges; Comb is not designed for
   millions.
-- Every edge joins two ends, each at a connector of a node or on its outline; there are no
-  hyperedges and no edges without both ends. An edge may join a node to itself.
+- Every edge joins two ends, each at a connector of a node, on a node's outline, or at a path
+  parameter of another edge; there are no hyperedges and no edges without both ends. An edge may
+  join a node to itself.
 - The reference machine represents the hardware of the people who use applications built on Comb.
 - PixiJS, wasm-bindgen, and serde-wasm-bindgen stay maintained and keep their WebGL2 and
   WebAssembly support.

@@ -2,7 +2,7 @@
 // connection adds, and a flow's label, against what tickets 12 and 14 of uml-diagrams settled with
 // the human on 2026-11-18 and the connector's roundness decided for history on 2026-11-19, written
 // here from those decisions, not read from the example.
-// Verifies: G-20
+// Verifies: G-12
 import { expect, test } from "bun:test";
 import type { BorderNodeData, Comb, Divide, NodeData, NodeShape } from "comb";
 import { ACTIVITY_EDITS, ACTIVITY_SHAPES, droppedParameterSet, nodesOf } from "./activity";

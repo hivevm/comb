@@ -1,4 +1,4 @@
-// The rules of connection of the example's diagrams (G-12, G-20), a pure function of the kinds of
+// The rules of connection of the example's diagrams (G-12), a pure function of the kinds of
 // the two nodes, the kind of the relationship, and whether it leads a node back to itself, read
 // from a table of what they refuse, each with why, that rules.test.ts writes out. The veto of a
 // connection asks it, and the sidebar says why where it refuses. The constraints of UML 2.5.1 a

@@ -1,4 +1,4 @@
-// The state diagram of the example (G-12, G-20): the life of a Comb, from `createComb` to
+// The state diagram of the example (G-12): the life of a Comb, from `createComb` to
 // `destroy`, in the notation of UML 2.5.1, inside the frame of its state machine. A state is a
 // rounded rectangle of its name and, below a separator, its entry, do, and exit behaviours, its
 // internal transitions, and its deferred triggers; a composite state is one divided into orthogonal

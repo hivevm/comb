@@ -1,4 +1,4 @@
-// The notation diagram of the example (G-20): the elements of UML 2.5.1's activity diagram that the
+// The notation diagram of the example (G-12): the elements of UML 2.5.1's activity diagram that the
 // load of `activity-diagram.ts` does not hold, in the notation `activity.ts` builds, as Comb drags
 // a node into a container. Inside the frame of the activity "Drag a node", divided side by side
 // into the partitions of the user, Comb, and the host application, Comb's divided again into the

@@ -2,7 +2,7 @@
 // over every pair of node kinds of a diagram and every relationship kind it adds, and over every
 // loop. The table is written out here, not read from the rules (docs/CONVENTIONS.md); the
 // constraints of UML 2.5.1 it names were read in the OCL of the metamodel, UML.xmi of 2016-11-01.
-// Verifies: G-12, G-20
+// Verifies: G-12
 import { expect, test } from "bun:test";
 import { allows, flowBetween, refusal, transitionParts, type TransitionPart } from "./rules";
 import { NODE_KINDS } from "./shared";

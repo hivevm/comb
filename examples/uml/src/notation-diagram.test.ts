@@ -1,8 +1,8 @@
-// G-20's list of the elements an activity diagram of the example shows, one entry per element,
+// G-12's list of the elements an activity diagram of the example shows, one entry per element,
 // written here from the specification, not read from the example: each appears at least once in
 // the activity diagram of a load or in the notation diagram, told by the kind the example gives
 // each node and edge, and where the element is a part of one, by that part.
-// Verifies: G-20
+// Verifies: G-12
 import { expect, test } from "bun:test";
 import type { Comb, RegionData } from "comb";
 import { ACTIVITY_EDITS } from "./activity";
@@ -34,7 +34,7 @@ function partitionsIn(data: DiagramData): { region: RegionData; depth: number }[
     .flatMap((frame) => (frame.attachedTo === undefined ? within(frame.regions ?? [], 0) : []));
 }
 
-/** G-20's elements of the activity diagram, in its order, each with how a diagram shows it. */
+/** G-12's elements of the activity diagram, in its order, each with how a diagram shows it. */
 const G20: readonly [string, (data: DiagramData) => boolean][] = [
   ["action", node("action")],
   ["call behavior action", node("call-behavior-action")],
@@ -92,7 +92,7 @@ for (const [element, shows] of G20)
     expect({ element, shown: showing.length > 0 }).toEqual({ element, shown: true });
   });
 
-test("the notation diagram holds the elements of G-20 the load does not", () => {
+test("the notation diagram holds the elements of G-12 the load does not", () => {
   const missing = G20.filter(([, shows]) => !shows(DIAGRAMS.load)).map(([element]) => element);
   expect(missing).toEqual([
     "structured activity node",

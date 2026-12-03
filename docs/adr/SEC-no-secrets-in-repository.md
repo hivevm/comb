@@ -18,6 +18,10 @@ scanning with push protection as the only guard.
 **Out of scope:** the credentials of a future release to a registry, which a revision of this ADR
 takes up together with that release.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 None — cheap to reverse.

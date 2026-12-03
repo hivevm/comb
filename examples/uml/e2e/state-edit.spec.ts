@@ -1,4 +1,4 @@
-// Browser tests of editing the UML example's state diagram (G-12, G-20): the palette's notation
+// Browser tests of editing the UML example's state diagram (G-12): the palette's notation
 // elements, each in its node shape where it was dropped, a point on the border nearest the drop;
 // the sidebar's name, behaviours, state machine, and lines of a node, and trigger, guard, and
 // effect of a transition; a connection that adds a transition docked on the outline
@@ -82,7 +82,7 @@ async function dataOf(page: Page, id: string): Promise<NodeData | undefined> {
 
 /** What the palette offers in the state diagram, by its name and kind, and the node shape each is
  *  drawn in and, for a pseudostate, its size, as small as its node shape allows, written here from
- *  G-20 and UML 2.5.1 rather than read from the example. A history's ellipse
+ *  G-12 and UML 2.5.1 rather than read from the example. A history's ellipse
  *  holds its letter and is round, as high as its content makes it. */
 const PALETTE: [string, string, string, { width: number; height: number }?][] = [
   ["State", "state", "rounded-rectangle"],
@@ -185,7 +185,7 @@ for (const [name, kind, shape, size] of PALETTE)
   test(`the palette adds a ${name.toLowerCase()} where it was dropped${size ? ", as small as its node shape allows" : ""}`, async ({
     page,
   }) => {
-    // Verifies: G-20, G-12, G-1, ARCH-border-nodes-and-companions
+    // Verifies: G-12, G-1, ARCH-border-nodes-and-companions
     await page.goto("/");
     await open(page);
     await choose(page, "state");
@@ -212,7 +212,7 @@ for (const [name, kind, shape, size] of PALETTE)
 test("a state dropped into a region lies in it, and a point dropped where no node holds it is not added", async ({
   page,
 }) => {
-  // Verifies: G-20, G-1
+  // Verifies: G-12, G-1
   await page.goto("/");
   await open(page);
   await choose(page, "state");
@@ -228,7 +228,7 @@ test("a state dropped into a region lies in it, and a point dropped where no nod
 test("the sidebar edits a state's name and behaviours, and offers nothing for a pseudostate", async ({
   page,
 }) => {
-  // Verifies: G-20, G-12, G-5
+  // Verifies: G-12, G-5
   await page.goto("/");
   await open(page);
   await choose(page, "state");
@@ -271,7 +271,7 @@ test("the sidebar edits a state's name and behaviours, and offers nothing for a 
 test("the sidebar edits a submachine state's state machine, a comment's lines, and the name of a point or a signal", async ({
   page,
 }) => {
-  // Verifies: G-20, G-5
+  // Verifies: G-12, G-5
   await page.goto("/");
   await open(page);
   await choose(page, "state");
@@ -320,7 +320,7 @@ test("the sidebar edits a submachine state's state machine, a comment's lines, a
 });
 
 test("a point's name goes with the point as it slides along its state", async ({ page }) => {
-  // Verifies: G-20, ARCH-border-nodes-and-companions
+  // Verifies: G-12, ARCH-border-nodes-and-companions
   await page.goto("/");
   await open(page);
   await choose(page, "state");
@@ -337,7 +337,7 @@ test("a point's name goes with the point as it slides along its state", async ({
 test("a point on a top side renamed to a longer name keeps its name beside it, clear of the point", async ({
   page,
 }) => {
-  // Verifies: G-20, ARCH-border-nodes-and-companions
+  // Verifies: G-12, ARCH-border-nodes-and-companions
   await page.goto("/");
   await open(page);
   await choose(page, "state");
@@ -359,7 +359,7 @@ test("a point on a top side renamed to a longer name keeps its name beside it, c
 test("a point dropped near the end of a side has its name on the side of it with room", async ({
   page,
 }) => {
-  // Verifies: G-20, ARCH-border-nodes-and-companions
+  // Verifies: G-12, ARCH-border-nodes-and-companions
   await page.goto("/");
   await open(page);
   await choose(page, "state");
@@ -589,7 +589,7 @@ for (const [source, from, target, to, why] of CONNECTIONS) {
       ? `a connection from ${source} to ${target}, which the table of refusals allows, adds a transition and clears the reason a refused one left`
       : `a connection from ${source} to ${target}, which the table of refusals holds, is refused and the sidebar says why`,
     async ({ page }) => {
-      // Verifies: G-20, G-3
+      // Verifies: G-12, G-3
       await page.goto("/");
       await open(page);
       await choose(page, "state");
@@ -643,7 +643,7 @@ async function selectEdge(page: Page, id: string, near: string): Promise<void> {
 test("a connection from a comment to a state adds a dashed anchor without an arrowhead, which has nothing to edit", async ({
   page,
 }) => {
-  // Verifies: G-20, G-3
+  // Verifies: G-12, G-3
   await page.goto("/");
   await open(page);
   await choose(page, "state");
@@ -681,7 +681,7 @@ test("a connection from a comment to a state adds a dashed anchor without an arr
 test("a selected transition's trigger, guard, and effect, edited in the sidebar, show in its label", async ({
   page,
 }) => {
-  // Verifies: G-20, G-5
+  // Verifies: G-12, G-5
   await page.goto("/");
   await open(page);
   await choose(page, "state");
@@ -712,7 +712,7 @@ test("a selected transition's trigger, guard, and effect, edited in the sidebar,
 test("the sidebar offers no trigger out of a pseudostate, and neither trigger nor guard out of an initial pseudostate or on a fork's or a join's segment", async ({
   page,
 }) => {
-  // Verifies: G-20
+  // Verifies: G-12
   await page.goto("/");
   await open(page);
   await choose(page, "state");
@@ -744,7 +744,7 @@ test("the sidebar offers no trigger out of a pseudostate, and neither trigger no
 test("Delete removes a selected point with its name, and keeps a name selected alone", async ({
   page,
 }) => {
-  // Verifies: G-20, G-4
+  // Verifies: G-12, G-4
   await page.goto("/");
   await open(page);
   await choose(page, "state");
@@ -777,7 +777,7 @@ async function dragNodeTo(page: Page, id: string, x: number, y: number): Promise
 test("a node dragged out of the frame and into a region lies there in the example's copy, as Comb tells", async ({
   page,
 }) => {
-  // Verifies: G-20, G-14
+  // Verifies: G-12, G-14
   await page.goto("/");
   await open(page);
   await choose(page, "state");
@@ -878,7 +878,7 @@ test("a drop is the example's own only once Comb took its node, and not at all w
 test("a click in the middle of an entry or an exit point selects it, near and at the middle level, and the sidebar shows its name", async ({
   page,
 }) => {
-  // Verifies: REN-node-content-and-outline-hits, G-5, G-20
+  // Verifies: REN-node-content-and-outline-hits, G-5, G-12
   // Each point lies beside the node of its name, whose connectors reach over it far out.
   await page.goto("/");
   await open(page);
