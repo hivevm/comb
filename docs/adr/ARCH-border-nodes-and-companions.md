@@ -12,7 +12,7 @@ G-17 attaches a node to the outline of another as a border node: it is drawn cen
 outline, moves with the other node, stays on the outline while the user drags it, and takes edges
 as any node does. UML 2.5.1 draws pins and activity parameter nodes on the border of an action or
 an activity, expansion nodes on the border of an expansion region, and entry and exit points on
-the border of a state or a state machine (G-20).
+the border of a state or a state machine (G-12).
 
 A border node is unlike a node in a container
 ([ARCH-engine-edits-nested-graph](ARCH-engine-edits-nested-graph.md)): the node it is attached to
@@ -127,12 +127,12 @@ None.
 - **Companions follow the outline round a corner** — the offset measured along the whole outline,
   so a row of rectangles bends round the corner; the human chose the leader's side.
 - **Chains of companions** — a companion that leads others, such as a name of an outer rectangle;
-  nothing in G-20 asks for one, and the engine would have to refuse cycles and order its moves.
+  nothing in G-12 asks for one, and the engine would have to refuse cycles and order its moves.
 
 ## Sources / Prior art
 
 - OMG, *Unified Modeling Language* 2.5.1, the notation of pins, activity parameter nodes,
-  expansion nodes, and entry and exit points, the notation the human named for G-20 —
+  expansion nodes, and entry and exit points, the notation the human named for G-12 —
   <https://www.omg.org/spec/UML/2.5.1/> (not read for this draft).
 - The human's answer of 2026-11-17 on the place of a border node.
 - The human's answers of 2026-12-01 on companions, and the backlog entry *What goes with a border

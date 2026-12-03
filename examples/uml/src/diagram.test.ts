@@ -1,7 +1,7 @@
 // The example's copy of the diagram when Comb refuses a part of a sidebar's edit of a pin: the
 // activity node the copy keeps holds what Comb holds, its name where Comb took it and `{stream}`
 // only where the node of `{stream}` stands, as Comb told it (API-edits-report-companion-moves).
-// Verifies: G-20
+// Verifies: G-12
 import { expect, test } from "bun:test";
 import type { Comb, GraphChange, NodeData } from "comb";
 import { nodesOf } from "./activity";

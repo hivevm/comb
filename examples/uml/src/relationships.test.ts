@@ -67,7 +67,7 @@ test("a kind's style carries its label where the kind has one, and none where it
 });
 
 test("an edge that becomes an exception handler drops the label the user typed, and becomes a lightning bolt; one that becomes another flow keeps it", () => {
-  // Verifies: G-20
+  // Verifies: G-12
   const typed = labelOf("control-flow", "[rows left]");
   expect(patchOf("control-flow", "exception-handler", typed)).toMatchObject({
     lightning: true,

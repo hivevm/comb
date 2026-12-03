@@ -1,4 +1,4 @@
-// Browser tests of the UML example's activity diagram (G-20): a load of Comb in the notation of UML
+// Browser tests of the UML example's activity diagram (G-12): a load of Comb in the notation of UML
 // 2.5.1, inside the frame of its activity divided into the partitions of the host application,
 // the shell, and the engine (ARCH-regions-are-container-slots): actions and call behavior actions,
 // send signal, accept event, and accept time event actions, object nodes and pins with their names
@@ -169,7 +169,7 @@ function expectShown(
 test("the activity diagram shows each element of the load in its node shape, its partition, its region, or its border", async ({
   page,
 }) => {
-  // Verifies: G-20, REN-node-shapes-cover-uml, ARCH-border-nodes-and-companions,
+  // Verifies: G-12, REN-node-shapes-cover-uml, ARCH-border-nodes-and-companions,
   // Verifies: ARCH-regions-are-container-slots
   await page.goto("/");
   await open(page);
@@ -234,7 +234,7 @@ test("the activity diagram shows each element of the load in its node shape, its
 test("flows have an open arrowhead, the interrupting edge and the exception handler are lightning bolts, and a comment is anchored on the veto and on the interrupting edge", async ({
   page,
 }) => {
-  // Verifies: G-20, API-edges-dock-nodes-or-edges
+  // Verifies: G-12, API-edges-dock-nodes-or-edges
   await page.goto("/");
   await open(page);
   await chooseActivity(page);

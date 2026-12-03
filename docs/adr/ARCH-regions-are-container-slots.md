@@ -10,7 +10,7 @@
 G-16 divides a node into regions, side by side or one above the other, each with an optional
 name, and treats each region as a container of its own: a node placed in a region stays in it, and
 the user drags the line between two regions. UML 2.5.1 draws activity partitions this way, nested
-ones among them, and the orthogonal regions of a composite state (G-20).
+ones among them, and the orthogonal regions of a composite state (G-12).
 
 [ARCH-engine-edits-nested-graph](ARCH-engine-edits-nested-graph.md) already keeps containers:
 slots that hold other nodes, positions relative to a container, world positions the engine sums,
@@ -86,7 +86,7 @@ drag is reported, which the public interface decides; a selection of a region of
 ## Sources / Prior art
 
 - OMG, *Unified Modeling Language* 2.5.1, the notation of activity partitions and of the regions
-  of a state, the notation the human named for G-20 — <https://www.omg.org/spec/UML/2.5.1/> (not
+  of a state, the notation the human named for G-12 — <https://www.omg.org/spec/UML/2.5.1/> (not
   read for this draft).
 - The human's answers of 2026-11-17 on nested regions, their identifiers, and their names.
 

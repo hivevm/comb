@@ -1,4 +1,4 @@
-// Browser tests of the UML example's notation diagram (G-20): the elements of UML 2.5.1's activity
+// Browser tests of the UML example's notation diagram (G-12): the elements of UML 2.5.1's activity
 // diagram that the load does not hold, inside the frame of the activity "Drag a node", divided
 // into partitions, Comb's into the nested partitions of the shell and the engine
 // (ARCH-regions-are-container-slots): an initial node, an activity final, a flow final, and a merge
@@ -209,7 +209,7 @@ function expectShown(
 test("the notation diagram shows each element the load does not hold, in its node shape, its partition, its region, or its border", async ({
   page,
 }) => {
-  // Verifies: G-20, REN-node-shapes-cover-uml, ARCH-border-nodes-and-companions,
+  // Verifies: G-12, REN-node-shapes-cover-uml, ARCH-border-nodes-and-companions,
   // Verifies: ARCH-regions-are-container-slots
   await page.goto("/");
   await open(page);
@@ -278,7 +278,7 @@ test("the notation diagram shows each element the load does not hold, in its nod
 });
 
 test("a parameter set and its pins follow their action as it moves", async ({ page }) => {
-  // Verifies: G-20, ARCH-border-nodes-and-companions
+  // Verifies: G-12, ARCH-border-nodes-and-companions
   await page.goto("/");
   await open(page);
   await chooseNotation(page);
@@ -424,7 +424,7 @@ const textsOf = (node: Drawn | undefined) =>
   );
 
 test("the palette offers each element of the notation diagram", async ({ page }) => {
-  // Verifies: G-20
+  // Verifies: G-12
   await page.goto("/");
   await open(page);
   await chooseNotation(page);
@@ -439,7 +439,7 @@ for (const [name, kind, added] of PALETTE.filter(([, , each]) => each.beside !==
   test(`the palette adds ${name.toLowerCase()} on the side of the action nearest the drop, with the text beside it`, async ({
     page,
   }) => {
-    // Verifies: G-20, G-1, ARCH-border-nodes-and-companions
+    // Verifies: G-12, G-1, ARCH-border-nodes-and-companions
     await page.goto("/");
     await open(page);
     await chooseNotation(page);
@@ -470,7 +470,7 @@ for (const [name, kind, added] of RIDES_NOTHING)
   test(`the palette adds ${name.toLowerCase()} where it was dropped, in the nested partition under the pointer`, async ({
     page,
   }) => {
-    // Verifies: G-20, G-1, ARCH-regions-are-container-slots
+    // Verifies: G-12, G-1, ARCH-regions-are-container-slots
     await page.goto("/");
     await open(page);
     await chooseNotation(page);
@@ -518,7 +518,7 @@ const NO_ACTION = "A parameter set groups pins of an action; drop it on an actio
 test("a parameter set dropped on the canvas is refused and the sidebar says why; dropped on an action's side, it lies there around two new input pins drawn above it", async ({
   page,
 }) => {
-  // Verifies: G-20, ARCH-border-nodes-and-companions
+  // Verifies: G-12, ARCH-border-nodes-and-companions
   await page.goto("/");
   await open(page);
   await chooseNotation(page);
@@ -577,7 +577,7 @@ async function select(page: Page, id: string, inset: number | "middle", scale = 
 test("the sidebar edits a value pin's value, the text beside it showing the new value, and its {stream}", async ({
   page,
 }) => {
-  // Verifies: G-20, G-5
+  // Verifies: G-12, G-5
   await page.goto("/");
   await open(page);
   await chooseNotation(page);
@@ -607,7 +607,7 @@ test("the sidebar edits a value pin's value, the text beside it showing the new 
 test("the sidebar's {stream} of a pin removes the text beside it, and adds it again", async ({
   page,
 }) => {
-  // Verifies: G-20, G-5
+  // Verifies: G-12, G-5
   await page.goto("/");
   await open(page);
   await chooseNotation(page);
@@ -634,7 +634,7 @@ test("the sidebar's {stream} of a pin removes the text beside it, and adds it ag
 test("the sidebar renames an action, and a conditional node's clause, which its band shows", async ({
   page,
 }) => {
-  // Verifies: G-20, G-5, ARCH-regions-are-container-slots
+  // Verifies: G-12, G-5, ARCH-regions-are-container-slots
   await page.goto("/");
   await open(page);
   await chooseNotation(page);
@@ -663,7 +663,7 @@ const CLAUSES_REFUSED =
 test("the sidebar refuses a conditional node's clauses of another count, or one left empty, and says why", async ({
   page,
 }) => {
-  // Verifies: G-20, G-5
+  // Verifies: G-12, G-5
   await page.goto("/");
   await open(page);
   await chooseNotation(page);
@@ -701,7 +701,7 @@ const HOLDS_ALONE = "Comb holds Shell and Engine alone; drop into Shell or Engin
 test("an element dropped on the band of Comb's partition, which holds partitions, is refused and the sidebar says why", async ({
   page,
 }) => {
-  // Verifies: G-20, ARCH-regions-are-container-slots
+  // Verifies: G-12, ARCH-regions-are-container-slots
   await page.goto("/");
   await open(page);
   await chooseNotation(page);
@@ -733,7 +733,7 @@ const HOLDS_ELEMENTS = "User holds elements; only an empty partition is divided.
 test("a partition dropped onto the frame adds one more partition, onto an empty partition divides it into two nested ones, and elsewhere is refused and the sidebar says why", async ({
   page,
 }) => {
-  // Verifies: G-20, G-1, ARCH-regions-are-container-slots
+  // Verifies: G-12, G-1, ARCH-regions-are-container-slots
   await page.goto("/");
   await open(page);
   await chooseNotation(page);
@@ -804,7 +804,7 @@ const PARTITIONS_REFUSED =
 test("the sidebar renames the frame's partitions, the nested ones among them, which their bands show, and refuses another count of names, or one left empty, and says why", async ({
   page,
 }) => {
-  // Verifies: G-20, G-5, ARCH-regions-are-container-slots
+  // Verifies: G-12, G-5, ARCH-regions-are-container-slots
   await page.goto("/");
   await open(page);
   await chooseNotation(page);
@@ -844,7 +844,7 @@ test("the sidebar renames the frame's partitions, the nested ones among them, wh
 test("the sidebar renames the call behavior action and edits the comment's lines, which they show, and offers nothing for the decision", async ({
   page,
 }) => {
-  // Verifies: G-20, G-5
+  // Verifies: G-12, G-5
   await page.goto("/");
   await open(page);
   await chooseNotation(page);
@@ -868,7 +868,7 @@ test("the sidebar renames the call behavior action and edits the comment's lines
 test("the frame's partitions, shown while it stays selected, follow a partition dropped onto it", async ({
   page,
 }) => {
-  // Verifies: G-20, G-5, ARCH-regions-are-container-slots
+  // Verifies: G-12, G-5, ARCH-regions-are-container-slots
   await page.goto("/");
   await open(page);
   await chooseNotation(page);
@@ -888,7 +888,7 @@ test("the frame's partitions, shown while it stays selected, follow a partition 
 test("an edit of the frame's form Comb takes clears every mark of the form, the name's and the partitions' alike", async ({
   page,
 }) => {
-  // Verifies: G-20, G-5
+  // Verifies: G-12, G-5
   await page.goto("/");
   await open(page);
   await chooseNotation(page);
@@ -911,7 +911,7 @@ test("an edit of the frame's form Comb takes clears every mark of the form, the 
 test("a click in the middle of a pin, a streaming pin, a value pin, or a pin in a parameter set selects it, near and at the middle level", async ({
   page,
 }) => {
-  // Verifies: REN-node-content-and-outline-hits, G-5, G-20
+  // Verifies: REN-node-content-and-outline-hits, G-5, G-12
   // Each lies beside the node of its name, its value, or `{stream}`, and the two in the set inside
   // the set's outline: no connector of those takes the click.
   await page.goto("/");

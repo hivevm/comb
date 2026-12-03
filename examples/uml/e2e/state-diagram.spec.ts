@@ -1,4 +1,4 @@
-// Browser tests of the UML example's state diagram (G-12, G-20): the life of a Comb in the notation
+// Browser tests of the UML example's state diagram (G-12): the life of a Comb in the notation
 // of UML 2.5.1, inside the frame of its state machine: states with their compartments below a
 // separator, composite states divided into orthogonal regions, a submachine state with connection
 // point references on its border, a state list, the pseudostates and final states in Comb's node
@@ -11,9 +11,9 @@ import { expect, test, type Page } from "@playwright/test";
 import type { NodeData } from "comb";
 import { open } from "./shared";
 
-/** Each notation element of G-20's state diagram the example shows, by the identifier of its node:
+/** Each notation element of G-12's state diagram the example shows, by the identifier of its node:
  *  its node shape, the container or the region it lies in or the node whose border it rides, and
- *  the content it shows, written here from G-20 and UML 2.5.1 rather than read from the example. A
+ *  the content it shows, written here from G-12 and UML 2.5.1 rather than read from the example. A
  *  state's compartment stands below a separator; a pseudostate shows nothing. */
 type Element = {
   shape: string;
@@ -203,10 +203,10 @@ function expectShown(
   }
 }
 
-test("the state diagram shows each notation element of G-20 in its node shape, its container, its region, or its border", async ({
+test("the state diagram shows each notation element of G-12 in its node shape, its container, its region, or its border", async ({
   page,
 }) => {
-  // Verifies: G-20, G-12, REN-node-shapes-cover-uml, ARCH-border-nodes-and-companions
+  // Verifies: G-12, REN-node-shapes-cover-uml, ARCH-border-nodes-and-companions
   await page.goto("/");
   await open(page);
   await chooseStates(page);
@@ -257,7 +257,7 @@ test("the state diagram shows each notation element of G-20 in its node shape, i
 test("transitions have an open arrowhead, and a comment's anchor is dashed without one, on a state or at the middle of a transition", async ({
   page,
 }) => {
-  // Verifies: G-20, API-edges-dock-nodes-or-edges
+  // Verifies: G-12, API-edges-dock-nodes-or-edges
   await page.goto("/");
   await open(page);
   await chooseStates(page);

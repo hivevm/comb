@@ -1,4 +1,4 @@
-// The diagram the example edits (G-12, G-20): its copy of the graph, the record of each node of a
+// The diagram the example edits (G-12): its copy of the graph, the record of each node of a
 // kind, which the family of the diagram shown describes, the kind of each relationship, the
 // trigger, guard, and effect of each transition, and the guard and weight of each flow, kept from
 // every change Comb tells (API-edits-report-companion-moves), as a host application that

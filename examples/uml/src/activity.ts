@@ -1,4 +1,4 @@
-// The notation of UML 2.5.1 in which the example draws an activity (G-20), which its activity
+// The notation of UML 2.5.1 in which the example draws an activity (G-12), which its activity
 // diagram of a load and its notation diagram share, so that neither diagram's file imports the
 // other's. An action is a rounded rectangle of its name, a call behavior action the same with a
 // rake beside it; a send signal action is a pentagon, an accept event action a notched rectangle,

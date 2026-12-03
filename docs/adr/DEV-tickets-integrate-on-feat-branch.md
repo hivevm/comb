@@ -36,7 +36,7 @@ checkout whose `docs/plan/` it reads, and reads the claims from the branches of 
 Run on a checkout of the `feat/` branch, it lists that branch's frontier unchanged.
 
 This ADR serves no goal of [`docs/SPECIFICATION.md`](../SPECIFICATION.md) directly. It decides how
-the work on G-14 to G-20 is planned and integrated.
+the work on G-12 and G-14 to G-19 is planned and integrated.
 
 ## Decision
 

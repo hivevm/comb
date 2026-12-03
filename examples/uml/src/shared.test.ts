@@ -2,7 +2,7 @@
 // state diagram's point and an activity diagram's pin each come with a node of its name on the
 // same side, without an outline, its name one row of body text, the role a name beside a node takes
 // where its node shows no title, written here rather than read from the example.
-// Verifies: G-20, ARCH-border-nodes-and-companions
+// Verifies: G-12, ARCH-border-nodes-and-companions
 import { expect, test } from "bun:test";
 import type { Comb } from "comb";
 import { nodesOf as activityNodesOf } from "./activity";

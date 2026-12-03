@@ -41,7 +41,7 @@ cells lives in an overflow list every query scans.
 G-14 places nodes in containers, at any depth: a node in a container is drawn above it and moves
 with it, the user drops a node into a container or out of every one, and an edge connects nodes at
 any depth. UML 2.5.1 needs it for activity partitions, interruptible and expansion regions,
-composite states, and the subject of a use case (G-20). The host application gives a node's
+composite states, and the subject of a use case (G-12). The host application gives a node's
 position relative to its container, so that a container's move is one change of one node. A node
 may reach past its container's outline. Removing a container removes what it contains. These
 answers are the human's (2026-11-17).

@@ -1,4 +1,4 @@
-// The use case diagram of the example (G-20): Comb's actors, the developer, the user, and the host
+// The use case diagram of the example (G-12): Comb's actors, the developer, the user, and the host
 // application, outside the subject Comb, which holds the use cases of G-1 to G-17, in the notation
 // of UML 2.5.1. An actor is an `actor`, its name below its drawing; a use case an ellipse of its
 // name and, below a separator, its extension points; the subject a rectangular container titled

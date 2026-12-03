@@ -27,7 +27,7 @@ import type { RelationshipKind } from "./relationships";
 const CLASSIFIER_KINDS = ["class", "interface", "abstract-class", "package"] as const;
 type ClassifierKind = (typeof CLASSIFIER_KINDS)[number];
 
-/** The kinds of node of the state diagram (G-20): its states, a state list, which stands for
+/** The kinds of node of the state diagram (G-12): its states, a state list, which stands for
  *  states, its final state and its pseudostates, the connection point references of a submachine
  *  state, the send and receive signal symbols of a transition, a comment, and the frame of the
  *  state machine. */
@@ -39,7 +39,7 @@ export const STATE_KINDS = [
 ] as const;
 export type StateKind = (typeof STATE_KINDS)[number];
 
-/** The kinds of node of the activity diagram (G-20): its actions, among them the call behavior,
+/** The kinds of node of the activity diagram (G-12): its actions, among them the call behavior,
  *  send signal, accept event, and accept time event actions, the expansion region, and the
  *  structured, conditional, and loop nodes; its object nodes, among them the pins, the value pin,
  *  the data store, the central buffer, the expansion node, and the activity parameter nodes; its
@@ -57,7 +57,7 @@ export const ACTIVITY_KINDS = [
 ] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
-/** The kinds of node of the use case diagram (G-20): an actor, a use case, the subject that holds
+/** The kinds of node of the use case diagram (G-12): an actor, a use case, the subject that holds
  *  use cases, and a comment. */
 export const USE_CASE_KINDS = ["actor", "use-case", "subject", "use-case-comment"] as const;
 export type UseCaseKind = (typeof USE_CASE_KINDS)[number];

@@ -67,7 +67,7 @@ node.
   the node's content, from edge to edge as UML 2.5.1 draws a compartment, 1 world unit thick, in the
   colour of the node's border, with the padding of a row above and below it, drawn at the near and
   the middle level. It divides a node's name from its compartments, as UML 2.5.1 draws a state's
-  internal behaviours and a use case's extension points (G-20).
+  internal behaviours and a use case's extension points (G-12).
 - **Elements:** `text` with a role of title, body, or caption; `icon` by registered name; `progress`
   as segments, each a fraction and a colour; `badge` as text on a colour; `metric` as a caption, a
   value, and a trend with a text, a direction, and a colour; `action` as text with an identifier,

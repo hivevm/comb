@@ -38,7 +38,7 @@ notched on one side, an hourglass, a circle crossed by an X, an X, a small fille
 and a frame, and lets the host application dash a node's outline or leave it out. UML 2.5.1 draws
 send signal and accept event actions, accept time events, flow finals, terminate and junction
 pseudostates, actors, comments, and the frames of activities and state machines in them, and
-interruptible and expansion regions with a dashed outline (G-20). A small filled circle is a
+interruptible and expansion regions with a dashed outline (G-12). A small filled circle is a
 `circle` the host application gives a small width, as an initial node already is, so it adds no
 node shape.
 

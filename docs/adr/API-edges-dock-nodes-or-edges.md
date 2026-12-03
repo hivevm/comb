@@ -43,7 +43,7 @@ transitions, includes, extends, and generalizations. G-14 and G-17 add nodes in 
 border nodes, and an edge between a node and its own container. UML 2.5.1 needs them for the
 multiplicities and role names at both ends of an association, the anchor of a comment on a
 relationship, the condition of an extend, and the interrupting edge of an interruptible region
-(G-20). The human decided on 2026-11-17 that a list of edge labels replaces the one label of an
+(G-12). The human decided on 2026-11-17 that a list of edge labels replaces the one label of an
 edge.
 
 [API-edges-dock-side-or-outline](API-edges-dock-side-or-outline.md) docks an end on a side or on

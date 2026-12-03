@@ -59,7 +59,7 @@ That ADR hits a connector before a node, and of the nodes with a connector withi
 the one drawn on top. It clips a connector to a quarter of its node inside that node's own outline
 only. So a press in the middle of a small node hits another node's connector where one lies near:
 the connector of the node it rides, where it sits at the middle of that node's side; or a
-connector of a border node beside it, 8 screen pixels outside that node's outline. G-20's UML
+connector of a border node beside it, 8 screen pixels outside that node's outline. G-12's UML
 example has such nodes: a pin, 16 world units wide, with the node of its name 4 beside it; an
 expansion node, three rectangles of 16 side by side; an entry and an exit point with their names.
 A test of `crates/engine/src/graph/hit.rs` reproduces it on 2026-11-29. A pin at the middle of an
@@ -82,7 +82,7 @@ node.
   the node's content, from edge to edge as UML 2.5.1 draws a compartment, 1 world unit thick, in the
   colour of the node's border, with the padding of a row above and below it, drawn at the near and
   the middle level. It divides a node's name from its compartments, as UML 2.5.1 draws a state's
-  internal behaviours and a use case's extension points (G-20).
+  internal behaviours and a use case's extension points (G-12).
 - **Elements:** `text` with a role of title, body, or caption; `icon` by registered name; `progress`
   as segments, each a fraction and a colour; `badge` as text on a colour; `metric` as a caption, a
   value, and a trend with a text, a direction, and a colour; `action` as text with an identifier,

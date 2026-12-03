@@ -1,4 +1,4 @@
-// Browser tests of editing the UML example's activity diagram (G-20): the palette's elements, each
+// Browser tests of editing the UML example's activity diagram (G-12): the palette's elements, each
 // in its node shape where it was dropped, in the partition under the pointer, a pin, an expansion
 // node, or a parameter node on the border nearest the drop (ARCH-border-nodes-and-companions); a
 // move between partitions the example's veto allows, and one out of the frame it refuses
@@ -102,7 +102,7 @@ function nearSide(
 }
 
 test("the palette offers each element of the activity diagram", async ({ page }) => {
-  // Verifies: G-20
+  // Verifies: G-12
   await page.goto("/");
   await open(page);
   await chooseActivity(page);
@@ -113,7 +113,7 @@ for (const [name, kind, shape] of PALETTE)
   test(`the palette adds ${name.toLowerCase()} where it was dropped, in the partition under the pointer or on the border nearest it`, async ({
     page,
   }) => {
-    // Verifies: G-20, G-1, ARCH-border-nodes-and-companions
+    // Verifies: G-12, G-1, ARCH-border-nodes-and-companions
     await page.goto("/");
     await open(page);
     await chooseActivity(page);
@@ -169,7 +169,7 @@ for (const [name, kind, shape] of PALETTE)
 test("an element dropped beside the frame lies on the canvas, and a pin dropped on no action is not added", async ({
   page,
 }) => {
-  // Verifies: G-20, G-1
+  // Verifies: G-12, G-1
   await page.goto("/");
   await open(page);
   await chooseActivity(page);
@@ -211,7 +211,7 @@ async function dragNodeTo(page: Page, id: string, x: number, y: number): Promise
 test("an action dragged into another partition moves there, and one dragged out of the frame stands where it stood", async ({
   page,
 }) => {
-  // Verifies: G-20, G-14, API-edits-report-companion-moves
+  // Verifies: G-12, G-14, API-edits-report-companion-moves
   await page.goto("/");
   await open(page);
   await chooseActivity(page);
@@ -333,7 +333,7 @@ async function connectEach(
 test("a connection the activity diagram's table of refusals holds is refused and the sidebar says why", async ({
   page,
 }) => {
-  // Verifies: G-20, G-3
+  // Verifies: G-12, G-3
   const refused = CONNECTIONS.filter(([, , , , outcome]) => !outcome.endsWith("-flow"));
   await connectEach(page, refused, async ([source, , target, , why], before, after) => {
     expect({ source, target, after }).toEqual({ source, target, after: before });
@@ -344,7 +344,7 @@ test("a connection the activity diagram's table of refusals holds is refused and
 test("a connection the activity diagram's table allows adds a control or an object flow, and clears the reason a refused one left", async ({
   page,
 }) => {
-  // Verifies: G-20, G-3
+  // Verifies: G-12, G-3
   const allowed = CONNECTIONS.filter(([, , , , outcome]) => outcome.endsWith("-flow"));
   // A refused connection first, so that the sidebar shows a reason the allowed ones must clear.
   const first = CONNECTIONS.find(([, , , , outcome]) => !outcome.endsWith("-flow"))!;
@@ -371,7 +371,7 @@ test("a connection the activity diagram's table allows adds a control or an obje
 test("a pin dragged around the corner of its action rides its new side, and the example's copy holds its side and offset", async ({
   page,
 }) => {
-  // Verifies: G-20, G-14, ARCH-border-nodes-and-companions
+  // Verifies: G-12, G-14, ARCH-border-nodes-and-companions
   await page.goto("/");
   await open(page);
   await chooseActivity(page);
@@ -408,7 +408,7 @@ async function slide(page: Page, id: string, near: string, dx: number, dy: numbe
 test("a pin's name goes with the pin round its action's corner, and a drag of the name moves it alone", async ({
   page,
 }) => {
-  // Verifies: G-20, ARCH-border-nodes-and-companions
+  // Verifies: G-12, ARCH-border-nodes-and-companions
   await page.goto("/");
   await open(page);
   await chooseActivity(page);
@@ -444,7 +444,7 @@ test("a pin's name goes with the pin round its action's corner, and a drag of th
 test("an expansion node's outer rectangles stay beside it as it slides along its region", async ({
   page,
 }) => {
-  // Verifies: G-20, ARCH-border-nodes-and-companions
+  // Verifies: G-12, ARCH-border-nodes-and-companions
   await page.goto("/");
   await open(page);
   await chooseActivity(page);
@@ -467,7 +467,7 @@ test("an expansion node's outer rectangles stay beside it as it slides along its
 });
 
 test("Delete removes a selected pin with its name", async ({ page }) => {
-  // Verifies: G-20, G-4
+  // Verifies: G-12, G-4
   await page.goto("/");
   await open(page);
   await chooseActivity(page);
@@ -483,7 +483,7 @@ test("Delete removes a selected pin with its name", async ({ page }) => {
 test("a selected flow's guard and weight, edited in the sidebar, show in its label", async ({
   page,
 }) => {
-  // Verifies: G-20, G-5
+  // Verifies: G-12, G-5
   await page.goto("/");
   await open(page);
   await chooseActivity(page);
@@ -515,7 +515,7 @@ test("a selected flow's guard and weight, edited in the sidebar, show in its lab
 test("the sidebar renames a pin beside it and sets an expansion region's mode, and offers nothing for a decision", async ({
   page,
 }) => {
-  // Verifies: G-20, G-5
+  // Verifies: G-12, G-5
   await page.goto("/");
   await open(page);
   await chooseActivity(page);
@@ -557,7 +557,7 @@ test("the sidebar renames a pin beside it and sets an expansion region's mode, a
 test("a click in the middle of a pin, an expansion node, or an outer rectangle selects it, near and at the middle level, and the sidebar shows a pin's name", async ({
   page,
 }) => {
-  // Verifies: REN-node-content-and-outline-hits, G-5, G-20
+  // Verifies: REN-node-content-and-outline-hits, G-5, G-12
   // A pin lies beside the node of its name, `rows` at the middle of its region's side, and each
   // rectangle of an expansion node beside the others: none of their connectors takes the click.
   await page.goto("/");
@@ -590,7 +590,7 @@ test("a click in the middle of a pin, an expansion node, or an outer rectangle s
 test("Delete removes an expansion node with its outer rectangles, and keeps an outer rectangle selected alone", async ({
   page,
 }) => {
-  // Verifies: G-20, G-4
+  // Verifies: G-12, G-4
   await page.goto("/");
   await open(page);
   await chooseActivity(page);
@@ -609,7 +609,7 @@ test("Delete removes an expansion node with its outer rectangles, and keeps an o
 test("the sidebar renames the frame's partitions, which their bands show, beside the activity's name, and refuses another count of names, or one left empty", async ({
   page,
 }) => {
-  // Verifies: G-20, G-5, ARCH-regions-are-container-slots
+  // Verifies: G-12, G-5, ARCH-regions-are-container-slots
   await page.goto("/");
   await open(page);
   await chooseActivity(page);
@@ -648,7 +648,7 @@ test("the sidebar renames the frame's partitions, which their bands show, beside
 test("a flow connected between two actions becomes an interrupting edge by the sidebar's kind, drawn as a lightning bolt, and a control flow again", async ({
   page,
 }) => {
-  // Verifies: G-20, G-3, G-5
+  // Verifies: G-12, G-3, G-5
   await page.goto("/");
   await open(page);
   await chooseActivity(page);
@@ -689,7 +689,7 @@ test("a flow connected between two actions becomes an interrupting edge by the s
 test("a connection from an action to an input pin adds an exception handler, a lightning bolt without a label", async ({
   page,
 }) => {
-  // Verifies: G-20, G-3
+  // Verifies: G-12, G-3
   await page.goto("/");
   await open(page);
   await chooseActivity(page);

@@ -11,7 +11,7 @@ G-17 attaches a node to the outline of another as a border node: it is drawn cen
 outline, moves with the other node, stays on the outline while the user drags it, and takes edges
 as any node does. UML 2.5.1 draws pins and activity parameter nodes on the border of an action or
 an activity, expansion nodes on the border of an expansion region, and entry and exit points on
-the border of a state or a state machine (G-20).
+the border of a state or a state machine (G-12).
 
 A border node is unlike a node in a container
 ([ARCH-engine-edits-nested-graph](ARCH-engine-edits-nested-graph.md)): the node it is attached to
@@ -67,7 +67,7 @@ drag is reported, which the public interface decides; where on a border node an 
 ## Sources / Prior art
 
 - OMG, *Unified Modeling Language* 2.5.1, the notation of pins, activity parameter nodes,
-  expansion nodes, and entry and exit points, the notation the human named for G-20 —
+  expansion nodes, and entry and exit points, the notation the human named for G-12 —
   <https://www.omg.org/spec/UML/2.5.1/> (not read for this draft).
 - The human's answer of 2026-11-17 on the place of a border node.
 

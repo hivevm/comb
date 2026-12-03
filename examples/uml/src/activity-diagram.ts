@@ -1,4 +1,4 @@
-// The activity diagram of the example (G-20): a load of Comb, from `createComb` to the first
+// The activity diagram of the example (G-12): a load of Comb, from `createComb` to the first
 // frame, in the notation of UML 2.5.1 that `activity.ts` builds, inside the frame of its activity,
 // which is divided side by side into the partitions of the host application, the shell, and the
 // engine, each named in its band (ARCH-regions-are-container-slots). It holds actions and call
