@@ -71,14 +71,16 @@ and the label drag do today.
 ## Consequences
 
 - Positive: none of the numbers the shell computes is refused as a `GraphDataProblem` (Q-7, Q-3),
-  and a refusal of the shell's mistake reads as one in a test. Two refusals stay `malformed`:
-  `query`'s rectangle, which the scene builds, when it is not a rectangle the bridge can read, and
-  `hit`'s result when it cannot be handed back. Neither number comes from the host, and no call
-  reaches either: the scene always builds a rectangle of four numbers, and a hit is one generated
-  value. A type of their own would name a mistake that does not happen.
-- Negative / trade-offs: the bridge's data format carries one more error type, which the tests
-  of the bridge crate and of the bridge expect for a point or a pixel. The implementation names
-  it `NumberError` in `crates/engine-wasm/src/lib.rs` and keeps `TranslateError` as its alias.
+  and a refusal of the shell's mistake reads as one in a test. The overview's sentence holds. Two
+  refusals stay `malformed`: `query`'s rectangle, which the scene builds, when it is not a
+  rectangle the bridge can read, and `hit`'s result when it cannot be handed back. Neither number
+  comes from the host, and no call reaches either: the scene always builds a rectangle of four
+  numbers, and a hit is one generated value. A type of their own would name a mistake that does
+  not happen.
+- Negative / trade-offs: the bridge's data format carries one more error type, and the bridge
+  crate's and the bridge's tests expect it, not `malformed`, for a point or a pixel.
+  `TranslateError` is folded into the new type or kept as its alias, a choice for the
+  implementation.
 - Follow-ups: whether each guard in the shell has a test from the host's inputs, beside the one of
   `targetAt`.
 

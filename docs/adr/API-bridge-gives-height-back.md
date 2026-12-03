@@ -720,7 +720,8 @@ Precision far from the world's origin:
   their fields (*Elements*), content in place of the title and the height, and the limits a load's
   content is checked by (*Limits*); with the feature spec of node content and its tickets 01 to
   06, which gave a badge's colour as an integer from 0 to 0xFFFFFF, a progress bar's fractions as
-  finite, not negative, and summing to at most 1, and a trend's direction as up, down, or flat.
+  finite, not negative, and summing to at most 1, and a trend's direction as up, down, or flat
+  (read 2026-10-30).
 - The Benchmark workflow's runs on the AMD EPYC 7763: run 40232945159 at `fa46fe6`, 366 to 391 ms
   with only the fields the engine keeps crossing, and run 40212350295 at `cf835ef`, 478 to 500 ms
   with every field crossing through serde-wasm-bindgen; and the CPU timing of the same two commits'
@@ -747,10 +748,11 @@ Precision far from the world's origin:
   precisely as one near it, on the GPU too, with no more bytes per vertex.
 - Positive: every number of a node shape lives in `crates/engine/src/shape.rs`, so a node shape is
   drawn where its hit test and its crossing lie.
-- Positive: the store keeps no size, and the bridge holds no number of a code, so a reordered
+- Positive: the bridge decodes no answer by index and holds no number of a code, so a reordered
   field or variant in the bridge crate changes nothing the shell draws.
 - Positive: a resize released where it began leaves the engine's given height as the store and the
-  host's copy hold it.
+  host's copy hold it, so a later edit changes nothing the host application is not told, and a load
+  of the host's copy lays the node out as the engine does.
 - Negative / trade-offs: two forms of crossing to learn, and slot bookkeeping in the bridge. A load
   and a single edit cross in two forms, so the bridge crate keeps one check per rule behind both,
   or the two drift. The snapshot builds both the columns and the objects the store keeps.
