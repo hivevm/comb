@@ -226,7 +226,7 @@ describe("bridge", () => {
     expect([...bridge.positions()]).toEqual([7, 8]);
   });
 
-  test("the engine counts its index builds: one for a load, one more once the nodes double", () => {
+  test("the engine counts its index builds: one for a load, one more once the nodes pass twice its count", () => {
     // Verifies: API-bridge-counts-index-builds, ARCH-engine-edits-nested-graph
     // The benchmark counts the rebuilds of a gesture by this count. A load builds the index once;
     // the rule builds it again once the nodes in use pass twice the count it was built for.
