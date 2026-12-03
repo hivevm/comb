@@ -76,7 +76,7 @@ own.
   - The scene compares the counters with the ones it last drew.
 - **What the pointer is over:** the store holds the node under the pointer. It holds the
   connection the user drags, without the point it is dragged to.
-  - Interaction writes them only where one of them changes.
+  - Every writer writes them only where one of them changes.
   - A move that changes none of them writes nothing of them.
 - **The pointer's coordinate:** the world point a connection is dragged to belongs to interaction.
   - `api` hands it to each render.

@@ -251,9 +251,9 @@ None.
 
 ## Sources / Prior art
 
-- The maintainer's answers that chose sides as the default with the outline as an opt-in, loops
-  behind an option off by default, and a list of edge labels in place of the one label
-  (2026-11-17).
+- The maintainer's answers that chose sides as the default with the outline as an opt-in, and
+  loops behind an option off by default (2026-11-06), and a list of edge labels in place of the one
+  label (2026-11-17).
 - `EdgePath::horizontal` and `EdgePath::between` in `crates/engine/src/geometry.rs`, and the
   stroke's argument of [REN-virtualized-nested-scene](REN-virtualized-nested-scene.md) (*The
   rectangle*, *Sixteen split points*) (read on 2026-10-24 and 2026-11-06).

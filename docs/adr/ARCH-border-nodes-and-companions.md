@@ -41,7 +41,7 @@ with that node, and with the border node it rides where it is a companion.
    - The node it is attached to is no border node.
    - A border node is no container and is not resizable.
    - It lies in the same container as the node it is attached to.
-   - The user never drops it into a container.
+   - It is never dropped into a container.
 2. **Place.** Its place is one of the four sides of the box of the node it is attached to, and an
    offset along that side.
    - The offset is in world units from the side's start, its left end or its top end.

@@ -383,6 +383,11 @@ None.
 - **Nothing told of a drag whose line or box ends where it began** — no change for a gesture the
   user sees as undone. But the host's copy would keep a region's size the engine no longer holds,
   and a load of that copy would lay the regions out otherwise than the engine did.
+- **Border nodes that move only with the node they are attached to** — no `rides` field and no
+  `nodeMoved` for a companion, the interface as it stood before companions. It did not stand:
+  [ARCH-border-nodes-and-companions](ARCH-border-nodes-and-companions.md) lets a border node ride
+  another as a companion, and a host application would neither name a leader nor learn where a
+  leader's move took its companion.
 - **A companion's place relative to its leader** — `rides` and a difference of offsets in place of
   `attachedTo`, `side`, and `offset`. A move of the leader would change no companion's data and
   need no `nodeMoved`. But a host application that draws or stores a companion's place would
@@ -489,10 +494,10 @@ Each test below cites this ADR with `Verifies: API-edits-report-companion-moves`
     deletion is made.
   - Unit tests in `packages/comb/src/interaction/delete.test.ts` assert the same of a veto that
     updates a node and of one that changes the selection.
-- **Refusals:** browser tests call each method with an unknown identifier, a duplicate one, and a
-  value of the wrong type. They assert a `GraphDataError` of the generated kind and a graph as it
-  was. They also `Verifies: Q-7`. A test asserts that every kind `api` builds is one of the
-  generated `GraphDataProblem`.
+- **Refusals:** browser tests call each method of *Methods of `Comb`* with an unknown identifier,
+  a duplicate one, and a value of the wrong type. They assert a `GraphDataError` of the generated
+  kind and a graph as it was. They also `Verifies: Q-7`. A test asserts that every kind `api`
+  builds is one of the generated `GraphDataProblem`.
 - **Nesting:** browser tests of `examples/metric-tree/` do the following.
   - They drop a node into a container with `canMoveInto` returning `true`, `false`, and throwing.
     They assert the one `nodeMoved` with its container, or the node back where it stood and no

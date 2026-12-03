@@ -187,7 +187,7 @@ None.
   every zoom nor gives an outline to hit or to dock on.
 - **The actor and the hourglass as icons** — icons exist, but an icon is a texture that does not
   scale crisply and gives no outline to hit, as above.
-- **The height from the content alone, a circle always as high as wide and a bar always 8 high** —
+- **The height from the content alone, and a bar always 8 high** —
   no height the host application gives, so content never overflows, and `heightOf` the only source
   of height, so that the host application places a node where Comb draws it. But a container, a
   region's node, or a frame needs room below its content for the nodes it holds, G-15 resizes a
@@ -217,8 +217,8 @@ None.
 ## Consequences
 
 - Positive: state, activity, and use case diagrams get the node shapes UML gives them. Every
-  graph that names no node shape draws, hits, and lays out as rectangles, so the metric tree, its
-  reference image, and the benchmark need no node shape.
+  graph that names no node shape draws, hits, and lays out as it did before node shapes, so the
+  metric tree, its reference image, and the benchmark stay unchanged.
 - Positive: the engine keeps owning what the user sees: culling, hit tests, and heights follow
   the node shape, with no second geometry in the shell.
 - Negative / trade-offs: a node record grows by a byte. A content node shape other than the

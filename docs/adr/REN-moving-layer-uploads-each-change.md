@@ -207,7 +207,8 @@ The upload model and the testing entry:
   last draw marked, a `hide` after a `set` marked that whole range again, and `meshBytesUploaded`
   added each buffer's last mark at each draw of a visible mesh. Under 8.23.0 that uploads the whole
   index range twice on a `hide` after a `set`, and the count misses a hidden mesh's uploads and
-  every mark but the last, and counts the used part where PixiJS uploads the whole array.
+  every mark but the last, and counts the used part where PixiJS uploads the whole array. A test
+  that holds it passes or fails on what PixiJS happens to batch.
 - **Comb's own count, by the new model** — `MeshBuffers` adds each mark's bytes when it makes it;
   no WebGL wrap, and it works before `work()` is first called. But it counts the used part where
   PixiJS allocates and uploads the whole array, on the first draw and after a reallocation, and it
