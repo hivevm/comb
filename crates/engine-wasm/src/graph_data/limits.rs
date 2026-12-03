@@ -63,8 +63,8 @@ pub(crate) fn check_graph_size(nodes: f64, edges: f64) -> Result<(), GraphDataPr
     Ok(())
 }
 
-// The malformed-data tests of graph data verify API-bridge-gives-height-back (see
-// `graph_data::tests`). Verifies: API-bridge-gives-height-back
+// The malformed-data tests of graph data verify API-bridge-counts-index-builds (see
+// `graph_data::tests`). Verifies: API-bridge-counts-index-builds
 #[cfg(test)]
 mod tests {
     use super::*;

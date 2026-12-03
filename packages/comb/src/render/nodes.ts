@@ -401,7 +401,7 @@ const ROUND: ReadonlySet<NodeShape> = new Set(["circle", "ringed-circle", "cross
 const CAPTIONED: ReadonlySet<NodeShape> = new Set(["actor", "hourglass"]);
 
 /** Draws the node shape `shape` of a node `width` × `height` into `box` from `parts`, as the
- *  engine handed them over (REN-node-shapes-cover-uml, API-bridge-gives-height-back): a
+ *  engine handed them over (REN-node-shapes-cover-uml, API-bridge-counts-index-builds): a
  *  content node shape's outline white with the border of a node, blue and wider while it is
  *  selected, whatever its outline; unselected, its outline left out where `"none"` and drawn in
  *  the engine's dashes where dashed; the lines inside it, a note's fold and a frame's tab, in the
@@ -554,7 +554,7 @@ export class NodeGraphic extends Container {
    *  `[x0, y0, x1, y1]` relative to its node, which inspection reports. */
   private dashes: number[][] = [];
   /** The parts of the node's node shape as the engine handed them over, none until it has, and
-   *  whether the view waits for them (API-bridge-gives-height-back). */
+   *  whether the view waits for them (API-bridge-counts-index-builds). */
   private parts: ShapePart[] | null = null;
   private needsParts = false;
   /** The pills of the node's badges, drawn together. */
@@ -827,7 +827,7 @@ export class NodeGraphic extends Container {
     text.rotation = across ? 0 : -Math.PI / 2;
     text.position.set(across ? width / 2 : t / 2, across ? t / 2 : height / 2);
     // Cut by the engine once the layer has read the views of its buffers, which a call into the
-    // engine may detach (API-bridge-gives-height-back).
+    // engine may detach (API-bridge-counts-index-builds).
     this.unnamed = { name, length: across ? width : height };
     const band = across ? { x: 0, y: 0, width, height: t } : { x: 0, y: 0, width: t, height };
     return { ...band, name: "", rotation: text.rotation };
@@ -861,7 +861,7 @@ export class NodeGraphic extends Container {
 
   /** Draws the node shape of the view's node from its parts as `shapeOf` hands them over, where
    *  the view waits for them; the layer calls it once it no longer reads the views of the engine's
-   *  buffers (API-bridge-gives-height-back). */
+   *  buffers (API-bridge-counts-index-builds). */
   drawParts(shapeOf: (slot: number) => ShapePart[]): void {
     const { node, selected } = this.drawn;
     if (!this.needsParts || !node) return;
@@ -1063,7 +1063,7 @@ export class NodesContainer extends Container {
 
   /** Has each view draw its node shape from its parts as `shapeOf` hands them over, where it waits
    *  for them; called once no view of the engine's buffers is read any more in the frame
-   *  (API-bridge-gives-height-back). */
+   *  (API-bridge-counts-index-builds). */
   drawShapes(shapeOf: (slot: number) => ShapePart[]): void {
     for (const view of this.children as NodeGraphic[]) view.drawParts(shapeOf);
   }

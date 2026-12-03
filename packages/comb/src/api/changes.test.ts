@@ -722,7 +722,7 @@ test("a content patch of a node given a height tells the height the engine holds
 });
 
 test("a resize released on the box it began at gives the node back the height it was given at the press, so that a later edit changes nothing the host is not told", () => {
-  // Verifies: API-bridge-gives-height-back
+  // Verifies: API-bridge-counts-index-builds
   // Verifies: API-edits-report-companion-moves, API-export-apply-change
   const { host, store, bridge, context, copy, told } = comb();
   // `v` given no height, `g` given one below what its content needs; each with a twin never
@@ -749,7 +749,7 @@ test("a resize released on the box it began at gives the node back the height it
 });
 
 test("a resize released where it began gives back a height past the world's limit that a node near its far end holds", () => {
-  // Verifies: API-bridge-gives-height-back
+  // Verifies: API-bridge-counts-index-builds
   const { host, store, bridge, context, told } = comb();
   // At y -2^120, the world's limit, a height of 2^121 puts the far side on the limit.
   const [y, height] = [-(2 ** 120), 2 ** 121];
@@ -765,7 +765,7 @@ test("a resize released where it began gives back a height past the world's limi
 });
 
 test("a patch of a node's height during its resize takes the gesture, which gives nothing back", () => {
-  // Verifies: API-bridge-gives-height-back
+  // Verifies: API-bridge-counts-index-builds
   const { host, store, bridge, context, told } = comb();
   host.addNode({ id: "r", x: 0, y: 900, width: 80, content: titled("r"), resizable: true });
   const slot = store.getState().slots.get("r")!;

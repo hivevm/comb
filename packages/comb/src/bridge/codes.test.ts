@@ -1,5 +1,5 @@
 // Every code and every answer crosses the bridge as a generated type
-// (API-bridge-gives-height-back, *Codes* and *Exports*): the bridge holds no table of numbers
+// (API-bridge-counts-index-builds, *Codes* and *Exports*): the bridge holds no table of numbers
 // of its own, which a reordered enumeration of the bridge crate would leave behind unnoticed, and
 // no table of names it decodes by an index the engine hands back.
 import { expect, test } from "bun:test";
@@ -37,7 +37,7 @@ test("the reader finds a table of numbers and one of names by index", () => {
 });
 
 test("the bridge holds no table of numeric codes other than generated enums", () => {
-  // Verifies: API-bridge-gives-height-back
+  // Verifies: API-bridge-counts-index-builds
   const directory = new URL("./", import.meta.url);
   const sources = readdirSync(directory).filter(
     (name) => name.endsWith(".ts") && !name.endsWith(".test.ts"),

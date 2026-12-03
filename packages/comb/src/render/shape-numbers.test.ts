@@ -1,5 +1,5 @@
 // The shell draws each node shape from the engine's numbers (REN-node-shapes-cover-uml,
-// API-bridge-gives-height-back): no source of the drawing holds a number of a node shape
+// API-bridge-counts-index-builds): no source of the drawing holds a number of a node shape
 // the engine computes, so that no copy of one drifts from `crates/engine/src/shape.rs`.
 import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
@@ -17,7 +17,7 @@ const COPIES = [
 ];
 
 test("the drawing holds no number of a node shape, no depthOf, no foldOf, and no PROPORTIONS", () => {
-  // Verifies: REN-node-shapes-cover-uml, API-bridge-gives-height-back
+  // Verifies: REN-node-shapes-cover-uml, API-bridge-counts-index-builds
   const directory = new URL("./", import.meta.url);
   const sources = readdirSync(directory).filter(
     (name) => name.endsWith(".ts") && !name.endsWith(".test.ts"),

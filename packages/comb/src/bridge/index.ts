@@ -3,7 +3,7 @@
 // Structured data crosses as generated types through serde-wasm-bindgen, but for a load's nodes and
 // edges, which cross as columns of strings in pieces or one typed array each; node positions and
 // the results of a viewport query are read through views on the engine's buffers, created anew on
-// every read because growing memory detaches older views (API-bridge-gives-height-back). Every
+// every read because growing memory detaches older views (API-bridge-counts-index-builds). Every
 // answer of more than one value is a generated type, and the bridge decodes nothing by index.
 import init, {
   checkGraphSize,
@@ -219,11 +219,11 @@ export interface Placed {
  *  slots by rank (ARCH-engine-edits-nested-graph), the edge slots it found in
  *  ascending order and the first of each one's vertex indices in the mesh, each found edge label
  *  as its edge's slot and its place in that edge's list of labels, a pair per label in `labels`,
- *  and its point (API-bridge-gives-height-back), the mesh of the found edges and its detail,
+ *  and its point (API-bridge-counts-index-builds), the mesh of the found edges and its detail,
  *  where the found nodes' content lies, and the positions and sizes buffers, all read after the
  *  same call. The label points and the mesh's positions are relative to `origin`, a world point
  *  near the query's rectangle, so that `f32` rounds them by their distance from it
- *  (API-bridge-gives-height-back); the positions buffer is not. */
+ *  (API-bridge-counts-index-builds); the positions buffer is not. */
 export interface Visible {
   positions: Float32Array;
   sizes: Float32Array;
@@ -443,7 +443,7 @@ export interface Bridge {
    *  `SlotError` where `slot` holds no node. */
   innerOf(slot: number): InnerRect;
   /** The parts the shell draws of the node shape of the node in `slot`, at the size the engine
-   *  holds, relative to its top-left corner (API-bridge-gives-height-back): for each view
+   *  holds, relative to its top-left corner (API-bridge-counts-index-builds): for each view
    *  drawn anew, asked once no view of the engine's buffers is read any more in the frame. Throws
    *  a `SlotError` where `slot` holds no node. */
   shapeOf(slot: number): ShapePart[];
@@ -480,11 +480,11 @@ export interface Bridge {
    *  `nonFinitePoint` for a box or a drag that is not finite, before anything changes. */
   resizeNode(slot: number, handle: ResizeHandle, from: NodeBox, dx: number, dy: number): void;
   /** The height the node in `slot` is given, by its data, a patch, or a resize, none where it is
-   *  given none or the slot holds no node (API-bridge-gives-height-back). */
+   *  given none or the slot holds no node (API-bridge-counts-index-builds). */
   givenHeight(slot: number): number | undefined;
   /** Gives the node in `slot` the height `given`, or none, its box as it is: a resize released on
    *  the box it began at gives back what `givenHeight` read at the press
-   *  (API-bridge-gives-height-back). Throws a `SlotError`, and a `NumberError` `invalidHeight`
+   *  (API-bridge-counts-index-builds). Throws a `SlotError`, and a `NumberError` `invalidHeight`
    *  for a height that is not a finite number above 0 and at most the world's limit, before
    *  anything changes. */
   giveHeight(slot: number, given: number | undefined): void;
@@ -547,7 +547,7 @@ export function bridgeCalls(name: keyof Bridge): number {
 
 /** `bridge` with the engine's memory grown by a page before each of its calls, so that a view
  *  kept across a call is detached and reads empty in tests, not only when memory happens to grow
- *  (API-bridge-gives-height-back), and each call counted by its name. The message of its
+ *  (API-bridge-counts-index-builds), and each call counted by its name. The message of its
  *  error carries
  *  `DETACHING_MARK`. */
 function detaching(bridge: Bridge, memory: WebAssembly.Memory): Bridge {
@@ -581,7 +581,7 @@ const lostListeners = new Set<(error: EngineLostError) => void>();
 /** Whether `error`, thrown from a call of the engine, is a trap: WebAssembly's own, or the glue's
  *  refusal of an object a trapped call left borrowed, which only a trap no guard saw leaves. Errors
  *  the bridge returns as values are plain objects, never traps
- *  (API-bridge-gives-height-back). */
+ *  (API-bridge-counts-index-builds). */
 function isTrap(error: unknown): boolean {
   return (
     error instanceof WebAssembly.RuntimeError ||
@@ -850,7 +850,7 @@ function queried(
 }
 
 /** Fresh views on `memory`, one per read, since growing memory detaches older ones
- *  (API-bridge-gives-height-back). */
+ *  (API-bridge-counts-index-builds). */
 function viewsOn(memory: WebAssembly.Memory) {
   return {
     u32: (ptr: number, len: number) => new Uint32Array(memory.buffer, ptr, len),
@@ -925,7 +925,7 @@ function borderCalls(engine: Engine): Pick<Bridge, "borderOf" | "slide"> {
 
 /** The calls that build a node's content, its inner rectangle, and its node shape's parts when
  *  asked (REN-node-content-and-outline-hits, REN-node-shapes-cover-uml,
- *  API-bridge-gives-height-back). */
+ *  API-bridge-counts-index-builds). */
 function contentCalls(engine: Engine): Pick<Bridge, "content" | "innerOf" | "shapeOf"> {
   return {
     content: (slot) => engine.content(slot),

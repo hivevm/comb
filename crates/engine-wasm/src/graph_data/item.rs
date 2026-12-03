@@ -33,7 +33,7 @@ pub(super) struct Node<'a> {
     /// Whether the user may resize it by its resize handles (API-edits-report-companion-moves).
     pub(super) resizable: bool,
     /// Whether it is a container: read from the node of `addNode`; a load keeps its marks in its
-    /// columns of nesting (API-bridge-gives-height-back).
+    /// columns of nesting (API-bridge-counts-index-builds).
     pub(super) is_container: bool,
     /// Its place where it is a border node (ARCH-border-nodes-and-companions).
     pub(super) border: Option<Border>,

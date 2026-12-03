@@ -98,7 +98,7 @@ pub enum Outline {
 }
 
 /// A primitive of a node shape's drawing, in the node's own coordinates, which the shell draws as
-/// the PixiJS primitive of its kind (API-bridge-gives-height-back).
+/// the PixiJS primitive of its kind (API-bridge-counts-index-builds).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Primitive {
     RoundedRectangle {
@@ -127,7 +127,7 @@ pub enum Primitive {
     Polygon { points: Vec<f64>, closed: bool },
 }
 
-/// How the shell paints a part of a node shape (API-bridge-gives-height-back): as a content
+/// How the shell paints a part of a node shape (API-bridge-counts-index-builds): as a content
 /// node shape's outline, filled and bordered or dashed; as a line inside it, stroked in the border
 /// where the outline is drawn; filled in the near-black of a node's texts; or stroked in it, with
 /// the width it names.
@@ -391,7 +391,7 @@ impl NodeShape {
 
     /// Pushes onto `out`, cleared first, the parts the shell draws of a node of this shape and
     /// `width` × `height`, `tab` the natural size of a frame's content as `inner` takes it
-    /// (REN-node-shapes-cover-uml, *Drawing*; API-bridge-gives-height-back).
+    /// (REN-node-shapes-cover-uml, *Drawing*; API-bridge-counts-index-builds).
     ///
     /// - a content node shape its outline, then a note's fold and a frame's tab inside it, the
     ///   tab's lower right corner cut by `FRAME_CUT`;
@@ -2306,7 +2306,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_content_node_shape_is_drawn_in_the_outline_it_is_hit_crossed_and_dashed_by() {
-        // Verifies: REN-node-shapes-cover-uml, API-bridge-gives-height-back
+        // Verifies: REN-node-shapes-cover-uml, API-bridge-counts-index-builds
         let (mut drawn, mut points) = (Vec::new(), Vec::new());
         for shape in NodeShape::ALL.into_iter().filter(|shape| shape.outlined()) {
             for (width, height) in SIZES {
@@ -2352,7 +2352,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_filled_node_shape_is_drawn_within_its_outline() {
-        // Verifies: REN-node-shapes-cover-uml, API-bridge-gives-height-back
+        // Verifies: REN-node-shapes-cover-uml, API-bridge-counts-index-builds
         for (width, height) in SIZES {
             let (a, b) = (width / 2.0, width / 2.0);
             let circle = |x, y, radius| Primitive::Circle { x, y, radius };
@@ -2411,7 +2411,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_captioned_node_shape_is_drawn_in_the_box_of_its_drawing() {
-        // Verifies: REN-node-shapes-cover-uml, API-bridge-gives-height-back
+        // Verifies: REN-node-shapes-cover-uml, API-bridge-counts-index-builds
         // An actor's and an hourglass's strokes span the box of its drawing, every point within
         // it.
         for (width, height) in SIZES {
@@ -2455,7 +2455,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_note_s_fold_and_a_frame_s_tab_are_drawn_inside_their_outline_by_the_engine_s_numbers() {
-        // Verifies: REN-node-shapes-cover-uml, API-bridge-gives-height-back
+        // Verifies: REN-node-shapes-cover-uml, API-bridge-counts-index-builds
         let inside = |points: Vec<f64>| Part {
             paint: Paint::Inside,
             primitive: Primitive::Polygon {

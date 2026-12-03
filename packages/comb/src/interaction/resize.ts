@@ -7,7 +7,7 @@
 // node and what it holds are dragged as a drag's are, so that the moving layer redraws them and the
 // query is kept until the release (REN-moving-layer-uploads-each-change). The release records once
 // where the resize left the node, unless it changed no box, when the node takes back the height
-// it was given at the press (API-bridge-gives-height-back). A patch of the node's height takes
+// it was given at the press (API-bridge-counts-index-builds). A patch of the node's height takes
 // the gesture, as a load or a removal of the node does, and the patched height stands.
 import { boxAt, type Hit, type NodeBox } from "../bridge";
 import type { GraphState } from "../store";
@@ -70,7 +70,7 @@ export function resize(
         // (ARCH-regions-are-container-slots).
         // One released on the box it began at records nothing, so the engine gives back the
         // height given at the press, which the host's copy holds or lacks as before. It throws no
-        // `NumberError` (API-shell-mistake-refused-as-shells, API-bridge-gives-height-back): the
+        // `NumberError` (API-shell-mistake-refused-as-shells, API-bridge-counts-index-builds): the
         // box is the press's, so its `y` is too; the height read at the press is none or finite,
         // above 0, and at most that box's height; and the box's far side lies within the world,
         // where a load, a translate, and a resize each keep it.
@@ -84,7 +84,7 @@ export function resize(
       });
     },
     // A load, or a removal of the node, which a node that took its slot does not make good, or a
-    // patch of its height (API-bridge-gives-height-back).
+    // patch of its height (API-bridge-counts-index-builds).
     taken: (state) => takenOf(slot, id)(state) || heightPatched(state, id),
     // A load or a removal ends the drag of what it took itself; a patch of the height leaves the
     // node, so the drag's signals end here, and nothing is recorded or given back.

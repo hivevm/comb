@@ -1,5 +1,5 @@
 // The corpus of graph data that the shell's writer and the bridge crate's tests share
-// (API-bridge-gives-height-back, *Columns*): one case per field of a node and of an edge
+// (API-bridge-counts-index-builds, *Columns*): one case per field of a node and of an edge
 // that the snapshot refuses by its type, a node that is no border node and gives `side` or
 // `offset`, and a load the bridge accepts, each with the refusal the bridge throws; and the source
 // of the file the bridge crate's tests include, the columns `columns.ts` writes of each case.
@@ -562,7 +562,7 @@ export function corpusSource(bridge: Bridge, snapshot: Snapshot): string {
   const limits = limitsOf(bridge);
   const head = [
     "// Written by `bun run corpus` from `packages/comb/src/bridge/corpus.ts`; not edited by hand.",
-    "// The bridge crate's tests include it in `corpus.rs` (API-bridge-gives-height-back).",
+    "// The bridge crate's tests include it in `corpus.rs` (API-bridge-counts-index-builds).",
     "",
     "/// The cases of the corpus.",
     "const CASES: &[Case] = &[",
