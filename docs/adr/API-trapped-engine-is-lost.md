@@ -19,11 +19,9 @@ The engine is instantiated once per page: the glue wasm-bindgen generates caches
 (`__wbg_init` in `packages/comb/wasm/engine.js`), so every Comb on the page shares it, and a
 `createComb` after the trap would get the same instance back. After a trap the instance's memory may
 be inconsistent, an allocator stopped halfway, so no call into it is safe again. The checks of the
-bridge ([ARCH-functional-core-imperative-shell](ARCH-functional-core-imperative-shell.md)) and the
-mesh budget
-([REN-virtualized-scene-graph](REN-virtualized-scene-graph.md)) close the traps that are known; this
-decision is for
-one that slips past them.
+bridge ([ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md)) and the mesh budget
+([REN-virtualized-nested-scene](REN-virtualized-nested-scene.md)) close the traps that are known;
+this decision is for one that slips past them.
 
 ## Decision
 
@@ -34,8 +32,7 @@ error, and the host application learns of the loss through a listener it registe
 - **Detection:** the bridge recognises a trap as a `WebAssembly.RuntimeError` thrown from a call of
   the engine, or the error the glue throws for an object still borrowed, and marks the engine lost
   for the page. Errors the bridge returns as values
-  ([API-bridge-takes-serde-and-columns](API-bridge-takes-serde-and-columns.md)) are not
-  traps.
+  ([API-bridge-gives-height-back](API-bridge-gives-height-back.md)) are not traps.
 - **Refusal:** `load`, `updateNode`, `setViewport`, `fitView`, and a `createComb` after the loss
   throw `EngineLostError`, which `comb` exports beside its other errors and which names itself.
   Calls that do not touch the engine (`viewport`, `onSelectionChange`, `destroy`) keep working.
@@ -75,8 +72,8 @@ persisting the graph across the reload.
   <https://developer.mozilla.org/en-US/docs/WebAssembly/Reference/JavaScript_interface/RuntimeError>.
 - Measured: after a trap, the next call of the same `Engine` throws "recursive use of an object
   detected which would lead to unsafe aliasing in rust", reproduced with a mesh that runs out of
-  memory, a trap the mesh budget of [REN-virtualized-scene-graph](REN-virtualized-scene-graph.md)
-  closes.
+  memory, a trap the mesh budget of
+  [REN-virtualized-nested-scene](REN-virtualized-nested-scene.md) closes.
 
 ## Consequences
 

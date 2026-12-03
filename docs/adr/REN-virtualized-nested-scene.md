@@ -4,7 +4,6 @@
 - **Date:** 2026-11-17
 - **Deciders:** Markus Brigl
 - **Applies to:** `packages/comb/src/render/`, and the exports of `crates/engine` and `crates/engine-wasm` that answer spatial queries and compute edge geometry
-- **Supersedes:** [REN-virtualized-scene-graph](REN-virtualized-scene-graph.md)
 
 ## Context
 
@@ -22,9 +21,8 @@ transform of a container to the GPU, so panning and zooming it costs little CPU.
 
 Culling alone does not hold Q-1. Zoomed out far enough, all 50,000 nodes are in the viewport at
 once, and a display object with full node content for each of them is too much for the CPU and
-for the load time of Q-2. The engine already owns the coordinates
-(API-bridge-columns-carry-nesting) and is the place for
-a spatial index (ARCH-one-workspace-per-example).
+for the load time of Q-2. The engine already owns the coordinates (API-bridge-gives-height-back)
+and is the place for a spatial index (ARCH-one-workspace-per-example).
 
 The edge mesh grows with what the engine flattens, not with what is visible. A path subdivided
 into up to 2^12 segments, and a query that meshes every edge it finds whole, into vectors that
@@ -33,9 +31,8 @@ one at (0, 0) and one at (-1e7, 3e6), with 20,000 edges between them, trap with 
 the first frame after zooming to a scale of 4, inside the animation frame, where the host
 application cannot catch it; 10,000 such edges at a pixel of 0.25 world units take 3.7 GB before
 they trap. A load may hold up to 1,000,000 edges (ARCH-one-workspace-per-example). Rust's
-standard collections abort
-when an allocation fails, which on WebAssembly is a trap; `try_reserve` returns the failure
-instead.
+standard collections abort when an allocation fails, which on WebAssembly is a trap; `try_reserve`
+returns the failure instead.
 
 Q-4 asks for edge paths that deviate by at most 0.5 px from a reference computation at every zoom
 level, for everything the viewport shows within Q-4's bounds of single precision (paths within 2^21
@@ -50,10 +47,9 @@ what they claim:
   at the scale queried, within Q-4 until the next query. Split where it enters and leaves the grown
   rectangle, no vertex of a segment that meets the rectangle lies farther from it than the grown
   rectangle reaches, so what the rectangle shows rounds by its distance from the query's origin
-  (API-bridge-columns-carry-nesting), however far the segment's ends lie. A depth of 24 keeps the
-  quarter pixel in the
-  rectangle for an edge from (0, 0) to (-1e8, 3e7); the rectangle and the mesh budget, not the
-  depth, bound what an edge costs.
+  (API-bridge-gives-height-back), however far the segment's ends lie. A depth of 24 keeps the
+  quarter pixel in the rectangle for an edge from (0, 0) to (-1e8, 3e7); the rectangle and the mesh
+  budget, not the depth, bound what an edge costs.
 - **Sixteen split points.** The flattened points lie on the curve, and each split point marks a
   change of side of one of the four lines that bound the grown rectangle between two of them, the
   entry and the exit of one segment by different lines. A cubic crosses each line at most three
@@ -61,26 +57,22 @@ what they claim:
   against the room left as every flattened point is, a rounding that adds more cannot break the
   budget, and the floors and the budget stay as they are.
 - **The budget's size.** The floors of a load at the limit of 1,000,000 edges
-  (ARCH-one-workspace-per-example) are
-  4,000,000 vertices; the next power of two is the size the shell's arrays grow to anyway. It is
-  twelve times the largest mesh measured of the benchmark's graph (Sources), which never reaches
-  it, nor would with 32 more vertices for each of its edges. So every edge found is drawn at every
-  viewport while memory lasts.
+  (ARCH-one-workspace-per-example) are 4,000,000 vertices; the next power of two is the size the
+  shell's arrays grow to anyway. It is twelve times the largest mesh measured of the benchmark's
+  graph (Sources), which never reaches it, nor would with 32 more vertices for each of its edges. So
+  every edge found is drawn at every viewport while memory lasts.
 
-Editing the graph reuses freed slots (ARCH-engine-edits-nested-graph), and a node the host
-application adds has to be
-drawn on top also where it takes a freed slot below others, so slot order cannot be the order in
-which nodes are drawn. ARCH-engine-edits-nested-graph gives every node a rank for that, and the
-hit test takes the node
-of the highest rank. Edges and edge labels have no such need and keep slot order.
+Editing the graph reuses free slots (ARCH-engine-edits-nested-graph), and a node the host
+application adds has to be drawn on top also where it takes a free slot below others, so slot order
+cannot be the order in which nodes are drawn. ARCH-engine-edits-nested-graph gives every node a
+rank for that, and a query returns nodes in the order they are drawn. Edges and edge labels have no
+such need and keep slot order.
 
 G-14 places nodes in containers. [ARCH-engine-edits-nested-graph](ARCH-engine-edits-nested-graph.md)
 draws every container below every edge and every other node, each container above its own, and
-has a query return the containers it found apart from the other nodes. The layers of
-[REN-virtualized-scene-graph](REN-virtualized-scene-graph.md) hold every node above every edge,
-bind nodes by rank, and hit the node of the highest rank, so this ADR restates that ADR with a
-layer for containers below the edges. At the far level a container is drawn as a filled box, as
-any node is, in a `ParticleContainer` of its own (the human's answer, 2026-11-17).
+has a query return the containers it found apart from the other nodes. So the scene needs a layer
+for containers below the edges. At the far level a container is drawn as a filled box, as any node
+is, in a `ParticleContainer` of its own.
 
 ## Decision
 
@@ -89,86 +81,105 @@ spatial index reports inside the viewport, take them from pools and return them 
 edges of a layer as one mesh from the edge geometry the engine computes within a budget of
 vertices per query, and choose by zoom between three levels of detail.
 
-- **Layers:** a PixiJS `Container`, `world`, with `isRenderGroup`, holding in drawing order
-  `containers`, `edges`, `particles`, `nodes`, and `labels`; `containers` holds the node views of
-  containers and, at the far level, their particles in a `ParticleContainer` of its own; an
-  `overlay` outside `world` in screen coordinates. A layer joins the list with the change that
-  builds it, such as a grid or the connectors.
-- **The world at the query's origin:** `world` stands at the screen point of the last query's origin
-  (API-bridge-columns-carry-nesting), computed in `f64`; the layers that draw from the query's
-  relative streams, now `edges` and `labels`, stand at its (0, 0), and those placed by node
-  positions, now `containers`, `nodes`, and `particles`, at minus the origin. The GPU's `f32` then
-  sees only distances from the origin for the edges, the edge labels, and the node views, whose
-  vertices PixiJS computes in `f64` within the world; the particles of the far level, whose shader
-  takes their `ParticleContainer`'s whole transform, keep the rounding they had. A render that moves
-  the world without a query keeps the origin of the query it drew.
+- **Layers:** a PixiJS `Container`, `world`, with `isRenderGroup`, holds the layers.
+  - In drawing order, they are `containers`, `edges`, `particles`, `nodes`, and `labels`.
+  - `containers` holds the node views of containers. At the far level it holds their particles,
+    in a `ParticleContainer` of its own.
+  - An `overlay` lies outside `world`, in screen coordinates.
+  - A layer joins the list with the change that builds it, such as a grid or the connectors.
+- **The world at the query's origin:** `world` stands at the screen point of the last query's
+  origin (API-bridge-gives-height-back), computed in `f64`.
+  - The layers that draw from the query's relative streams, now `edges` and `labels`, stand at its
+    (0, 0).
+  - The layers placed by node positions, now `containers`, `nodes`, and `particles`, stand at
+    minus the origin.
+  - The GPU's `f32` then sees only distances from the origin for the edges, the edge labels, and
+    the node views, whose vertices PixiJS computes in `f64` within the world. The particles of the
+    far level keep the rounding they had, since their shader takes their `ParticleContainer`'s
+    whole transform.
+  - A render that moves the world without a query keeps the origin of the query it drew.
 - **Culling:** `render` asks the engine for the slots that meet the viewport grown by a culling
-  margin of 128 screen pixels, and binds pooled display objects to exactly those: node views and
-  particles in the order the query returns them
-  ([ARCH-engine-edits-nested-graph](ARCH-engine-edits-nested-graph.md)), the containers into
-  `containers` and the other nodes into `nodes` and `particles`, so that the last node in that
-  order is drawn on top; edges and edge labels in slot order. A node is culled by its own box, also
-  where it reaches past its container's outline.
-  While the viewport stays inside the rectangle it last queried, that rectangle reaches at most
-  twice the margin beyond the viewport, the scale stays within a factor of 1.25 of the one it
-  queried at, and the graph and the selection are unchanged, a render moves the world alone
-  without a query. PixiJS's own culling stays off.
-- **Edges:** the engine owns the stroke. It flattens every edge it finds within a quarter pixel at
-  the current zoom inside the query's rectangle and tessellates it into the buffers of one mesh
-  (API-bridge-columns-carry-nesting): per vertex its position, its distance along the path, its
-  colour, and its dash
-  pattern, and an arrowhead whose tip is the edge's end. `edges` uploads them into one mesh whose
-  shader only leaves out the gaps of dash patterns, never a `Graphics` per edge. Appearance the
-  host application adds to edges extends the engine's stroke.
-- **The rectangle:** a part of a path whose control points have a bounding box that misses the
-  query's rectangle grown by the stroke's width is drawn as its chord; past a chord, the distance
-  along the path advances by the chord's length. A segment of the flattened path that meets the
-  grown rectangle with an end outside it is split where it enters the grown rectangle and where it
-  leaves it, once the arrowhead has cut the path's end. The parts outside are drawn as chords and
-  the edge stays complete; the split points lie on the segment, so the distance along the path runs
-  on through them unbroken. Subdivision goes at most 24 levels deep, up to 2^24 segments of an
-  edge, and a pixel that is not a finite number above zero is refused before any edge is flattened.
+  margin of 128 screen pixels. It binds pooled display objects to exactly those.
+  - It binds node views and particles in the order the query returns them
+    ([ARCH-engine-edits-nested-graph](ARCH-engine-edits-nested-graph.md)): the containers into
+    `containers`, and the other nodes into `nodes` and `particles`. So the last node in that order
+    is drawn on top.
+  - It binds edges and edge labels in slot order.
+  - The engine culls a node by its own box, also where the node reaches past its container's
+    outline.
+  - A render moves the world alone, without a query, while all of these hold:
+    - the viewport stays inside the rectangle it last queried;
+    - that rectangle reaches at most twice the margin beyond the viewport;
+    - the scale stays within a factor of 1.25 of the one it queried at;
+    - the graph and the selection are unchanged.
+  - PixiJS's own culling stays off.
+- **Edges:** the engine owns the stroke.
+  - It flattens every edge it finds within a quarter pixel at the current zoom inside the query's
+    rectangle. It tessellates the edge into the buffers of one mesh
+    (API-bridge-gives-height-back): per vertex its position, its distance along the path, its
+    colour, and its dash pattern, and an arrowhead whose tip is the edge's end.
+  - `edges` uploads them into one mesh, never a `Graphics` per edge. The mesh's shader only leaves
+    out the gaps of dash patterns.
+  - Appearance the host application adds to edges extends the engine's stroke.
+- **The rectangle:** the engine draws a part of a path as its chord where the bounding box of the
+  part's control points misses the query's rectangle grown by the stroke's width.
+  - Past a chord, the distance along the path advances by the chord's length.
+  - The engine splits a segment of the flattened path that meets the grown rectangle with an end
+    outside it, where it enters the grown rectangle and where it leaves it. It splits once the
+    arrowhead has cut the path's end.
+  - The parts outside are drawn as chords, and the edge stays complete. The split points lie on
+    the segment, so the distance along the path runs on through them unbroken.
+  - Subdivision goes at most 24 levels deep, up to 2^24 segments of an edge.
+  - The engine refuses a pixel that is not a finite number above zero before it flattens any edge.
 - **Mesh budget:** the mesh of one query holds at most 4,194,304 (2^22) vertices, and so at most
-  three times as many indices: the floors of a load at its limit, taken to the next power of two,
-  and the budget follows the limit when the limit changes.
-  - Each edge the query found has a floor: the smaller of its chord, four vertices, in its colour
-    and dash pattern, without an arrowhead, and its full mesh where that is its arrowhead alone,
-    found within its first 64 flattened points.
-  - In slot order, edges are meshed in full while each fits beside the floors of the edges still to
-    come; the flattening of an edge stops once it passes the room left, and from the first edge
-    that does not fit, it and every later edge are drawn as their floors, unflattened.
+  three times as many indices. That is the floors of a load at its limit, taken to the next power
+  of two. The budget follows the limit when the limit changes.
+  - Each edge the query found has a floor: the smaller of its chord and its full mesh. The chord
+    is four vertices, in its colour and dash pattern, without an arrowhead. The full mesh counts
+    only where it is the arrowhead alone, found within the edge's first 64 flattened points.
+  - In slot order, the engine meshes edges in full while each fits beside the floors of the edges
+    still to come. The flattening of an edge stops once it passes the room left. From the first
+    edge that does not fit, it and every later edge are drawn as their floors, unflattened.
   - The split adds points to an edge's full mesh, not to its floor, which stays its chord or its
-    arrowhead unsplit: at most two per segment and sixteen per edge, so at most 32 vertices and 96
-    indices, counted against the room left as every flattened point is.
-  - The mesh's vectors grow by `try_reserve`, never beyond the budget; the floors are reserved
-    before the first edge is meshed, and an allocation that fails ends full meshing as the budget
-    does. Where the floors of the edges found exceed the budget, which takes more than 1,048,576
-    edges in one query, or cannot be allocated, the mesh holds no edges.
+    arrowhead unsplit. It adds at most two per segment and sixteen per edge, so at most 32
+    vertices and 96 indices. They count against the room left as every flattened point does.
+  - The mesh's vectors grow by `try_reserve`, never beyond the budget. The engine reserves the
+    floors before it meshes the first edge. An allocation that fails ends full meshing as the
+    budget does.
+  - The mesh holds no edges where the floors of the edges found exceed the budget, which takes
+    more than 1,048,576 edges in one query, or where the floors cannot be allocated.
   - A query returns the detail of its mesh: *complete* where every edge it found is meshed in
     full, or *coarsened* where an edge was drawn as its chord or left out for the budget or for
-    memory. The shell draws the mesh as it comes and reports the detail through inspection, not to
-    the host application.
+    memory.
+  - The shell draws the mesh as it comes. It reports the detail through inspection, not to the
+    host application.
 - **Text:** every text on the canvas is `BitmapText`.
-- **Levels of detail:** *near* draws the full node content (G-10) and edge labels; *middle* draws
-  each node's box and title without the rest of its content; *far* draws nodes as particles of one
-  `ParticleContainer` and containers as particles of the one in `containers`, edges as plain lines
-  one pixel wide, and no text. The thresholds follow legibility: near from the scale at which edge
-  labels are 7 pixels tall (0.6), far below the scale at which titles fall under 4 pixels (0.3). The
-  benchmark on the reference machine checks that each level holds Q-1, and a threshold moves where
-  one does not.
-- **Hit testing:** the engine answers which node is drawn on top at a point from the same spatial
-  index, at every level, the last in its order among those that hold it: a node that is no
-  container before every container; node views take no events.
+- **Levels of detail:**
+  - *Near* draws the full node content (G-10) and edge labels.
+  - *Middle* draws each node's box and title without the rest of its content.
+  - *Far* draws nodes as particles of one `ParticleContainer`, containers as particles of the one
+    in `containers`, edges as plain lines one pixel wide, and no text.
+  - The thresholds follow legibility. Near begins at the scale at which edge labels are 7 pixels
+    tall (0.6). Far begins below the scale at which titles fall under 4 pixels (0.3).
+  - The benchmark on the reference machine checks that each level holds Q-1. A threshold moves
+    where one does not.
+- **Hit testing:** the engine answers which node is drawn on top at a point, from the same spatial
+  index, at every level.
+  - It answers the last in its order among the nodes that hold the point, a node that is no
+    container before every container.
+  - Node views take no events.
 
 **Out of scope:** the model of node content and how its elements are laid out, which
-[REN-node-content-and-hits](REN-node-content-and-hits.md) decides; how the drag of a container
-redraws what it contains, which
-[REN-moving-layer-moves-content](REN-moving-layer-moves-content.md) decides.
+[REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md) decides; how the drag of
+a container redraws what it contains, which
+[REN-moving-layer-uploads-each-change](REN-moving-layer-uploads-each-change.md) decides.
 
 ## Alternatives considered
 
-- **Containers in `nodes`, bound by rank** — no new layer, but a container covers the edges
-  between the nodes it contains, and one added last covers those nodes too.
+- **Containers in `nodes`, bound by rank** — the layers `edges`, `particles`, `nodes`, and `labels`
+  alone, every node above every edge, and the hit test taking the node of the highest rank. No new
+  layer, but a container covers the edges between the nodes it contains, and one added last covers
+  those nodes too.
 - **Containers at the far level as outlines** — the nesting shows more clearly, but each needs a
   geometry of lines of its own instead of one particle.
 - **One layer of edges per container, above it** — the order of UML tools where containers
@@ -210,8 +221,6 @@ What an edge and a query cost:
 
 ## Sources / Prior art
 
-- [REN-virtualized-scene-graph](REN-virtualized-scene-graph.md), which this ADR restates with a
-  layer for containers.
 - PixiJS v8, *Performance tips* — <https://pixijs.com/8.x/guides/concepts/performance-tips>:
   culling off by default and better at the application level, batching limits, `BitmapText`.
 - PixiJS v8, *Particle container* —
@@ -255,17 +264,16 @@ What an edge and a query cost:
   to a frame's time.
 - Negative / trade-offs: an edge drawn as its chord for the budget strays beyond 0.5 px and draws
   no arrowhead. Q-4 allows that in a coarsened mesh, which inspection reports.
-- Negative / trade-offs: the query's origin (API-bridge-columns-carry-nesting) bounds the rounding
-  of vertices near the
-  rectangle, not of every vertex the mesh holds. An end at a distance `d` from the origin strays by
-  up to `d` × 2^-24 world units, which at a scale `s` reaches 0.5 px from `d` = 2^23 / `s`, about
-  2.1e6 at a scale of 4. The split keeps the ends of a segment that meets the rectangle near it; a
-  chord of a part whose control points miss the grown rectangle, a segment that passes outside it,
-  and the chord of an edge coarsened for the budget are not split, and keep the rounding of their
-  ends however far they lie, which Q-4 allows past 2^21 px from the viewport. The first two reach
-  into the rectangle only where that rounding exceeds their clearance, at least half the stroke's
-  width, which takes ends some 2^23 stroke widths from the query's origin; a bend's offset of up to
-  the full width narrows that clearance, and Q-4 bounds the rest at 2^21 px.
+- Negative / trade-offs: the query's origin (API-bridge-gives-height-back) bounds the rounding of
+  vertices near the rectangle, not of every vertex the mesh holds. An end at a distance `d` from the
+  origin strays by up to `d` × 2^-24 world units, which at a scale `s` reaches 0.5 px from `d` =
+  2^23 / `s`, about 2.1e6 at a scale of 4. The split keeps the ends of a segment that meets the
+  rectangle near it; a chord of a part whose control points miss the grown rectangle, a segment that
+  passes outside it, and the chord of an edge coarsened for the budget are not split, and keep the
+  rounding of their ends however far they lie, which Q-4 allows past 2^21 px from the viewport. The
+  first two reach into the rectangle only where that rounding exceeds their clearance, at least half
+  the stroke's width, which takes ends some 2^23 stroke widths from the query's origin; a bend's
+  offset of up to the full width narrows that clearance, and Q-4 bounds the rest at 2^21 px.
 - Negative / trade-offs: a chord is shorter than the part it stands for, so where an edge leaves
   the rectangle and comes back, its dash pattern inside may shift when a query moves the chord.
 - Negative / trade-offs: which edges keep full detail past the budget follows slot order, not

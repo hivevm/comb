@@ -134,8 +134,8 @@ or a `Symbol.hasInstance` of `Uint8Array`, which the generated glue reaches.
 ## Building blocks
 
 The functional core and its shell follow
-[ARCH-one-workspace-per-example](adr/ARCH-one-workspace-per-example.md), which restates the
-superseded ARCH-functional-core-imperative-shell with one workspace for each example.
+[ARCH-one-workspace-per-example](adr/ARCH-one-workspace-per-example.md), with one workspace for
+each example.
 
 - **Engine** (`crates/engine`) — pure geometry: `geometry` holds edge paths as cubic Bézier curves
   between the docks of two nodes, each end at the connector of a side, the middle of its `top`,

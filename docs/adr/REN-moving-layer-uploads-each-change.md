@@ -1,96 +1,76 @@
-# REN-moving-layer-uploads-each-change: A drag, or an edit at the far level, redraws what it changed in a moving layer, a dragged container with what it contains, the scene keeps its query, and the edge mesh uploads each change as Comb hands it over
+# REN-moving-layer-uploads-each-change: A drag, or an edit at the far level, redraws what it changed in a moving layer
 
 - **Status:** 🟢 accepted
 - **Date:** 2026-11-29
 - **Deciders:** Markus Brigl
 - **Applies to:** the scene's culling and binding in `packages/comb/src/render/`, the edge meshes of `crates/engine` and `crates/engine-wasm` and their export in `packages/comb/src/bridge/`, the store's signals of a move and of an added node in `packages/comb/src/store/`, the node drag of `packages/comb/src/interaction/`, and what `work()` and `gpuEdgeIndices` of `packages/comb/src/testing.ts` count and read of the edge mesh
-- **Supersedes:** [REN-moving-layer-moves-content](REN-moving-layer-moves-content.md)
 
 ## Context
 
-[REN-moving-layer-moves-content](REN-moving-layer-moves-content.md) keeps the scene's query while a
-drag moves nodes, and at the far level while edits add or remove a few slots, so that Q-1 holds at
-50,000 nodes and 50,000 edges and G-2 and G-14 hold in each frame. Its context, its measurements,
-and its alternatives stand, and this ADR restates its decision. What changes is the model of how
-PixiJS uploads the edge mesh, on which the mesh's marks and the count of `comb/testing` rest.
+Q-1 asks dragging a node, and adding or removing a node or an edge, at 50,000 nodes and 50,000 edges
+to draw a frame each refresh of a 60 Hz display. G-2 asks every edge at the dragged node to follow
+it in the same frame, and G-14 moves a container with everything it contains. A drag writes the
+node's position into the engine's buffer once per pointer move
+([ARCH-graph-in-zustand-store](ARCH-graph-in-zustand-store.md)), and
+[ARCH-engine-edits-nested-graph](ARCH-engine-edits-nested-graph.md) moves a container's content in
+the same call. The scene binds its views, its particles, and one edge mesh to what a query of the
+engine found, and draws containers in a layer of their own below the edges
+([REN-virtualized-nested-scene](REN-virtualized-nested-scene.md)).
 
-That ADR read PixiJS 8.22.0 (2026-11-01). There `GlBufferSystem.updateBuffer` ran only when a
-geometry was bound for a draw, and uploaded each buffer by the range of its last `update`. A range
-marked earlier and not covered by the last one never reached the GPU. So `MeshBuffers` of
-`packages/comb/src/render/edges.ts` keeps `wholeMarked`: a `set` marks the indices every `set` since
-the last draw marked, and a `hide` after a `set` marks that whole range again instead of its span.
-`docs/ARCHITECTURE.md` says the same ("WebGL uploads by the range marked last").
+A query of the far view is far more than a frame can hold. A drag that queries anew each frame, at
+the fitted view at 50,010 nodes, the far level, uploaded 15.5 MB a frame: the edge mesh's 9.2 MB and
+about 6.3 MB of particles. It spent about 25 ms of WebAssembly on the query and the mesh, though one
+node and one edge moved. A pan within the margin, which moves the world alone, uploads 0.26 MB. An
+edit gesture that queries anew reached a p95 of 116.7 ms on the reference machine, about seven
+frames, and each of its frames uploaded 15.9 MB, 9.4 MB of it the edge mesh, for one node or edge
+added or removed. At the near and the middle level the edit held a frame.
 
-Comb pins `pixi.js` 8.23.0 since 1615006d. Its sources, read 2026-11-29 under
-`node_modules/.bun/pixi.js@8.23.0/node_modules/pixi.js/lib/rendering/renderers/`, upload otherwise:
+A re-meshed edge rarely keeps its vertex count: its length, its splits at the query's rectangle,
+and its chords change as its node moves. So a range of the one mesh cannot take it in place without
+room to spare.
 
-- `gl/buffer/GlBufferSystem.mjs`, `createGLBuffer`: when PixiJS first makes the GPU buffer of a
-  `Buffer`, it subscribes `updateBuffer` to the buffer's `update` event, or `_updateIndexBuffer`
-  for an index buffer.
-- `shared/buffer/Buffer.mjs`: `update(size, offset)` and `setDataWithSize(data, size, true)` on the
-  same array set the range and emit `update`. Data of another length emits `change` instead, and
-  uploads nothing at once. `update()` with no size now uploads the whole data; 8.22.0 kept the last
-  size.
-- `GlBufferSystem._upload`: each `update` uploads that update's range at once, by `bufferSubData`.
-  Where the GPU buffer's storage is smaller than the data, it allocates and uploads the whole data
-  by `bufferData`.
-- `_updateIndexBuffer` uploads through `COPY_WRITE_BUFFER` on WebGL2. It uploads nothing before
-  the index buffer's first upload (`GlBuffer.byteLength` is -1 until then).
-- `gl/geometry/GlGeometrySystem.mjs`, `bind`: the draw still calls `updateBuffer` for every
-  buffer of the geometry, the index buffer among them (`Geometry.addIndex`). It uploads only a
-  buffer whose last update no upload took, which is the first draw, by `bufferData` of the whole
-  data.
+Apart from what this decision keeps, the scene keeps a query only while the store's `nodes` and
+`edges` stay the arrays it drew and `positionsVersion` the counter it drew (`covers` of
+`packages/comb/src/render/scene.ts`). Every edit replaces an array. The store replaces the object in
+a slot on an edit that adds or removes, on a change of a node's content or an edge's style or label,
+and when the engine reuses a free slot
+([ARCH-engine-edits-nested-graph](ARCH-engine-edits-nested-graph.md)). PixiJS's `ParticleContainer`
+uploads every particle when a property marked static changes, and
+`packages/comb/src/render/particles.ts` marks every property static so that a pan uploads none.
 
-So with 8.23.0 each mark uploads when Comb makes it, whether or not the mesh draws, once the GPU
-buffer exists. A mark no longer overwrites an earlier one. `wholeMarked` now uploads the whole
-range a second time on a `hide` after a `set`, which costs bytes and pins nothing.
+Comb pins `pixi.js` 8.23.0. On WebGL it uploads a buffer as follows:
 
-The count of the mesh's uploads, `meshBytesUploaded` of `work()`, follows the old model too.
-`MeshBuffers.uploaded` adds the last mark of each buffer at each draw of a visible mesh. It misses a
-hidden mesh's uploads and every mark but the last, and it counts the used part where PixiJS
-allocates and uploads the whole array. Two earlier counts broke on PixiJS's internals: the wrap of
-`updateBuffer` and then of `_upload` (12ffb82f), which ticket 03 of revision-2026-11-18 replaced by
-Comb's own count. `gpuEdgeIndices` of `packages/comb/src/testing.ts` reads
-`indexBuffer._gpuData[renderer.uid]`, internal to PixiJS, and broke once already (dc803c3b). The
-review of that ticket, on 2026-11-25, found both.
+- When PixiJS first makes the GPU buffer of a `Buffer`, it subscribes to the buffer's `update`
+  event. Each `update(size, offset)`, and each `setDataWithSize` on the same array, uploads that
+  range at once by `bufferSubData`, whether or not the mesh draws. Data of another length emits
+  `change` and uploads at the next draw, by `bufferData` of the whole data.
+- The draw uploads only a buffer whose last update no upload took, which is the first draw.
+- On WebGL2 the index buffer passes `ELEMENT_ARRAY_BUFFER` at the mesh's first draw alone, with its
+  vertex array bound. Every later update goes through `COPY_WRITE_BUFFER`. The GPU buffer stays the
+  same `WebGLBuffer` until PixiJS unloads it, a reallocation included.
 
-`work()` counts every other GPU number at the WebGL context, so that it holds whatever PixiJS does.
-The WebGL calls are public. A typed array the mesh hands PixiJS is Comb's own, and `Buffer.data`
-is public. [REN-webgl2-or-canvas-fallback](REN-webgl2-or-canvas-fallback.md) draws the mesh on
-WebGL2 alone, where `getBufferSubData` reads a GPU buffer back.
+So each mark of the edge mesh uploads when Comb makes it, and a mark does not overwrite an earlier
+one.
 
-On WebGL2, PixiJS 8.23.0 uploads the index buffer through `ELEMENT_ARRAY_BUFFER` at the mesh's
-first draw alone, when `bind` uploads it with its vertex array bound. Every later update goes
-through `COPY_WRITE_BUFFER`. The GPU buffer stays the same `WebGLBuffer` until PixiJS unloads it,
-a reallocation by `change` included, since the `Buffer` keeps its `GlBuffer`.
-
-The human decided the two open choices of ticket 05 of backlog-2026-11-29 on 2026-11-29:
-
-- `meshBytesUploaded` is counted at the wrapped WebGL context for the edge mesh's buffers, as
-  `work()` counts `bytesUploaded`. Comb's own count by an upload model goes.
-- `gpuEdgeIndices` finds the mesh's GPU index buffer as the buffer bound to
-  `ELEMENT_ARRAY_BUFFER` when the wrapped WebGL context of `work()` sees the mesh's index data
-  uploaded, with no read of `_gpuData`.
-
-Later that day the human added a third decision, once the proposal showed that PixiJS 8.23.0
-passes the indices through `ELEMENT_ARRAY_BUFFER` at the first draw alone:
-
-- The wrap also takes the buffer bound to `COPY_WRITE_BUFFER` when the mesh's index data is
-  uploaded through it, so that `work()` may be called at any time.
+`work()` of `comb/testing` counts every GPU number at the WebGL context, so that it holds whatever
+PixiJS does. The WebGL calls are public, a typed array the mesh hands PixiJS is Comb's own, and
+`Buffer.data` is public. [REN-webgl2-or-canvas-fallback](REN-webgl2-or-canvas-fallback.md) draws the
+mesh on WebGL2 alone, where `getBufferSubData` reads a GPU buffer back. A count or a read-back that
+rests on PixiJS's internal methods or members broke each time PixiJS moved its uploads.
 
 ## Decision
 
 We will have the scene keep its query while a drag moves nodes, and at the far level while edits
-add or remove a few slots, drawing in a moving layer what they move or add, and hiding in what the
-query drew what they move or remove. The edge mesh marks each change once, when it makes it, as
-PixiJS 8.23.0 uploads it. The scene queries anew at the release, past those few slots, or as
+add or remove a few slots. The moving layer draws what they move or add, and the scene hides in
+what the query drew what they move or remove. The edge mesh marks each change once, when it makes
+it, as PixiJS 8.23.0 uploads it. The scene queries anew at the release, past those few slots, or as
 [REN-virtualized-nested-scene](REN-virtualized-nested-scene.md) says.
 
 1. **A drag's signal:** at its first move, interaction writes the slots it drags into the store's
    `dragged`, and clears them at the release.
    - A dragged container's slots come with the slots of everything it contains at every depth.
    - Every dragged node's slots come with the slots of its border nodes
-     ([ARCH-border-nodes-ride-sides](ARCH-border-nodes-ride-sides.md)).
+     ([ARCH-border-nodes-and-companions](ARCH-border-nodes-and-companions.md)).
    - A resize (G-15) and the drag of a line between regions (G-16) are drags of the nodes whose
      boxes they change: the resized or divided node, its regions, and what they hold. They signal
      as a drag does.
@@ -126,8 +106,8 @@ PixiJS 8.23.0 uploads it. The scene queries anew at the release, past those few 
    - The scene makes the mesh anew when the drag moves or the arrays change, and keeps it
      otherwise.
    - At the far level the moving layer draws the dragged nodes' particles, and above them the
-     added ones, in slot order. The added ones hold the newest ranks, but where an edit reused a
-     slot freed since the query.
+     added ones, in slot order. The added ones hold the newest ranks, except where an edit reused
+     a slot freed since the query.
    - At the near and the middle level a dragged node's view stays where the kept query bound it.
      It keeps its place in the order of
      [ARCH-engine-edits-nested-graph](ARCH-engine-edits-nested-graph.md) and moves to the node's
@@ -175,35 +155,72 @@ PixiJS 8.23.0 uploads it. The scene queries anew at the release, past those few 
 
 **Out of scope:** a label drag, which moves a label and increments `positionsVersion`; the hit
 test, which reads the engine's positions and so finds a node where it is drawn; the zoom at the far
-level (ticket 18 of revision-2026-10-18); the WebGPU renderer, which Comb does not draw with; the
-uploads of particles and node views, which `bytesUploaded` counts already.
+level; the WebGPU renderer, which Comb does not draw with; the uploads of particles and node views,
+which `bytesUploaded` counts already.
+
+## Latitude
+
+None.
 
 ## Alternatives considered
 
-Every alternative of [REN-moving-layer-moves-content](REN-moving-layer-moves-content.md) stands,
-and for the reasons it gives: the dragged container alone in `dragged`, a query anew on each move
-of a container, the engine patching the kept mesh, edits coalesced in a window, every level, the
-store's last change as the signal, dynamic particle colours, a drag's ranges updated in place with
-room to spare, the moving layer kept past the release, the engine reporting the moves, querying
-less often during a drag, an overlay without hiding, and the dragged slots named at the press.
-For the upload model and the testing entry:
+The moving layer:
 
-- **REN-moving-layer-moves-content kept as it stands** — nothing to change, but a `hide` after a
-  `set` uploads the whole index range twice, and `meshBytesUploaded` counts a model PixiJS no longer
-  follows. A test that holds it passes or fails on what PixiJS happens to batch.
+- **The dragged nodes alone, moving particles above `particles`** — the signal and the layers stay
+  simpler, but a dragged container leaves what it contains, and its edges, where the query drew
+  them until the release, and its particle crosses above the edges.
+- **A query anew on each move of a container** — nothing new to keep, but each frame of the drag
+  pays a query, the cost the moving layer exists to avoid (Q-1).
+- **The engine patches the kept mesh** — the edges an edit touched re-meshed in place and their
+  ranges uploaded; exact, with no second path, but a range with no room for an edge that grew needs
+  spare room or a reallocation, the cost the moving layer avoids.
+- **Edits coalesced in a window** — several edits share one query; cheap to build, but one edit a
+  frame still pays the whole query, about 25 ms and 15.9 MB, once a window, and keeps missing Q-1.
+- **Every level** — the moving layer would bind views for added nodes at the near and the middle
+  level, a second binding of node content for no frame those levels miss.
+- **The store's last change as the signal** — the store names the change it recorded, but several
+  edits within a frame leave only the last visible to the render that follows.
+- **Dynamic particle colours** — a removed node's particle hidden by its colour alone, but a
+  dynamic property uploads every frame, every pan among them.
+- **A drag's ranges updated in place, room to spare** — each edge's range of the one mesh keeps
+  spare vertices and a frame overwrites it; the mesh grows for every edge, and an edge that
+  outgrows its room brings back the full upload it was to avoid.
+- **The moving layer kept past the release** — merged into the kept query, no upload at the
+  release; but the main mesh then holds what no query computed, its coarsening detail and its
+  culling inexact until the next query.
+- **The engine reports the moves** — it records the slots `translate` moved since the last query
+  and the scene asks each frame; the store stays as it is, but the engine keeps state of the
+  shell's rendering.
+- **Query less often during a drag** — every few frames, or past a distance; the dragged node lags
+  the pointer, which G-2 does not allow.
+- **Overlay without hiding** — draw the moved node and edges on top and leave the old ones in the
+  kept query; the old edges stay visible where the node was.
+- **The dragged slots named at the press** — the hiding and the moving layer begin before the
+  pointer moves, but a press within the slop is a click on the node or one of its elements, not a
+  drag ([REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md)), and would hide
+  and upload for a gesture that moves nothing.
+
+The upload model and the testing entry:
+
+- **Marks by the model of PixiJS 8.22.0** — there a buffer uploaded only when the draw bound its
+  geometry, by the range of its last `update`, so a `set` marked every index the `set`s since the
+  last draw marked, a `hide` after a `set` marked that whole range again, and `meshBytesUploaded`
+  added each buffer's last mark at each draw of a visible mesh. Under 8.23.0 that uploads the whole
+  index range twice on a `hide` after a `set`, and the count misses a hidden mesh's uploads and
+  every mark but the last, and counts the used part where PixiJS uploads the whole array.
 - **Comb's own count, by the new model** — `MeshBuffers` adds each mark's bytes when it makes it;
   no WebGL wrap, and it works before `work()` is first called. But it counts the used part where
   PixiJS allocates and uploads the whole array, on the first draw and after a reallocation, and it
   counts a mark PixiJS skips before the GPU buffer exists. It follows the next change of PixiJS's
-  model no better than this one did.
+  model no better than the old count did.
 - **The count at the context by GPU buffer** — the wrap records which GPU buffers the mesh's
   arrays went into and counts every upload into them. Exact too, but it needs each buffer's first
   upload seen before it counts, and the source data names the mesh at every call anyway.
-- **The binding of `ELEMENT_ARRAY_BUFFER` alone** — the human's first choice. With PixiJS 8.23.0
-  on WebGL2 the mesh's indices pass that target at the mesh's first draw alone, so the wrap had to
-  begin before the first frame, and the example had to call `work()` then.
-- **A wrap of a PixiJS method** — `updateBuffer` or `_upload`, as before 12ffb82f and after it;
-  each broke when PixiJS moved its uploads, and `_upload` is internal.
+- **The binding of `ELEMENT_ARRAY_BUFFER` alone** — on WebGL2 the mesh's indices pass that target
+  at the mesh's first draw alone, so the wrap would have to begin before the first frame, and the
+  example would have to call `work()` then.
+- **A wrap of a PixiJS method** — `updateBuffer` or `_upload`; each broke when PixiJS moved its
+  uploads, and `_upload` is internal.
 - **The GPU buffer from `ELEMENT_ARRAY_BUFFER_BINDING` at the mesh's draw** — the vertex array
   PixiJS binds for the mesh names its index buffer. But the testing entry then has to tell the
   mesh's draw among all draws, by the count or the program, which PixiJS's batching changes.
@@ -214,13 +231,15 @@ For the upload model and the testing entry:
 - **`gpuEdgeIndices` forcing an upload** — its first call would update the whole index buffer and
   render, so that the wrap sees it. It works without a prior call, but it changes what it reads and
   hides the stale indices it exists to find.
-- **`_gpuData` kept for the read-back** — it works with 8.23.0, but it is internal and broke once
-  already (dc803c3b).
+- **`_gpuData` for the read-back** — it works with 8.23.0, but it is internal and broke once
+  already.
 
 ## Sources / Prior art
 
-- [REN-moving-layer-moves-content](REN-moving-layer-moves-content.md), which this ADR restates
-  with the upload model of PixiJS 8.23.0, and its sources.
+- The measurements and profiles of 2026-11-01, taken with `work()` of `comb/testing` and the CPU
+  profile of the page, and `bench/baselines/13th-gen-intel-r-core-tm-i7-13700.json`.
+- PixiJS v8's `ParticleContainer` uploads a property marked static whole when it updates;
+  `packages/comb/src/render/particles.ts` marks every property static.
 - PixiJS 8.23.0, read 2026-11-29 under `node_modules/.bun/pixi.js@8.23.0/node_modules/pixi.js/lib/`:
   `rendering/renderers/gl/buffer/GlBufferSystem.mjs` (`createGLBuffer`, `updateBuffer`, `_upload`,
   `_updateIndexBuffer`), `rendering/renderers/gl/buffer/GlBuffer.mjs`,
@@ -228,41 +247,46 @@ For the upload model and the testing entry:
   `rendering/renderers/shared/geometry/Geometry.mjs` (`addIndex`), and
   `rendering/renderers/gl/geometry/GlGeometrySystem.mjs` (`bind`, `updateBuffers`,
   `activateVao`).
-- The same files of PixiJS 8.22.0 under `node_modules/.bun/pixi.js@8.22.0/`, compared by `diff`:
-  8.22.0 subscribes no listener to `update` and uploads at the bind alone.
+- The same files of PixiJS 8.22.0, compared by `diff`: 8.22.0 subscribes no listener to `update`
+  and uploads at the bind alone.
 - The WebGL 2.0 specification (Khronos), `bufferData`, `bufferSubData`, `getBufferSubData`,
   `getBufferParameter`, and the binding targets `COPY_READ_BUFFER` and `COPY_WRITE_BUFFER`, as
-  `work()` and `gpuEdgeIndices` use them today.
-- Commits 1615006d (PixiJS 8.23.0), 12ffb82f (the count wrapped `_upload`), and dc803c3b
-  (`gpuEdgeIndices` read `_gpuData`), and the review of ticket 03 of revision-2026-11-18 of
-  2026-11-25.
+  `work()` and `gpuEdgeIndices` use them.
+- Commits 12ffb82f (the count wrapped `_upload`) and dc803c3b (`gpuEdgeIndices` read `_gpuData`),
+  each of which broke on PixiJS's internals.
 
 ## Consequences
 
-- Positive: everything [REN-moving-layer-moves-content](REN-moving-layer-moves-content.md) gains
-  stays: a drag frame, and an edit frame at the far level, upload and compute in the size of what
-  they changed (Q-1).
-- Positive: a `hide` after a `set` within one frame uploads its span alone, not the whole index
-  range again, and the mesh keeps no state across draws.
+- Positive: a drag frame, and an edit frame at the far level that adds or removes an edge, upload
+  and compute in the size of what they changed, which is what Q-1 asks at 50,000 nodes. A drag's
+  first frame and its release cost one partial and one full upload.
+- Positive: a node drag does not query, so a pan or a zoom that follows it starts from a query the
+  drag did not invalidate frame by frame.
+- Positive: a dragged container moves with everything it contains, and its particle stays below
+  the edges.
+- Positive: a `hide` after a `set` within one frame uploads its span alone, and the mesh keeps no
+  state across draws.
 - Positive: `meshBytesUploaded` holds whatever PixiJS uploads from the mesh, as `bytesUploaded`
   does, and neither entry reads PixiJS's internals. A change of PixiJS's upload model shows as a
   failed count or a failed read-back, not as a count that follows the old model.
+- Negative / trade-offs: an edit that removes a node the query drew uploads every particle once, in
+  the size of the far view, about 6.3 MB at the fitted view; the benchmark's gesture removes only
+  nodes it added, which the moving layer drew.
+- Negative / trade-offs: the engine's mesh names each edge's range, so that the scene can hide an
+  edge by it, and the store holds a counter of moves and the dragged slots besides the graph
+  ([ARCH-graph-in-zustand-store](ARCH-graph-in-zustand-store.md)).
+- Negative / trade-offs: the moving layer grows with the edits until the next query, up to 256
+  slots, and a second drawing path draws a node and its edges as the kept level does.
+- Negative / trade-offs: a comparison of about 100,000 slots each time an array changes while a
+  query is kept.
 - Negative / trade-offs: the marks follow PixiJS 8.23.0's model. A PixiJS that uploads at the draw
-  again needs the marks of the old model back; the read-back test of a `set` and a `hide` before
-  one draw fails then.
+  again needs marks of the old model back; the read-back test of a `set` and a `hide` before one
+  draw fails then.
 - Negative / trade-offs: `gpuEdgeIndices` and `meshBytesUploaded` see only what the context
   uploaded after the wrap began. A read of `gpuEdgeIndices` before the mesh's indices uploaded
   once since then returns no index.
-- Negative / trade-offs: every negative of
-  [REN-moving-layer-moves-content](REN-moving-layer-moves-content.md) stays: the particle upload of
-  a removed node, the edge ranges and the move counter, the growth of the moving layer up to 256
-  slots, and the comparison of about 100,000 slots.
-- Follow-ups: the change that accepts this ADR moves the citations and the `Verifies:` markers of
-  REN-moving-layer-moves-content to it; until then only the text that states clauses 9 to 11
-  cites this ADR. `docs/ARCHITECTURE.md` drops "WebGL uploads by the range marked last" with the
-  implementation. Further: whether
-  the near and the middle level take the edits' path once they need it; whether a label drag takes
-  the drag's path.
+- Follow-ups: whether the near and the middle level take the edits' path once they need it;
+  whether a label drag takes the drag's path.
 
 ## Enforcement
 

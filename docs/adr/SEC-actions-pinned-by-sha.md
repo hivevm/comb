@@ -9,18 +9,16 @@
 
 The specification names the build pipeline as an asset and dependencies and the build pipeline as
 the supply-chain boundary ([Threats](../SPECIFICATION.md#threats--forbidden-actions)).
-[DEV-bun-vite-and-wasm-pack](DEV-bun-vite-and-wasm-pack.md) adds actions beyond `actions/*` to set
-up Bun, Rust, and Playwright,
-and [DEV-container-adds-bun-and-rust](DEV-container-adds-bun-and-rust.md) a smoke test that builds
-the Dev Container. A tag of
-an action can be moved to other code by whoever controls its repository, and the next run executes
-that code without a diff in this repository.
+The workflows run actions beyond `actions/*` to set up Bun, Rust, and Playwright
+([DEV-bun-vite-wasm-pack](DEV-bun-vite-wasm-pack.md)), and a smoke test that builds the Dev
+Container ([DEV-container-adds-bun-rust-shellcheck](DEV-container-adds-bun-rust-shellcheck.md)). A
+tag of an action can be moved to other code by whoever controls its repository, and the next run
+executes that code without a diff in this repository.
 
 The catalogue offers two forms: a major version tag with Dependabot raising the next major, which
 fits first-party actions and few maintainers, and a full commit SHA with a version comment kept
 current by Dependabot, which fits third-party actions, a release pipeline, or a token with write
-access. The template's workflows reference their actions by major tag, and
-`.github/dependabot.yml` already updates the `github-actions` ecosystem monthly.
+access. `.github/dependabot.yml` updates the `github-actions` ecosystem monthly.
 
 ## Decision
 
@@ -33,8 +31,7 @@ schedule of Dependabot's updates.
 ## Alternatives considered
 
 - **Major version tag** — what the template ships, with fixes within a major arriving without a pull
-  request; but a moved tag runs unreviewed, and third-party actions join with
-  [DEV-bun-vite-and-wasm-pack](DEV-bun-vite-and-wasm-pack.md).
+  request; but a moved tag runs unreviewed, and the workflows run third-party actions.
 - **pinact instead of Dependabot** — pins and updates the same way, but a tool more, while
   Dependabot is already configured.
 

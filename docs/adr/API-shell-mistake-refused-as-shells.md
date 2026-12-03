@@ -13,20 +13,17 @@ size of a screen pixel of a query and of a hit test, and the delta of a move. Wh
 not finite, the shell made a mistake. The host application handed over nothing wrong.
 
 `GraphDataProblem` is the type of every problem of graph data that the methods of `Comb` throw,
-and `comb` exports it; a host application may switch on its kind. The bridge also refuses the
-shell's mistakes, such as a slot that holds no node as `SlotError`, and the architecture overview
-says that it "keeps the refusals of the shell's mistakes in types of their own". A number the
-shell computes is such a mistake. Refused as `GraphDataProblem` `malformed`, it would make that
-sentence false and hand the host a kind it can do nothing about.
+and `comb` exports it; a host application may switch on its kind. The bridge refuses the shell's
+mistakes in types of their own, such as `SlotError` for a slot that holds no node, as the
+architecture overview says. A number the shell computes is such a mistake; refused as
+`GraphDataProblem` `malformed`, it would hand the host a kind it can do nothing about.
 
-[API-bridge-takes-serde-and-columns](API-bridge-takes-serde-and-columns.md) asks every export that
-receives graph data to return a typed
-error naming the node, edge, or field at fault. A point or a pixel is not graph data, so
-[API-bridge-takes-serde-and-columns](API-bridge-takes-serde-and-columns.md) does not decide how
-either one is refused. Q-7 asks that
-malformed input never crash or hang the host page.
+[API-bridge-gives-height-back](API-bridge-gives-height-back.md) asks every export that receives
+graph data to return a typed error naming the node, edge, or field at fault. A point or a pixel is
+not graph data, so it does not decide how either one is refused. Q-7 asks that malformed input
+never crash or hang the host page.
 
-A refusal at the bridge alone shows the cost. A viewport the host may set puts every screen point
+A refusal at the bridge alone is not enough. A viewport the host may set puts every screen point
 beyond any finite world point: an x of 1e306 at a scale of 0.005 is enough. Every hover and every
 press would then throw from an input event as a page error, for data the host never handed over.
 So the shell answers "nothing" for such a point without asking the bridge, and a label drag skips
@@ -41,8 +38,8 @@ shell guards each such number before it calls the export, or rests on an invaria
 call, so no refusal of this type is reached from an input event.
 
 **Out of scope:** the shape of `SlotError`, which stays as it is; the refusals of graph data, which
-[API-bridge-takes-serde-and-columns](API-bridge-takes-serde-and-columns.md) and
-[ARCH-functional-core-imperative-shell](ARCH-functional-core-imperative-shell.md)
+[API-bridge-gives-height-back](API-bridge-gives-height-back.md) and
+[ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md)
 decide; what the shell answers in place of a refused call, which each caller decides as `targetAt`
 and the label drag do today.
 
@@ -53,8 +50,8 @@ and the label drag do today.
   the shell's mistakes is false. And a host that switches on the problem's kind meets one it can
   do nothing about.
 - **Refuse the delta as `malformed` too** — one way, and one type fewer. It has the same
-  objection, and it gives up `TranslateError` `nonFiniteDelta`, a refusal in a type of the
-  shell's mistakes that the maintainer approved.
+  objection, and it gives up `nonFiniteDelta`, a refusal of `translate` in a type of the shell's
+  mistakes.
 - **Refuse nothing; the core answers nothing for such a point and ignores such a move** — no type at
   all. But `moveLabel` would store a NaN offset, a defect the refusal prevents. A silent ignore
   also hides a shell mistake that a typed refusal shows in a test.
@@ -67,24 +64,22 @@ and the label drag do today.
 - Commits 0abc64e (the refusal of a point at the bridge), 5a58413 (the shell's guard after it
   became a page error), and 7230e6a (`TranslateError` narrowed to `nonFiniteDelta`) of this
   repository.
-- [API-bridge-takes-serde-and-columns](API-bridge-takes-serde-and-columns.md) (*Errors*),
-  [ARCH-functional-core-imperative-shell](ARCH-functional-core-imperative-shell.md) (the bridge's
-  refusals of what is not
-  finite), and the overview's *Bridge* entry.
+- [API-bridge-gives-height-back](API-bridge-gives-height-back.md) (*Errors*),
+  [ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md) (the bridge's refusals of
+  what is not finite), and the overview's *Bridge* entry.
 
 ## Consequences
 
-- Positive: `GraphDataProblem` means one thing for the numbers the shell computes: none of them is
-  refused as one (Q-7, Q-3). A refusal of the shell's mistake reads as one in a test. The
-  overview's sentence holds. Two refusals stay `malformed`: `query`'s rectangle, which the
-  scene builds, when it is not a rectangle the bridge can read, and `hit`'s result when it cannot be
-  handed back. Neither number comes from the host, and no call reaches either today: the scene
-  always builds a rectangle of four numbers, and a hit is one generated value. They stay
-  `malformed`, since a type of their own would name a mistake that does not happen.
-- Negative / trade-offs: the bridge's data format carries one more error type, and the bridge
-  crate's and the bridge's tests expect it, not `malformed`, for a point or a pixel.
-  `TranslateError` is folded into the new type or kept as its alias, a choice for the
-  implementation.
+- Positive: none of the numbers the shell computes is refused as a `GraphDataProblem` (Q-7, Q-3),
+  and a refusal of the shell's mistake reads as one in a test. The type is `NumberError` in
+  `crates/engine-wasm/src/lib.rs`, with `TranslateError` kept as its alias.
+- Negative / trade-offs: two refusals stay `malformed`: `query`'s rectangle, which the scene
+  builds, when it is not a rectangle the bridge can read, and `hit`'s result when it cannot be
+  handed back. Neither number comes from the host, and no call reaches either: the scene always
+  builds a rectangle of four numbers, and a hit is one generated value. A type of their own would
+  name a mistake that does not happen.
+- Negative / trade-offs: the bridge's data format carries one more error type, which the tests
+  of the bridge crate and of the bridge expect for a point or a pixel.
 - Follow-ups: whether each guard in the shell has a test from the host's inputs, beside the one of
   `targetAt`.
 

@@ -7,20 +7,17 @@
 
 ## Context
 
-The benchmark measures one graph: the metric tree at 50,010 nodes, served from the example's
-production build. `bench/compare.ts` compares the median of runs with the baseline of the
-runner's kind, `bench/baselines/<kind>.json`, and refuses a run of another size, mode, or GPU
-(read on 2026-11-06). Q-1 and Q-2 are measured for that graph alone.
-
-The feature spec `docs/plan/state-diagram/` adds node shapes, edges docked on the outline, and
-loops. The maintainer asked that Q-1 and Q-2 hold for a graph that uses them, measured, not
-assumed. The forces:
+The benchmark serves the metric tree at 50,010 nodes from the example's production build.
+`bench/compare.ts` compares the median of runs with the baseline of the runner's kind,
+`bench/baselines/<kind>.json`, and refuses a run of another size, mode, or GPU. Node shapes, edges
+docked on the outline, and loops add work per edge that the metric tree does not exercise, and
+Q-1 and Q-2 are to hold for a graph that uses them, measured, not assumed. The forces:
 
 - **Comparability:** a run of a shaped graph is slower or faster than one of the metric tree
   for reasons no runner explains. Compared with the metric tree's baseline, it would trip the
   margin or hide a regression. Each graph needs baselines of its own.
-- **What exists stays:** the metric tree's runs, its baselines, and the workflow's three runs
-  stay as they are. A run that names no graph is a run of the metric tree.
+- **The metric tree stays the default:** its runs, its baselines, and the workflow's three runs
+  of it keep their meaning. A run that names no graph is a run of the metric tree.
 - **PERF-benchmark-drives-host-chrome and PERF-benchmark-slows-page-cpu:** a run may attach to a
   Chrome on the host and slow its CPU, and
   records both. A third choice of the run belongs in the same record and the same refusals.
@@ -84,14 +81,14 @@ benchmark of the UML example; the reference workload, which stays one per run.
 - **One baseline file per kind holding both graphs** — fewer files, but the files are medians of
   runs as `bench/compare.ts` writes them, and recording a baseline would turn from saving a file
   into merging one.
-- **No measurement, Q-1 and Q-2 assumed for shaped graphs** — the maintainer declined: the
-  engine's crossing and the loops add work per edge that no existing run exercises.
+- **No measurement, Q-1 and Q-2 assumed for shaped graphs** — the engine's crossing and the
+  loops add work per edge that no run of the metric tree exercises.
 
 ## Sources / Prior art
 
 - `bench/run.ts`, `bench/compare.ts`, `bench/options.ts`, `bench/baselines/`, and
   `.github/workflows/benchmark.yml`, with PERF-benchmark-drives-host-chrome and
-  PERF-benchmark-slows-page-cpu (read on 2026-11-06).
+  PERF-benchmark-slows-page-cpu.
 
 ## Consequences
 
@@ -99,7 +96,8 @@ benchmark of the UML example; the reference workload, which stays one per run.
   regression there is seen as it is for the metric tree.
 - Positive: the metric tree's runs and baselines stay valid as they are.
 - Negative / trade-offs: the workflow runs twice as long, and every runner kind needs a second
-  baseline, which the maintainer records as the first.
+  baseline, which the maintainer records as the first; until it exists on a kind, the shaped graph
+  is reported there, not judged.
 - Negative / trade-offs: the metric tree's example gains a query that only the benchmark uses.
 - Follow-ups: the maintainer records the shaped graph's baselines on each runner kind.
 

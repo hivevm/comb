@@ -4,7 +4,6 @@
 - **Date:** 2026-11-17
 - **Deciders:** Markus Brigl
 - **Applies to:** `package.json`, `bun.lock`, `Cargo.toml`, the lint and formatter configurations, `scripts/check-code.sh`, `scripts/check-all.sh`, `scripts/check-dependencies.sh`, `scripts/check-mutants.sh`, `crates/engine/mutants-missed.txt`, `bench/`, `playwright.config.ts`, `.github/workflows/`, and the **Build, Test & Run** section of `README.md`
-- **Supersedes:** [DEV-bun-vite-and-wasm-pack](DEV-bun-vite-and-wasm-pack.md)
 - **Role:** toolchain
 
 ## Context
@@ -48,19 +47,13 @@ mutation testing finds. cargo-mutants mutates a Rust crate and runs its tests ag
 mutant; on `crates/engine` it tries about 540 mutants in roughly half an hour. For TypeScript on
 Bun, StrykerJS has no runner of its own; the Bun runners are community packages.
 
-This ADR restates [DEV-bun-vite-and-wasm-pack](DEV-bun-vite-and-wasm-pack.md) with one change,
-and the marker of the golden path's test names this ADR. Its Enforcement named "Check 9 of
-`scripts/check-docs.sh`", a number the checks of that script carried until NUC v0.10.0. Since
-then each check is named by its rule key, and by the notes of v0.10.0 an ADR that names a check
-by number binds the whole script. Check 9 is the rule `docs/check-lists`.
-
 ## Decision
 
-We will build, test, and lint Comb with Bun scripts that run wasm-pack (`--target web`) and Vite
-for the build, `cargo test`, `bun test`, and Playwright with Chromium on Bun for the tests, and
-clippy, rustfmt, ESLint with typescript-eslint, Prettier, and a bundle-size check for the lint, all
-run by `scripts/check-code.sh`.
+We will build, test, and lint Comb with Bun scripts, all run by `scripts/check-code.sh`.
 
+- **Build:** wasm-pack (`--target web`) and Vite.
+- **Tests:** `cargo test`, `bun test`, and Playwright with Chromium on Bun.
+- **Lint:** clippy, rustfmt, ESLint with typescript-eslint, Prettier, and a bundle-size check.
 - **Commands** in the README's **Build, Test & Run**: `bun run build`, `bun run test`,
   `bun run lint`, `bun run dev`, `bun run example`, and `bun run bench`.
 - **Runtimes:** every tool runs on Bun through `bunx --bun`, the Playwright test runner included;
@@ -111,6 +104,10 @@ run by `scripts/check-code.sh`.
 duplication, and dead-export tools for TypeScript, and mutation testing of TypeScript, which the
 design revision adds when a mistake calls for them; how the code is laid out in directories.
 
+## Latitude
+
+None.
+
 ## Alternatives considered
 
 The toolchain:
@@ -130,10 +127,10 @@ The toolchain:
   a plugin for what `--target web` gives without one.
 - **One tool per kind from the start** — dependency-cruiser, jscpd, and knip catch real mistakes,
   but with no code yet nothing says which of them this project needs.
-
-- **Keeping DEV-bun-vite-and-wasm-pack** as it stands — no new ADR, but its Enforcement names a
-  check by a number the script no longer carries, and so binds every rule of
-  `scripts/check-docs.sh`.
+- **Naming the check that holds the lists together by its number**, "check 9 of
+  `scripts/check-docs.sh`" — the form the checks of that script took until NUC v0.10.0, but since
+  then each check is named by its rule key, here `docs/check-lists`, and an ADR that names a check
+  by number binds every rule of the script.
 
 Where and against what the benchmark judges:
 
@@ -187,8 +184,8 @@ Mutation testing:
 
 ## Sources / Prior art
 
-- [DEV-bun-vite-and-wasm-pack](DEV-bun-vite-and-wasm-pack.md), which this ADR restates, and the
-  notes of NUC v0.10.0 with the map from the numbers of the checks to their rule keys.
+- The notes of NUC v0.10.0, with the map from the numbers of the checks of
+  `scripts/check-docs.sh` to their rule keys.
 - The *Toolchain* entry of the `propose-adr` concept catalogue and its table of sensors; Birgitta
   Böckeler, *Sensors for coding agents* —
   <https://martinfowler.com/articles/sensors-for-coding-agents.html>.
