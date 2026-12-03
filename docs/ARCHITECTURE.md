@@ -415,7 +415,8 @@ each example.
   or nothing, as one generated value, refusing a pixel as `query` does and a point that is not
   finite, `resizeNode` resizes a node by a handle from the box it had at the press, the height of
   the content the engine holds the least, `givenHeight` answers the height a node is given and
-  `giveHeight` gives it one back without touching its box
+  `giveHeight` gives it one back without touching its box, `indexBuilds` counts the builds of the
+  spatial index, for the benchmark
   ([API-bridge-counts-index-builds](adr/API-bridge-counts-index-builds.md)), `regionsOf` names the
   regions of a divided node depth first, `containerOf` names the
   container a node lies in, where a division chose it, `regionSize` the size a region holds apart
@@ -702,8 +703,8 @@ each example.
   graph, in place, sharing no object with the store or the change
   ([API-export-apply-change](adr/API-export-apply-change.md)) (`api/changes.ts`); `whenRendered`
   resolves once a change is drawn, with one render per animation frame scheduled by
-  `api/frames.ts`. `api/scenes.ts` is the one way from a `Comb` to its scene and to the hit test
-  its presses ask, for the testing entry.
+  `api/frames.ts`. `api/scenes.ts` is the one way from a `Comb` to its scene, to the hit test its
+  presses ask, and to the engine's count of index builds, for the testing entry.
 - **Testing entry** (`comb/testing`, `packages/comb/src/testing.ts`) — `inspect` returns what the
   scene draws, the world's layers in drawing order, each node with the layer it is drawn in, each
   node view's texts with where they lie and what of them is drawn, its icons'
@@ -717,8 +718,8 @@ each example.
   and how often the layer drew them anew, the resize handles drawn (`handles`, `handleSquares`), and
   the size and detail of the edge mesh, which the host application is not told; `viewport` and
   `renderCount`, cheap enough for every frame, return its transform and how often it rendered;
-`indexBuilds` how often the engine built its spatial index since the load, by which the benchmark
-counts the rebuilds of its edit and drag gestures;
+  `indexBuilds` returns how often the engine built its spatial index since its graph was made, by
+  which the benchmark counts the rebuilds of its edit and drag gestures;
   `screenPoint` and `visibleRect` apply the scene's transform between world and screen; `hitKind`
   names what a press at a screen point hits, asking interaction's hit test from the viewport a press
   reads, which is the drawn one once `whenRendered` resolves, connectors only where the Comb lets

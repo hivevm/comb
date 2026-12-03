@@ -65,7 +65,7 @@ export function renderCount(comb: Comb): number {
   return sceneOf(comb).renders;
 }
 
-/** How often the engine of `comb` built its spatial index since its graph was loaded, the load's
+/** How often the engine of `comb` built its spatial index since its graph was made, the load's
  *  build included, wrapping at 2^32: the benchmark reads it before and after a gesture to count
  *  the rebuilds its edits cost (ARCH-engine-edits-nested-graph). */
 export function indexBuilds(comb: Comb): number {

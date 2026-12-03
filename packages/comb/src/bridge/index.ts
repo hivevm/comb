@@ -488,7 +488,7 @@ export interface Bridge {
    *  for a height that is not a finite number above 0 and at most the world's limit, before
    *  anything changes. */
   giveHeight(slot: number, given: number | undefined): void;
-  /** How often the engine built its spatial index since the graph was loaded, the load's build
+  /** How often the engine built its spatial index since the graph was made, the load's build
    *  included, wrapping at 2^32: the benchmark counts the rebuilds of a gesture's edits by it
    *  (ARCH-engine-edits-nested-graph). */
   indexBuilds(): number;

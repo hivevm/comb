@@ -1422,7 +1422,7 @@ impl Engine {
             .flatten()
     }
 
-    /// How often the engine built its spatial index since the graph was loaded, the load's build
+    /// How often the engine built its spatial index since the graph was made, the load's build
     /// included; it wraps at 2^32. The benchmark reads it before and after a gesture to count the
     /// rebuilds the gesture's edits cost (ARCH-engine-edits-nested-graph).
     #[wasm_bindgen(js_name = indexBuilds)]
