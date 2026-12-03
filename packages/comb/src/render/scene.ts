@@ -14,7 +14,7 @@
 // the edges at the dragged nodes and of the added edges; dragged views and their edges' labels move
 // where the query bound them. A drag's release queries once.
 //
-// The world is drawn relative to the origin of the last query (API-bridge-gives-height-back):
+// The world is drawn relative to the origin of the last query (API-bridge-counts-index-builds):
 // the `world` render group stands at the screen point of the origin, the edges and the edge labels,
 // which the engine hands over relative to it, at (0, 0) in it, and the nodes and particles, placed
 // by the positions buffer, at minus the origin. The GPU, which takes PixiJS's transforms as `f32`,
@@ -281,7 +281,7 @@ export class Scene {
     // drawn, as the engine cuts them to their bands (ARCH-regions-are-container-slots).
     this.containerNodes.nameBands();
     // And the node shapes of the views drawn anew, from the parts the engine hands over
-    // (API-bridge-gives-height-back).
+    // (API-bridge-counts-index-builds).
     const shapeOf = (slot: number) => bridge.shapeOf(slot);
     this.containerNodes.drawShapes(shapeOf);
     this.nodes.drawShapes(shapeOf);

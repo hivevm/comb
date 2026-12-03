@@ -80,6 +80,19 @@ interface Measure {
   p50: number;
   p95: number;
   max: number;
+  /** How often the engine built its spatial index during the timed frames, where the gesture
+   *  edits the graph: the edit and the drags (ARCH-engine-edits-nested-graph). */
+  indexBuilds?: number;
+}
+
+/** The engine's count of index builds in the page, read before and after a gesture. */
+function indexBuilds(page: Page): Promise<number> {
+  return page.evaluate(() => window.indexBuilds());
+}
+
+/** The builds between two reads of `indexBuilds`, which wraps at 2^32. */
+function builtSince(before: number, after: number): number {
+  return (after - before) >>> 0;
 }
 
 function percentile(sorted: number[], p: number): number {
@@ -276,11 +289,13 @@ async function zoomGesture(
 async function editGesture(page: Page, name = "edit"): Promise<Measure> {
   const beside = await nodeNearCentre(page);
   await installEdits(page, beside.id);
+  const builds = await indexBuilds(page);
   const edited = await frameTimes(page, () =>
     steps(page, (i) =>
       page.evaluate((edit) => (window as unknown as BenchEdits).benchEdit(edit), i),
     ),
   );
+  edited.indexBuilds = builtSince(builds, await indexBuilds(page));
   const checked = await page.evaluate(async (made) => {
     await window.comb.whenRendered();
     const w = window as unknown as BenchEdits;
@@ -299,7 +314,10 @@ async function editGesture(page: Page, name = "edit"): Promise<Measure> {
     checked.told === edited.steps && checked.drawnEdits === edited.steps && checked.left === 0,
     name,
   );
-  console.log(`${name}: ${edited.frames} frames, p95 ${edited.p95.toFixed(1)} ms`);
+  console.log(
+    `${name}: ${edited.frames} frames, p95 ${edited.p95.toFixed(1)} ms, ` +
+      `${edited.indexBuilds} index builds in ${edited.steps} edits`,
+  );
   return edited;
 }
 
@@ -364,10 +382,15 @@ async function dragGesture(
 ): Promise<Measure> {
   const { id, at } = node ?? (await nodeNearCentre(page));
   const before = await drawnNode(page, id);
+  const builds = await indexBuilds(page);
   const dragged = await frameTimes(page, () => drag(page, at, 0, 120));
+  dragged.indexBuilds = builtSince(builds, await indexBuilds(page));
   const after = await drawnNode(page, id);
   expectEffect(after.y !== before.y, `${name} of node ${id}`);
-  console.log(`${name}: ${dragged.frames} frames, p95 ${dragged.p95.toFixed(1)} ms`);
+  console.log(
+    `${name}: ${dragged.frames} frames, p95 ${dragged.p95.toFixed(1)} ms, ` +
+      `${dragged.indexBuilds} index builds`,
+  );
   return dragged;
 }
 

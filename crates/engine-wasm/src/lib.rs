@@ -1,4 +1,4 @@
-//! The bridge between the shell and the engine (API-bridge-gives-height-back).
+//! The bridge between the shell and the engine (API-bridge-counts-index-builds).
 //!
 //! Structured data crosses through serde-wasm-bindgen as `Ts<T>`, with TypeScript types tsify
 //! generates; the graph data of a load crosses as columns, each a string in pieces or one typed
@@ -71,11 +71,11 @@ pub enum NumberError {
     /// *World*).
     FontBeyondWorld { slot: u32, field: String },
     /// A height of `giveHeight` that is NaN, infinite, or not above 0
-    /// (API-bridge-gives-height-back).
+    /// (API-bridge-counts-index-builds).
     InvalidHeight,
     /// A height of `giveHeight` that would put the far side of the node in `slot`, its `y` plus
     /// the height, past the world's limit, as a load refuses it as `beyondWorld` naming `height`
-    /// (API-bridge-gives-height-back, ARCH-one-workspace-per-example, *World*).
+    /// (API-bridge-counts-index-builds, ARCH-one-workspace-per-example, *World*).
     HeightBeyondWorld { slot: u32 },
 }
 
@@ -295,7 +295,7 @@ impl From<EdgeRefusal> for JsValue {
     }
 }
 
-/// `value` as the shell receives it, as its generated type (API-bridge-gives-height-back,
+/// `value` as the shell receives it, as its generated type (API-bridge-counts-index-builds,
 /// *Exports*).
 fn handed<T: Tsify + Serialize>(value: &T) -> Result<Ts<T>, CallRefusal> {
     Ts::from_rust(value).map_err(|_| malformed("the answer could not be handed back").into())
@@ -367,7 +367,7 @@ pub fn content_budget() -> u32 {
 
 /// Checks how many UTF-16 code units the strings of content of one load hold together, `units`,
 /// as the shell counted them while it read them, and names the node `node` whose string passed
-/// the budget (API-bridge-gives-height-back).
+/// the budget (API-bridge-counts-index-builds).
 #[wasm_bindgen(js_name = checkContentBudget)]
 pub fn check_content_budget(units: f64, node: &str) -> Result<(), GraphDataProblem> {
     graph_data::check_content_budget(node, units)
@@ -427,7 +427,7 @@ pub fn segment_limit() -> u32 {
 /// What a press hits (REN-node-content-and-outline-hits): a connector by the slot of its node and
 /// its side, a label by the slot of its edge, a node by its slot and the element of its content
 /// drawn there, where one is (REN-node-content-and-outline-hits), an edge by its slot, or nothing;
-/// one generated value (API-bridge-gives-height-back).
+/// one generated value (API-bridge-counts-index-builds).
 #[derive(Tsify, Serialize, Debug, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Hit {
@@ -509,13 +509,13 @@ impl From<ResizeHandle> for Handle {
 }
 
 /// The parts the shell draws of a node's node shape, in the node's own coordinates, which
-/// `shapeOf` hands back (API-bridge-gives-height-back): each a primitive and how it is
+/// `shapeOf` hands back (API-bridge-counts-index-builds): each a primitive and how it is
 /// painted.
 #[derive(Tsify, Serialize, Debug, PartialEq)]
 pub struct NodeShapeParts(pub Vec<ShapePart>);
 
 /// The node slots and the edge slots of a removal, as `removalOf`, `removeNodes`, and `updateNode`
-/// hand them back (API-bridge-gives-height-back, *Exports*).
+/// hand them back (API-bridge-counts-index-builds, *Exports*).
 #[derive(Tsify, Serialize, Debug, Default, PartialEq, Eq)]
 pub struct Removal {
     pub nodes: Vec<u32>,
@@ -559,7 +559,7 @@ impl Removal {
 }
 
 /// The rectangle a node lays its content out in, relative to its top-left corner, as `innerOf`
-/// hands it back (API-bridge-gives-height-back).
+/// hands it back (API-bridge-counts-index-builds).
 #[derive(Tsify, Serialize, Clone, Copy, Debug, PartialEq)]
 pub struct InnerRect {
     pub x: f64,
@@ -876,7 +876,7 @@ impl Engine {
 
     /// Replaces the graph with a load, node slot `i` for its node `i` and edge slot `i` for its
     /// edge `i`, and returns the number of node slots. The nodes and the edges cross as columns
-    /// (API-bridge-gives-height-back), each in slot order, and serde-wasm-bindgen converts
+    /// (API-bridge-counts-index-builds), each in slot order, and serde-wasm-bindgen converts
     /// nothing of a load. Of the nodes: the identifiers as pieces of at most 2^28 UTF-16 code
     /// units, each ending where a value ends, with the boundaries across all pieces in UTF-16 code
     /// units, the numbers as `Float64Array`, a height its data gives with a byte that says whether
@@ -903,7 +903,7 @@ impl Engine {
     #[expect(
         clippy::too_many_arguments,
         reason = "one parameter per column, each a type wasm-bindgen hands over in one copy, \
-                  or one per piece (API-bridge-gives-height-back)"
+                  or one per piece (API-bridge-counts-index-builds)"
     )]
     #[expect(
         clippy::needless_pass_by_value,
@@ -1136,7 +1136,7 @@ impl Engine {
 
     /// The parts the shell draws of the node shape of the node in `slot`, at the size the engine
     /// holds, in the node's own coordinates: for each view the shell draws anew
-    /// (API-bridge-gives-height-back). A slot that holds no node throws a `SlotError`.
+    /// (API-bridge-counts-index-builds). A slot that holds no node throws a `SlotError`.
     #[wasm_bindgen(js_name = shapeOf)]
     pub fn shape_of(&mut self, slot: u32) -> Result<Ts<NodeShapeParts>, CallRefusal> {
         trap::spring();
@@ -1412,7 +1412,7 @@ impl Engine {
 
     /// The height the node in `slot` is given, by its data, a patch, or a resize, none where it is
     /// given none or the slot holds no node: what a resize released on the box it began at gives
-    /// back through `giveHeight` (API-bridge-gives-height-back).
+    /// back through `giveHeight` (API-bridge-counts-index-builds).
     #[wasm_bindgen(js_name = givenHeight)]
     pub fn given_height(&self, slot: u32) -> Option<f32> {
         trap::spring();
@@ -1422,10 +1422,19 @@ impl Engine {
             .flatten()
     }
 
+    /// How often the engine built its spatial index since the graph was made, the load's build
+    /// included; it wraps at 2^32. The benchmark reads it before and after a gesture to count the
+    /// rebuilds the gesture's edits cost (ARCH-engine-edits-nested-graph).
+    #[wasm_bindgen(js_name = indexBuilds)]
+    pub fn index_builds(&self) -> u32 {
+        trap::spring();
+        self.graph.index_builds()
+    }
+
     /// Gives the node in `slot` the height `given`, or none, as the height its data gives, its box
     /// and whether it is resizable as they are: a resize released on the box it began at gives
     /// back the height `givenHeight` read at the press, so that it changes nothing the host
-    /// application is not told (API-bridge-gives-height-back). A slot that holds no node throws a
+    /// application is not told (API-bridge-counts-index-builds). A slot that holds no node throws a
     /// `SlotError`; a height that is NaN, infinite, or not above 0 a `NumberError`
     /// `invalidHeight`; and one that puts the node's far side past the world's limit a
     /// `NumberError` `heightBeyondWorld`, by the check a load refuses it by. Each changes nothing.
@@ -2426,14 +2435,14 @@ impl Engine {
     }
 
     /// The `x` of the origin the last `query` wrote its vertex positions and label points
-    /// relative to (API-bridge-gives-height-back).
+    /// relative to (API-bridge-counts-index-builds).
     #[wasm_bindgen(js_name = originX)]
     pub fn origin_x(&self) -> f64 {
         self.visible.origin.x
     }
 
     /// The `y` of the origin the last `query` wrote its vertex positions and label points
-    /// relative to (API-bridge-gives-height-back).
+    /// relative to (API-bridge-counts-index-builds).
     #[wasm_bindgen(js_name = originY)]
     pub fn origin_y(&self) -> f64 {
         self.visible.origin.y
@@ -2466,7 +2475,7 @@ impl Engine {
 
     /// Where the buffer `buffer` of the edge mesh `of` starts: the last query's, which `query`
     /// writes, or the moving layer's, which `meshAt` writes (REN-moving-layer-uploads-each-change).
-    /// Fresh per read, since growing memory moves it (API-bridge-gives-height-back).
+    /// Fresh per read, since growing memory moves it (API-bridge-counts-index-builds).
     #[wasm_bindgen(js_name = meshPtr)]
     pub fn mesh_ptr(&self, of: MeshOf, buffer: MeshBuffer) -> *const u8 {
         let mesh = self.mesh_of(of);
@@ -2648,7 +2657,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_reader_of_exports_reads_bare_named_and_enumerated_exports() {
-        // Verifies: API-bridge-gives-height-back
+        // Verifies: API-bridge-counts-index-builds
         let mut exported = Exported::default();
         let source = [
             "#[wasm_bindgen]",
@@ -2731,10 +2740,10 @@ pub(crate) mod tests {
 
     #[test]
     fn the_adr_names_every_export_of_the_bridge_crate_and_no_other() {
-        // Verifies: API-bridge-gives-height-back
+        // Verifies: API-bridge-counts-index-builds
         // An export the ADR does not name departs from it unseen, as `kept` once did, and one the
         // ADR names that the crate does not export leaves the clause untrue.
-        let adr = include_str!("../../../docs/adr/API-bridge-gives-height-back.md");
+        let adr = include_str!("../../../docs/adr/API-bridge-counts-index-builds.md");
         let named = clause(adr, "- **Exports:**", "- **Origin:**");
         let codes = clause(adr, "- **Codes:**", "- **Errors:**");
         let Exported { calls, enums } = exports();
@@ -2920,7 +2929,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_parts_of_a_freed_node_slot_are_refused_as_those_of_one_beyond_the_graph() {
-        // Verifies: ARCH-engine-edits-nested-graph, API-bridge-gives-height-back
+        // Verifies: ARCH-engine-edits-nested-graph, API-bridge-counts-index-builds
         let (engine, _) = freed();
         for slot in [2, 3, 4, 5, 99] {
             let refused = CallRefusal::Slot(SlotError::NoNode { slot });
@@ -2969,7 +2978,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_freed_node_slot_has_no_height_given_and_takes_none_as_one_beyond_the_graph() {
-        // Verifies: ARCH-engine-edits-nested-graph, API-bridge-gives-height-back
+        // Verifies: ARCH-engine-edits-nested-graph, API-bridge-counts-index-builds
         // Each freed slot held a height given, which it answers for no more.
         let (mut engine, _) = freed();
         for slot in [2, 3, 4, 5, 6, 99] {
@@ -3156,7 +3165,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_pentagon_a_notch_a_note_and_a_frame_lay_their_content_out_in_their_inner_rectangle() {
-        // Verifies: REN-node-shapes-cover-uml, API-bridge-gives-height-back
+        // Verifies: REN-node-shapes-cover-uml, API-bridge-counts-index-builds
         use graph_data::tests::{a_and, content, load_into, text};
         // Node `b` at (300, 0), 220 wide, of one title "Send" of 4 glyphs of 7: 64 high, its
         // title at the padding of 12 and 10 inside its inner rectangle. A frame 300 wide and 200
@@ -3184,7 +3193,7 @@ pub(crate) mod tests {
             assert_eq!(engine.inner_rect(1), Ok(InnerRect::of(inner)), "{shape:?}");
             // The parts the shell draws: a frame's tab as `innerOf` lays it out, its lower right
             // corner cut by 8; the others' outline at their size
-            // (API-bridge-gives-height-back).
+            // (API-bridge-counts-index-builds).
             let parts = engine.parts_of(1).unwrap().0;
             let [_, _, w, h] = inner;
             let tab = vec![0.0, h, w - 8.0, h, w, h - 8.0, w, 0.0];
@@ -3257,7 +3266,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_height_given_back_after_a_resize_leaves_the_box_and_whether_it_is_resizable() {
-        // Verifies: API-bridge-gives-height-back
+        // Verifies: API-bridge-counts-index-builds
         use comb_engine::geometry::WORLD_LIMIT;
         let (mut engine, given) = resized_by_its_bottom(|_| {});
         assert_eq!(given, None);
@@ -3275,7 +3284,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_height_given_back_that_is_not_above_zero_or_reaches_past_the_world_is_refused() {
-        // Verifies: API-bridge-gives-height-back
+        // Verifies: API-bridge-counts-index-builds
         use comb_engine::geometry::WORLD_LIMIT;
         let (mut engine, _) = resized_by_its_bottom(|_| {});
         let kept = engine.given_height(1);
@@ -3297,7 +3306,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_node_near_the_far_end_of_the_world_takes_back_a_height_past_its_limit() {
-        // Verifies: API-bridge-gives-height-back
+        // Verifies: API-bridge-counts-index-builds
         use comb_engine::geometry::WORLD_LIMIT;
         // Node `b` at y -WORLD_LIMIT, given twice the limit, which a load takes since its far
         // side lies on the limit; a resize there leaves it a height given past the limit too.
@@ -3416,7 +3425,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_separator_row_lays_out_as_a_line_across_the_inner_rectangle_between_its_rows() {
-        // Verifies: REN-node-content-and-outline-hits, API-bridge-gives-height-back
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-counts-index-builds
         use graph_data::tests::{a_and, load_into};
         // Node `b` at (300, 0), 100 wide: a title "Idle", a separator, and a body "entry".
         let mut rows = graph_data::ContentInput::new();
@@ -3471,7 +3480,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_dashed_outline_is_laid_as_dash_segments_on_its_node_which_update_node_sets() {
-        // Verifies: REN-node-shapes-cover-uml, API-bridge-gives-height-back
+        // Verifies: REN-node-shapes-cover-uml, API-bridge-counts-index-builds
         use graph_data::tests::{a_and, load_into};
         let mut engine = fonted();
         let nodes = a_and(|n| {
@@ -3743,7 +3752,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_badge_is_drawn_on_its_colour_kept_as_given_and_hit_on_its_pill_alone() {
-        // Verifies: REN-node-content-and-outline-hits, API-bridge-gives-height-back
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-counts-index-builds
         // `b`, 100 wide at (300, 0), holds a title row and a badge "Done" on 0x22C55E below it:
         // its pill from (12, 28), the four glyphs of the body's 6 and 8 either side, 40 × 22.
         use graph_data::tests::{badged, load_into};
@@ -3783,7 +3792,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_progress_bar_is_drawn_as_its_segments_and_track_kept_as_given_and_hit_across_its_line() {
-        // Verifies: REN-node-content-and-outline-hits, API-bridge-gives-height-back
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-counts-index-builds
         // `b`, 100 wide at (300, 0), holds a title row and a progress bar of 0.3 green and 0.2
         // grey below it: its cell from (12, 28), 76 × 16, its bar 8 high from 32, the segments
         // 22.8 and 15.2 long from 12, and the track the remaining 38.
@@ -3845,7 +3854,7 @@ pub(crate) mod tests {
 
     #[test]
     fn an_icon_hands_the_shell_its_name_and_its_square_kept_as_given_and_hit_on_its_square() {
-        // Verifies: REN-node-content-and-outline-hits, API-bridge-gives-height-back
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-counts-index-builds
         // `b`, 100 wide at (300, 0), holds a title row and an icon named "bet" below it: its
         // square from (12, 28), the body's line of 16 on a side, in a column 76 wide.
         use graph_data::tests::{icon, load_into, named_content};
@@ -3918,7 +3927,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_metric_is_drawn_as_its_three_texts_and_its_arrow() {
-        // Verifies: REN-node-content-and-outline-hits, API-bridge-gives-height-back
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-counts-index-builds
         // `metric_engine`'s metric: its cell from (12, 28), 76 × 30, the node 68 high; the caption
         // on its line of 14; the value from (12, 42), two body glyphs of 6; the arrow 8 after it,
         // a square of 10 from (32, 45); the trend's text 4 after the arrow, from 46 to 88.
@@ -3952,7 +3961,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_metric_is_kept_as_given_and_hit_across_its_cell() {
-        // Verifies: REN-node-content-and-outline-hits, API-bridge-gives-height-back
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-counts-index-builds
         let engine = metric_engine();
         // Its content, built when asked, holds the metric as the host application gave it.
         let metric = ContentElement::Metric {
@@ -4095,7 +4104,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_texts_after_a_progress_bar_are_read_as_their_own() {
-        // Verifies: REN-node-content-and-outline-hits, API-bridge-gives-height-back
+        // Verifies: REN-node-content-and-outline-hits, API-bridge-counts-index-builds
         // A progress bar fills no text, so that the texts of the elements after it, in its node
         // and in the nodes after it, are their own: a load of a node of a bar between two texts,
         // then a node of a title.
@@ -4136,7 +4145,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_load_whose_texts_are_all_empty_and_a_node_of_no_rows_lay_out() {
-        // Verifies: API-bridge-gives-height-back
+        // Verifies: API-bridge-counts-index-builds
         // Every text empty: the column of texts crosses in no piece at all.
         use graph_data::tests::{content, load_into, text};
         let empty = || content(&[&[text(RoleCode::Title, "")]]);
@@ -4507,7 +4516,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_small_graph_queries_complete_and_a_million_curved_edges_whole_far_coarsened() {
-        // Verifies: API-bridge-gives-height-back
+        // Verifies: API-bridge-counts-index-builds
         let small = batch(&[("a", 0.0, 0.0), ("b", 300.0, 100.0)], &[("e", "a", "b")]);
         let rect = [-100.0, -100.0, 500.0, 300.0];
         let engine = detail_of(&small, rect, DetailLevel::Near, 1.0);

@@ -10,7 +10,7 @@ describe("work", () => {
     // A canvas that draws with Canvas 2D has no WebGL context to count the calls of.
     const comb = {} as Comb;
     const scene = { app: { renderer: { name: "canvas" } } } as unknown as Scene;
-    scenes.set(comb, { scene, hitAt: () => ({ kind: "none" }) });
+    scenes.set(comb, { scene, hitAt: () => ({ kind: "none" }), indexBuilds: () => 0 });
     expect(() => work(comb)).toThrow(UncountedRendererError);
     expect(() => work(comb)).toThrow(/canvas/);
   });
@@ -82,7 +82,7 @@ describe("the edge mesh's uploads, as the WebGL context sees them", () => {
       containerNodes: pool,
       containerParticles: pool,
     } as unknown as Scene;
-    scenes.set(comb, { scene, hitAt: () => ({ kind: "none" }) });
+    scenes.set(comb, { scene, hitAt: () => ({ kind: "none" }), indexBuilds: () => 0 });
     const indices = () => edges.geometry.indexBuffer.data as Uint32Array;
     return { comb, gl, edges, indices };
   }

@@ -491,3 +491,25 @@ test("a getter of updateNode's patch that removes the node refuses the patch as 
     told: ["nodesRemoved"],
   });
 });
+
+test("the page's indexBuilds counts the loaded graph's index builds, one more once its nodes pass twice its count", async ({
+  page,
+}) => {
+  // Verifies: API-bridge-counts-index-builds, ARCH-engine-edits-nested-graph
+  // The benchmark reads `window.indexBuilds` around a gesture. A load builds the index once; the
+  // rule builds it again once the nodes in use pass twice the count it was built for.
+  await open(page);
+  await loaded(page, { nodes: [node("a"), node("b", 300)], edges: [] });
+  const counts = await page.evaluate(
+    (added) => {
+      const read = [window.indexBuilds()];
+      for (const each of added) {
+        window.comb.addNode(each);
+        read.push(window.indexBuilds());
+      }
+      return read;
+    },
+    [node("c", 0, 200), node("d", 300, 200), node("e", 0, 400)],
+  );
+  expect(counts).toEqual([1, 1, 1, 2]);
+});

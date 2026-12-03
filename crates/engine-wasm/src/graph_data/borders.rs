@@ -143,7 +143,7 @@ mod tests {
 
     #[test]
     fn a_loaded_border_node_rides_its_node_at_its_offset_held_within_its_side() {
-        // Verifies: ARCH-border-nodes-and-companions, API-bridge-gives-height-back
+        // Verifies: ARCH-border-nodes-and-companions, API-bridge-counts-index-builds
         let graph = load(&[pin("p", "a", Side::Right, 1e9)]).unwrap();
         let place = graph.place_of(1).unwrap();
         let height = f64::from(graph.sizes()[1]);

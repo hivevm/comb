@@ -1,6 +1,6 @@
 //! The loaded graph as the engine keeps it: node positions and sizes per node slot, edges per edge
 //! slot, a rank per node slot that orders drawing and hitting, and a spatial index over both that
-//! loads, additions, and moves keep current (API-bridge-gives-height-back,
+//! loads, additions, and moves keep current (API-bridge-counts-index-builds,
 //! ARCH-engine-edits-nested-graph, REN-virtualized-nested-scene).
 //!
 //! A query answers which node slots, edge slots, and edge labels a rectangle meets, and writes
@@ -327,8 +327,8 @@ pub struct Graph {
     indexed_edges: u32,
     node_grid: Grid,
     edge_grid: Grid,
-    /// How often the index was built, for the tests that count rebuilds.
-    #[cfg(test)]
+    /// How often the index was built, by a load or by the rule that builds it again: what the tests
+    /// count rebuilds by, and what `index_builds` gives the benchmark.
     builds: u32,
     /// How often the rule that builds the index again was asked, for the tests that count it.
     #[cfg(test)]

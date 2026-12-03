@@ -33,6 +33,14 @@ impl Graph {
         }
     }
 
+    /// How often the index was built since the graph was made, the load's build included: the
+    /// benchmark counts the rebuilds an edit gesture costs by it (ARCH-engine-edits-nested-graph).
+    /// It wraps at `u32::MAX`, so a reader takes the difference of two reads with wrapping.
+    #[must_use]
+    pub fn index_builds(&self) -> u32 {
+        self.builds
+    }
+
     /// The side of a grid cell: about twice the mean node, and large enough that the grid has
     /// about one cell per node. It affects only how fast a query runs, not which slots it returns:
     /// the grid is exact for any cell side, as the query test against a brute-force scan holds.
@@ -58,10 +66,7 @@ impl Graph {
     /// each edge into the grid once it has placed them all (`placed`), and every edit after it
     /// places the edges it changes before it asks for one.
     pub(super) fn index(&mut self) {
-        #[cfg(test)]
-        {
-            self.builds += 1;
-        }
+        self.builds = self.builds.wrapping_add(1);
         self.indexed_nodes = self.nodes_in_use();
         self.indexed_edges = self.edges_in_use();
         let nodes: Vec<(u32, Rect)> = self

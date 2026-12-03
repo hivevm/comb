@@ -65,6 +65,13 @@ export function renderCount(comb: Comb): number {
   return sceneOf(comb).renders;
 }
 
+/** How often the engine of `comb` built its spatial index since its graph was made, the load's
+ *  build included, wrapping at 2^32: the benchmark reads it before and after a gesture to count
+ *  the rebuilds its edits cost (ARCH-engine-edits-nested-graph). */
+export function indexBuilds(comb: Comb): number {
+  return inspectedOf(comb).indexBuilds();
+}
+
 /** What the canvas of `comb` has done. The GPU numbers count from the first call of `work` for
  *  that canvas, since they are counted by wrapping its WebGL context then; the views count from
  *  its first render, since the pools count them. A test reads `work` twice and compares.
@@ -220,7 +227,7 @@ export function work(comb: Comb): Work {
 /** The screen point, relative to the canvas, of every vertex the edge mesh of `comb` draws, `x, y`
  *  each, as its shader computes it: in `f32`, from the positions PixiJS uploads and the two
  *  transforms it hands the shader as `f32` uniforms, the world's and the mesh's within the world
- *  (API-bridge-gives-height-back). The shader multiplies the projection into clip space
+ *  (API-bridge-counts-index-builds). The shader multiplies the projection into clip space
  *  first, a scale and a shift by the canvas's size, which rounds by about 2^-24 of the canvas's
  *  size more; it is left out, since that cannot move a vertex by a quarter pixel. WebGL only: the
  *  Canvas 2D fallback has no
@@ -325,7 +332,7 @@ export function sceneNumbers(): {
 }
 
 /** Whether the bridge runs in test mode, in which every view kept across an engine call reads
- *  empty (API-bridge-gives-height-back): what the browser tests assert before they trust that
+ *  empty (API-bridge-counts-index-builds): what the browser tests assert before they trust that
  *  a stale view fails. */
 export function testMode(): boolean {
   return TEST_MODE;
