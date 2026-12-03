@@ -488,6 +488,10 @@ export interface Bridge {
    *  for a height that is not a finite number above 0 and at most the world's limit, before
    *  anything changes. */
   giveHeight(slot: number, given: number | undefined): void;
+  /** How often the engine built its spatial index since the graph was loaded, the load's build
+   *  included, wrapping at 2^32: the benchmark counts the rebuilds of a gesture's edits by it
+   *  (ARCH-engine-edits-nested-graph). */
+  indexBuilds(): number;
   /** What a press at the world point `(x, y)` hits where a screen pixel is `pixel` world units,
    *  at `level`: at the near and the middle level a resize handle of the node in `selected`, the
    *  selected node, where it is resizable, within 6 screen pixels; else where `connectors` asks
@@ -969,6 +973,7 @@ function engineBridge(memory: WebAssembly.Memory): Bridge {
     resizeNode: (slot, handle, from, dx, dy) => engine.resizeNode(slot, handle, from, dx, dy),
     givenHeight: (slot) => engine.givenHeight(slot),
     giveHeight: (slot, given) => engine.giveHeight(slot, given),
+    indexBuilds: () => engine.indexBuilds(),
     hit: (x, y, pixel, level, connectors, selected) =>
       engine.hit(x, y, pixel, LEVELS[level], connectors, selected),
     drawnEdges() {

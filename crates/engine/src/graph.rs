@@ -327,8 +327,8 @@ pub struct Graph {
     indexed_edges: u32,
     node_grid: Grid,
     edge_grid: Grid,
-    /// How often the index was built, for the tests that count rebuilds.
-    #[cfg(test)]
+    /// How often the index was built, by a load or by the rule that builds it again: what the tests
+    /// count rebuilds by, and what `index_builds` gives the benchmark.
     builds: u32,
     /// How often the rule that builds the index again was asked, for the tests that count it.
     #[cfg(test)]

@@ -20,6 +20,7 @@ import {
   edgeVertices,
   gpuEdgeIndices,
   hitKind,
+  indexBuilds,
   inspect,
   isDrawn,
   renderCount,
@@ -96,6 +97,7 @@ declare global {
     /** What the canvas draws, from comb/testing, for the browser tests and the benchmark. */
     inspect: (other?: Comb) => SceneSnapshot;
     renderCount: () => number;
+    indexBuilds: () => number;
     viewport: () => SceneSnapshot["viewport"];
     showLayers: (layers: Parameters<typeof showLayers>[1]) => void;
     sceneNumbers: typeof sceneNumbers;
@@ -512,6 +514,7 @@ window.createComb = createComb;
 window.engineUrl = engineUrl;
 window.inspect = (other = comb) => inspect(other);
 window.renderCount = () => renderCount(comb);
+window.indexBuilds = () => indexBuilds(comb);
 window.viewport = () => viewport(comb);
 window.showLayers = (layers) => showLayers(comb, layers);
 window.sceneNumbers = sceneNumbers;

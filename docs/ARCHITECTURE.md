@@ -717,6 +717,8 @@ each example.
   and how often the layer drew them anew, the resize handles drawn (`handles`, `handleSquares`), and
   the size and detail of the edge mesh, which the host application is not told; `viewport` and
   `renderCount`, cheap enough for every frame, return its transform and how often it rendered;
+`indexBuilds` how often the engine built its spatial index since the load, by which the benchmark
+counts the rebuilds of its edit and drag gestures;
   `screenPoint` and `visibleRect` apply the scene's transform between world and screen; `hitKind`
   names what a press at a screen point hits, asking interaction's hit test from the viewport a press
   reads, which is the drawn one once `whenRendered` resolves, connectors only where the Comb lets

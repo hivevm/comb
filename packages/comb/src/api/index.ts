@@ -399,6 +399,6 @@ export async function createComb(host: HTMLElement, options: CombOptions): Promi
       scene.icons.destroy();
     },
   };
-  scenes.set(comb, { scene, hitAt: interaction.hitAt });
+  scenes.set(comb, { scene, hitAt: interaction.hitAt, indexBuilds: bridge.indexBuilds });
   return comb;
 }

@@ -60,7 +60,7 @@ mod tests {
 
     /// The public functions and constants of the modules of `SOURCES` that code under
     /// crates/engine-wasm/src calls or names, each with a file of the bridge crate that does.
-    const BRIDGE: [&str; 89] = [
+    const BRIDGE: [&str; 90] = [
         "Font::new",                // lib.rs
         "Fonts::of",                // lib.rs
         "Fonts::set",               // lib.rs
@@ -135,6 +135,7 @@ mod tests {
         "Graph::move_line",         // lib.rs
         "Graph::set_sizing",        // graph_data/load.rs
         "Graph::given_height",      // graph_data/update.rs
+        "Graph::index_builds",      // lib.rs
         "Graph::is_resizable",      // graph_data/update.rs
         "Graph::set_content",       // graph_data/load.rs
         "Graph::resize",            // lib.rs

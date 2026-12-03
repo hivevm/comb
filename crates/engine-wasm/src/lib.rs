@@ -1422,6 +1422,15 @@ impl Engine {
             .flatten()
     }
 
+    /// How often the engine built its spatial index since the graph was loaded, the load's build
+    /// included; it wraps at 2^32. The benchmark reads it before and after a gesture to count the
+    /// rebuilds the gesture's edits cost (ARCH-engine-edits-nested-graph).
+    #[wasm_bindgen(js_name = indexBuilds)]
+    pub fn index_builds(&self) -> u32 {
+        trap::spring();
+        self.graph.index_builds()
+    }
+
     /// Gives the node in `slot` the height `given`, or none, as the height its data gives, its box
     /// and whether it is resizable as they are: a resize released on the box it began at gives
     /// back the height `givenHeight` read at the press, so that it changes nothing the host
@@ -2731,10 +2740,10 @@ pub(crate) mod tests {
 
     #[test]
     fn the_adr_names_every_export_of_the_bridge_crate_and_no_other() {
-        // Verifies: API-bridge-gives-height-back
+        // Verifies: API-bridge-counts-index-builds
         // An export the ADR does not name departs from it unseen, as `kept` once did, and one the
         // ADR names that the crate does not export leaves the clause untrue.
-        let adr = include_str!("../../../docs/adr/API-bridge-gives-height-back.md");
+        let adr = include_str!("../../../docs/adr/API-bridge-counts-index-builds.md");
         let named = clause(adr, "- **Exports:**", "- **Origin:**");
         let codes = clause(adr, "- **Codes:**", "- **Errors:**");
         let Exported { calls, enums } = exports();

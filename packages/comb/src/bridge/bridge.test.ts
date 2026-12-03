@@ -226,6 +226,20 @@ describe("bridge", () => {
     expect([...bridge.positions()]).toEqual([7, 8]);
   });
 
+  test("the engine counts its index builds: one for a load, one more once the nodes double", () => {
+    // Verifies: API-bridge-counts-index-builds, ARCH-engine-edits-nested-graph
+    // The benchmark counts the rebuilds of a gesture by this count. A load builds the index once;
+    // the rule builds it again once the nodes in use pass twice the count it was built for.
+    bridge.loadGraph(graph([node("a", 0, 0)]));
+    expect(bridge.indexBuilds()).toBe(1);
+    bridge.addNode(added(node("b", 10, 0)));
+    expect(bridge.indexBuilds()).toBe(1);
+    bridge.addNode(added(node("c", 20, 0)));
+    expect(bridge.indexBuilds()).toBe(2);
+    bridge.loadGraph(graph([node("a", 0, 0)]));
+    expect(bridge.indexBuilds()).toBe(1);
+  });
+
   test("malformed graph data comes back as a typed error", () => {
     // Verifies: API-bridge-gives-height-back
     expect(() => bridge.loadGraph(graph([node("a", Number.NaN, 0)]))).toThrow();

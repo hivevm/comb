@@ -65,6 +65,13 @@ export function renderCount(comb: Comb): number {
   return sceneOf(comb).renders;
 }
 
+/** How often the engine of `comb` built its spatial index since its graph was loaded, the load's
+ *  build included, wrapping at 2^32: the benchmark reads it before and after a gesture to count
+ *  the rebuilds its edits cost (ARCH-engine-edits-nested-graph). */
+export function indexBuilds(comb: Comb): number {
+  return inspectedOf(comb).indexBuilds();
+}
+
 /** What the canvas of `comb` has done. The GPU numbers count from the first call of `work` for
  *  that canvas, since they are counted by wrapping its WebGL context then; the views count from
  *  its first render, since the pools count them. A test reads `work` twice and compares.
