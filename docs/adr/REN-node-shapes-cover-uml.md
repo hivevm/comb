@@ -64,8 +64,9 @@ solid, dashed, or not at all.
   - The bridge crate refuses a value outside the set as `invalidField`, naming the node, the
     field, and the set.
 - **Content and node shape:**
-  - The *content node shapes* are `rectangle`, `rounded-rectangle`, `ellipse`, and `diamond`.
-    Each lays its content out in its inner rectangle:
+  - The *content node shapes* are `rectangle`, `rounded-rectangle`, `ellipse`, `diamond`,
+    `pentagon`, `notched-rectangle`, `note`, and `frame`. Each lays its content out in its inner
+    rectangle:
     - `rectangle`: its corners rounded by 6 (`RECTANGLE_RADIUS` in `crates/engine/src/shape.rs`);
       the node less the padding of content (REN-node-content-and-outline-hits).
     - `rounded-rectangle`: the same, its corners rounded by 10. That radius lies within the
