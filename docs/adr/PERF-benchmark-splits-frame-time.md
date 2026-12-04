@@ -123,6 +123,11 @@ the example to sharpen the timer.
 A browser test under `examples/metric-tree/e2e/`, citing
 `Verifies: PERF-benchmark-splits-frame-time`, asserts that an instance times no span before
 `comb/testing` switches it on, and that after a drag with it on, the renders and the PixiJS draws
-counted are at least one each and each span's sum is finite and not negative. A test under
-`bench/`, citing it too, asserts that a run's record carries `split` for each gesture and
-`crossOriginIsolated`, and that `bench/compare.ts` judges a run alike with and without `split`.
+counted are at least one each and each span's sum is finite and not negative. Tests under `bench/`,
+citing it too, assert that a gesture's split is what the spans, renders, and draws summed between
+two reads, that the log's line gives each span's mean per frame, and that `bench/compare.ts` judges
+a run alike with and without `split`. The type checker refuses a gesture's measure in `bench/run.ts`
+without `split`.
+
+**Not mechanically decidable:** that the record names `crossOriginIsolated`; the run reads it from
+the page, which only a run of the benchmark shows.
