@@ -8,9 +8,10 @@ import { bridgeCalls, TEST_MODE, trapNextCall, type Hit, type Rect } from "./bri
 import { EdgesContainer } from "./render/edges";
 import { LABEL_REACH } from "./render/labels";
 import { CULLING_MARGIN, RESCALE, type SceneSnapshot } from "./render/scene";
+import type { Split } from "./render/spans";
 import { FAR_SCALE, NEAR_SCALE, toScreen, worldRect } from "./store/viewport";
 
-export type { SceneSnapshot };
+export type { SceneSnapshot, Split };
 
 function inspectedOf(comb: Comb) {
   const inspected = scenes.get(comb);
@@ -70,6 +71,20 @@ export function renderCount(comb: Comb): number {
  *  the rebuilds its edits cost (ARCH-engine-edits-nested-graph). */
 export function indexBuilds(comb: Comb): number {
   return inspectedOf(comb).indexBuilds();
+}
+
+/** Switches on the timing of the spans of every frame of `comb`, from now on and for good: the
+ *  engine's calls of a render, the sync of each layer, and PixiJS's draws, which `frameSplit`
+ *  reads (PERF-benchmark-splits-frame-time). */
+export function timeFrames(comb: Comb): void {
+  sceneOf(comb).spans.on = true;
+}
+
+/** The main-thread milliseconds of each span of the frames of `comb`, its renders, and PixiJS's
+ *  draws, summed since `timeFrames` switched the timing on; all 0 before. The benchmark reads it
+ *  before and after a gesture (PERF-benchmark-splits-frame-time). */
+export function frameSplit(comb: Comb): Split {
+  return sceneOf(comb).spans.read();
 }
 
 /** What the canvas of `comb` has done. The GPU numbers count from the first call of `work` for

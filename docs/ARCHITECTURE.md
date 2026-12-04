@@ -719,7 +719,12 @@ each example.
   the size and detail of the edge mesh, which the host application is not told; `viewport` and
   `renderCount`, cheap enough for every frame, return its transform and how often it rendered;
   `indexBuilds` returns how often the engine built its spatial index since its graph was made, by
-  which the benchmark counts the rebuilds of its edit and drag gestures;
+  which the benchmark counts the rebuilds of its edit and drag gestures; `timeFrames` switches on,
+  for one Comb, the timing of the spans of its frames (`render/spans.ts`), and `frameSplit` returns
+  their sums since, the main-thread milliseconds of the engine's calls of a render, of the moving
+  layer, of the sync of each layer, and of PixiJS's draws, with the renders and draws counted, by
+  which the benchmark splits each gesture's time
+  ([PERF-benchmark-splits-frame-time](adr/PERF-benchmark-splits-frame-time.md));
   `screenPoint` and `visibleRect` apply the scene's transform between world and screen; `hitKind`
   names what a press at a screen point hits, asking interaction's hit test from the viewport a press
   reads, which is the drawn one once `whenRendered` resolves, connectors only where the Comb lets

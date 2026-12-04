@@ -105,9 +105,16 @@ its self-test, as do the self-tests of the engine and the bundle checks.
   Stop Chrome and socat after the measurement: the port gives whoever reaches it the browser. After
   the load and the first frame, before the gestures, each run times a fixed reference workload in
   the same page (`bench/reference.ts`: a JavaScript loop, a WebAssembly loop, and a WebGL2 draw of a
-  fixed mesh), recorded as `reference` with its parts. The **Benchmark** workflow runs each graph
-  three times on a GitHub runner, weekly and on demand (*Actions* → *Benchmark* → *Run workflow*),
-  and fails when the median of a number exceeds the baseline of its graph on the runner's kind, the
+  fixed mesh), recorded as `reference` with its parts. Each gesture records as well, under
+  `split`, the main-thread milliseconds of each span of its frames summed over the gesture, the
+  engine's calls of a render, the moving layer, the nodes, particles, edges, labels, and overlay,
+  and PixiJS's draw, with the renders and draws counted; the log prints each span's mean per frame
+  beneath the gesture's p95, and the record names `crossOriginIsolated`, whether the timer ran at
+  5 µs or at 100 µs. No baseline judges the split
+  ([PERF-benchmark-splits-frame-time](docs/adr/PERF-benchmark-splits-frame-time.md)).
+  The **Benchmark** workflow runs each graph three times on a GitHub runner, weekly and on demand
+  (*Actions* → *Benchmark* → *Run workflow*), and fails when the median of a number exceeds the
+  baseline of its graph on the runner's kind, the
   CPU model the run records, under `bench/baselines/` by more than 25 %, naming it. The shaped graph
   gates the workflow only where its baseline exists on the runner's kind; where none does
   (`bench/compare.ts` exits 3 for a kind without a baseline of the runs' graph), the workflow

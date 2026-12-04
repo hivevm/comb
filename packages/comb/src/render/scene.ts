@@ -21,6 +21,10 @@
 // then sees only distances from the origin for the edges, the edge labels, and the node views,
 // however far from the world's origin the viewport lies; the particles, whose shader takes their
 // container's whole transform, keep the rounding they had.
+//
+// Each render times its spans once the testing entry asks (PERF-benchmark-splits-frame-time): the
+// engine's calls it makes once, the moving layer, and the sync of each layer, a call into the
+// engine made per slot counted to the layer that makes it; `spans.ts` times PixiJS's draws.
 import { Application, BitmapText, Container } from "pixi.js";
 import type { Bridge, Detail, Level, NodeContent, NodeShape, Outline, Rect } from "../bridge";
 import type { GraphView } from "../store";
@@ -47,6 +51,7 @@ import {
 import { NodeParticles } from "./particles";
 import { ResizeHandles, type DrawnHandle } from "./handles";
 import { MovingLayer, type KeptQuery } from "./moving";
+import { Spans } from "./spans";
 import { levelAt, toScreen, worldRect } from "../store/viewport";
 
 /** The level of detail the scene draws at (REN-virtualized-nested-scene); the engine strokes edges
@@ -216,9 +221,13 @@ export class Scene {
   private origin = { x: 0, y: 0 };
   /** The bridge of the last render, for inspection. */
   private source: { bridge: Bridge } | null = null;
+  /** The main-thread time of each span of a frame, once the testing entry times it
+   *  (PERF-benchmark-splits-frame-time). */
+  readonly spans = new Spans();
 
   constructor(readonly app: Application) {
     const canvas = app.renderer.name === "canvas";
+    this.spans.watch(app.renderer);
     this.edges = canvas ? new EdgeFill() : new EdgesContainer();
     const { edges, particles, nodes, labels, containerParticles, containerNodes } = this;
     this.moving = new MovingLayer(canvas, {
@@ -268,23 +277,35 @@ export class Scene {
     bridge: Bridge,
     pointer: { readonly x: number; readonly y: number },
   ): void {
+    const { spans } = this;
+    let from = spans.start();
     this.moving.read(state, this.drawn);
+    spans.stop("moving", from);
     if (!this.covers(state)) this.query(state, bridge);
     const { drawn, queries, origin } = this;
+    from = spans.start();
     this.moving.draw(state, bridge, { drawn, queries, origin });
+    spans.stop("moving", from);
     // Both views of one call, since a call into the engine may detach the views of the last.
+    from = spans.start();
     const { positions, sizes } = bridge.nodeBuffers();
+    spans.stop("engine", from);
+    from = spans.start();
     this.connectors.sync(state, positions, sizes, this.origin, this.level === "far");
     this.connection.sync(state, positions, sizes, pointer);
     this.handles.sync(state, positions, sizes);
+    spans.stop("overlay", from);
     // Last, once no view of the engine's buffers is read any more: the names of the regions
     // drawn, as the engine cuts them to their bands (ARCH-regions-are-container-slots).
+    from = spans.start();
     this.containerNodes.nameBands();
     // And the node shapes of the views drawn anew, from the parts the engine hands over
     // (API-bridge-counts-index-builds).
     const shapeOf = (slot: number) => bridge.shapeOf(slot);
     this.containerNodes.drawShapes(shapeOf);
     this.nodes.drawShapes(shapeOf);
+    spans.stop("nodes", from);
+    spans.rendered();
     // In f64 here, so that the world's transform on the GPU holds no far coordinate.
     const at = toScreen(state.viewport, this.origin.x, this.origin.y);
     this.world.position.set(at.x, at.y);
@@ -332,11 +353,14 @@ export class Scene {
     // goes through `clampScale`.
     // A region, a container, draws its name as the engine cuts it
     // (ARCH-regions-are-container-slots); asked before the query, whose views a call detaches.
+    const { spans } = this;
+    let from = spans.start();
     this.containerNodes.bands ??= {
       name: (name, length) => bridge.bandName(name, length),
       thickness: bridge.bandThickness(),
     };
     const visible = bridge.query(rect, level, 1 / scale, this.labels.reach);
+    spans.stop("engine", from);
     const { origin } = visible;
     this.origin = origin;
     this.containers.position.set(-origin.x, -origin.y);
@@ -346,14 +370,22 @@ export class Scene {
     const { positions, sizes, content, containers } = visible;
     const { icons } = this;
     // The containers' content lies before the other nodes' (ARCH-engine-edits-nested-graph).
+    from = spans.start();
     this.containerNodes.sync(state, far ? NONE : containers, positions, sizes, content, icons);
-    this.containerParticles.sync(state, far ? containers : NONE, positions, sizes);
     const first = far ? 0 : containers.length;
     this.nodes.sync(state, far ? NONE : visible.nodes, positions, sizes, content, icons, first);
+    spans.stop("nodes", from);
+    from = spans.start();
+    this.containerParticles.sync(state, far ? containers : NONE, positions, sizes);
     this.particles.sync(state, far ? visible.nodes : NONE, positions, sizes);
+    spans.stop("particles", from);
+    from = spans.start();
     this.edges.sync(visible);
+    spans.stop("edges", from);
     this.detail = visible.detail;
+    from = spans.start();
     this.labels.sync(state, visible, level === "near", bridge);
+    spans.stop("labels", from);
     this.level = level;
     this.queries += 1;
     this.source = { bridge };
