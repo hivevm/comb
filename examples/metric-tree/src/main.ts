@@ -18,6 +18,7 @@ import {
   bridgeCalls,
   edgeIndices,
   edgeVertices,
+  frameSplit,
   gpuEdgeIndices,
   hitKind,
   indexBuilds,
@@ -28,6 +29,7 @@ import {
   screenPoint,
   showLayers,
   testMode,
+  timeFrames,
   trapNextCall,
   viewport,
   visibleRect,
@@ -98,6 +100,10 @@ declare global {
     inspect: (other?: Comb) => SceneSnapshot;
     renderCount: () => number;
     indexBuilds: () => number;
+    /** Switches on the timing of the spans of the example's frames, and reads their sums
+     *  (PERF-benchmark-splits-frame-time). */
+    timeFrames: () => void;
+    frameSplit: () => ReturnType<typeof frameSplit>;
     viewport: () => SceneSnapshot["viewport"];
     showLayers: (layers: Parameters<typeof showLayers>[1]) => void;
     sceneNumbers: typeof sceneNumbers;
@@ -515,6 +521,8 @@ window.engineUrl = engineUrl;
 window.inspect = (other = comb) => inspect(other);
 window.renderCount = () => renderCount(comb);
 window.indexBuilds = () => indexBuilds(comb);
+window.timeFrames = () => timeFrames(comb);
+window.frameSplit = () => frameSplit(comb);
 window.viewport = () => viewport(comb);
 window.showLayers = (layers) => showLayers(comb, layers);
 window.sceneNumbers = sceneNumbers;

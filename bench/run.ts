@@ -20,8 +20,10 @@
 // or the shaped graph, the metric tree's nodes and edges in the same columns and order in the node
 // shapes in turn, its rows spaced so that no two nodes overlap, docked on the outline, with a loop
 // on one node in a hundred, which the example loads with `?graph=shaped`; it records the graph's
-// name and checks that the example loaded it. The numbers go to bench-results/latest.json and are
-// printed beside the targets.
+// name and checks that the example loaded it. Each gesture records too how its main-thread time
+// divides among the engine, the layers, and PixiJS's draw (PERF-benchmark-splits-frame-time), which
+// no baseline judges. The numbers go to bench-results/latest.json and are printed beside the
+// targets.
 //
 //   bun run bench                   headless Chromium, software WebGL
 //   BENCH_HEADED=1 bun run bench    a visible window, which uses the machine's GPU
@@ -44,6 +46,7 @@ import { contentOf, gestures, type LEVELS, type Run } from "./compare";
 import { browserFor, cpuThrottleFor, type Graph, graphFor, graphQuery } from "./options";
 import { gesturesAtFitted, type View } from "./fitted";
 import { PARTS, referenceWorkload } from "./reference";
+import { type Split, splitLine, splitSince } from "./split";
 
 const PORT = 4173;
 const COPIES = Number(process.env.BENCH_COPIES ?? 3334);
@@ -83,6 +86,9 @@ interface Measure {
   /** How often the engine built its spatial index during the timed frames, where the gesture
    *  edits the graph: the edit and the drags (ARCH-engine-edits-nested-graph). */
   indexBuilds?: number;
+  /** The main-thread time of each span of the gesture's frames, its renders, and PixiJS's draws,
+   *  reported and never judged (PERF-benchmark-splits-frame-time). */
+  split: Split;
 }
 
 /** The engine's count of index builds in the page, read before and after a gesture. */
@@ -104,7 +110,7 @@ function percentile(sorted: number[], p: number): number {
  *  counts. */
 async function frameTimes(page: Page, act: () => Promise<number>): Promise<Measure> {
   await page.evaluate(() => window.comb.whenRendered());
-  await page.evaluate(() => {
+  const before = await page.evaluate(() => {
     const w = window as unknown as { samples: [number, boolean][]; recording: boolean };
     w.samples = [];
     w.recording = true;
@@ -118,12 +124,13 @@ async function frameTimes(page: Page, act: () => Promise<number>): Promise<Measu
       if (w.recording) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
+    return window.frameSplit();
   });
   const sent = await act();
-  const samples = await page.evaluate(() => {
+  const { samples, after } = await page.evaluate(() => {
     const w = window as unknown as { samples: [number, boolean][]; recording: boolean };
     w.recording = false;
-    return w.samples.slice(1);
+    return { samples: w.samples.slice(1), after: window.frameSplit() };
   });
   const sorted = samples
     .filter(([, rendered]) => rendered)
@@ -136,6 +143,7 @@ async function frameTimes(page: Page, act: () => Promise<number>): Promise<Measu
     p50: percentile(sorted, 0.5),
     p95: percentile(sorted, 0.95),
     max: sorted.at(-1) ?? NaN,
+    split: splitSince(before, after),
   };
 }
 
@@ -543,6 +551,12 @@ async function measure(page: Page) {
   });
 
   const reference = await referenceWorkload(page);
+  // From here on every frame times its spans; the record names the timer's resolution, 5 µs on a
+  // cross-origin isolated page and 100 µs otherwise (PERF-benchmark-splits-frame-time).
+  const isolated = await page.evaluate(() => {
+    window.timeFrames();
+    return crossOriginIsolated;
+  });
   const each = PARTS.filter(([, key]) => key !== "ms")
     .map(([name, key]) => `${name} ${reference[key].toFixed(1)}`)
     .join(", ");
@@ -561,6 +575,7 @@ async function measure(page: Page) {
     // of the far level, or another, for a graph small enough.
     fitted: { scale: fitted.scale, level: fittedIsFar ? "far" : "nearer than far" },
     reference,
+    crossOriginIsolated: isolated,
     node: atFitted.node.id,
     drag: atFitted.drag,
     pan: atFitted.pan,
@@ -609,7 +624,11 @@ function report(result: Awaited<ReturnType<typeof measure>>): void {
     console.log(
       `${name.padEnd(26)} ${value.toFixed(1).padStart(9)}  target ${target}  ${verdict(value, target)}${note}`,
     );
+    if (m) console.log(`${"".padEnd(26)} ${splitLine(m.split)}`);
   }
+  console.log(
+    `spans timed at ${result.crossOriginIsolated ? "5" : "100"} µs, reported and not judged`,
+  );
 }
 
 async function serving(): Promise<boolean> {
