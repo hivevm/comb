@@ -98,7 +98,9 @@ its self-test, as do the self-tests of the engine and the bundle checks.
   `socat TCP-LISTEN:9223,bind=172.17.0.1,fork TCP:127.0.0.1:9222`. Then, in the container,
   `BENCH_CDP=http://host.docker.internal:9223 bun run bench` attaches to that Chrome, which loads
   the example from the port VS Code forwards, 4173; the record says `attached` and names the
-  browser. `BENCH_CPU_THROTTLE=2` slows the measured page's CPU by that factor, where the machine's
+  browser. The run looks the name up and attaches by its address, since Chrome refuses a request
+  to its debugging port whose Host header is a name other than `localhost`.
+  `BENCH_CPU_THROTTLE=2` slows the measured page's CPU by that factor, where the machine's
   processor outruns the reference's
   ([PERF-benchmark-slows-page-cpu](docs/adr/PERF-benchmark-slows-page-cpu.md)); the record names
   `cpuThrottle`, and a run is compared only with baselines of the same factor and kind of browser.

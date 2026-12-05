@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import {
+  addressed,
   browserFor,
   cpuThrottleFor,
   graphFor,
@@ -25,6 +26,26 @@ test("without BENCH_CDP the run launches Chromium, and with it attaches to the a
     kind: "attach",
     endpoint: "http://host.docker.internal:9223",
   });
+});
+
+test("the address attached to names the host by its IP address, which Chrome's debugging port requires", async () => {
+  // Verifies: PERF-benchmark-drives-host-chrome
+  const asked: string[] = [];
+  const lookup = async (host: string) => {
+    asked.push(host);
+    return host === "v6.example"
+      ? { address: "fd00::1", family: 6 }
+      : { address: "172.17.0.1", family: 4 };
+  };
+  expect(await addressed("http://host.docker.internal:9223", lookup)).toBe(
+    "http://172.17.0.1:9223",
+  );
+  expect(await addressed("http://v6.example:9223", lookup)).toBe("http://[fd00::1]:9223");
+  expect(asked).toEqual(["host.docker.internal", "v6.example"]);
+  // An address, and localhost, which Chrome takes as it is, are not looked up.
+  for (const as of ["http://172.17.0.1:9223", "http://[::1]:9223", "http://localhost:9222"])
+    expect(await addressed(as, lookup)).toBe(as);
+  expect(asked).toHaveLength(2);
 });
 
 test("BENCH_CDP that is not the http address of a host and port is refused", () => {
