@@ -101,8 +101,9 @@ export interface Run {
   cpuThrottle?: number;
   /** The reference workload of the run, in milliseconds; absent in a run recorded without it. */
   reference?: Reference;
-  /** The content is absent in a run recorded before it was named. */
-  load: { nodes: number; firstFrameMs: number; content?: Content };
+  /** The content is absent in a run recorded before it was named; the time from the call of
+   *  `createComb` in a run recorded before it was timed (PERF-benchmark-times-comb-creation). */
+  load: { nodes: number; firstFrameMs: number; fromCreateMs?: number; content?: Content };
   drag: Gesture;
   pan: Gesture;
   zoom: Gesture;
@@ -142,6 +143,11 @@ export function gestures<G extends Gesture>(run: {
 function numbers(run: Run): Record<string, number> {
   return Object.fromEntries([
     ["first frame (ms)", run.load.firstFrameMs],
+    // Judged against the baseline alone, never against Q-2's 1 s
+    // (PERF-benchmark-times-comb-creation); a baseline without it reports it unjudged.
+    ...(run.load.fromCreateMs === undefined
+      ? []
+      : [["from createComb (ms)", run.load.fromCreateMs]]),
     ...gestures(run).map(([name, gesture]) => [`${name} p95 (ms)`, gesture.p95]),
   ]);
 }
@@ -301,6 +307,9 @@ export function median(runs: Run[]): Run | string {
     load: {
       nodes: first.load.nodes,
       firstFrameMs: of((run) => run.load.firstFrameMs),
+      ...(runs.every((run) => run.load.fromCreateMs !== undefined) && {
+        fromCreateMs: of((run) => run.load.fromCreateMs!),
+      }),
       ...(first.load.content && { content: first.load.content }),
     },
     drag: gesture((run) => run.drag),

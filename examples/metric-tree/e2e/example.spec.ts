@@ -128,6 +128,19 @@ test("the copies query parameter sets the size without the control", async ({ pa
   expect((await page.evaluate(() => window.loadReport)).nodes).toBe(150);
 });
 
+test("the first load reports the time from createComb, and a later load none", async ({ page }) => {
+  // Verifies: PERF-benchmark-times-comb-creation
+  await open(page, "?copies=10");
+  const first = await page.evaluate(() => window.loadReport);
+  // The creation of Comb comes before the load, so the span holds the first frame and more.
+  expect(first.fromCreateMs).toBeGreaterThan(first.firstFrameMs);
+  await page.locator("#copies").selectOption("1");
+  await expect(page.locator("#count")).toHaveText("15 nodes, 15 edges");
+  const later = await page.evaluate(() => window.loadReport);
+  expect(later.firstFrameMs).toBeGreaterThan(0);
+  expect(later.fromCreateMs).toBeUndefined();
+});
+
 test("picking the largest copies option shows at least 50,000 nodes and edges", async ({
   page,
 }) => {

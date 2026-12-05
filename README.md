@@ -73,16 +73,18 @@ its self-test, as do the self-tests of the engine and the bundle checks.
   same way (G-12)
 - **Benchmark:** `bun run bench` — the example at 50,010 nodes and edges, each node with the content
   of its type, in Chromium: time to the first frame and p95 frame times of drag, pan, zoom, and
-  edits against Q-1 and Q-2, at the fitted view the example opens with and at each level of detail
-  (`drag near` … `edit middle`), written with the content loaded, nodes by type and elements by
-  kind, to `bench-results/latest.json`. The edits at the fitted view begin at its scale and position
-  wherever the zoom before them stopped, and `edit.scale` records the scale they ran at. At 50,010
-  nodes the fitted view draws the far level, so `drag`, `pan`, and `edit` are far's and far adds
-  only `zoom far`; `fitted` in the result names the level the fitted view draws, and a smaller graph
-  whose fitted view is nearer times all four gestures at far as well. A gesture the kind's baseline
-  lacks is reported as new and not judged. `BENCH_HEADED=1` opens a window that uses the machine's
-  GPU, which is how the numbers on the reference machine are taken; `BENCH_COPIES` sets another
-  size. `BENCH_GRAPH=shaped` measures the shaped graph instead of the metric tree
+  edits against Q-1 and Q-2, and the time from `createComb` to that first frame against the kind's
+  baseline alone (PERF-benchmark-times-comb-creation), at the fitted view the example opens with and
+  at each level of detail (`drag near` … `edit middle`), written with the content loaded, nodes by
+  type and elements by kind, to `bench-results/latest.json`. The edits at the fitted view begin at
+  its scale and position wherever the zoom before them stopped, and `edit.scale` records the scale
+  they ran at. At 50,010 nodes the fitted view draws the far level, so `drag`, `pan`, and `edit` are
+  far's and far adds only `zoom far`; `fitted` in the result names the level the fitted view draws,
+  and a smaller graph whose fitted view is nearer times all four gestures at far as well. A gesture
+  the kind's baseline lacks is reported as new and not judged. `BENCH_HEADED=1` opens a window that
+  uses the machine's GPU, which is how the numbers on the reference machine are taken;
+  `BENCH_COPIES` sets another size. `BENCH_GRAPH=shaped` measures the shaped graph instead of the
+  metric tree
   ([PERF-benchmark-measures-named-graph](docs/adr/PERF-benchmark-measures-named-graph.md)): the same
   nodes and edges in the same columns and order, the nodes in the node shapes in turn, a filled one
   without content and a circle 64 wide, each centred on its row and column, the rows spaced for the
@@ -98,43 +100,41 @@ its self-test, as do the self-tests of the engine and the bundle checks.
   `socat TCP-LISTEN:9223,bind=172.17.0.1,fork TCP:127.0.0.1:9222`. Then, in the container,
   `BENCH_CDP=http://host.docker.internal:9223 bun run bench` attaches to that Chrome, which loads
   the example from the port VS Code forwards, 4173; the record says `attached` and names the
-  browser. The run looks the name up and attaches by its address, since Chrome refuses a request
-  to its debugging port whose Host header is a name other than `localhost`.
-  `BENCH_CPU_THROTTLE=2` slows the measured page's CPU by that factor, where the machine's
-  processor outruns the reference's
-  ([PERF-benchmark-slows-page-cpu](docs/adr/PERF-benchmark-slows-page-cpu.md)); the record names
-  `cpuThrottle`, and a run is compared only with baselines of the same factor and kind of browser.
-  Stop Chrome and socat after the measurement: the port gives whoever reaches it the browser. After
-  the load and the first frame, before the gestures, each run times a fixed reference workload in
-  the same page (`bench/reference.ts`: a JavaScript loop, a WebAssembly loop, and a WebGL2 draw of a
-  fixed mesh), recorded as `reference` with its parts. Each gesture records as well, under
-  `split`, the main-thread milliseconds of each span of its frames summed over the gesture, the
-  engine's calls of a render, the moving layer, the nodes, particles, edges, labels, and overlay,
-  and PixiJS's draw, with the renders and draws counted; the log prints each span's mean per frame
-  beneath the gesture's p95, and the record names `crossOriginIsolated`, whether the timer ran at
-  5 µs or at 100 µs. No baseline judges the split
-  ([PERF-benchmark-splits-frame-time](docs/adr/PERF-benchmark-splits-frame-time.md)).
-  The **Benchmark** workflow runs each graph three times on a GitHub runner, weekly and on demand
+  browser. The run looks the name up and attaches by its address, since Chrome refuses a request to
+  its debugging port whose Host header is a name other than `localhost`. `BENCH_CPU_THROTTLE=2`
+  slows the measured page's CPU by that factor, where the machine's processor outruns the
+  reference's ([PERF-benchmark-slows-page-cpu](docs/adr/PERF-benchmark-slows-page-cpu.md)); the
+  record names `cpuThrottle`, and a run is compared only with baselines of the same factor and kind
+  of browser. Stop Chrome and socat after the measurement: the port gives whoever reaches it the
+  browser. After the load and the first frame, before the gestures, each run times a fixed reference
+  workload in the same page (`bench/reference.ts`: a JavaScript loop, a WebAssembly loop, and a
+  WebGL2 draw of a fixed mesh), recorded as `reference` with its parts. Each gesture records as
+  well, under `split`, the main-thread milliseconds of each span of its frames summed over the
+  gesture, the engine's calls of a render, the moving layer, the nodes, particles, edges, labels,
+  and overlay, and PixiJS's draw, with the renders and draws counted; the log prints each span's
+  mean per frame beneath the gesture's p95, and the record names `crossOriginIsolated`, whether the
+  timer ran at 5 µs or at 100 µs. No baseline judges the split
+  ([PERF-benchmark-splits-frame-time](docs/adr/PERF-benchmark-splits-frame-time.md)). The
+  **Benchmark** workflow runs each graph three times on a GitHub runner, weekly and on demand
   (*Actions* → *Benchmark* → *Run workflow*), and fails when the median of a number exceeds the
-  baseline of its graph on the runner's kind, the
-  CPU model the run records, under `bench/baselines/` by more than 25 %, naming it. The shaped graph
-  gates the workflow only where its baseline exists on the runner's kind; where none does
-  (`bench/compare.ts` exits 3 for a kind without a baseline of the runs' graph), the workflow
-  reports its median, `median.shaped.json`, and the file its baseline would be saved as, and fails
-  on the metric tree alone. The reference is a gate within a kind: when a part of it differs from
-  the kind's baseline by more than 25 %, either way, the runner is not comparable and the comparison
-  is refused, naming the parts; every part's ratio to the baseline is in the log. The runs and their
-  median are uploaded as the artefact `bench-results`
-  (`bun bench/compare.ts bench/baselines <run>...` compares locally; a run in the Dev Container is
-  refused, since its CPU model has no baseline, unless a baseline recorded on the same CPU model is
-  passed). The maintainer records a kind's baseline: take `median.json`, or `median.shaped.json` for
-  the shaped graph, from the artefact of a workflow run on `main` on that kind, save it under the
-  file name the refusal prints, and open a pull request that says why. Against a baseline without a
-  reference, the comparison says that the runner gate is not checked and judges the numbers alone. A
-  runner's numbers are compared only with a runner's of its kind: runs on a kind without a baseline
-  of their graph or naming no CPU model, runs of another graph, size, mode, or GPU than the
-  baseline's, runs of different graphs together, runs that name no GPU, and runs without a reference
-  against a baseline with one are refused.
+  baseline of its graph on the runner's kind, the CPU model the run records, under
+  `bench/baselines/` by more than 25 %, naming it. The shaped graph gates the workflow only where
+  its baseline exists on the runner's kind; where none does (`bench/compare.ts` exits 3 for a kind
+  without a baseline of the runs' graph), the workflow reports its median, `median.shaped.json`, and
+  the file its baseline would be saved as, and fails on the metric tree alone. The reference is a
+  gate within a kind: when a part of it differs from the kind's baseline by more than 25 %, either
+  way, the runner is not comparable and the comparison is refused, naming the parts; every part's
+  ratio to the baseline is in the log. The runs and their median are uploaded as the artefact
+  `bench-results` (`bun bench/compare.ts bench/baselines <run>...` compares locally; a run in the
+  Dev Container is refused, since its CPU model has no baseline, unless a baseline recorded on the
+  same CPU model is passed). The maintainer records a kind's baseline: take `median.json`, or
+  `median.shaped.json` for the shaped graph, from the artefact of a workflow run on `main` on that
+  kind, save it under the file name the refusal prints, and open a pull request that says why.
+  Against a baseline without a reference, the comparison says that the runner gate is not checked
+  and judges the numbers alone. A runner's numbers are compared only with a runner's of its kind:
+  runs on a kind without a baseline of their graph or naming no CPU model, runs of another graph,
+  size, mode, or GPU than the baseline's, runs of different graphs together, runs that name no GPU,
+  and runs without a reference against a baseline with one are refused.
 - **Mutation testing:** `cargo mutants -p comb-engine --no-shuffle --timeout 30` mutates
   `crates/engine` and runs its tests against each mutant, in about half an hour, writing
   `mutants.out/`; it needs cargo-mutants 27.1.0

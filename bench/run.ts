@@ -548,6 +548,8 @@ async function measure(page: Page) {
   console.log(
     `Loaded the ${load.graph} graph's ${load.nodes} nodes in ${load.firstFrameMs.toFixed(1)} ms to the first frame.`,
   );
+  if (load.fromCreateMs === undefined)
+    throw new Error("the example reported no time from createComb; no number holds");
   const renderer = await page.evaluate(() => window.inspect().renderer);
   if (renderer !== "webgl")
     throw new Error(`Comb draws with ${renderer}, not WebGL; no number holds`);
@@ -599,8 +601,14 @@ function verdict(value: number, target: number): string {
 }
 
 function report(result: Awaited<ReturnType<typeof measure>>): void {
-  const rows: [string, number, number, Measure | null][] = [
+  // The time from `createComb` has no target: only a baseline judges it
+  // (PERF-benchmark-times-comb-creation).
+  const fromCreate = result.load.fromCreateMs;
+  const rows: [string, number, number | null, Measure | null][] = [
     ["first frame (ms)", result.load.firstFrameMs, TARGET_FIRST_FRAME_MS, null],
+    ...(fromCreate === undefined
+      ? []
+      : [["from createComb (ms)", fromCreate, null, null] as [string, number, null, null]]),
     ...gestures(result).map(
       ([name, gesture]) =>
         [`${name} p95 (ms)`, gesture.p95, TARGET_FRAME_MS, gesture] as [
@@ -628,9 +636,8 @@ function report(result: Awaited<ReturnType<typeof measure>>): void {
     const note = m?.truncated
       ? `  (truncated: ${m.steps} of ${STEPS} steps, ${m.frames} frames)`
       : "";
-    console.log(
-      `${name.padEnd(26)} ${value.toFixed(1).padStart(9)}  target ${target}  ${verdict(value, target)}${note}`,
-    );
+    const judged = target === null ? "no target" : `target ${target}  ${verdict(value, target)}`;
+    console.log(`${name.padEnd(26)} ${value.toFixed(1).padStart(9)}  ${judged}${note}`);
     if (m) console.log(`${"".padEnd(26)} ${splitLine(m.split)}`);
   }
   console.log(
