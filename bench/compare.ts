@@ -143,8 +143,8 @@ export function gestures<G extends Gesture>(run: {
 function numbers(run: Run): Record<string, number> {
   return Object.fromEntries([
     ["first frame (ms)", run.load.firstFrameMs],
-    // Judged against the baseline alone, never against Q-2's 1 s
-    // (PERF-benchmark-times-comb-creation); a baseline without it reports it unjudged.
+    // A baseline taken before it was timed reports it unjudged
+    // (PERF-benchmark-times-comb-creation).
     ...(run.load.fromCreateMs === undefined
       ? []
       : [["from createComb (ms)", run.load.fromCreateMs]]),

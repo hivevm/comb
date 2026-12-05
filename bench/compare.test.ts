@@ -885,9 +885,9 @@ describe("the time from createComb", () => {
     });
   });
 
-  test("it is judged against its baseline alone, never against Q-2's 1 s", () => {
+  test("it is judged by the margin of its baseline alone, whatever its size", () => {
     // Verifies: PERF-benchmark-times-comb-creation
-    // 5 s, five times Q-2's target, within the margin of a baseline of 4.5 s.
+    // 5 s, five times Q-2's target for the first frame, within the margin of a baseline of 4.5 s.
     const verdict = compare(created(run(200, 100), 5000), created(run(200, 100), 4500));
     expect(verdict).toMatchObject({ kind: "compared", regressions: [] });
   });
