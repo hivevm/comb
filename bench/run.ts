@@ -182,20 +182,34 @@ async function zoom(page: Page, at: Point, scales: number[], wheel = WHEEL): Pro
   });
 }
 
-/** The drawn node whose centre lies nearest the canvas centre, with that centre on screen. */
+/** The drawn node whose centre lies nearest the canvas centre, with that centre on screen, among
+ *  those whose centre no other drawn node covers. An earlier drag may leave two nodes overlapping,
+ *  and a press there grabs the one on top (REN-node-content-and-outline-hits), which may be
+ *  another. */
 async function nodeNearCentre(page: Page): Promise<{ id: string; at: Point }> {
   return page.evaluate(() => {
     const snapshot = window.inspect();
     const rect = document.querySelector("#canvas canvas")!.getBoundingClientRect();
     const centre = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    const covered = (id: string, x: number, y: number) =>
+      snapshot.nodes.some(
+        (other) =>
+          other.id !== id &&
+          x >= other.x &&
+          x <= other.x + other.width &&
+          y >= other.y &&
+          y <= other.y + other.height,
+      );
     let best: { id: string; at: { x: number; y: number }; d: number } | null = null;
     for (const node of snapshot.nodes) {
-      const local = window.screenPoint(node.x + node.width / 2, node.y + node.height / 2);
+      const [x, y] = [node.x + node.width / 2, node.y + node.height / 2];
+      if (covered(node.id, x, y)) continue;
+      const local = window.screenPoint(x, y);
       const at = { x: rect.left + local.x, y: rect.top + local.y };
       const d = Math.hypot(at.x - centre.x, at.y - centre.y);
       if (!best || d < best.d) best = { id: node.id, at, d };
     }
-    if (!best) throw new Error("no node is drawn");
+    if (!best) throw new Error("no drawn node is uncovered at its centre");
     const { at } = best;
     if (at.x < rect.left || at.x > rect.right || at.y < rect.top || at.y > rect.bottom) {
       throw new Error(`node ${best.id} is not on screen`);
