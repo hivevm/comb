@@ -21,6 +21,7 @@ import {
   frameSplit,
   gpuEdgeIndices,
   hitKind,
+  hitNode,
   indexBuilds,
   inspect,
   isDrawn,
@@ -112,6 +113,7 @@ declare global {
     bridgeCalls: typeof bridgeCalls;
     screenPoint: (x: number, y: number) => ReturnType<typeof screenPoint>;
     hitKind: (x: number, y: number) => ReturnType<typeof hitKind>;
+    hitNode: (x: number, y: number) => ReturnType<typeof hitNode>;
     isDrawn: (what: Parameters<typeof isDrawn>[1]) => boolean;
     visibleRect: (margin?: number) => ReturnType<typeof visibleRect>;
     work: () => ReturnType<typeof work>;
@@ -531,6 +533,7 @@ window.trapNextCall = trapNextCall;
 window.bridgeCalls = bridgeCalls;
 window.screenPoint = (x, y) => screenPoint(comb, x, y);
 window.hitKind = (x, y) => hitKind(comb, x, y);
+window.hitNode = (x, y) => hitNode(comb, x, y);
 window.isDrawn = (what) => isDrawn(comb, what);
 window.visibleRect = (margin) => visibleRect(comb, margin);
 window.work = () => work(comb);

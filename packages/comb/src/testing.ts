@@ -55,6 +55,15 @@ export function hitKind(comb: Comb, x: number, y: number): Hit["kind"] {
   return inspectedOf(comb).hitAt(x, y).kind;
 }
 
+/** The identifier of the node a press at the screen point `(x, y)`, relative to the canvas of
+ *  `comb`, grabs now, the one on top there, as `hitKind` asks the hit test; none where the press
+ *  hits no node. */
+export function hitNode(comb: Comb, x: number, y: number): string | undefined {
+  const inspected = inspectedOf(comb);
+  const hit = inspected.hitAt(x, y);
+  return hit.kind === "node" ? inspected.nodeId(hit.slot) : undefined;
+}
+
 /** The world rectangle the canvas of `comb` shows, grown by `margin` screen pixels. */
 export function visibleRect(comb: Comb, margin = 0): Rect {
   const { screen } = sceneOf(comb).app;
