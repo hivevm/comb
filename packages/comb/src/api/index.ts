@@ -330,9 +330,9 @@ async function applicationOf(host: HTMLElement, options: CombOptions): Promise<A
 /** The engine of `options`, with its limits and the fonts set, and the PixiJS application of
  *  `host`. The application is started first, so that PixiJS fetches the parts of its renderer
  *  while the engine is fetched and compiled, rather than after it. An error of the engine is
- *  thrown before one of the renderer, as when the two ran one after the other, and the
- *  application it leaves is destroyed. Neither touches `host` until the caller appends the canvas.
- */
+ *  thrown at once, before one of the renderer, as when the two ran one after the other; the
+ *  application it leaves is destroyed once made. Neither touches `host` until the caller appends
+ *  the canvas. */
 async function engineAndApplicationOf(host: HTMLElement, options: CombOptions) {
   const application = applicationOf(host, options);
   // Handled here, so that a renderer refused while the engine loads is not reported unhandled.
@@ -348,7 +348,7 @@ async function engineAndApplicationOf(host: HTMLElement, options: CombOptions) {
       bridge.setFont(role, fontMetricsOf(role));
     return { bridge, limits, app: await application };
   } catch (error) {
-    await application.then(
+    void application.then(
       (app) => app.destroy(true),
       () => undefined,
     );
@@ -368,6 +368,9 @@ export async function createComb(host: HTMLElement, options: CombOptions): Promi
   options ??= {} as CombOptions;
   const { bridge, limits, app } = await engineAndApplicationOf(host, options);
   host.appendChild(app.canvas);
+  // PixiJS read the host element's size as the engine loaded, before the host may have been laid
+  // out; read it again now that the canvas is in it.
+  app.resize();
 
   const store = createGraphStore();
   const scene = new Scene(app);

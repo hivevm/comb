@@ -397,7 +397,10 @@ Comb runs under a Content Security Policy that allows `wasm-unsafe-eval` but not
 as `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'` (Q-6). For that it imports PixiJS's
 module `pixi.js/unsafe-eval`, which replaces PixiJS's code generation with code that uses no eval
 (SEC-pixijs-without-eval). The module patches PixiJS's classes, so it reaches every PixiJS renderer
-on the host application's page, also one the host application creates itself.
+on the host application's page, also one the host application creates itself. Comb also imports
+`pixi.js/browser`, so that PixiJS's browser extensions arrive with Comb rather than one request
+after the renderer. They are registered for the page once Comb is imported, also for a renderer
+the host application creates with `manageImports: false`.
 
 `createComb` throws a `RendererUnavailableError` where the browser offers no WebGL2. A host
 application that would rather draw slowly, with dash patterns solid, than draw nothing opts into
