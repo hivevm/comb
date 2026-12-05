@@ -133,7 +133,10 @@ test("an engine's error destroys the renderer Comb made while the engine loaded"
       setTimeout(() => settle("engine.wasm"), 300),
     ) as unknown as Engine;
     await window.createComb(host, { engine }).catch(() => undefined);
-    await new Promise(requestAnimationFrame);
+    // The renderer is destroyed once it is made, which may be after the engine's error.
+    const allLost = () => made.length > 0 && made.every((context) => context.isContextLost());
+    for (let frame = 0; frame < 600 && !allLost(); frame++)
+      await new Promise(requestAnimationFrame);
     return { made: made.length, lost: made.filter((context) => context.isContextLost()).length };
   });
   expect(lost.made).toBeGreaterThanOrEqual(1);
@@ -143,7 +146,6 @@ test("an engine's error destroys the renderer Comb made while the engine loaded"
 test("a host element laid out while the engine loads gets a canvas of its size", async ({
   page,
 }) => {
-  // Verifies: API-host-hands-comb-engine
   await open(page);
   const size = await page.evaluate(async () => {
     // In the page only once the engine arrives, late, after PixiJS has read the size it had.
