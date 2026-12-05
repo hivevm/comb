@@ -41,10 +41,11 @@ against its 1 s would read Q-2 more strictly than it has been read.
 
 ## Decision
 
-We will have the benchmark time the first load from the call of `createComb` to the first frame of
-the graph it then loads, the host application's building of that graph between the two included,
-and judge that time against the baseline of its runner kind alone, while `firstFrameMs` stays the
-measure of Q-2's 1 s.
+We will have the benchmark time the first load from the call of `createComb` to its first frame,
+judged by the runner kind's baseline alone.
+
+The span includes the host application's building of its graph. `firstFrameMs` stays the measure
+of Q-2's 1 s.
 
 **Out of scope:**
 
