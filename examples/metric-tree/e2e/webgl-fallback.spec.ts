@@ -73,3 +73,38 @@ test("without WebGL, a host application that opts in gets Canvas 2D with its edg
   expect(green).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
+
+test("an engine's error comes before the renderer's, which Comb makes while the engine loads", async ({
+  page,
+}) => {
+  // Verifies: REN-webgl2-or-canvas-fallback, API-host-hands-comb-engine
+  await open(page);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(`${error.name}: ${error.message}`));
+  const outcome = await page.evaluate(async () => {
+    // From here on every WebGL context is refused, so that the renderer fails as well.
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      value(this: HTMLCanvasElement, id: string, options?: unknown) {
+        return id.startsWith("webgl") ? null : Reflect.apply(getContext, this, [id, options]);
+      },
+    });
+    const host = document.createElement("div");
+    host.style.cssText = "position: fixed; left: 0; top: 0; width: 300px; height: 200px";
+    document.body.appendChild(host);
+    // A string is no engine; it arrives late, so that the renderer fails while Comb waits for it.
+    type Engine = Parameters<typeof window.createComb>[1]["engine"];
+    const engine = new Promise((settle) =>
+      setTimeout(() => settle("engine.wasm"), 300),
+    ) as unknown as Engine;
+    const error = await window.createComb(host, { engine }).then(
+      () => "none",
+      (thrown: Error) => thrown.name,
+    );
+    return { error, hostChildren: host.childElementCount };
+  });
+  expect(outcome).toEqual({ error: "EngineSourceError", hostChildren: 0 });
+  // The renderer's failure, while the engine loaded, reaches the page as no unhandled error.
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  expect(errors).toEqual([]);
+});
