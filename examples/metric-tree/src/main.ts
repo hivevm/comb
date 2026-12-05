@@ -69,6 +69,11 @@ export interface LoadReport {
   edges: number;
   /** Milliseconds from handing the graph to Comb until its first frame was drawn. */
   firstFrameMs: number;
+  /** Of the load that follows the creation of Comb only: milliseconds from the call of
+   *  `createComb` until that first frame, the example's setup and building of the graph between
+   *  them included (PERF-benchmark-times-comb-creation). With `?engine=` other than the default,
+   *  it includes the example's own fetch and compilation of the engine as well. */
+  fromCreateMs?: number;
   /** The content loaded, its nodes by type and their elements by kind, counted after the first
    *  frame. */
   content: ContentCount;
@@ -156,6 +161,8 @@ let connected = 0;
 // `?fallback=canvas` lets Comb draw on Canvas 2D where the browser offers no WebGL2.
 const fallback = query.get("fallback") === "canvas";
 // By default the example hands over the promise of its request, as a host application would.
+// When createComb is called, from which the first load times its first frame.
+const creating = performance.now();
 const comb = await createComb(element("canvas"), {
   engine: form ? await engineAs(form) : fetch(engineUrl),
   allowCanvasFallback: fallback,
@@ -273,7 +280,9 @@ function counted(): void {
   count.textContent = `${graph.nodes.length} nodes, ${graph.edges.length} edges`;
 }
 
-async function load(): Promise<LoadReport> {
+/** Loads the graph the controls ask for; `since`, when `createComb` was called, for the load that
+ *  follows it. */
+async function load(since?: number): Promise<LoadReport> {
   const build = graphName === "shaped" ? shaped : metricTree;
   ({ graph, fields } = build(Number(copies.value), (content, width, shape) =>
     comb.heightOf(content, width, shape),
@@ -283,13 +292,15 @@ async function load(): Promise<LoadReport> {
   comb.load(graph);
   comb.fitView();
   await comb.whenRendered();
-  const firstFrameMs = performance.now() - start;
+  const end = performance.now();
+  const firstFrameMs = end - start;
   return {
     graph: graphName,
     copies: Number(copies.value),
     nodes: graph.nodes.length,
     edges: graph.edges.length,
     firstFrameMs,
+    ...(since !== undefined && { fromCreateMs: end - since }),
     content: countContent(graph, fields),
   };
 }
@@ -540,4 +551,4 @@ window.work = () => work(comb);
 window.edgeVertices = () => edgeVertices(comb);
 window.gpuEdgeIndices = () => gpuEdgeIndices(comb);
 window.edgeIndices = () => edgeIndices(comb);
-window.loadReport = load();
+window.loadReport = load(creating);

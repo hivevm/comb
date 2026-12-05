@@ -915,17 +915,18 @@ each example.
   and its browser tests run in the Playwright project `uml` against it in test mode on a port of
   their own.
 - **Benchmark** (`bench/run.ts`) — the example at 50,010 nodes in Chromium, each node with the
-  content of its type, measuring the time to the first frame and p95 frame times over the frames
-  Comb rendered of drag, pan, zoom, and edits one a frame, a node and an edge added and removed
-  again, the drag and the edits on the drawn node nearest the canvas centre that a press at its
-  centre grabs, as `bench/grab.ts` picks it, each gesture checked for its effect (Q-1, Q-2): first
-  at the view the example opens with, the whole graph fitted, in the order `bench/fitted.ts` holds,
-  the edits beginning at the fitted view's scale and position again and recording that scale; then
-  at each level of detail, centred in the graph, the pans first, near and middle at the scale where
-  each begins; where the fitted view draws far, as at 50,010 nodes, its gestures are far's and far
-  adds only its zoom. A run records the level the fitted view draws (`fitted`) and the content
-  loaded, nodes by type and elements by kind (`load.content`). It is served from the example's
-  production build by `vite preview` on port 4173,
+  content of its type, measuring the time to the first frame, the time from the call of
+  `createComb` to it, which only the baseline judges (PERF-benchmark-times-comb-creation), and p95
+  frame times over the frames Comb rendered of drag, pan, zoom, and edits one a frame, a node and an
+  edge added and removed again, the drag and the edits on the drawn node nearest the canvas centre
+  that a press at its centre grabs, as `bench/grab.ts` picks it, each gesture checked for its effect
+  (Q-1, Q-2): first at the view the example opens with, the whole graph fitted, in the order
+  `bench/fitted.ts` holds, the edits beginning at the fitted view's scale and position again and
+  recording that scale; then at each level of detail, centred in the graph, the pans first, near and
+  middle at the scale where each begins; where the fitted view draws far, as at 50,010 nodes, its
+  gestures are far's and far adds only its zoom. A run records the level the fitted view draws
+  (`fitted`) and the content loaded, nodes by type and elements by kind (`load.content`). It is
+  served from the example's production build by `vite preview` on port 4173,
   in a Chromium started by `bench/chromium.ts`, or attached through its debugging port to a Chrome
   on the host where `BENCH_CDP` names one (PERF-benchmark-drives-host-chrome); `BENCH_CPU_THROTTLE`
   slows the measured page's CPU (PERF-benchmark-slows-page-cpu); `BENCH_GRAPH` names the graph,

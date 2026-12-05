@@ -73,16 +73,18 @@ its self-test, as do the self-tests of the engine and the bundle checks.
   same way (G-12)
 - **Benchmark:** `bun run bench` — the example at 50,010 nodes and edges, each node with the content
   of its type, in Chromium: time to the first frame and p95 frame times of drag, pan, zoom, and
-  edits against Q-1 and Q-2, at the fitted view the example opens with and at each level of detail
-  (`drag near` … `edit middle`), written with the content loaded, nodes by type and elements by
-  kind, to `bench-results/latest.json`. The edits at the fitted view begin at its scale and position
-  wherever the zoom before them stopped, and `edit.scale` records the scale they ran at. At 50,010
-  nodes the fitted view draws the far level, so `drag`, `pan`, and `edit` are far's and far adds
-  only `zoom far`; `fitted` in the result names the level the fitted view draws, and a smaller graph
-  whose fitted view is nearer times all four gestures at far as well. A gesture the kind's baseline
-  lacks is reported as new and not judged. `BENCH_HEADED=1` opens a window that uses the machine's
-  GPU, which is how the numbers on the reference machine are taken; `BENCH_COPIES` sets another
-  size. `BENCH_GRAPH=shaped` measures the shaped graph instead of the metric tree
+  edits against Q-1 and Q-2, and the time from the call of `createComb` to that first frame against
+  the kind's baseline alone (PERF-benchmark-times-comb-creation), at the fitted view the example
+  opens with and at each level of detail (`drag near` … `edit middle`), written with the content
+  loaded, nodes by type and elements by kind, to `bench-results/latest.json`. The edits at the
+  fitted view begin at its scale and position wherever the zoom before them stopped, and
+  `edit.scale` records the scale they ran at. At 50,010 nodes the fitted view draws the far level,
+  so `drag`, `pan`, and `edit` are far's and far adds only `zoom far`; `fitted` in the result names
+  the level the fitted view draws, and a smaller graph whose fitted view is nearer times all four
+  gestures at far as well. A gesture the kind's baseline lacks is reported as new and not judged.
+  `BENCH_HEADED=1` opens a window that uses the machine's GPU, which is how the numbers on the
+  reference machine are taken; `BENCH_COPIES` sets another size. `BENCH_GRAPH=shaped` measures the
+  shaped graph instead of the metric tree
   ([PERF-benchmark-measures-named-graph](docs/adr/PERF-benchmark-measures-named-graph.md)): the same
   nodes and edges in the same columns and order, the nodes in the node shapes in turn, a filled one
   without content and a circle 64 wide, each centred on its row and column, the rows spaced for the

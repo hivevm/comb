@@ -44,6 +44,7 @@ import { cpus } from "node:os";
 import type { GraphName, LoadReport } from "../examples/metric-tree/src/main";
 import { chromiumEnv } from "./chromium";
 import { CANDIDATES, nodeToDrag } from "./grab";
+import { loadRows } from "./load";
 import { contentOf, gestures, type LEVELS, type Run } from "./compare";
 import { addressed, browserFor, cpuThrottleFor, type Graph, graphFor, graphQuery } from "./options";
 import { gesturesAtFitted, type View } from "./fitted";
@@ -548,6 +549,9 @@ async function measure(page: Page) {
   console.log(
     `Loaded the ${load.graph} graph's ${load.nodes} nodes in ${load.firstFrameMs.toFixed(1)} ms to the first frame.`,
   );
+  const { fromCreateMs } = load;
+  if (fromCreateMs === undefined)
+    throw new Error("the example reported no time from createComb; no number holds");
   const renderer = await page.evaluate(() => window.inspect().renderer);
   if (renderer !== "webgl")
     throw new Error(`Comb draws with ${renderer}, not WebGL; no number holds`);
@@ -576,7 +580,7 @@ async function measure(page: Page) {
   const { fittedIsFar, levels } = await atEveryLevel(page, middle, fitted.scale);
   if (errors.length) throw new Error(`the example failed: ${errors.join("; ")}`);
   return {
-    load,
+    load: { ...load, fromCreateMs },
     gpu,
     // The scale of the fitted view, and the level it draws: far, its drag, pan, and edits those
     // of the far level, or another, for a graph small enough.
@@ -599,8 +603,10 @@ function verdict(value: number, target: number): string {
 }
 
 function report(result: Awaited<ReturnType<typeof measure>>): void {
-  const rows: [string, number, number, Measure | null][] = [
-    ["first frame (ms)", result.load.firstFrameMs, TARGET_FIRST_FRAME_MS, null],
+  const rows: [string, number, number | null, Measure | null][] = [
+    ...loadRows(result.load, TARGET_FIRST_FRAME_MS).map(
+      (row) => [...row, null] as [string, number, number | null, null],
+    ),
     ...gestures(result).map(
       ([name, gesture]) =>
         [`${name} p95 (ms)`, gesture.p95, TARGET_FRAME_MS, gesture] as [
@@ -628,9 +634,8 @@ function report(result: Awaited<ReturnType<typeof measure>>): void {
     const note = m?.truncated
       ? `  (truncated: ${m.steps} of ${STEPS} steps, ${m.frames} frames)`
       : "";
-    console.log(
-      `${name.padEnd(26)} ${value.toFixed(1).padStart(9)}  target ${target}  ${verdict(value, target)}${note}`,
-    );
+    const judged = target === null ? "no target" : `target ${target}  ${verdict(value, target)}`;
+    console.log(`${name.padEnd(26)} ${value.toFixed(1).padStart(9)}  ${judged}${note}`);
     if (m) console.log(`${"".padEnd(26)} ${splitLine(m.split)}`);
   }
   console.log(
