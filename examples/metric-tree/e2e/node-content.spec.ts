@@ -109,6 +109,22 @@ test("a text wider than its column is cut with an ellipsis within the column", a
   expect(drawn!.drawnWidth).toBeLessThanOrEqual(drawn!.width);
 });
 
+test("a text is drawn glyph by glyph without kerning", async ({ page }) => {
+  // Verifies: REN-node-content-and-outline-hits
+  await open(page);
+  // Two texts of the same glyphs, from the same first to the same last, the first of pairs a font
+  // kerns, "AV" and "To", the second without them. Without kerning each is as wide as the sum of
+  // its glyphs' advances, so the two are equally wide.
+  const kerned = "AV.To.";
+  const apart = "A.oTV.";
+  const rows = [kerned, apart].map((value) => [text("title", value)]);
+  await loaded(page, { nodes: [{ ...node("a"), content: rows }], edges: [] });
+  const [first, second] = (await drawnNode(page, "a"))!.texts!;
+  expect([first!.drawn, second!.drawn]).toEqual([kerned, apart]);
+  expect(first!.drawnWidth).toBeGreaterThan(0);
+  expect(first!.drawnWidth).toBeCloseTo(second!.drawnWidth, 6);
+});
+
 test("the middle level draws the texts of role title alone, and the far level none", async ({
   page,
 }) => {
