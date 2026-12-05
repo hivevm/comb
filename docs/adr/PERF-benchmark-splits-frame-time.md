@@ -38,21 +38,24 @@ The benchmark already reads counters through `comb/testing`, `indexBuilds` among
 
 ## Decision
 
-We will have `comb/testing` switch on, for one instance, a timing of the spans of its frames, and
-have `bun run bench` record, for each gesture, the main-thread time of each span summed over the
-gesture, beside its frame intervals, as a report that no baseline judges.
+We will have `bun run bench` record each gesture's main-thread time per span of its frames, timed
+through `comb/testing`, as a report no baseline judges.
 
 - **Off until asked:** an instance times nothing until `comb/testing` switches it on; until then a
   span costs one branch on a flag. Every build of `comb` carries the spans, so the benchmark
   measures the build a host application ships.
-- **The spans:** `engine`, the calls into the engine `Scene.render` makes once per render, the
-  query and the buffers of the nodes; `moving`, the moving layer's draw; `nodes`, the `sync` and
-  the shapes of the nodes and of the containers drawn as nodes, with the calls into the engine they
-  make per slot; `particles`, the `sync` of the nodes and of the containers drawn as particles;
-  `edges`, the `sync` of the edge mesh; `labels`, the `sync` of the edge labels; `overlay`, the
-  `sync` of the connectors, the connection, and the handles; and `pixi`, PixiJS's draw, from its
-  `prerender` to its `postrender` runner. A call into the engine made per slot is not timed alone,
-  since it lies below the timer's resolution.
+- **The spans:**
+  - `engine`: the calls into the engine `Scene.render` makes once per render, the query and the
+    buffers of the nodes;
+  - `moving`: the moving layer's read and draw;
+  - `nodes`: the `sync` and the shapes of the nodes and of the containers drawn as nodes, with the
+    calls into the engine they make per slot;
+  - `particles`: the `sync` of the nodes and of the containers drawn as particles;
+  - `edges`, `labels`: the `sync` of the edge mesh and of the edge labels;
+  - `overlay`: the `sync` of the connectors, the connection, and the handles;
+  - `pixi`: PixiJS's draw, one call of its renderer's `render`, start to end.
+
+  A call into the engine made per slot is not timed alone. It lies below the timer's resolution.
 - **The record:** each gesture of `bench-results/latest.json` carries `split`: the milliseconds of
   each span summed over the gesture, the number of renders, and the number of PixiJS draws. The
   record names `crossOriginIsolated`, the resolution the sums were taken at. The log prints each
@@ -60,15 +63,18 @@ gesture, beside its frame intervals, as a report that no baseline judges.
 - **No judgement:** `bench/compare.ts` reads no part of `split`; the gate of a run stays its frame
   intervals and its load against its baselines.
 
-**Out of scope:** the GPU's time and the browser's own work, which stay the rest of the frame
-interval and are not attributed; a split of PixiJS's draw by layer; a gate on any span; isolating
-the example to sharpen the timer.
+**Out of scope:**
+
+- the GPU's time and the browser's own work, which stay the rest of the frame interval;
+- a split of PixiJS's draw by layer;
+- a gate on any span;
+- isolating the example to sharpen the timer.
 
 ## Latitude
 
 - How the spans are kept, a counter object per instance or typed arrays, needs no ADR.
-- How `prerender` and `postrender` are hooked, a runner added to the renderer or a wrap of its
-  render, needs no ADR, as long as it times one PixiJS draw from start to end.
+- How PixiJS's draw is timed, a wrap of the renderer's `render` or its `prerender` and
+  `postrender` runners, needs no ADR, as long as it times one draw from start to end.
 
 ## Alternatives considered
 
@@ -120,14 +126,14 @@ the example to sharpen the timer.
 
 ## Enforcement
 
-A browser test under `examples/metric-tree/e2e/`, citing
-`Verifies: PERF-benchmark-splits-frame-time`, asserts that an instance times no span before
-`comb/testing` switches it on, and that after a drag with it on, the renders and the PixiJS draws
-counted are at least one each and each span's sum is finite and not negative. Tests under `bench/`,
-citing it too, assert that a gesture's split is what the spans, renders, and draws summed between
-two reads, that the log's line gives each span's mean per frame, and that `bench/compare.ts` judges
-a run alike with and without `split`. The type checker refuses a gesture's measure in `bench/run.ts`
-without `split`.
+A browser test under `examples/metric-tree/e2e/` cites
+`Verifies: PERF-benchmark-splits-frame-time`. It asserts that an instance times no span before
+`comb/testing` switches it on. After a drag with it on, it asserts at least one render and one
+PixiJS draw, and a finite, non-negative sum for each span. Tests under `bench/` cite it too. They
+assert that a gesture's split is what the spans, renders, and draws summed between two reads. They
+assert that the log's line gives each span's mean per frame. They assert that `bench/compare.ts`
+judges a run alike with and without `split`. The type checker refuses a gesture's measure in
+`bench/run.ts` without `split`.
 
 **Not mechanically decidable:** that the record names `crossOriginIsolated`; the run reads it from
 the page, which only a run of the benchmark shows.
