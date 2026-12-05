@@ -43,6 +43,7 @@ import { lookup } from "node:dns/promises";
 import { cpus } from "node:os";
 import type { GraphName, LoadReport } from "../examples/metric-tree/src/main";
 import { chromiumEnv } from "./chromium";
+import { CANDIDATES, nodeToDrag } from "./grab";
 import { contentOf, gestures, type LEVELS, type Run } from "./compare";
 import { addressed, browserFor, cpuThrottleFor, type Graph, graphFor, graphQuery } from "./options";
 import { gesturesAtFitted, type View } from "./fitted";
@@ -182,26 +183,31 @@ async function zoom(page: Page, at: Point, scales: number[], wheel = WHEEL): Pro
   });
 }
 
-/** The drawn node whose centre lies nearest the canvas centre, with that centre on screen. */
+/** The node a drag takes (bench/grab.ts): of the drawn nodes whose centre lies on screen, the one
+ *  nearest the canvas centre that a press at its centre grabs. */
 async function nodeNearCentre(page: Page): Promise<{ id: string; at: Point }> {
-  return page.evaluate(() => {
+  const candidates = await page.evaluate((count) => {
     const snapshot = window.inspect();
     const rect = document.querySelector("#canvas canvas")!.getBoundingClientRect();
-    const centre = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-    let best: { id: string; at: { x: number; y: number }; d: number } | null = null;
-    for (const node of snapshot.nodes) {
-      const local = window.screenPoint(node.x + node.width / 2, node.y + node.height / 2);
-      const at = { x: rect.left + local.x, y: rect.top + local.y };
-      const d = Math.hypot(at.x - centre.x, at.y - centre.y);
-      if (!best || d < best.d) best = { id: node.id, at, d };
-    }
-    if (!best) throw new Error("no node is drawn");
-    const { at } = best;
-    if (at.x < rect.left || at.x > rect.right || at.y < rect.top || at.y > rect.bottom) {
-      throw new Error(`node ${best.id} is not on screen`);
-    }
-    return { id: best.id, at };
-  });
+    const centre = { x: rect.width / 2, y: rect.height / 2 };
+    const onScreen = snapshot.nodes
+      .map((node) => {
+        const local = window.screenPoint(node.x + node.width / 2, node.y + node.height / 2);
+        return { id: node.id, local, d: Math.hypot(local.x - centre.x, local.y - centre.y) };
+      })
+      .filter(({ local }) => local.x >= 0 && local.x <= rect.width)
+      .filter(({ local }) => local.y >= 0 && local.y <= rect.height);
+    return onScreen
+      .sort((a, b) => a.d - b.d)
+      .slice(0, count)
+      .map(({ id, local, d }) => ({
+        id,
+        at: { x: rect.left + local.x, y: rect.top + local.y },
+        d,
+        grabbed: window.hitNode(local.x, local.y),
+      }));
+  }, CANDIDATES);
+  return nodeToDrag(candidates);
 }
 
 async function drawnNode(page: Page, id: string) {

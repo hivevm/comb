@@ -5,12 +5,20 @@ import type { Scene } from "./render/scene";
 import { EdgesContainer, meshGeometry } from "./render/edges";
 import { gpuEdgeIndices, UncountedRendererError, work } from "./testing";
 
+/** What the testing entry reads behind a Comb whose canvas is `scene`, a press hitting nothing. */
+const inspected = (scene: Scene) => ({
+  scene,
+  hitAt: () => ({ kind: "none" }) as const,
+  nodeId: () => undefined,
+  indexBuilds: () => 0,
+});
+
 describe("work", () => {
   test("refuses, naming the renderer, where the canvas draws without WebGL", () => {
     // A canvas that draws with Canvas 2D has no WebGL context to count the calls of.
     const comb = {} as Comb;
     const scene = { app: { renderer: { name: "canvas" } } } as unknown as Scene;
-    scenes.set(comb, { scene, hitAt: () => ({ kind: "none" }), indexBuilds: () => 0 });
+    scenes.set(comb, inspected(scene));
     expect(() => work(comb)).toThrow(UncountedRendererError);
     expect(() => work(comb)).toThrow(/canvas/);
   });
@@ -82,7 +90,7 @@ describe("the edge mesh's uploads, as the WebGL context sees them", () => {
       containerNodes: pool,
       containerParticles: pool,
     } as unknown as Scene;
-    scenes.set(comb, { scene, hitAt: () => ({ kind: "none" }), indexBuilds: () => 0 });
+    scenes.set(comb, inspected(scene));
     const indices = () => edges.geometry.indexBuffer.data as Uint32Array;
     return { comb, gl, edges, indices };
   }

@@ -728,9 +728,10 @@ each example.
   `screenPoint` and `visibleRect` apply the scene's transform between world and screen; `hitKind`
   names what a press at a screen point hits, asking interaction's hit test from the viewport a press
   reads, which is the drawn one once `whenRendered` resolves, connectors only where the Comb lets
-  the user connect; `isDrawn` finds whether one node or edge is drawn without building every drawn
-  view, as `inspect` does, an edge from the slots the scene holds, the query's and the moving
-  layer's, without asking the engine; `showLayers` hides layers for a reference image;
+  the user connect, and `hitNode` the node such a press grabs, the one on top there; `isDrawn`
+  finds whether one node or edge is drawn without building every drawn view, as `inspect` does,
+  an edge from the slots the scene holds, the query's and the moving layer's, without asking the
+  engine; `showLayers` hides layers for a reference image;
   `sceneNumbers` gives the numbers the scene draws by (where the levels of detail begin, the culling
   margin, the label reach, the rescale); `work` counts what the canvas did: GPU buffers created and
   allocated, bytes uploaded, and texture uploads, counted at the WebGL context from its first
@@ -916,14 +917,15 @@ each example.
 - **Benchmark** (`bench/run.ts`) — the example at 50,010 nodes in Chromium, each node with the
   content of its type, measuring the time to the first frame and p95 frame times over the frames
   Comb rendered of drag, pan, zoom, and edits one a frame, a node and an edge added and removed
-  again, the drag and the edits on the drawn node nearest the canvas centre, each gesture checked
-  for its effect (Q-1, Q-2): first at the view the example opens with, the whole graph fitted, in
-  the order `bench/fitted.ts` holds, the edits beginning at the fitted view's scale and position
-  again and recording that scale; then at each level of detail, centred in the graph, the pans
-  first, near and middle at the scale where each begins; where the fitted view draws far, as at
-  50,010 nodes, its gestures are far's and far adds only its zoom. A run records the level the
-  fitted view draws (`fitted`) and the content loaded, nodes by type and elements by kind
-  (`load.content`). It is served from the example's production build by `vite preview` on port 4173,
+  again, the drag and the edits on the drawn node nearest the canvas centre that a press at its
+  centre grabs, as `bench/grab.ts` picks it, each gesture checked for its effect (Q-1, Q-2): first
+  at the view the example opens with, the whole graph fitted, in the order `bench/fitted.ts` holds,
+  the edits beginning at the fitted view's scale and position again and recording that scale; then
+  at each level of detail, centred in the graph, the pans first, near and middle at the scale where
+  each begins; where the fitted view draws far, as at 50,010 nodes, its gestures are far's and far
+  adds only its zoom. A run records the level the fitted view draws (`fitted`) and the content
+  loaded, nodes by type and elements by kind (`load.content`). It is served from the example's
+  production build by `vite preview` on port 4173,
   in a Chromium started by `bench/chromium.ts`, or attached through its debugging port to a Chrome
   on the host where `BENCH_CDP` names one (PERF-benchmark-drives-host-chrome); `BENCH_CPU_THROTTLE`
   slows the measured page's CPU (PERF-benchmark-slows-page-cpu); `BENCH_GRAPH` names the graph,
@@ -971,9 +973,9 @@ computes bounds, connectors and their reach clipped by the outline, paths, and l
 the inputs the test gave the graph and reads nothing of it; Bun tests beside their module as
 `*.test.ts`, the bridge's against the built WebAssembly module, the lint's rules for Comb's library
 sources in `packages/comb/src/lint.test.ts`, and those of `bench/compare.ts`, `bench/chromium.ts`,
-`bench/options.ts`, and `bench/fitted.ts` beside them, the UML example's beside its modules
-(`examples/uml/src/*.test.ts`), `modules.test.ts` holding that the sources export only what another
-source or a test imports, with
+`bench/options.ts`, `bench/fitted.ts`, and `bench/grab.ts` beside them, the UML example's beside
+its modules (`examples/uml/src/*.test.ts`), `modules.test.ts` holding that the sources export only
+what another source or a test imports, with
 `bench/content.test.ts` of the content the benchmark names as loaded and `bench/workflow.test.ts`
 of the Benchmark workflow's gate, its comparison steps run with a stand-in for `bun`; browser
 tests under `examples/*/e2e`, a file for the golden path and one for each concern they verify,
