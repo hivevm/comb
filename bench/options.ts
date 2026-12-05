@@ -4,6 +4,7 @@
 // (PERF-benchmark-slows-page-cpu), and which graph it measures
 // (PERF-benchmark-measures-named-graph). Each refuses a value it cannot take, before anything is
 // measured.
+import { isIP } from "node:net";
 
 /** Where the run measures: in a Chromium it launches, or attached to the browser whose debugging
  *  port `endpoint` names. */
@@ -25,6 +26,22 @@ export function browserFor(env: Record<string, string | undefined>): Browser {
       `BENCH_CDP is ${JSON.stringify(value)}, not the http address of a host and port`,
     );
   return { kind: "attach", endpoint: url.origin };
+}
+
+/** Resolves a name to the address it stands for, as `node:dns`'s `lookup` does. */
+export type Lookup = (hostname: string) => Promise<{ address: string; family: number }>;
+
+/** `endpoint` with its host name resolved by `lookup` to an address: Chrome refuses a request to
+ *  its debugging port whose Host header names neither an IP address nor `localhost`, so
+ *  `http://host.docker.internal:9223` reaches it only by the address the name stands for. An
+ *  address and `localhost` stay as they are. */
+export async function addressed(endpoint: string, lookup: Lookup): Promise<string> {
+  const url = new URL(endpoint);
+  const host = url.hostname;
+  if (host === "localhost" || isIP(host.replace(/^\[|\]$/g, "")) !== 0) return url.origin;
+  const { address, family } = await lookup(host);
+  url.hostname = family === 6 ? `[${address}]` : address;
+  return url.origin;
 }
 
 /** The factor `BENCH_CPU_THROTTLE` slows the measured page's CPU by: 1, none slowed, where it is
