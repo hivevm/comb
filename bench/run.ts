@@ -20,8 +20,10 @@
 // or the shaped graph, the metric tree's nodes and edges in the same columns and order in the node
 // shapes in turn, its rows spaced so that no two nodes overlap, docked on the outline, with a loop
 // on one node in a hundred, which the example loads with `?graph=shaped`; it records the graph's
-// name and checks that the example loaded it. The numbers go to bench-results/latest.json and are
-// printed beside the targets.
+// name and checks that the example loaded it. Each gesture records too how its main-thread time
+// divides among the engine, the layers, and PixiJS's draw (PERF-benchmark-splits-frame-time), which
+// no baseline judges. The numbers go to bench-results/latest.json and are printed beside the
+// targets.
 //
 //   bun run bench                   headless Chromium, software WebGL
 //   BENCH_HEADED=1 bun run bench    a visible window, which uses the machine's GPU
@@ -37,13 +39,16 @@
 //                                   (PERF-benchmark-measures-named-graph)
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { lookup } from "node:dns/promises";
 import { cpus } from "node:os";
 import type { GraphName, LoadReport } from "../examples/metric-tree/src/main";
 import { chromiumEnv } from "./chromium";
+import { CANDIDATES, nodeToDrag } from "./grab";
 import { contentOf, gestures, type LEVELS, type Run } from "./compare";
-import { browserFor, cpuThrottleFor, type Graph, graphFor, graphQuery } from "./options";
+import { addressed, browserFor, cpuThrottleFor, type Graph, graphFor, graphQuery } from "./options";
 import { gesturesAtFitted, type View } from "./fitted";
 import { PARTS, referenceWorkload } from "./reference";
+import { type Split, splitLine, splitSince } from "./split";
 
 const PORT = 4173;
 const COPIES = Number(process.env.BENCH_COPIES ?? 3334);
@@ -83,6 +88,9 @@ interface Measure {
   /** How often the engine built its spatial index during the timed frames, where the gesture
    *  edits the graph: the edit and the drags (ARCH-engine-edits-nested-graph). */
   indexBuilds?: number;
+  /** The main-thread time of each span of the gesture's frames, its renders, and PixiJS's draws,
+   *  reported and never judged (PERF-benchmark-splits-frame-time). */
+  split: Split;
 }
 
 /** The engine's count of index builds in the page, read before and after a gesture. */
@@ -104,7 +112,7 @@ function percentile(sorted: number[], p: number): number {
  *  counts. */
 async function frameTimes(page: Page, act: () => Promise<number>): Promise<Measure> {
   await page.evaluate(() => window.comb.whenRendered());
-  await page.evaluate(() => {
+  const before = await page.evaluate(() => {
     const w = window as unknown as { samples: [number, boolean][]; recording: boolean };
     w.samples = [];
     w.recording = true;
@@ -118,12 +126,13 @@ async function frameTimes(page: Page, act: () => Promise<number>): Promise<Measu
       if (w.recording) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
+    return window.frameSplit();
   });
   const sent = await act();
-  const samples = await page.evaluate(() => {
+  const { samples, after } = await page.evaluate(() => {
     const w = window as unknown as { samples: [number, boolean][]; recording: boolean };
     w.recording = false;
-    return w.samples.slice(1);
+    return { samples: w.samples.slice(1), after: window.frameSplit() };
   });
   const sorted = samples
     .filter(([, rendered]) => rendered)
@@ -136,6 +145,7 @@ async function frameTimes(page: Page, act: () => Promise<number>): Promise<Measu
     p50: percentile(sorted, 0.5),
     p95: percentile(sorted, 0.95),
     max: sorted.at(-1) ?? NaN,
+    split: splitSince(before, after),
   };
 }
 
@@ -173,26 +183,31 @@ async function zoom(page: Page, at: Point, scales: number[], wheel = WHEEL): Pro
   });
 }
 
-/** The drawn node whose centre lies nearest the canvas centre, with that centre on screen. */
+/** The node a drag takes (bench/grab.ts): of the drawn nodes whose centre lies on screen, the one
+ *  nearest the canvas centre that a press at its centre grabs. */
 async function nodeNearCentre(page: Page): Promise<{ id: string; at: Point }> {
-  return page.evaluate(() => {
+  const candidates = await page.evaluate((count) => {
     const snapshot = window.inspect();
     const rect = document.querySelector("#canvas canvas")!.getBoundingClientRect();
-    const centre = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-    let best: { id: string; at: { x: number; y: number }; d: number } | null = null;
-    for (const node of snapshot.nodes) {
-      const local = window.screenPoint(node.x + node.width / 2, node.y + node.height / 2);
-      const at = { x: rect.left + local.x, y: rect.top + local.y };
-      const d = Math.hypot(at.x - centre.x, at.y - centre.y);
-      if (!best || d < best.d) best = { id: node.id, at, d };
-    }
-    if (!best) throw new Error("no node is drawn");
-    const { at } = best;
-    if (at.x < rect.left || at.x > rect.right || at.y < rect.top || at.y > rect.bottom) {
-      throw new Error(`node ${best.id} is not on screen`);
-    }
-    return { id: best.id, at };
-  });
+    const centre = { x: rect.width / 2, y: rect.height / 2 };
+    const onScreen = snapshot.nodes
+      .map((node) => {
+        const local = window.screenPoint(node.x + node.width / 2, node.y + node.height / 2);
+        return { id: node.id, local, d: Math.hypot(local.x - centre.x, local.y - centre.y) };
+      })
+      .filter(({ local }) => local.x >= 0 && local.x <= rect.width)
+      .filter(({ local }) => local.y >= 0 && local.y <= rect.height);
+    return onScreen
+      .sort((a, b) => a.d - b.d)
+      .slice(0, count)
+      .map(({ id, local, d }) => ({
+        id,
+        at: { x: rect.left + local.x, y: rect.top + local.y },
+        d,
+        grabbed: window.hitNode(local.x, local.y),
+      }));
+  }, CANDIDATES);
+  return nodeToDrag(candidates);
 }
 
 async function drawnNode(page: Page, id: string) {
@@ -543,6 +558,12 @@ async function measure(page: Page) {
   });
 
   const reference = await referenceWorkload(page);
+  // From here on every frame times its spans; the record names the timer's resolution, 5 µs on a
+  // cross-origin isolated page and 100 µs otherwise (PERF-benchmark-splits-frame-time).
+  const isolated = await page.evaluate(() => {
+    window.timeFrames();
+    return crossOriginIsolated;
+  });
   const each = PARTS.filter(([, key]) => key !== "ms")
     .map(([name, key]) => `${name} ${reference[key].toFixed(1)}`)
     .join(", ");
@@ -561,6 +582,7 @@ async function measure(page: Page) {
     // of the far level, or another, for a graph small enough.
     fitted: { scale: fitted.scale, level: fittedIsFar ? "far" : "nearer than far" },
     reference,
+    crossOriginIsolated: isolated,
     node: atFitted.node.id,
     drag: atFitted.drag,
     pan: atFitted.pan,
@@ -609,7 +631,11 @@ function report(result: Awaited<ReturnType<typeof measure>>): void {
     console.log(
       `${name.padEnd(26)} ${value.toFixed(1).padStart(9)}  target ${target}  ${verdict(value, target)}${note}`,
     );
+    if (m) console.log(`${"".padEnd(26)} ${splitLine(m.split)}`);
   }
+  console.log(
+    `spans timed at ${result.crossOriginIsolated ? "5" : "100"} µs, reported and not judged`,
+  );
 }
 
 async function serving(): Promise<boolean> {
@@ -631,7 +657,7 @@ try {
   // (PERF-benchmark-drives-host-chrome).
   const attached = BROWSER.kind === "attach";
   const browser = attached
-    ? await chromium.connectOverCDP(BROWSER.endpoint)
+    ? await chromium.connectOverCDP(await addressed(BROWSER.endpoint, (host) => lookup(host)))
     : await chromium.launch({ headless: !HEADED, env: chromiumEnv(HEADED) });
   // A context of the run's own, so that it closes only what it opened, of an attached browser too.
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });

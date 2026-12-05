@@ -18,8 +18,10 @@ import {
   bridgeCalls,
   edgeIndices,
   edgeVertices,
+  frameSplit,
   gpuEdgeIndices,
   hitKind,
+  hitNode,
   indexBuilds,
   inspect,
   isDrawn,
@@ -28,6 +30,7 @@ import {
   screenPoint,
   showLayers,
   testMode,
+  timeFrames,
   trapNextCall,
   viewport,
   visibleRect,
@@ -98,6 +101,10 @@ declare global {
     inspect: (other?: Comb) => SceneSnapshot;
     renderCount: () => number;
     indexBuilds: () => number;
+    /** Switches on the timing of the spans of the example's frames, and reads their sums
+     *  (PERF-benchmark-splits-frame-time). */
+    timeFrames: () => void;
+    frameSplit: () => ReturnType<typeof frameSplit>;
     viewport: () => SceneSnapshot["viewport"];
     showLayers: (layers: Parameters<typeof showLayers>[1]) => void;
     sceneNumbers: typeof sceneNumbers;
@@ -106,6 +113,7 @@ declare global {
     bridgeCalls: typeof bridgeCalls;
     screenPoint: (x: number, y: number) => ReturnType<typeof screenPoint>;
     hitKind: (x: number, y: number) => ReturnType<typeof hitKind>;
+    hitNode: (x: number, y: number) => ReturnType<typeof hitNode>;
     isDrawn: (what: Parameters<typeof isDrawn>[1]) => boolean;
     visibleRect: (margin?: number) => ReturnType<typeof visibleRect>;
     work: () => ReturnType<typeof work>;
@@ -515,6 +523,8 @@ window.engineUrl = engineUrl;
 window.inspect = (other = comb) => inspect(other);
 window.renderCount = () => renderCount(comb);
 window.indexBuilds = () => indexBuilds(comb);
+window.timeFrames = () => timeFrames(comb);
+window.frameSplit = () => frameSplit(comb);
 window.viewport = () => viewport(comb);
 window.showLayers = (layers) => showLayers(comb, layers);
 window.sceneNumbers = sceneNumbers;
@@ -523,6 +533,7 @@ window.trapNextCall = trapNextCall;
 window.bridgeCalls = bridgeCalls;
 window.screenPoint = (x, y) => screenPoint(comb, x, y);
 window.hitKind = (x, y) => hitKind(comb, x, y);
+window.hitNode = (x, y) => hitNode(comb, x, y);
 window.isDrawn = (what) => isDrawn(comb, what);
 window.visibleRect = (margin) => visibleRect(comb, margin);
 window.work = () => work(comb);
