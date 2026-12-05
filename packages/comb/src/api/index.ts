@@ -3,6 +3,9 @@
 // First, before any PixiJS renderer is created: PixiJS's code generation without eval, so that Comb
 // draws under a Content Security Policy without `unsafe-eval` (Q-6, SEC-pixijs-without-eval).
 import "pixi.js/unsafe-eval";
+// PixiJS's browser environment, which a renderer would otherwise import only as it is made, one
+// more request after the renderer's own: imported here, it arrives with Comb.
+import "pixi.js/browser";
 import { Application } from "pixi.js";
 import {
   createBridge,
@@ -324,6 +327,35 @@ async function applicationOf(host: HTMLElement, options: CombOptions): Promise<A
   return app;
 }
 
+/** The engine of `options`, with its limits and the fonts set, and the PixiJS application of
+ *  `host`. The application is started first, so that PixiJS fetches the parts of its renderer
+ *  while the engine is fetched and compiled, rather than after it. An error of the engine is
+ *  thrown before one of the renderer, as when the two ran one after the other, and the
+ *  application it leaves is destroyed. Neither touches `host` until the caller appends the canvas.
+ */
+async function engineAndApplicationOf(host: HTMLElement, options: CombOptions) {
+  const application = applicationOf(host, options);
+  // Handled here, so that a renderer refused while the engine loads is not reported unhandled.
+  application.catch(() => undefined);
+  try {
+    const bridge = await createBridge(await engineOf(options.engine));
+    // Read at once, as the engine is created: once the canvas is in the host element, nothing may
+    // refuse, and a trap of another Comb's on the page would refuse these calls.
+    const limits = limitsOf(bridge);
+    // The metrics of the fonts the texts are drawn with, once, before the first layout
+    // (REN-node-content-and-outline-hits).
+    for (const role of ["title", "body", "caption"] as const)
+      bridge.setFont(role, fontMetricsOf(role));
+    return { bridge, limits, app: await application };
+  } catch (error) {
+    await application.then(
+      (app) => app.destroy(true),
+      () => undefined,
+    );
+    throw error;
+  }
+}
+
 /** Creates a Comb canvas that fills `host`, with the engine `options.engine`. Throws an
  *  `EngineSourceError` before it touches `host` where the engine is missing, a string, `URL`, or
  *  `Request`, or none of a `Response`, a `WebAssembly.Module`, and the bytes, and a
@@ -334,15 +366,7 @@ async function applicationOf(host: HTMLElement, options: CombOptions): Promise<A
 export async function createComb(host: HTMLElement, options: CombOptions): Promise<Comb> {
   // A caller without types may leave the options out; that is a missing engine too.
   options ??= {} as CombOptions;
-  const bridge = await createBridge(await engineOf(options.engine));
-  // Read at once, as the engine is created: once the canvas is in the host element, nothing may
-  // refuse, and a trap of another Comb's on the page would refuse these calls.
-  const limits = limitsOf(bridge);
-  // The metrics of the fonts the texts are drawn with, once, before the first layout
-  // (REN-node-content-and-outline-hits).
-  for (const role of ["title", "body", "caption"] as const)
-    bridge.setFont(role, fontMetricsOf(role));
-  const app = await applicationOf(host, options);
+  const { bridge, limits, app } = await engineAndApplicationOf(host, options);
   host.appendChild(app.canvas);
 
   const store = createGraphStore();
