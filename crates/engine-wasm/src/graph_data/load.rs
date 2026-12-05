@@ -84,7 +84,13 @@ pub(crate) fn load_of(
     let content = &columns.content;
     let mut nesting = columns.nesting(count, count + regions);
     let mut nodes = nodes_of(&batch, content, fonts)?;
-    let mut taken: HashSet<String> = nodes.slots.keys().map(|&id| id.to_owned()).collect();
+    // Only regions are checked against the identifiers taken, so a load without regions copies
+    // none of them.
+    let mut taken: HashSet<String> = if regions == 0 {
+        HashSet::new()
+    } else {
+        nodes.slots.keys().map(|&id| id.to_owned()).collect()
+    };
     // A region's name counts against the budget of content as a text does.
     let mut held = nodes.units;
     for (index, (node, (divide, list))) in batch.nodes.iter().zip(&trees).enumerate() {
