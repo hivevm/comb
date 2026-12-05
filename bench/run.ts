@@ -39,11 +39,12 @@
 //                                   (PERF-benchmark-measures-named-graph)
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { lookup } from "node:dns/promises";
 import { cpus } from "node:os";
 import type { GraphName, LoadReport } from "../examples/metric-tree/src/main";
 import { chromiumEnv } from "./chromium";
 import { contentOf, gestures, type LEVELS, type Run } from "./compare";
-import { browserFor, cpuThrottleFor, type Graph, graphFor, graphQuery } from "./options";
+import { addressed, browserFor, cpuThrottleFor, type Graph, graphFor, graphQuery } from "./options";
 import { gesturesAtFitted, type View } from "./fitted";
 import { PARTS, referenceWorkload } from "./reference";
 import { type Split, splitLine, splitSince } from "./split";
@@ -650,7 +651,7 @@ try {
   // (PERF-benchmark-drives-host-chrome).
   const attached = BROWSER.kind === "attach";
   const browser = attached
-    ? await chromium.connectOverCDP(BROWSER.endpoint)
+    ? await chromium.connectOverCDP(await addressed(BROWSER.endpoint, (host) => lookup(host)))
     : await chromium.launch({ headless: !HEADED, env: chromiumEnv(HEADED) });
   // A context of the run's own, so that it closes only what it opened, of an attached browser too.
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
