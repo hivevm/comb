@@ -1,6 +1,6 @@
 # PERF-benchmark-splits-frame-time: The benchmark reports how each gesture's main-thread time divides among the engine, the render layers, and PixiJS's draw
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-12-04
 - **Deciders:** Markus Brigl
 - **Applies to:** the spans of `packages/comb/src/render/scene.ts`, their sums and the draw PixiJS times in `packages/comb/src/render/spans.ts`, the split `packages/comb/src/testing.ts` hands the benchmark, `bench/run.ts` and its tests under `bench/`, and the **Benchmark** part of `README.md`
