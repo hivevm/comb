@@ -131,7 +131,19 @@ const WIDE = "漢字ＷＭ한글😀📈🚀🔥💡🎯🧭🌍";
  *  character, and the role's line height (REN-node-content-and-outline-hits). */
 export function fontMetricsOf(role: TextRole): FontMetrics {
   const style = TEXT_STYLES[role];
-  const font = BitmapFontManager.getFont(MEASURED + WIDE, new TextStyle(style));
+  // The font is made without kerning: the engine lays a text out glyph by glyph without it, as
+  // the specification excludes it, and PixiJS would measure each pair of the font's glyphs, about
+  // 100,000 measures. PixiJS caches one font for every size and solid fill of a family, style,
+  // and weight, so the first role's call makes it for every text drawn in it, labels included.
+  const options = BitmapFontManager.defaultOptions;
+  const skipKerning = options.skipKerning;
+  options.skipKerning = true;
+  let font;
+  try {
+    font = BitmapFontManager.getFont(MEASURED + WIDE, new TextStyle(style));
+  } finally {
+    options.skipKerning = skipKerning;
+  }
   const scale = (style.fontSize as number) / font.baseMeasurementFontSize;
   const advance = (char: string) => (font.chars[char]?.xAdvance ?? 0) * scale;
   const chars = [...MEASURED];
