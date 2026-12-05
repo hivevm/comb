@@ -1,6 +1,6 @@
 # PERF-benchmark-times-comb-creation: The benchmark times the creation of Comb to its first frame, judged against its baseline alone
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-12-05
 - **Deciders:** Markus Brigl
 - **Applies to:** the load report of `examples/metric-tree/src/main.ts` and its test in `examples/metric-tree/e2e/example.spec.ts`, `bench/run.ts`, `bench/load.ts`, `bench/compare.ts` and their tests under `bench/`, the baselines under `bench/baselines/`, the **Benchmark** part of `README.md`, and the benchmark in `docs/ARCHITECTURE.md`
