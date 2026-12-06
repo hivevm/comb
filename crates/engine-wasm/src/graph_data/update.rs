@@ -163,8 +163,10 @@ pub(crate) fn update_node_in(
 /// says, its regions keeping those `kept` names, would lay out a box past the world's limit: the
 /// node's own, its regions', and those of the nodes its regions would move, from the layout the
 /// engine then applies (`Graph::laid_out`); and a border node's where it would ride at its place
-/// after the patch, uncut (`Graph::border_laid`, ARCH-border-nodes-and-companions). It changes
-/// nothing (ARCH-one-workspace-per-example, *World*; the decisions of 2026-11-28).
+/// after the patch, uncut (`Graph::border_laid`, ARCH-border-nodes-and-companions), and, for a
+/// patch that sets its side or offset, its companions' where the patch would carry them
+/// (`Graph::companions_laid`), each named by the node patched. It changes nothing
+/// (ARCH-one-workspace-per-example, *World*; the decisions of 2026-11-28 and 2026-12-06).
 fn laid_within(
     graph: &Graph,
     (slot, id): (u32, &str),
@@ -182,16 +184,21 @@ fn laid_within(
     let layout = graph
         .laid_out(slot, (content, given), division)
         .map_err(division_problem)?;
-    let node = match graph.place_of(slot) {
+    let (node, companions) = match graph.place_of(slot) {
         Some(place) => {
             let side = patched.side.unwrap_or(place.side);
             let offset = patched.offset.unwrap_or(place.offset);
-            graph.border_laid(place.on, (side, offset), layout.node.1)
+            let node = graph.border_laid(place.on, (side, offset), layout.node.1);
+            // Only a patch of the place moves the companions; one of the content leaves them.
+            let moves = patched.side.is_some() || patched.offset.is_some();
+            let companions = moves.then(|| graph.companions_laid(slot, (side, offset)));
+            (node, companions.unwrap_or_default())
         }
-        None => layout.node,
+        None => (layout.node, Vec::new()),
     };
     let moved = layout.moved.iter().map(|&(_, laid)| laid);
-    for (at, size) in [node].into_iter().chain(layout.regions).chain(moved) {
+    let boxes = [node].into_iter().chain(layout.regions).chain(moved);
+    for (at, size) in boxes.chain(companions) {
         within_world(id, at, size, Naming::Axis)?;
     }
     Ok(())

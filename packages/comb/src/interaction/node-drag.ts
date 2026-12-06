@@ -12,6 +12,7 @@
 // its offset changed (ARCH-border-nodes-and-companions, *Drag*).
 import { positionAt, type BorderPlace, type Hit } from "../bridge";
 import type { GraphState } from "../store";
+import { companionAt, tellCompanionMoves } from "../store/companions";
 import { toWorld } from "../store/viewport";
 import { drag, takenOf } from "./drag";
 import { SLOP, type Context, type Gesture } from "./gesture";
@@ -110,17 +111,35 @@ function samePlace(one: BorderPlace | undefined, other: BorderPlace | undefined)
   return one?.side === other?.side && one?.offset === other?.offset;
 }
 
-/** The companions of the leader pressed at `pressed`, each with its identifier and its place at
- *  the press, and the difference of its offset from the leader's, which every move of the drag
- *  keeps (ARCH-border-nodes-and-companions, *Leader moves*). */
+/** The companions of the leader pressed at `pressed`, each as read at the press, and the
+ *  difference of its offset from the leader's by identifier, which every move of the drag keeps
+ *  (ARCH-border-nodes-and-companions, *Leader moves*). */
 function companionsAt({ store, bridge }: Context, pressed: BorderPlace | undefined) {
-  const companions = (pressed?.companions ?? []).map((slot) => ({
-    slot,
-    id: store.getState().nodes[slot]!.id,
-    place: bridge.borderOf(slot),
-  }));
-  const gaps = Float64Array.from(companions, ({ place }) => place!.offset - pressed!.offset);
+  const companions = [...(pressed?.companions ?? [])].map((at) => companionAt(store, bridge, at));
+  const gaps = new Map(companions.map(({ id, offset }) => [id, offset - pressed!.offset]));
   return { companions, gaps };
+}
+
+/** The differences of offsets a move of the leader in `slot` hands the engine, in the order the
+ *  engine holds its companions now, which it pairs them in: each companion's from the press, by
+ *  identifier, so that one the host removed mid-drag shifts no other. One the host added since
+ *  joins `record` at the difference and the place it has when first seen, so that it keeps that
+ *  difference and its release is told like the others' (ARCH-border-nodes-and-companions,
+ *  *Leader moves*, *Companion removal*). */
+function gapsNow(
+  { store, bridge }: Context,
+  slot: number,
+  record: ReturnType<typeof companionsAt>,
+) {
+  const leader = bridge.borderOf(slot);
+  return Float64Array.from(leader?.companions ?? [], (at) => {
+    const pressed = record.gaps.get(store.getState().nodes[at]!.id);
+    if (pressed !== undefined) return pressed;
+    const joined = companionAt(store, bridge, at);
+    record.gaps.set(joined.id, joined.offset - leader!.offset);
+    record.companions.push(joined);
+    return joined.offset - leader!.offset;
+  });
 }
 
 /** The drag of the border node `id` in `slot`, pressed at the screen point `(pressX, pressY)`: past
@@ -137,7 +156,7 @@ function borderDrag(
 ): Gesture {
   const { store, bridge } = context;
   const pressed = bridge.borderOf(slot);
-  const { companions, gaps } = companionsAt(context, pressed);
+  const record = companionsAt(context, pressed);
   let waiting = true;
   const dragging = drag(context, slot);
   const clickAt = clickOn(context, slot, id);
@@ -152,17 +171,13 @@ function borderDrag(
       const world = toWorld(store.getState().viewport, x, y);
       // A finite point (API-shell-mistake-refused-as-shells), as `targetOf` guards it.
       if (!Number.isFinite(world.x) || !Number.isFinite(world.y)) return;
-      dragging.move(() => bridge.slide(slot, world.x, world.y, gaps));
+      dragging.move(() => bridge.slide(slot, world.x, world.y, gapsNow(context, slot, record)));
     },
     end(released, at) {
       dragging.end(() => {
-        const held = (where: number, named: string) => store.getState().nodes[where]?.id === named;
-        if (held(slot, id) && !samePlace(pressed, bridge.borderOf(slot)))
+        if (store.getState().nodes[slot]?.id === id && !samePlace(pressed, bridge.borderOf(slot)))
           store.getState().nodeMoved(id, null);
-        for (const companion of companions)
-          if (held(companion.slot, companion.id))
-            if (!samePlace(companion.place, bridge.borderOf(companion.slot)))
-              store.getState().nodeMoved(companion.id, null);
+        tellCompanionMoves(store, bridge, record.companions);
       });
       if (released && waiting && at) clickAt(at.x, at.y);
     },

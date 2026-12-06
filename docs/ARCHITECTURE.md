@@ -225,7 +225,8 @@ each example.
   needs from its parts alone, and `laid_parts` lays the parts out into boxes from it; `arrange`
   writes those boxes. Neither changing the graph, `laid_out` computes by the same two the boxes an
   edit of a node would lay out, its own, its regions', those of the nodes its regions would move,
-  and those of the border nodes that ride any of them (`border_laid`), `divided_layout` those of a
+  and those of the border nodes that ride any of them (`border_laid`), `companions_laid` those of a
+  leader's companions at a new place of the leader, `divided_layout` those of a
   division of a node that holds nothing yet, and `laid_out_load` those of a load's divisions, from
   the canvas down, with the order in which to apply them; `height_of_node` gives a node's height.
   `move_line` moves the line after a region toward the pointer as far as `reach` lets the regions
@@ -357,8 +358,9 @@ each example.
   box `laid_out_load` computes before it divides any node, and each border node's where it would
   ride, uncut (`border_laid`), before it rides; `addNode` the node's box and its regions', grown
   by its division, and a border node's where it would ride; `updateNode` every box the engine's
-  `laid_out` computes, a border node's where it would ride at its new place, refused naming the
-  node patched and the axis passed; `updateNode`
+  `laid_out` computes, a border node's where it would ride at its new place, and, for a patch of
+  a leader's side or offset, its companions' where it would carry them (`companions_laid`),
+  refused naming the node patched and the axis passed; `updateNode`
   checks a
   patch of a node's content, height, and whether it is resizable as a load checks them and gives
   the node the new content and its height, never less than its content, old or new, needs,
@@ -435,7 +437,8 @@ each example.
   node's `side` and `offset`, a companion's side other than its leader's refused as
   `invalidAttachment` by `side`, `borderOf` names where one sits and a leader's companions, and
   `slide` drags one to the point of the outline nearest the pointer, a leader's companions with it
-  at the differences of offsets the drag read at its press; a load, `addNode`, and
+  at the differences of offsets the drag read at its press, or, for one the host added since, at
+  the drag's first sight of it; a load, `addNode`, and
   `updateNode` take a node's `outline` and a content row's separator byte, `innerOf` names the
   inner rectangle a node's content lies in, a frame's tab, for inspection, and `shapeOf` hands
   back the parts of a node's node shape at its size as the generated `ShapePart` list, a frame's
@@ -523,6 +526,10 @@ each example.
   the level of detail of a scale included, for interaction, the scene, `api`'s `fitView`,
   `setViewport`, and `worldPointAt`, and the testing entry; it imports none of them, so the render
   layer takes it from the store, not from interaction.
+  `store/companions.ts` reads a leader's companions before a change of the leader, and tells a
+  `nodeMoved` for each whose place the change moved and whose slot still holds it, for `api`'s
+  `updateNode` and the leader's drag alike, which both import it
+  ([API-edits-report-companion-moves](adr/API-edits-report-companion-moves.md)).
 - **Interaction** (`packages/comb/src/interaction`) — pointer, wheel, and key input into store
   actions and engine moves. `index.ts` dispatches: a press begins the gesture of what it hits, each
   a module of its own behind the `Gesture` of `gesture.ts`, which says how it moves, how it ends at
@@ -533,7 +540,8 @@ each example.
   tells a click on the element of the node's content under the release, hit anew, through the
   `click` of the gestures' `Context`; a border node it slides along its node's outline by the
   engine's `slide` instead, a companion along its leader's side alone, a leader with its companions
-  at the differences of offsets read at the press, asks no veto, and records `nodeMoved` at the
+  at the differences of offsets read at the press, one the host added since at its difference
+  when first seen, asks no veto, and records `nodeMoved` at the
   release only where its side or offset changed, and then one for each companion whose place
   changed; a cancelled pointer ends a gesture as no release.
   `drag.ts` holds the drag signal of the moving layer, which no other module calls: each gesture

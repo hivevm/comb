@@ -198,11 +198,10 @@ export interface EdgePatch {
 /** A node as the store keeps it: its identifier, its node shape, which `api` fills in, the
  *  identifier of its container, its mark as a container, whether the host gave it a height,
  *  whether it is resizable, the node it is attached to, and the leader it rides as a companion,
- *  each where the node has one (API-edits-report-companion-moves,
- *  API-edits-report-companion-moves). Its position, its size, and its content are the engine's,
- *  which every reader takes from the engine's buffers (ARCH-graph-in-zustand-store,
- *  REN-node-content-and-outline-hits); a new object for every change of its content, so that a
- *  view tells the change by identity. */
+ *  each where the node has one (API-edits-report-companion-moves). Its position, its size, and
+ *  its content are the engine's, which every reader takes from the engine's buffers
+ *  (ARCH-graph-in-zustand-store, REN-node-content-and-outline-hits); a new object for every change
+ *  of its content, so that a view tells the change by identity. */
 export type NodeView = Pick<
   NodeData,
   | "id"

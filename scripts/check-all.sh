@@ -191,6 +191,8 @@ run "Plan modes self-test" scripts/test-check-plan-modes.sh
 run "Plan modes" scripts/check-plan-modes.sh
 run "Traceability self-test" scripts/test-check-traceability.sh
 run "Traceability" scripts/check-traceability.sh
+run "Citations self-test" scripts/test-check-citations.sh
+run "Citations" scripts/check-citations.sh
 run "Dev Container self-test" scripts/test-check-devcontainer.sh
 run "Dev Container" scripts/check-devcontainer.sh
 run "Tests-kept sensor self-test" scripts/test-sensor-tests-kept.sh

@@ -3,8 +3,8 @@
 // entry switches the timing on for a scene. Until then a span costs a branch on `on`.
 import type { Renderer } from "pixi.js";
 
-/** The spans of a frame, in the order the benchmark prints them. */
-export const SPANS = [
+/** The spans of a frame. */
+const SPANS = [
   "engine",
   "moving",
   "nodes",
@@ -15,7 +15,7 @@ export const SPANS = [
   "pixi",
 ] as const;
 
-export type SpanName = (typeof SPANS)[number];
+type SpanName = (typeof SPANS)[number];
 
 /** What the spans summed: the milliseconds of each, the renders of the scene, and PixiJS's draws,
  *  each since the timing was switched on. */

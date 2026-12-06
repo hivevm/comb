@@ -222,10 +222,7 @@ impl Graph {
         let mut moved = Vec::new();
         let companions = self.companions(slot).to_vec();
         for (&companion, &gap) in companions.iter().zip(gaps) {
-            let at = Place {
-                offset: self.held_on(place.on, place.side, place.offset + gap),
-                ..place
-            };
+            let at = self.carried(place, gap);
             if self.place_of(companion) != Some(at) {
                 self.places[companion as usize] = Some(at);
                 self.ride_one(companion);
@@ -348,6 +345,43 @@ impl Graph {
         let offset = self.held_on(on, side, offset);
         let at = self.border_at((on, self.laid(on)), (side, offset), size);
         (at.map(kept), size)
+    }
+
+    /// The box of each companion of the border node in `slot` once that border node sits at `side`
+    /// and `offset`, in the order of `companions`: where `set_place` would carry it, at its
+    /// difference of offsets held within the side's length, uncut, so that a caller holds it to
+    /// the world's limit before it places the border node (ARCH-border-nodes-and-companions,
+    /// *Leader moves*; ARCH-one-workspace-per-example, *World*). An empty list for a slot that
+    /// holds no border node.
+    pub fn companions_laid(&self, slot: u32, (side, offset): (Side, f64)) -> Vec<Laid> {
+        let Some(place) = self.place_of(slot) else {
+            return Vec::new();
+        };
+        let leader = Place {
+            side,
+            offset: self.held_on(place.on, side, offset),
+            ..place
+        };
+        self.companions(slot)
+            .iter()
+            .zip(self.gaps(slot))
+            .map(|(&companion, gap)| {
+                let i = companion as usize * 2;
+                let size = [self.sizes[i], self.sizes[i + 1]];
+                let at = self.carried(leader, gap);
+                self.border_laid(place.on, (at.side, at.offset), size)
+            })
+            .collect()
+    }
+
+    /// The place a companion at the difference of offsets `gap` takes beside a leader at `place`:
+    /// on its side, held within the side's length (ARCH-border-nodes-and-companions, *Leader
+    /// moves*). What `carry` moves a companion to and `companions_laid` lays it out at.
+    fn carried(&self, place: Place, gap: f64) -> Place {
+        Place {
+            offset: self.held_on(place.on, place.side, place.offset + gap),
+            ..place
+        }
     }
 
     /// Pushes onto `laid` the box of each border node of the node in `on`, with its slot, where it

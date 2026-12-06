@@ -212,6 +212,86 @@ test("a companion goes with its pin along the side and round the corner, and bot
   }
 });
 
+test("a companion the host removes or adds mid-drag leaves each companion at its own difference", async ({
+  page,
+}) => {
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await open(page);
+  // `pin` on the top side at 40; `a`, `b`, and `c` riding it 20, 50, and 90 further on.
+  const rider = (id: string, offset: number) =>
+    ({ ...pin(id, "act", "top", offset), rides: "pin" }) as BorderNodeData;
+  await loaded(page, {
+    nodes: [
+      node("act", 100, 100),
+      pin("pin", "act", "top", 40),
+      rider("a", 60),
+      rider("b", 90),
+      rider("c", 130),
+    ],
+    edges: [],
+  });
+  const along = async (offset: number) => pagePoint(page, 100 + offset, 100);
+  const start = await along(40);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  const middle = await along(60);
+  await page.mouse.move(middle.x, middle.y, { steps: 4 });
+  // Between two moves of the drag the host application removes the first companion, and adds a
+  // fourth, `d`, 10 past the pin.
+  await page.evaluate(
+    (added) => {
+      window.comb.removeNodes(["a"]);
+      window.comb.addNode(added);
+    },
+    rider("d", 70),
+  );
+  const end = await along(80);
+  await page.mouse.move(end.x, end.y, { steps: 4 });
+  await page.mouse.up();
+  // Each remaining companion keeps the difference it had at the press, `b` 50 and `c` 90, and
+  // `d` the one it had when added, 10.
+  for (const [id, gap] of [
+    ["b", 50],
+    ["c", 90],
+    ["d", 10],
+  ] as const) {
+    const placed = await centreOn(page, id, "act");
+    expect(sideOf(placed)).toBe("top");
+    expect(Math.abs(placed.x - (80 + gap))).toBeLessThanOrEqual(Q4);
+  }
+  // Released, the pin's move is told, then each remaining companion's, `d` last, and none of
+  // `a`.
+  const moved = (await told<{ kind: string; id?: string }>(page)).filter(
+    ({ kind }) => kind === "nodeMoved",
+  );
+  expect(moved.map(({ id }) => id)).toEqual(["pin", "b", "c", "d"]);
+  expect(errors).toEqual([]);
+});
+
+test("a companion a drag takes to its side's end and back is not told", async ({ page }) => {
+  // Verifies: API-edits-report-companion-moves, ARCH-border-nodes-and-companions
+  await open(page);
+  // `pin` on the top side at 40, `name` riding it 160 further on, at 200 of the side's 220.
+  const name = { ...pin("name", "act", "top", 200), rides: "pin" } as BorderNodeData;
+  await loaded(page, {
+    nodes: [node("act", 100, 100), pin("pin", "act", "top", 40), name],
+    edges: [],
+  });
+  const along = async (offset: number) => pagePoint(page, 100 + offset, 100);
+  const [start, away] = [await along(40), await along(120)];
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(away.x, away.y, { steps: 4 });
+  // Away, `name` is held at the side's end; back, at its place at the press.
+  expect(Math.abs((await centreOn(page, "name", "act")).x - 220)).toBeLessThanOrEqual(Q4);
+  await page.mouse.move(start.x, start.y, { steps: 4 });
+  await page.mouse.up();
+  expect(Math.abs((await centreOn(page, "name", "act")).x - 200)).toBeLessThanOrEqual(Q4);
+  expect(await told(page)).toEqual([]);
+});
+
 /** The action `act` with `pin` on its top side at 40 and `name` riding it at 70, and the node
  *  `other` with the edge `e` from it to `name`. */
 const COMPANIONED: GraphData = {
