@@ -71,7 +71,7 @@ export interface LoadReport {
   firstFrameMs: number;
   /** Of the load that follows the creation of Comb only: milliseconds from the call of
    *  `createComb` until that first frame, the example's setup and building of the graph between
-   *  them included (PERF-benchmark-times-comb-creation). With `?engine=` other than the default,
+   *  them included (PERF-load-time-counts-comb-creation). With `?engine=` other than the default,
    *  it includes the example's own fetch and compilation of the engine as well. */
   fromCreateMs?: number;
   /** The content loaded, its nodes by type and their elements by kind, counted after the first
