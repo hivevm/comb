@@ -73,3 +73,94 @@ test("without WebGL, a host application that opts in gets Canvas 2D with its edg
   expect(green).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
+
+test("an engine's error comes before the renderer's, which fails while the engine loads", async ({
+  page,
+}) => {
+  // Verifies: REN-webgl2-or-canvas-fallback, API-host-hands-comb-engine
+  await open(page);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(`${error.name}: ${error.message}`));
+  const outcome = await page.evaluate(async () => {
+    // From here on every WebGL context is refused, so that the renderer fails as well.
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      value(this: HTMLCanvasElement, id: string, options?: unknown) {
+        return id.startsWith("webgl") ? null : Reflect.apply(getContext, this, [id, options]);
+      },
+    });
+    const host = document.createElement("div");
+    host.style.cssText = "position: fixed; left: 0; top: 0; width: 300px; height: 200px";
+    document.body.appendChild(host);
+    // A string is no engine; it arrives late, so that the renderer fails while Comb waits for it.
+    type Engine = Parameters<typeof window.createComb>[1]["engine"];
+    const engine = new Promise((settle) =>
+      setTimeout(() => settle("engine.wasm"), 300),
+    ) as unknown as Engine;
+    const error = await window.createComb(host, { engine }).then(
+      () => "none",
+      (thrown: Error) => thrown.name,
+    );
+    return { error, hostChildren: host.childElementCount };
+  });
+  expect(outcome).toEqual({ error: "EngineSourceError", hostChildren: 0 });
+  // The renderer's failure, while the engine loaded, reaches the page as no unhandled error.
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  expect(errors).toEqual([]);
+});
+
+test("an engine's error destroys the renderer Comb made while the engine loaded", async ({
+  page,
+}) => {
+  // Verifies: API-host-hands-comb-engine
+  await open(page);
+  const lost = await page.evaluate(async () => {
+    // Every WebGL context made from here on, to see that the renderer's is let go.
+    const made: WebGL2RenderingContext[] = [];
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      value(this: HTMLCanvasElement, id: string, options?: unknown) {
+        const context = Reflect.apply(getContext, this, [id, options]);
+        if (id === "webgl2" && context) made.push(context as WebGL2RenderingContext);
+        return context;
+      },
+    });
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    // A string is no engine; it arrives once the renderer is made.
+    type Engine = Parameters<typeof window.createComb>[1]["engine"];
+    const engine = new Promise((settle) =>
+      setTimeout(() => settle("engine.wasm"), 300),
+    ) as unknown as Engine;
+    await window.createComb(host, { engine }).catch(() => undefined);
+    // The renderer is destroyed once it is made, which may be after the engine's error.
+    const allLost = () => made.length > 0 && made.every((context) => context.isContextLost());
+    for (let frame = 0; frame < 600 && !allLost(); frame++)
+      await new Promise(requestAnimationFrame);
+    return { made: made.length, lost: made.filter((context) => context.isContextLost()).length };
+  });
+  expect(lost.made).toBeGreaterThanOrEqual(1);
+  expect(lost.lost).toBe(lost.made);
+});
+
+test("a host element laid out while the engine loads gets a canvas of its size", async ({
+  page,
+}) => {
+  await open(page);
+  const size = await page.evaluate(async () => {
+    // In the page only once the engine arrives, late, after PixiJS has read the size it had.
+    const host = document.createElement("div");
+    host.style.cssText = "position: fixed; left: 0; top: 0; width: 300px; height: 200px";
+    const engine = fetch(window.engineUrl).then(async (response) => {
+      await new Promise((settle) => setTimeout(settle, 300));
+      document.body.appendChild(host);
+      return response;
+    });
+    const created = window.createComb(host, { engine });
+    const comb = await created;
+    await comb.whenRendered();
+    const canvas = host.querySelector("canvas")!;
+    return { width: canvas.clientWidth, height: canvas.clientHeight };
+  });
+  expect(size).toEqual({ width: 300, height: 200 });
+});

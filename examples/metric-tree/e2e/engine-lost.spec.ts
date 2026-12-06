@@ -129,48 +129,45 @@ test("after a trap in load, every call that needs the engine throws an EngineLos
   expect(errors).toEqual([]);
 });
 
-test("a createComb whose engine is lost while PixiJS initialises resolves, or leaves its host element without a child", async ({
+test("a createComb whose engine is lost after the engine is created resolves, and its Comb refuses", async ({
   page,
 }) => {
   // Verifies: API-trapped-engine-is-lost
   const errors = await openWithErrors(page);
   const result = await page.evaluate(async () => {
     const { comb, outcome } = window;
-    // An engine lost before createComb is refused as the engine is created; only a loss while
-    // PixiJS initialises reaches what comes after. No event marks that moment, so a stand-in for
-    // document.createElement springs a trap through the Comb already on the page at the first
-    // canvas made: this depends on PixiJS making a canvas inside app.init.
-    const createElement = document.createElement.bind(document);
+    // An engine lost before createComb is refused as the engine is created; only a loss after it
+    // reaches what comes after. PixiJS initialises while the engine loads, so its first canvas may
+    // come before the engine; the host element's appendChild, which createComb calls once both are
+    // ready, is the first moment that comes after the engine for certain. A stand-in for it
+    // springs a trap through the Comb already on the page as the canvas is placed.
     let sprung = false;
     let created = "resolved";
-    let host: HTMLElement | undefined;
     let canvasInHost = false;
     let refused = "not called";
+    const host = window.secondHost();
+    const appendChild = host.appendChild.bind(host);
+    host.appendChild = (<T extends Node>(node: T) => {
+      if (node instanceof HTMLCanvasElement && !sprung) {
+        sprung = true;
+        window.trapNextCall();
+        outcome(() => comb.load({ nodes: [], edges: [] }));
+      }
+      return appendChild(node);
+    }) as typeof host.appendChild;
     try {
-      document.createElement = ((name: string, options?: ElementCreationOptions) => {
-        if (name === "canvas" && !sprung) {
-          sprung = true;
-          window.trapNextCall();
-          outcome(() => comb.load({ nodes: [], edges: [] }));
-        }
-        return createElement(name, options);
-      }) as typeof document.createElement;
-      host = window.secondHost();
       const second = await window.createComb(host, { engine: fetch(window.engineUrl) });
       canvasInHost =
         host.childElementCount === 1 && host.firstElementChild instanceof HTMLCanvasElement;
       refused = outcome(() => second.load({ nodes: [], edges: [] }));
       second.destroy();
     } catch (error) {
-      created = `${(error as Error).name} leaving ${host?.childElementCount} children`;
-    } finally {
-      document.createElement = createElement;
+      created = `${(error as Error).name} leaving ${host.childElementCount} children`;
     }
     return { sprung, created, canvasInHost, refused };
   });
-  // The limits are read as the engine is created, before PixiJS initialises, so a loss there lets
-  // createComb resolve: that is the order the test guards. A rejection would mean the trap sprang
-  // before the limits were read, where it decides nothing, so the test pins "resolved".
+  // The limits are read as the engine is created, before the canvas is placed, so a loss there
+  // lets createComb resolve, and the Comb it gives refuses the calls that need the engine.
   expect(result).toEqual({
     sprung: true,
     created: "resolved",
