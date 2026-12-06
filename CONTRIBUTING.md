@@ -220,8 +220,13 @@ The hooks are the reference shims of `nuc`, the binary of
 [`scripts/check-hooks.sh`](scripts/check-hooks.sh) fails on a hook that differs from its blob.
 A hook needs `nuc` on the `PATH`, no older than the `minimum` of [`nuc.toml`](nuc.toml), whose
 `rules` turn on every `hook/` rule; a project removes none of them. The Dev Container installs
-`nuc` by its Feature, and CI by the Action of `hivevm/nuc-tools`; a project that pins actions by
-commit SHA installs it by the installer of a release instead, as the ADR's latitude says. Outside
+`nuc` by its Feature. CI pins actions by commit SHA
+([SEC-actions-pinned-by-sha](docs/adr/SEC-actions-pinned-by-sha.md)), so it installs `nuc` by the
+installer of a release instead, as the ADR's latitude says:
+[`.github/nuc/install.sh`](.github/nuc/install.sh) fetches the installer by its commit, checks
+it against its SHA-256, and installs the binary that matches the release's `SHA256SUMS`, committed
+beside it. Dependabot does not move it; a bump changes the version, the commit, and the checksums
+together. Outside
 the Dev Container, install it from the [releases](https://github.com/hivevm/nuc-tools/releases)
 before the first commit. Without it, or with one too old, every hook refuses in a key, such as
 `[shim/pre-commit:missing]` or `[config/toml:old]`, and falls back to nothing. A newer release
