@@ -32,9 +32,10 @@ Q-2, and only a baseline would see it.
 
 ## Decision
 
-We will read Q-2's 1 s as the time from the call of `createComb` to the first frame of the graph,
-the span the benchmark records as `fromCreateMs`, the host application's building of its graph
-included.
+We will read Q-2's 1 s as the time from the call of `createComb` to the first frame of the graph.
+
+- The span is the one the benchmark records as `fromCreateMs`. It includes the host
+  application's building of its graph.
 
 - Q-2's text says so. Its limit stays at 1 s.
 - `bench/run.ts` prints `fromCreateMs` against Q-2's 1 s, and `firstFrameMs` against no target.
@@ -98,8 +99,8 @@ None.
 
 - `bench/load.test.ts` cites this ADR. The report prints the time from `createComb` against
   Q-2's 1 s, and the first frame against no target.
-- `bench/compare.test.ts` keeps citing the time from `createComb`: a run that exceeds its
-  baseline's by more than the margin is judged a regression, and a baseline without it reports
-  it unjudged.
+- `bench/compare.test.ts` keeps citing the time from `createComb`. A run that exceeds its
+  baseline's by more than the margin is judged a regression. A baseline without it reports it
+  unjudged.
 - `examples/metric-tree/e2e/example.spec.ts` keeps holding that the first load reports a time
   from `createComb` larger than its first frame, and a later load none.
