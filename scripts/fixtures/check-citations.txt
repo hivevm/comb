@@ -1,0 +1,53 @@
+# Cases of scripts/check-citations.sh, read by scripts/test-check-citations.sh.
+#
+# One case per line, four fields separated by ' | ':
+#
+#   <pass or fail> | <what the output holds, or -> | <name> | <tree>
+#
+# A run exits 0 for pass and 1 for fail. The second field is '<key>', then ' @ <subject>' for each
+# datum the line names: the file and the line its marker starts on, and the identifier. A line of
+# the output ends in '[<key>]' and holds each subject, in that order and with no ASCII letter,
+# digit, hyphen, or underscore beside it; the rest of its wording is free.
+#
+# A line that starts with '#' is a comment, not a case. A field may start with '!': it then holds
+# where no line that ends in '[<key>]' holds the subjects in their order.
+#
+# An identifier is written with a colon for its hyphen, 'ABC:one' for the ADR ABC-one, as the
+# other tables write them, and a criterion with a tilde, 'Q~7' for Q-7, so that no check that
+# reads markers anywhere in a line reads this table's as citations.
+#
+# The tree is a list of steps separated by '; ', applied in order to a git repository with no
+# commit and no file. Every file the steps write is untracked and not ignored, which the check
+# reads as git would track it.
+#
+#   write <path> <text>   the file written with the text alone, each '\n' in it a line break; the
+#                         text is all of the step after the path and the one space that follows it
+
+# A marker that names each identifier once. A tree the check reads no marker in fails, so each
+# passing case holds one.
+pass | - | a marker naming two identifiers once each | write a.ts // Verifies: ABC:one, ABC:two
+pass | - | two markers naming one identifier once each | write a.ts // Verifies: ABC:one\n// Verifies: ABC:one
+pass | - | a marker wrapped over two lines naming each once | write a.ts // Verifies: ABC:one,\n// ABC:two
+pass | - | a line of prose after a marker is not read with it | write a.ts // Verifies: ABC:one\n// ABC:one is named here in prose
+pass | - | prose after the list on the marker's line is not read with it | write a.ts // Verifies: ABC:one, as ABC:one says
+pass | - | a line of another opener after a wrapped marker is not read with it | write a.rs // Verifies: ABC:one,\n# ABC:one
+pass | - | a blank comment line ends a wrapped marker | write a.rs /// Verifies: ABC:one,\n///\n/// ABC:one
+pass | - | a doc comment that lists one identifier twice is no marker | write a.ts /** Kept (ABC:one,\n *  ABC:one). */; write b.ts // Verifies: ABC:two
+pass | - | Markdown is not read | write a.md - Verifies: ABC:one, ABC:one; write b.ts // Verifies: ABC:two
+fail | citations/markers:none | no marker at all | write a.ts const x = 1;
+fail | citations/markers:none | no file at all | -
+
+# A marker that names one identifier twice, on one line and wrapped, by each opener.
+fail | citations/verifies:twice @ a.ts:1 @ ABC:one | twice on one line | write a.ts // Verifies: ABC:one, ABC:one
+fail | citations/verifies:twice @ a.ts:1 @ ABC:one | twice after the start of a line | write a.ts // see the tests). Verifies: ABC:one, ABC:one
+fail | citations/verifies:twice @ a.ts:1 @ ABC:one | twice in a block comment on one line | write a.ts /* Verifies: ABC:one, ABC:one */
+fail | citations/verifies:twice @ a.ts:2 @ ABC:one | twice over two lines of // | write a.ts const x = 1;\n// Verifies: ABC:two, ABC:one,\n// ABC:one
+fail | citations/verifies:twice @ a.rs:1 @ ABC:one | twice over two lines of /// | write a.rs /// Verifies: ABC:one,\n/// ABC:one
+fail | citations/verifies:twice @ a.ts:2 @ ABC:one | twice over two lines of a block comment's star | write a.ts /**\n * Verifies: ABC:one,\n * ABC:one\n */
+fail | citations/verifies:twice @ a.sh:2 @ ABC:one | twice over two lines of # | write a.sh #!/usr/bin/env bash\n# Verifies: ABC:one,\n# ABC:one
+fail | citations/verifies:twice @ a.sh:1 @ ABC:one | twice, separated by spaces | write a.sh # Verifies: ABC:one ABC:one
+fail | citations/verifies:twice @ a.sh:1 @ ABC:one | twice over two lines wrapped after a space | write a.sh # Verifies: ABC:one ABC:two\n#   ABC:one
+fail | citations/verifies:twice @ a.ts:1 @ Q~7 | a criterion twice | write a.ts // Verifies: Q~7, ABC:one, Q~7
+fail | citations/verifies:twice @ a.ts:1 @ ABC:one | twice over three lines | write a.ts   // Verifies: ABC:one,\n  // ABC:two,\n  // ABC:one
+fail | citations/verifies:twice @ b.ts:3 @ ABC:two | the second of two markers in a file | write b.ts // Verifies: ABC:one\nx();\n// Verifies: ABC:two,\n// ABC:two
+fail | citations/verifies:twice @ a.ts:1 @ ABC:one | twice over two lines ending in CRLF | write a.ts // Verifies: ABC:one,\r\n// ABC:one\r

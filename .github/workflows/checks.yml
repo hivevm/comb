@@ -7,7 +7,9 @@ name: Checks
 # workflow, and the required checks named in CONTRIBUTING.md together. Each job runs a check after
 # its own self-test, and each script's header says what it checks and which ADR it holds. The
 # documentation job also runs scripts/check-plan-modes.sh, which refuses an unattended ticket that
-# names a protected part of DEV-implementer-and-fresh-reviewer.
+# names a protected part of DEV-implementer-and-fresh-reviewer. The traceability job also runs
+# scripts/check-citations.sh, the project's own check that no Verifies marker names one identifier
+# twice.
 #
 # The sensors report for the reviewer and fail on nothing they count, except the plain rules and
 # the action references, which this workflow runs with --require (SEC-actions-pinned-by-sha for the
@@ -103,6 +105,10 @@ jobs:
         run: bash scripts/test-check-traceability.sh
       - name: Check that accepted decisions and criteria are verified by tests
         run: bash scripts/check-traceability.sh
+      - name: Self-test the citations check
+        run: bash scripts/test-check-citations.sh
+      - name: Check that no Verifies marker names one identifier twice
+        run: bash scripts/check-citations.sh
 
   devcontainer:
     runs-on: ubuntu-latest

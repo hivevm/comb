@@ -783,8 +783,7 @@ test("updateNode that divides a kept partition moves what it held into its first
 test("updateNode that divides a container moves each node it held into the region at its position where it lay, else the first, told as the host's nodeMoved", async ({
   page,
 }) => {
-  // Verifies: ARCH-regions-are-container-slots, API-edits-report-companion-moves,
-  // API-edits-report-companion-moves
+  // Verifies: ARCH-regions-are-container-slots, API-edits-report-companion-moves
   // The maintainer's decisions of 2026-11-25: a divided node holds its regions alone, so what `c`
   // held directly goes, where it lay, into the region at its position, as a drop there would:
   // `x` into `r1a`, the region of `r1`, and `y` into `r2`; `z`, beside every region, into the

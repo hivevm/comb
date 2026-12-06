@@ -16,8 +16,7 @@ const limits = {
 };
 
 test("an edge read once fills its defaults and keeps no key for a field left out", () => {
-  // Verifies: ARCH-one-workspace-per-example, API-edges-dock-nodes-or-edges,
-  // API-edges-dock-nodes-or-edges
+  // Verifies: ARCH-one-workspace-per-example, API-edges-dock-nodes-or-edges
   const { snapshot } = edgeSnapshotOf(
     { id: "e", source: "a", target: "b", labels: [{ id: "m", text: "x", t: 0.25, offset: 3 }] },
     limits,
