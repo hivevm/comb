@@ -546,12 +546,13 @@ async function measure(page: Page) {
   const load: LoadReport = await page.evaluate(() => window.loadReport);
   if (errors.length) throw new Error(`the example failed: ${errors.join("; ")}`);
   if (load.graph !== GRAPH) throw new Error(`the example loaded ${load.graph}, not ${GRAPH}`);
-  console.log(
-    `Loaded the ${load.graph} graph's ${load.nodes} nodes in ${load.firstFrameMs.toFixed(1)} ms to the first frame.`,
-  );
   const { fromCreateMs } = load;
   if (fromCreateMs === undefined)
     throw new Error("the example reported no time from createComb; no number holds");
+  console.log(
+    `Loaded the ${load.graph} graph's ${load.nodes} nodes in ${fromCreateMs.toFixed(1)} ms from ` +
+      `createComb, ${load.firstFrameMs.toFixed(1)} ms from the load, to the first frame.`,
+  );
   const renderer = await page.evaluate(() => window.inspect().renderer);
   if (renderer !== "webgl")
     throw new Error(`Comb draws with ${renderer}, not WebGL; no number holds`);
