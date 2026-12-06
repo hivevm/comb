@@ -4699,6 +4699,8 @@ struct NearCases {
     added: Cell<u32>,
     add_beyond: Cell<u32>,
     fonts: Cell<u32>,
+    led: Cell<u32>,
+    lead_beyond: Cell<u32>,
 }
 
 /// What the property below does to a load near the world's limit: the node it patches and the
@@ -4711,12 +4713,18 @@ type NearEdit = (
     Vec<Option<[f64; 2]>>,
 );
 
+/// What the property below does to a border node of a load near the world's limit: the border
+/// node it picks as a leader, the side its patch sets by a pick, and two fractions: of the room
+/// its leader has to the world's limit for the width of the companion it adds, and of 250 for the
+/// offset the patch sets.
+type NearLead = (prop::sample::Index, prop::sample::Index, [f64; 2]);
+
 /// One case of the property below: `nested` near the world's limit by `picks` loaded, then
-/// patched and added to as `near_patch` and `near_add` say.
+/// patched and added to as `near_patch`, `near_add`, and `near_lead` say.
 fn near_case(
     nested: Nested,
     picks: &[Option<[f64; 2]>],
-    edit: &NearEdit,
+    (edit, lead): (&NearEdit, &NearLead),
     cases: &NearCases,
 ) -> Result<(), TestCaseError> {
     let nested = near_the_limit(nested, picks);
@@ -4738,7 +4746,8 @@ fn near_case(
     prop_assert!(borders_uncut(&engine), "a load cut a border node");
     near_fonts(&nested, cases)?;
     near_patch(&mut engine, &nested, edit, cases)?;
-    near_add(&mut engine, &nested, picks, edit, cases)
+    near_add(&mut engine, &nested, picks, edit, cases)?;
+    near_lead(&mut engine, &nested, lead, cases)
 }
 
 /// `nested`, near the world's limit, each node of a node shape that holds content of one title,
@@ -4937,6 +4946,183 @@ fn near_add(
     Ok(())
 }
 
+/// A leader that `near_lead` patches: its identifier, its slot, the slot of the node it rides,
+/// its place, the side its patch sets, and the room its centre has to the world's limit now and
+/// once patched.
+type Leader = (
+    String,
+    u32,
+    u32,
+    comb_engine::graph::Place,
+    comb_engine::geometry::Side,
+    [f64; 2],
+);
+
+/// A border node of `nested`, loaded into `engine`, by the pick of `lead`, and the side its patch
+/// sets: half the time, by the sign of the width's fraction in `lead`, the side that puts it
+/// nearest the world's limit, and a border node that side puts nearer it, where there is one;
+/// none where `engine` holds no border node of `nested`.
+fn near_leader(
+    engine: &Engine,
+    nested: &Nested,
+    (pick, side, [width, offset]): &NearLead,
+) -> Option<Leader> {
+    use comb_engine::geometry::WORLD_LIMIT;
+    let slot_of = |id: &str| {
+        nested
+            .slots
+            .iter()
+            .find(|(named, _)| named == id)
+            .map(|s| s.1)
+    };
+    // The room the centre of a border node on the node in `on` has to the limit at a place.
+    let room = |on, (side, offset)| {
+        let (at, _) = engine.graph.border_laid(on, (side, offset), [0.0, 0.0]);
+        at.iter()
+            .map(|&k| WORLD_LIMIT - f64::from(k).abs())
+            .fold(f64::INFINITY, f64::min)
+    };
+    let to_offset = offset * 250.0;
+    let leaders: Vec<Leader> = nested
+        .nodes
+        .iter()
+        .filter_map(|node| {
+            let Value::Object(fields) = node else {
+                return None;
+            };
+            let (Some(Value::Text(id)), Some(Value::Text(on))) =
+                (get(fields, "id"), get(fields, "attachedTo"))
+            else {
+                return None;
+            };
+            let (slot, on) = (slot_of(id)?, slot_of(on)?);
+            // A patch may have taken a slot away.
+            if !engine.graph.is_border(slot) || !engine.graph.holds_node(on) {
+                return None;
+            }
+            let place = engine.graph.place_of(slot)?;
+            let to = if *width < 0.0 {
+                SIDES_PLACED
+                    .into_iter()
+                    .min_by(|&a, &b| room(on, (a, to_offset)).total_cmp(&room(on, (b, to_offset))))
+                    .expect("four sides")
+            } else {
+                SIDES_PLACED[side.index(4)]
+            };
+            let rooms = [
+                room(on, (place.side, place.offset)),
+                room(on, (to, to_offset)),
+            ];
+            Some((id.clone(), slot, on, place, to, rooms))
+        })
+        .collect();
+    let nearer: Vec<&Leader> = leaders
+        .iter()
+        .filter(|each| each.5[1] < each.5[0])
+        .collect();
+    let among: Vec<&Leader> = if *width < 0.0 && !nearer.is_empty() {
+        nearer
+    } else {
+        leaders.iter().collect()
+    };
+    among
+        .get(pick.index(among.len().max(1)))
+        .map(|&leader| leader.clone())
+}
+
+/// The leader `near_leader` picks of `nested`, loaded into `engine`, given a companion, and then
+/// patched to the side it picks and the offset `lead` picks, which carries the companion along
+/// (ARCH-border-nodes-and-companions, *Leader moves*): accepted with every node within the limit
+/// and every border node uncut, or refused with the graph as it was, past the limit naming the
+/// leader patched. The companion is as wide as twice the room the leader's centre has to the
+/// limit where it is, by the width's fraction in `lead`, or, where the patch puts it nearer,
+/// between there and here: one that fits now, and that such a patch carries past the limit.
+fn near_lead(
+    engine: &mut Engine,
+    nested: &Nested,
+    lead: &NearLead,
+    cases: &NearCases,
+) -> Result<(), TestCaseError> {
+    use comb_engine::geometry::WORLD_LIMIT;
+    let Some((id, slot, on, place, to, rooms)) = near_leader(engine, nested, lead) else {
+        return Ok(());
+    };
+    let (_, _, [width, offset]) = lead;
+    // A width past the limit is refused on its own, before its place.
+    let [now, then] = rooms.map(|room| room.min(WORLD_LIMIT / 2.0));
+    let reach = if then < now {
+        then + (now - then) * width.abs()
+    } else {
+        now * width.abs()
+    };
+    let companion = Value::Object(vec![
+        ("id".to_owned(), Value::Text("k".to_owned())),
+        ("width".to_owned(), Value::Number(reach * 2.0)),
+        ("shape".to_owned(), Value::Text("rectangle".to_owned())),
+        ("content".to_owned(), Value::List(Vec::new())),
+        ("attachedTo".to_owned(), Value::Text(format!("c{on}"))),
+        (
+            "side".to_owned(),
+            Value::Text(side_name(place.side).to_owned()),
+        ),
+        ("offset".to_owned(), Value::Number(place.offset)),
+        ("rides".to_owned(), Value::Text(id.clone())),
+    ]);
+    let input = NodeInput::deserialize(companion).expect("a node is an object");
+    match engine.add(&input, (None, Some(on), Some(slot))) {
+        Ok(_) => {}
+        Err(GraphDataProblem::BeyondWorld { .. }) => return Ok(()),
+        Err(problem) => panic!("a companion refused but as beyond the world: {problem:?}"),
+    }
+    let patch = Value::Object(vec![
+        ("side".to_owned(), Value::Text(side_name(to).to_owned())),
+        ("offset".to_owned(), Value::Number(offset * 250.0)),
+    ]);
+    let patch = NodePatch::deserialize(patch).expect("a patch is an object");
+    let before = boxes_of(engine);
+    match engine.update_with(slot, &id, &patch, &[]) {
+        Ok(_) => {
+            prop_assert!(borders_uncut(engine), "a leader's patch cut a border node");
+            cases.led.set(cases.led.get() + 1);
+        }
+        Err(refusal) => {
+            prop_assert!(
+                boxes_of(engine) == before,
+                "a refused patch changed the graph"
+            );
+            let CallRefusal::Data(GraphDataProblem::BeyondWorld { id: named, .. }) = refusal else {
+                panic!("a leader's patch refused but as beyond the world: {refusal:?}");
+            };
+            prop_assert_eq!(named, id);
+            cases.lead_beyond.set(cases.lead_beyond.get() + 1);
+        }
+    }
+    prop_assert!(
+        every_node_within(engine),
+        "a leader's patch left a node past the world"
+    );
+    Ok(())
+}
+
+/// The sides of `SIDES`, in its order, as the engine places a border node on them.
+const SIDES_PLACED: [comb_engine::geometry::Side; 4] = [
+    comb_engine::geometry::Side::Top,
+    comb_engine::geometry::Side::Right,
+    comb_engine::geometry::Side::Bottom,
+    comb_engine::geometry::Side::Left,
+];
+
+/// The name of `side` in graph data.
+fn side_name(side: comb_engine::geometry::Side) -> &'static str {
+    use comb_engine::geometry::Side;
+    match side {
+        Side::Top => "top",
+        Side::Right => "right",
+        Side::Bottom => "bottom",
+        Side::Left => "left",
+    }
+}
+
 #[test]
 fn divided_nodes_near_the_world_s_limit_leave_every_node_within_it_after_every_accepted_call() {
     // Verifies: ARCH-one-workspace-per-example, ARCH-regions-are-container-slots, Q-7
@@ -4961,9 +5147,14 @@ fn divided_nodes_near_the_world_s_limit_leave_every_node_within_it_after_every_a
                 1..=3,
             ),
         ),
+        (
+            any::<prop::sample::Index>(),
+            any::<prop::sample::Index>(),
+            [-1.0..=1.0f64, -1.0..=1.0f64],
+        ),
     );
-    let result = runner.run(&strategy, |(nested, picks, edit)| {
-        near_case(nested, &picks, &edit, &cases)
+    let result = runner.run(&strategy, |(nested, picks, edit, lead)| {
+        near_case(nested, &picks, (&edit, &lead), &cases)
     });
     if let Err(error) = result {
         panic!("{error}\n{runner}");
@@ -4972,6 +5163,9 @@ fn divided_nodes_near_the_world_s_limit_leave_every_node_within_it_after_every_a
     // A patch refused as beyond the limit is the rarest: 3,000 runs counted from 20 to 62, a mean
     // of 39.9 and a deviation of 6.1, so that its floor of 8 lies five deviations below the mean
     // and fails a generator that stops making it, not a seed proptest draws at random.
+    // A leader's patch refused as beyond it: 150 runs counted from 11 to 40, a mean of 23.6 and a
+    // deviation of 4.7, so that its floor of 5 lies four deviations below the mean; one accepted,
+    // from 434 to 572, a mean of 510.9 and a deviation of 20.0, floored at 300.
     let floors = [
         ("loaded", &cases.loaded, 400),
         ("load beyond", &cases.load_beyond, 100),
@@ -4980,6 +5174,8 @@ fn divided_nodes_near_the_world_s_limit_leave_every_node_within_it_after_every_a
         ("added", &cases.added, 100),
         ("add beyond", &cases.add_beyond, 20),
         ("fonts", &cases.fonts, 2_000),
+        ("led", &cases.led, 300),
+        ("lead beyond", &cases.lead_beyond, 5),
     ];
     for (clause, count, floor) in floors {
         assert!(count.get() >= floor, "{clause}: {}", count.get());

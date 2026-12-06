@@ -60,7 +60,7 @@ mod tests {
 
     /// The public functions and constants of the modules of `SOURCES` that code under
     /// crates/engine-wasm/src calls or names, each with a file of the bridge crate that does.
-    const BRIDGE: [&str; 90] = [
+    const BRIDGE: [&str; 91] = [
         "Font::new",                // lib.rs
         "Fonts::of",                // lib.rs
         "Fonts::set",               // lib.rs
@@ -90,6 +90,7 @@ mod tests {
         "Graph::leader_of",         // graph_data/update.rs
         "Graph::companions",        // lib.rs
         "Graph::border_laid",       // graph_data/borders.rs
+        "Graph::companions_laid",   // graph_data/update.rs
         "Nesting::check",           // graph_data/load.rs
         "Nesting::world",           // graph_data/load.rs
         "Graph::is_container",      // graph_data/load.rs

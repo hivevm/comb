@@ -402,6 +402,61 @@ mod tests {
         );
     }
 
+    #[test]
+    fn an_update_moving_a_leader_carries_its_companion_past_the_world_and_is_refused() {
+        // Verifies: ARCH-border-nodes-and-companions, ARCH-one-workspace-per-example
+        use comb_engine::geometry::WORLD_LIMIT;
+        let [e97, e99, e100] = [97, 99, 100].map(|e| 2_f64.powi(e));
+        // `a`, 2^100 wide, its right side 2^97 within the limit; `p`, 10 wide, on its top side,
+        // and `c`, 2^99 wide, riding `p`. On the right side `p` lies within the limit and `c`'s
+        // right half, 2^98, past it: refused, naming the node patched by the axis, as for a node
+        // its edit would move (the human's decisions of 2026-11-28 and 2026-12-06).
+        let mut engine = crate::Engine::new();
+        let a = NodeInput {
+            width: e100.into(),
+            ..batch(&[("a", WORLD_LIMIT - e100 - e97, 0.0)], &[])
+                .nodes
+                .remove(0)
+        };
+        engine.add(&a, (None, None, None)).unwrap();
+        let p = engine
+            .add(&pin("p", "a", Side::Top, 0.0), (None, Some(0), None))
+            .unwrap();
+        let c = NodeInput {
+            width: e99.into(),
+            rides: Some("p".to_owned()).into(),
+            ..pin("c", "a", Side::Top, 0.0)
+        };
+        engine.add(&c, (None, Some(0), Some(p))).unwrap();
+        let before = boxes(&engine);
+        let right = NodePatch(vec![(
+            "side".to_owned(),
+            PatchValue::Side(Side::Right.into()),
+        )]);
+        let p_beyond = crate::CallRefusal::Data(GraphDataProblem::BeyondWorld {
+            list: GraphList::Nodes,
+            id: "p".into(),
+            field: "width".into(),
+            limit: WORLD_LIMIT,
+        });
+        assert_eq!(engine.update(p, "p", &right), Err(p_beyond));
+        assert_eq!(boxes(&engine), before);
+        assert_eq!(
+            engine.graph.place_of(p).map(|place| place.side),
+            Some(comb_engine::geometry::Side::Top)
+        );
+        // Dragged to the right side, which cuts `c` at the limit, `p` takes a patch of its height,
+        // which moves no companion, and is not refused for `c`.
+        let right_side = comb_engine::geometry::Point {
+            x: WORLD_LIMIT - e97,
+            y: 0.0,
+        };
+        let gaps = [0.0];
+        engine.graph.slide_kept(p, right_side, &gaps).unwrap();
+        let taller = NodePatch(vec![("height".to_owned(), PatchValue::Height(20.0.into()))]);
+        assert_eq!(engine.update(p, "p", &taller), Ok(()));
+    }
+
     /// The refusal as `beyondWorld` of the node `a`, by `field`, as `updateNode` names it.
     fn a_beyond(field: &str) -> crate::CallRefusal {
         crate::CallRefusal::Data(GraphDataProblem::BeyondWorld {

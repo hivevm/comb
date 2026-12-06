@@ -225,7 +225,8 @@ each example.
   needs from its parts alone, and `laid_parts` lays the parts out into boxes from it; `arrange`
   writes those boxes. Neither changing the graph, `laid_out` computes by the same two the boxes an
   edit of a node would lay out, its own, its regions', those of the nodes its regions would move,
-  and those of the border nodes that ride any of them (`border_laid`), `divided_layout` those of a
+  and those of the border nodes that ride any of them (`border_laid`), `companions_laid` those of a
+  leader's companions at a new place of the leader, `divided_layout` those of a
   division of a node that holds nothing yet, and `laid_out_load` those of a load's divisions, from
   the canvas down, with the order in which to apply them; `height_of_node` gives a node's height.
   `move_line` moves the line after a region toward the pointer as far as `reach` lets the regions
@@ -357,8 +358,9 @@ each example.
   box `laid_out_load` computes before it divides any node, and each border node's where it would
   ride, uncut (`border_laid`), before it rides; `addNode` the node's box and its regions', grown
   by its division, and a border node's where it would ride; `updateNode` every box the engine's
-  `laid_out` computes, a border node's where it would ride at its new place, refused naming the
-  node patched and the axis passed; `updateNode`
+  `laid_out` computes, a border node's where it would ride at its new place, and, for a patch of
+  a leader's side or offset, its companions' where it would carry them (`companions_laid`),
+  refused naming the node patched and the axis passed; `updateNode`
   checks a
   patch of a node's content, height, and whether it is resizable as a load checks them and gives
   the node the new content and its height, never less than its content, old or new, needs,
