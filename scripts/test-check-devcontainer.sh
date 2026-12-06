@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 #
 # Self-test of scripts/check-devcontainer.sh.
-# Verifies: NUC-container-hides-host-daemon, DEV-gh-login-outlives-rebuild
+# Verifies: NUC-container-hides-host-daemon NUC-hooks-run-nuc DEV-gh-login-outlives-rebuild
 #
-# Each case builds a fixture under a temporary directory — a devcontainer.json with comments and
-# one pinned Feature and the postStartCommand that enables the git hooks, the lock that resolves
-# it, and the editor settings that pin the container-management extension to the host — runs the
-# check against it, and asserts the exit code and, for a failing case, the message that names the
-# violation. The cases stand in scripts/fixtures/check-devcontainer.txt, which says its format, so
-# that a port of the check is held to them: the baseline passes, what binds when the project has
-# no Dev Container or no VS Code settings, and the cases that break one clause of
-# NUC-container-hides-host-daemon each, a socket mount also in a config longer than a pipe holds.
+# Each case builds a fixture under a temporary directory — a devcontainer.json with comments, two
+# pinned Features, one of them nuc's, and the postStartCommand that enables the git hooks, the lock
+# that resolves them, and the editor settings that pin the container-management extension to the
+# host — runs the check against it, and asserts the exit code and, for a failing case, the message
+# that names the violation. The cases stand in scripts/fixtures/check-devcontainer.txt, which says
+# its format, so that a port of the check is held to them: the baseline passes, what binds when
+# the project has no Dev Container or no VS Code settings, and the cases that break one clause of
+# NUC-container-hides-host-daemon each, a socket mount also in a config longer than a pipe holds,
+# and a Dev Container without the nuc Feature (NUC-hooks-run-nuc §4).
 # Comb's container also keeps its GitHub login (DEV-gh-login-outlives-rebuild): every fixture
 # carries the mount, the initializeCommand, and 'gh auth setup-git --force' of the repository's own,
 # a postStartCommand a case of the template's table writes gains the last, and the cases of
@@ -52,9 +53,12 @@ INIT='"(mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.config\" || cd .) && (m
 mounts="$MOUNTS"
 init="$INIT"
 
-# config <dir> <feature id> [extra json lines...] — write devcontainer.json with one Feature, the
-# mounts, initializeCommand, and postStartCommand that mounts, init, and post_start hold, and,
-# before the features block, any extra top-level lines given.
+# config <dir> <feature id> [extra json lines...] — write devcontainer.json with the Feature and
+# the one nuc_feature holds, none when it is empty, the mounts, initializeCommand, and
+# postStartCommand that mounts, init, and post_start hold, and, before the features block, any
+# extra top-level lines given.
+NUC_FEATURE="ghcr.io/hivevm/features/nuc:0"
+nuc_feature="$NUC_FEATURE"
 config() {
   local dir="$1" feature="$2"; shift 2
   {
@@ -67,8 +71,13 @@ config() {
     [[ -z "$post_start" ]] || echo "  \"postStartCommand\": $post_start,"
     printf '  %s\n' "$@"
     echo '  "features": {'
-    echo '    // The one Feature.'
-    echo "    \"$feature\": {}"
+    echo '    // The Features.'
+    if [[ -n "$nuc_feature" ]]; then
+      echo "    \"$feature\": {},"
+      echo "    \"$nuc_feature\": {}"
+    else
+      echo "    \"$feature\": {}"
+    fi
     echo '  },'
     echo '  "customizations": { "vscode": { "extensions": [] } }'
     echo '}'
@@ -110,7 +119,7 @@ repo() {
   local dir="$work/$1"
   mkdir -p "$dir/.devcontainer" "$dir/.vscode"
   config "$dir" "ghcr.io/devcontainers/features/github-cli:1"
-  lock "$dir" "ghcr.io/devcontainers/features/github-cli:1"
+  lock "$dir" "ghcr.io/devcontainers/features/github-cli:1" "$NUC_FEATURE"
   settings "$dir" '{ "ms-azuretools.vscode-containers": ["ui"] }'
   echo "$dir"
 }
@@ -140,12 +149,12 @@ table_cases() {
   local n=0 line want needle name tree s op arg d feature path text pad='<pad ([0-9]+)>'
   local -a extras ids
   while IFS= read -r line; do
-    [[ "$line" =~ ^(pass|fail) ]] || continue
+    table_row "$line" "^(pass|fail) \\| " || continue
     n=$((n + 1))
     IFS=$'\x1f' read -r want needle name tree <<< "${line// | /$'\x1f'}"
     d="$(repo "$1-$n")"
     feature="ghcr.io/devcontainers/features/github-cli:1" extras=() post_start="$POST_START"
-    mounts="$MOUNTS" init="$INIT"
+    mounts="$MOUNTS" init="$INIT" nuc_feature="$NUC_FEATURE"
     [[ "$tree" != - ]] || tree=""
     while IFS= read -r s; do
       [[ -n "$s" ]] || continue
@@ -160,6 +169,7 @@ table_cases() {
         mounts) mounts="$arg" ;;
         init) init="$arg" ;;
         feature) feature="$arg" ;;
+        nuc) nuc_feature="$arg" ;;
         lock) read -r -a ids <<< "$arg"; lock "$d" "${ids[@]}" ;;
         settings) settings "$d" "$arg" ;;
         write)
@@ -167,9 +177,9 @@ table_cases() {
           mkdir -p "$(dirname "$d/$path")" && printf '%s' "${text//\\n/$'\n'}" > "$d/$path" ;;
         *) echo "fixture table: unknown step '$op'" >&2; exit 1 ;;
       esac
-      case "$op" in extra | post | feature | mounts | init) config "$d" "$feature" "${extras[@]}" ;; esac
+      case "$op" in extra | post | feature | nuc | mounts | init) config "$d" "$feature" "${extras[@]}" ;; esac
     done <<< "${tree//; /$'\n'}"
-    post_start="$POST_START" mounts="$MOUNTS" init="$INIT"
+    post_start="$POST_START" mounts="$MOUNTS" init="$INIT" nuc_feature="$NUC_FEATURE"
     out="$(bash "$CHECK" --root "$d" 2>&1)"
     table_case "$name" "$want" "$needle" "$?" "$out"
   done < "$2"
@@ -227,6 +237,27 @@ check "a wording after a key is refused" refused "area/rule-x:why @ does not pin
 check "a rule without a reason word is refused" refused "area/rule-x"
 (table_case "no key" fail - 1 "") 2>/dev/null
 check "a failing case that names no key is refused" test "$?" -eq 2
+
+# row and skipped <line>, and stops <line> — what the reader of a table does with a line: run it,
+# skip it, or stop the self-test with exit 2.
+# shellcheck disable=SC2317,SC2329 # run by check
+row() { (table_row "$1" "^(pass|fail) \\| " "^= [a-z]+ \\| ") 2>/dev/null; }
+# shellcheck disable=SC2317,SC2329 # run by check
+skipped() { row "$1"; (($? == 1)); }
+# shellcheck disable=SC2317,SC2329 # run by check
+stops() { row "$1"; (($? == 2)); }
+check "a row is run" row "pass | - | a case | rm .vscode"
+check "a blank line is skipped" skipped ""
+check "a comment is skipped" skipped "  # a note"
+check "a line of the other pattern is skipped" skipped "= term | text"
+check "a row of an older first field stops the self-test" stops "1 | pass | - | a case | rm .vscode"
+check "a stray line stops the self-test" stops "passes | a case"
+# A project's own row in the format of an older release stops the reader of this table, instead
+# of being skipped without a word.
+printf 'pass | - | a case | -\n3 | pass | - | an old row | -\n' > "$work/stale.txt"
+out="$(table_cases stale "$work/stale.txt" 1 2>&1)"
+check "the table's reader stops on a row of an older format and names it" \
+  test "$?" -eq 2 -a -n "$(grep -F '3 | pass | - | an old row' <<< "$out")"
 
 # --- summary -------------------------------------------------------------------------------
 
