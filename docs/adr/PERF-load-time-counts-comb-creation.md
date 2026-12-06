@@ -3,7 +3,7 @@
 - **Status:** 🟡 proposed
 - **Date:** 2026-12-06
 - **Deciders:** Markus Brigl
-- **Applies to:** Q-2 in `docs/SPECIFICATION.md`, `bench/run.ts`, `bench/load.ts` and its test, the **Benchmark** part of `README.md`, and the benchmark in `docs/ARCHITECTURE.md`
+- **Applies to:** Q-2 in `docs/SPECIFICATION.md`, the load report of `examples/metric-tree/src/main.ts` and its test in `examples/metric-tree/e2e/example.spec.ts`, `bench/run.ts`, `bench/load.ts`, `bench/compare.ts` and their tests under `bench/`, the baselines under `bench/baselines/`, the **Benchmark** part of `README.md`, and the benchmark in `docs/ARCHITECTURE.md`
 - **Supersedes:** [PERF-benchmark-times-comb-creation](PERF-benchmark-times-comb-creation.md)
 
 ## Context
@@ -36,7 +36,6 @@ We will read Q-2's 1 s as the time from the call of `createComb` to the first fr
 
 - The span is the one the benchmark records as `fromCreateMs`. It includes the host
   application's building of its graph.
-
 - Q-2's text says so. Its limit stays at 1 s.
 - `bench/run.ts` prints `fromCreateMs` against Q-2's 1 s, and `firstFrameMs` against no target.
 - `firstFrameMs` stays recorded, and `bench/compare.ts` judges both against the runner kind's
@@ -91,16 +90,16 @@ None.
     time alone.
 - Follow-ups:
   - A measure of the span on the reference machine.
-  - The change of Q-2's text names
-    [PERF-benchmark-times-comb-creation](PERF-benchmark-times-comb-creation.md) as the ADR whose
-    basis it moves; this ADR supersedes it.
+  - [PERF-benchmark-slows-page-cpu](PERF-benchmark-slows-page-cpu.md) slows the page's CPU as a
+    stand-in for the reference machine. The span now holds the engine's fetch, which that factor
+    does not slow; whether its stand-in still holds for Q-2 is the human's to reconsider.
 
 ## Enforcement
 
 - `bench/load.test.ts` cites this ADR. The report prints the time from `createComb` against
   Q-2's 1 s, and the first frame against no target.
-- `bench/compare.test.ts` keeps citing the time from `createComb`. A run that exceeds its
+- `bench/compare.test.ts` cites this ADR. A run whose time from `createComb` exceeds its
   baseline's by more than the margin is judged a regression. A baseline without it reports it
   unjudged.
-- `examples/metric-tree/e2e/example.spec.ts` keeps holding that the first load reports a time
-  from `createComb` larger than its first frame, and a later load none.
+- `examples/metric-tree/e2e/example.spec.ts` cites this ADR. It holds that the first load
+  reports a time from `createComb` larger than its first frame, and a later load none.
