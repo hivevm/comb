@@ -1,0 +1,121 @@
+{
+  "graph": "shaped",
+  "copies": 3334,
+  "headed": false,
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "reference": {
+    "ms": 565,
+    "js": 109.20000000018626,
+    "wasm": 109.19999999995343,
+    "gpu": 346.5
+  },
+  "load": {
+    "nodes": 50010,
+    "firstFrameMs": 425.10000000009313,
+    "fromCreateMs": 642.3000000002794,
+    "content": {
+      "nodes": {
+        "bet": 6668,
+        "epic": 16670,
+        "input-metric": 13336,
+        "north-star": 3334,
+        "kpi": 10002
+      },
+      "elements": {
+        "action": 28578,
+        "badge": 13336,
+        "icon": 28578,
+        "metric": 30488,
+        "progress": 9524,
+        "text": 57156
+      }
+    }
+  },
+  "drag": {
+    "p95": 116.70000000000073,
+    "steps": 75,
+    "frames": 72,
+    "truncated": true
+  },
+  "pan": {
+    "p95": 116.70000000000437,
+    "steps": 68,
+    "frames": 69,
+    "truncated": true
+  },
+  "zoom": {
+    "p95": 100.10000000000582,
+    "steps": 120,
+    "frames": 120,
+    "truncated": false
+  },
+  "levels": {
+    "near": {
+      "drag": {
+        "p95": 66.60000000000582,
+        "steps": 120,
+        "frames": 118,
+        "truncated": false
+      },
+      "pan": {
+        "p95": 83.39999999999418,
+        "steps": 120,
+        "frames": 121,
+        "truncated": false
+      },
+      "zoom": {
+        "p95": 50,
+        "steps": 120,
+        "frames": 120,
+        "truncated": false
+      },
+      "edit": {
+        "p95": 66.70000000001164,
+        "steps": 120,
+        "frames": 120,
+        "truncated": false
+      }
+    },
+    "middle": {
+      "drag": {
+        "p95": 66.70000000001164,
+        "steps": 120,
+        "frames": 118,
+        "truncated": false
+      },
+      "pan": {
+        "p95": 66.70000000001164,
+        "steps": 120,
+        "frames": 121,
+        "truncated": false
+      },
+      "zoom": {
+        "p95": 83.40000000002328,
+        "steps": 99,
+        "frames": 99,
+        "truncated": true
+      },
+      "edit": {
+        "p95": 66.79999999998836,
+        "steps": 120,
+        "frames": 120,
+        "truncated": false
+      }
+    },
+    "far": {
+      "zoom": {
+        "p95": 100,
+        "steps": 120,
+        "frames": 120,
+        "truncated": false
+      }
+    }
+  },
+  "edit": {
+    "p95": 116.70000000001164,
+    "steps": 120,
+    "frames": 120,
+    "truncated": false
+  }
+}
