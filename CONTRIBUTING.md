@@ -90,7 +90,8 @@ scripts/*.sh          # run by hand, steps 7 and 8 of the integration branches: 
                       # before a commit, a merge, and a push; their blob list nuc.blobs
 nuc.toml              # the minimum nuc the hooks need and the hook/ rules they run
 .github/workflows/    # checks.yml runs the checks; review-binding.yml reads each pull request's hand-off
-.github/              # Dependabot, issue & pull request templates, code owners
+.github/              # Dependabot, issue & pull request templates, code owners, and nuc/, the
+                      # installer and checksums of the nuc CI runs
 .devcontainer/        # Dev Container definition (Dockerfile + Features)
 .vscode/              # shared editor settings
 .editorconfig         # editor-neutral formatting baseline

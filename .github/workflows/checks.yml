@@ -216,10 +216,12 @@ jobs:
         run: |
           bash .devcontainer/install-shellcheck.sh "$RUNNER_TEMP/bin"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      # nuc, which the git hooks hand their work to, for their self-test, into the directory the
-      # step above put on PATH; .github/nuc/install.sh names the release.
+      # nuc, which the git hooks hand their work to, for their self-test, on PATH of its own;
+      # .github/nuc/install.sh names the release.
       - name: Install the pinned nuc
-        run: bash .github/nuc/install.sh "$RUNNER_TEMP/bin"
+        run: |
+          bash .github/nuc/install.sh "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Self-test the check runner
         run: bash scripts/test-check-all.sh
       - name: Self-test the git hooks
