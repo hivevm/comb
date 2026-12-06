@@ -1,6 +1,6 @@
 # PERF-load-time-counts-comb-creation: Q-2's 1 s judges the time from the call of `createComb` to the first frame
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-12-06
 - **Deciders:** Markus Brigl
 - **Applies to:** Q-2 in `docs/SPECIFICATION.md`, the load report of `examples/metric-tree/src/main.ts` and its test in `examples/metric-tree/e2e/example.spec.ts`, `bench/run.ts`, `bench/load.ts`, `bench/compare.ts` and their tests under `bench/`, the baselines under `bench/baselines/`, the **Benchmark** part of `README.md`, and the benchmark in `docs/ARCHITECTURE.md`
