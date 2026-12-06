@@ -6,7 +6,7 @@
 > is updated in the same change as the structure it describes
 > ([NUC-documents-are-fixed](adr/NUC-documents-are-fixed.md)).
 >
-> **Last design revision:** 2026-11-29, due after 20 changes. The revision that took the count
+> **Last design revision:** 2026-12-06, due after 20 changes. The revision that took the count
 > moves the date; the number is this project's to set; a sensor counts the changes outside
 > `docs/` since the commit that set the date and says when the next is due
 > ([NUC-design-is-revised §4](adr/NUC-design-is-revised.md)).
@@ -669,19 +669,25 @@ each example.
   query, so that it draws once the engine is lost too, and destroys the texture it replaced, a view
   bound later drawing its icons anew; `fontMetricsOf` of `nodes.ts` measures each role's glyph
   advances, which `createComb` hands the engine once, before the first load, with the line height of
-  each role, which the render layer states rather than measures.
+  each role, which the render layer states rather than measures; it has PixiJS make the font
+  without kerning, as the engine lays texts out, and PixiJS keeps that one font for every text and
+  edge label drawn in its family, style, and weight.
 - **API** (`packages/comb/src/api`) — `api/index.ts` imports `pixi.js/unsafe-eval` before PixiJS, so
   that no PixiJS renderer on the page generates code with eval
-  ([SEC-pixijs-without-eval](adr/SEC-pixijs-without-eval.md)); `createComb`, which takes the
-  engine's WebAssembly from the host application as `engine` and refuses with an `EngineSourceError`
-  where it is missing, a string, `URL`, or `Request`, or none of a `Response`, a module, and the
-  bytes (`api/engine.ts`, [API-host-hands-comb-engine](adr/API-host-hands-comb-engine.md)), before
-  it touches the host element, and with a `RendererUnavailableError` where PixiJS finds no WebGL2
-  unless `allowCanvasFallback` lets it draw on Canvas 2D (`api/renderers.ts`), and paints the canvas
-  in `background`; and the `Comb` it returns: the graph data (`load`, `updateNode`, `addNode`,
-  `addEdge`, `updateEdge`, `removeNodes`, `removeEdges`), read once into a snapshot
-  (`api/snapshot.ts`) and handed to the engine by `api/editors.ts`, which also gives interaction the
-  user's connection, deletion, and move into a container, each after its veto,
+  ([SEC-pixijs-without-eval](adr/SEC-pixijs-without-eval.md)), and `pixi.js/browser`, so that
+  PixiJS's browser extensions come with Comb rather than as a request of their own; `createComb`,
+  which takes the engine's WebAssembly from the host application as `engine` and refuses with an
+  `EngineSourceError` where it is missing, a string, `URL`, or `Request`, or none of a `Response`,
+  a module, and the bytes (`api/engine.ts`,
+  [API-host-hands-comb-engine](adr/API-host-hands-comb-engine.md)), before it touches the host
+  element, and with a `RendererUnavailableError` where PixiJS finds no WebGL2 unless
+  `allowCanvasFallback` lets it draw on Canvas 2D (`api/renderers.ts`), and paints the canvas in
+  `background`, starting PixiJS's application while the engine loads, placing its canvas in the
+  host element only once both are ready and sizing it to the host element then, and destroying
+  that application where the engine is refused; and the `Comb` it returns: the graph data
+  (`load`, `updateNode`, `addNode`, `addEdge`, `updateEdge`, `removeNodes`, `removeEdges`), read
+  once into a snapshot (`api/snapshot.ts`) and handed to the engine by `api/editors.ts`, which also
+  gives interaction the user's connection, deletion, and move into a container, each after its veto,
   `CombOptions.canConnect`, `CombOptions.canDelete`, or `CombOptions.canMoveInto`, `heightOf`, the
   height a node's content lays out to in a node shape, the rectangle where none is named, read and
   checked there as `addNode` reads and checks a node, changing nothing
@@ -917,33 +923,36 @@ each example.
 - **Benchmark** (`bench/run.ts`) — the example at 50,010 nodes in Chromium, each node with the
   content of its type, measuring the time from the call of `createComb` to the first frame, which
   Q-2 bounds (PERF-load-time-counts-comb-creation), the time to it from the load, which only the
-  baseline judges, and p95 frame times over the frames Comb rendered of drag, pan, zoom, and edits
-  one a frame, a node and an edge added and removed again, the drag and the edits on the drawn node
-  nearest the canvas centre that a press at its centre grabs, as `bench/grab.ts` picks it, each
-  gesture checked for its effect
+  baseline judges, both printed as the rows of `bench/load.ts`, and p95 frame times over the
+  frames Comb rendered of drag, pan, zoom, and edits one a frame, a node and an edge added and
+  removed again, the drag and the edits on the drawn node nearest the canvas centre that a press
+  at its centre grabs, as `bench/grab.ts` picks it, each gesture checked for its effect
   (Q-1, Q-2): first at the view the example opens with, the whole graph fitted, in the order
   `bench/fitted.ts` holds, the edits beginning at the fitted view's scale and position again and
   recording that scale; then at each level of detail, centred in the graph, the pans first, near and
   middle at the scale where each begins; where the fitted view draws far, as at 50,010 nodes, its
   gestures are far's and far adds only its zoom. A run records the level the fitted view draws
-  (`fitted`) and the content loaded, nodes by type and elements by kind (`load.content`). It is
-  served from the example's production build by `vite preview` on port 4173,
-  in a Chromium started by `bench/chromium.ts`, or attached through its debugging port to a Chrome
-  on the host where `BENCH_CDP` names one (PERF-benchmark-drives-host-chrome); `BENCH_CPU_THROTTLE`
-  slows the measured page's CPU (PERF-benchmark-slows-page-cpu); `BENCH_GRAPH` names the graph,
-  `metric-tree` or `shaped`, which the example loads with `?graph=shaped`: the metric tree's nodes
-  and edges in the same columns and order, the nodes in the node shapes in turn, a node in a filled
-  node shape without content, a circle and a ringed circle 64 wide, each node centred on its row and
-  column, the rows spaced for the tallest node by the gap the metric tree leaves under its own, so
-  that no two nodes overlap, the ends docked on the outline, and a loop on one node in a hundred
-  (`shaped` in `src/graph.ts`, PERF-benchmark-measures-named-graph). `bench/options.ts` reads all
-  three and refuses a value it cannot take; a run records `graph`, and checks that the example
-  loaded it, and the type checker holds the graphs `bench/options.ts` names to the example's
-  `GraphName`, which ARCH-one-workspace-per-example keeps from importing `bench`. `bench/options.ts`
-  alone compares a graph with the default one, the metric tree, and derives what each caller omits
-  of it: the graph of a run naming none, a file name's suffix, a refusal's words, a median's
-  `graph`, and the example's query. After the first frame and before the gestures the run times
-  the reference workload of `bench/reference.ts` in the same page, which uses the browser's
+  (`fitted`) and the content loaded, nodes by type and elements by kind (`load.content`); each
+  gesture records its `split`, which `bench/split.ts` takes between two reads of `frameSplit` and
+  prints as each span's mean per frame (PERF-benchmark-splits-frame-time), and the edit and drag
+  gestures the index builds they caused (`indexBuilds`, API-bridge-counts-index-builds); no
+  baseline judges either. It is served from the example's production build by `vite preview` on
+  port 4173, in a Chromium started by `bench/chromium.ts`, or attached through its debugging port
+  to a Chrome on the host where `BENCH_CDP` names one (PERF-benchmark-drives-host-chrome);
+  `BENCH_CPU_THROTTLE` slows the measured page's CPU (PERF-benchmark-slows-page-cpu); `BENCH_GRAPH`
+  names the graph, `metric-tree` or `shaped`, which the example loads with `?graph=shaped`: the
+  metric tree's nodes and edges in the same columns and order, the nodes in the node shapes in
+  turn, a node in a filled node shape without content, a circle and a ringed circle 64 wide, each
+  node centred on its row and column, the rows spaced for the tallest node by the gap the metric
+  tree leaves under its own, so that no two nodes overlap, the ends docked on the outline, and a
+  loop on one node in a hundred (`shaped` in `src/graph.ts`, PERF-benchmark-measures-named-graph).
+  `bench/options.ts` reads all three and refuses a value it cannot take; a run records `graph`, and
+  checks that the example loaded it, and the type checker holds the graphs `bench/options.ts` names
+  to the example's `GraphName`, which ARCH-one-workspace-per-example keeps from importing `bench`.
+  `bench/options.ts` alone compares a graph with the default one, the metric tree, and derives what
+  each caller omits of it: the graph of a run naming none, a file name's suffix, a refusal's words,
+  a median's `graph`, and the example's query. After the first frame and before the gestures the run
+  times the reference workload of `bench/reference.ts` in the same page, which uses the browser's
   JavaScript, WebAssembly, and WebGL2 and none of Comb's code.
   `bench/compare.ts` compares the median of several runs with the baseline of the runner's kind, the
   CPU model the run records, and of the run's graph, in `bench/baselines/` (`<kind>.json` for the
@@ -975,15 +984,15 @@ computes bounds, connectors and their reach clipped by the outline, paths, and l
 the inputs the test gave the graph and reads nothing of it; Bun tests beside their module as
 `*.test.ts`, the bridge's against the built WebAssembly module, the lint's rules for Comb's library
 sources in `packages/comb/src/lint.test.ts`, and those of `bench/compare.ts`, `bench/chromium.ts`,
-`bench/options.ts`, `bench/fitted.ts`, and `bench/grab.ts` beside them, the UML example's beside
-its modules (`examples/uml/src/*.test.ts`), `modules.test.ts` holding that the sources export only
-what another source or a test imports, with
-`bench/content.test.ts` of the content the benchmark names as loaded and `bench/workflow.test.ts`
-of the Benchmark workflow's gate, its comparison steps run with a stand-in for `bun`; browser
-tests under `examples/*/e2e`, a file for the golden path and one for each concern they verify,
-each example sharing its helpers through its own `e2e/shared.ts` (the metric tree's: a graph
-loaded as the example's own through `useGraph` with what Comb tells recorded, the one read of the
-drawn nodes and edges each spec narrows, a node of the size the example's source states, also in
+`bench/options.ts`, `bench/fitted.ts`, `bench/grab.ts`, `bench/load.ts`, and `bench/split.ts`
+beside them, the UML example's beside its modules (`examples/uml/src/*.test.ts`),
+`modules.test.ts` holding that the sources export only what another source or a test imports,
+with `bench/content.test.ts` of the content the benchmark names as loaded and
+`bench/workflow.test.ts` of the Benchmark workflow's gate, its comparison steps run with a stand-in
+for `bun`; browser tests under `examples/*/e2e`, a file for the golden path and one for each concern
+they verify, each example sharing its helpers through its own `e2e/shared.ts` (the metric tree's: a
+graph loaded as the example's own through `useGraph` with what Comb tells recorded, the one read of
+the drawn nodes and edges each spec narrows, a node of the size the example's source states, also in
 the page as `window.node`, and the page point of a world point, a click and a drag there; the UML
 example's: opening it, the styles of the kinds of relationship written out, not read from it, and
 the page point, a click, and the drawn place of a node, the viewport set through Comb
