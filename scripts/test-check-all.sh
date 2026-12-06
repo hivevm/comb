@@ -372,8 +372,10 @@ check "a run takes over a lock whose run has ended, says so, and passes" \
 mkdir "$work/lock-own" && echo "$$" > "$work/lock-own/pid"
 start=$SECONDS
 out="$(locked "$work/lock-own" "$d" CHECK_ALL_LOCK_HOLDER=$$)"; rc=$?
+# That it does not wait is read from its output, which names a wait, not from its time, which a
+# slow machine stretches past any bound.
 check "a run beneath the holder neither waits nor removes the lock" \
-  test "$rc" -eq 0 -a $((SECONDS - start)) -lt 2 -a -e "$work/lock-own/pid"
+  test "$rc" -eq 0 -a -z "$(grep -F 'waits for run' <<< "$out")" -a -e "$work/lock-own/pid"
 
 # --- summary -------------------------------------------------------------------------------
 
