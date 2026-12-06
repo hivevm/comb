@@ -526,6 +526,10 @@ each example.
   the level of detail of a scale included, for interaction, the scene, `api`'s `fitView`,
   `setViewport`, and `worldPointAt`, and the testing entry; it imports none of them, so the render
   layer takes it from the store, not from interaction.
+  `store/companions.ts` reads a leader's companions before a change of the leader, and tells a
+  `nodeMoved` for each whose place the change moved and whose slot still holds it, for `api`'s
+  `updateNode` and the leader's drag alike, which both import it
+  ([API-edits-report-companion-moves](adr/API-edits-report-companion-moves.md)).
 - **Interaction** (`packages/comb/src/interaction`) — pointer, wheel, and key input into store
   actions and engine moves. `index.ts` dispatches: a press begins the gesture of what it hits, each
   a module of its own behind the `Gesture` of `gesture.ts`, which says how it moves, how it ends at
