@@ -15,9 +15,15 @@ Today the shell does this twice:
 
 Both compare each companion's side and offset before and after through `bridge.borderOf`. The
 engine already knows which companions it moved (`carry` in `crates/engine/src/graph/borders.rs`
-returns them), and the bridge drops that answer. Using the engine's answer instead would change
-the bridge's exports, which API-bridge-counts-index-builds lists word for word, so it needs a
-superseding ADR. This ticket keeps the comparison and only writes it once.
+returns them):
+
+- for the drag, the bridge's `slide` hands them back as `moved` of its `SidePlace`, and
+  `borderDrag` discards them; the drag may use that answer without changing the bridge;
+- for `updateNode`, the bridge drops them. Handing them back would change the bridge's exports,
+  which API-bridge-counts-index-builds lists word for word, so it needs a superseding ADR.
+
+The session chooses, with the human, between one comparison written once for both, and the
+drag's `moved` beside one comparison for `updateNode`.
 
 Evidence: the review of the whole branch of #132 (`feat/border-node-companions`) named the
 comparison, and the pull request left it under *Could not confirm*: "The engine's `moved` is
@@ -30,10 +36,10 @@ it picks, and why, in the hand-off.
 
 ## Acceptance criteria
 
-- [ ] Given the shell's sources, when they are read, then one function reads a leader's
-      companions with their places, and one tells the moves of those whose place changed, and
-      `packages/comb/src/api/editors.ts` and `packages/comb/src/interaction/node-drag.ts` both
-      call them.
+- [ ] Given the shell's sources, when they are read, then a companion's place before and after a
+      change of its leader is compared in one function at most, and
+      `packages/comb/src/api/editors.ts` and `packages/comb/src/interaction/node-drag.ts` do not
+      each write that comparison.
 - [ ] Given a slot that no longer holds the companion read before the change, when the moves are
       told, then nothing is told for it, for an update and a drag alike.
 - [ ] Given the tests of `examples/metric-tree/e2e/border-nodes.spec.ts` and

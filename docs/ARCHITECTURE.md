@@ -936,24 +936,23 @@ each example.
   gesture records its `split`, which `bench/split.ts` takes between two reads of `frameSplit` and
   prints as each span's mean per frame (PERF-benchmark-splits-frame-time), and the edit and drag
   gestures the index builds they caused (`indexBuilds`, API-bridge-counts-index-builds); no
-  baseline judges either. It is
-  served from the example's production build by `vite preview` on port 4173,
-  in a Chromium started by `bench/chromium.ts`, or attached through its debugging port to a Chrome
-  on the host where `BENCH_CDP` names one (PERF-benchmark-drives-host-chrome); `BENCH_CPU_THROTTLE`
-  slows the measured page's CPU (PERF-benchmark-slows-page-cpu); `BENCH_GRAPH` names the graph,
-  `metric-tree` or `shaped`, which the example loads with `?graph=shaped`: the metric tree's nodes
-  and edges in the same columns and order, the nodes in the node shapes in turn, a node in a filled
-  node shape without content, a circle and a ringed circle 64 wide, each node centred on its row and
-  column, the rows spaced for the tallest node by the gap the metric tree leaves under its own, so
-  that no two nodes overlap, the ends docked on the outline, and a loop on one node in a hundred
-  (`shaped` in `src/graph.ts`, PERF-benchmark-measures-named-graph). `bench/options.ts` reads all
-  three and refuses a value it cannot take; a run records `graph`, and checks that the example
-  loaded it, and the type checker holds the graphs `bench/options.ts` names to the example's
-  `GraphName`, which ARCH-one-workspace-per-example keeps from importing `bench`. `bench/options.ts`
-  alone compares a graph with the default one, the metric tree, and derives what each caller omits
-  of it: the graph of a run naming none, a file name's suffix, a refusal's words, a median's
-  `graph`, and the example's query. After the first frame and before the gestures the run times
-  the reference workload of `bench/reference.ts` in the same page, which uses the browser's
+  baseline judges either. It is served from the example's production build by `vite preview` on
+  port 4173, in a Chromium started by `bench/chromium.ts`, or attached through its debugging port
+  to a Chrome on the host where `BENCH_CDP` names one (PERF-benchmark-drives-host-chrome);
+  `BENCH_CPU_THROTTLE` slows the measured page's CPU (PERF-benchmark-slows-page-cpu); `BENCH_GRAPH`
+  names the graph, `metric-tree` or `shaped`, which the example loads with `?graph=shaped`: the
+  metric tree's nodes and edges in the same columns and order, the nodes in the node shapes in
+  turn, a node in a filled node shape without content, a circle and a ringed circle 64 wide, each
+  node centred on its row and column, the rows spaced for the tallest node by the gap the metric
+  tree leaves under its own, so that no two nodes overlap, the ends docked on the outline, and a
+  loop on one node in a hundred (`shaped` in `src/graph.ts`, PERF-benchmark-measures-named-graph).
+  `bench/options.ts` reads all three and refuses a value it cannot take; a run records `graph`, and
+  checks that the example loaded it, and the type checker holds the graphs `bench/options.ts` names
+  to the example's `GraphName`, which ARCH-one-workspace-per-example keeps from importing `bench`.
+  `bench/options.ts` alone compares a graph with the default one, the metric tree, and derives what
+  each caller omits of it: the graph of a run naming none, a file name's suffix, a refusal's words,
+  a median's `graph`, and the example's query. After the first frame and before the gestures the run
+  times the reference workload of `bench/reference.ts` in the same page, which uses the browser's
   JavaScript, WebAssembly, and WebGL2 and none of Comb's code.
   `bench/compare.ts` compares the median of several runs with the baseline of the runner's kind, the
   CPU model the run records, and of the run's graph, in `bench/baselines/` (`<kind>.json` for the
@@ -986,15 +985,14 @@ the inputs the test gave the graph and reads nothing of it; Bun tests beside the
 `*.test.ts`, the bridge's against the built WebAssembly module, the lint's rules for Comb's library
 sources in `packages/comb/src/lint.test.ts`, and those of `bench/compare.ts`, `bench/chromium.ts`,
 `bench/options.ts`, `bench/fitted.ts`, `bench/grab.ts`, `bench/load.ts`, and `bench/split.ts`
-beside them, the UML example's beside
-its modules (`examples/uml/src/*.test.ts`), `modules.test.ts` holding that the sources export only
-what another source or a test imports, with
-`bench/content.test.ts` of the content the benchmark names as loaded and `bench/workflow.test.ts`
-of the Benchmark workflow's gate, its comparison steps run with a stand-in for `bun`; browser
-tests under `examples/*/e2e`, a file for the golden path and one for each concern they verify,
-each example sharing its helpers through its own `e2e/shared.ts` (the metric tree's: a graph
-loaded as the example's own through `useGraph` with what Comb tells recorded, the one read of the
-drawn nodes and edges each spec narrows, a node of the size the example's source states, also in
+beside them, the UML example's beside its modules (`examples/uml/src/*.test.ts`),
+`modules.test.ts` holding that the sources export only what another source or a test imports,
+with `bench/content.test.ts` of the content the benchmark names as loaded and
+`bench/workflow.test.ts` of the Benchmark workflow's gate, its comparison steps run with a stand-in
+for `bun`; browser tests under `examples/*/e2e`, a file for the golden path and one for each concern
+they verify, each example sharing its helpers through its own `e2e/shared.ts` (the metric tree's: a
+graph loaded as the example's own through `useGraph` with what Comb tells recorded, the one read of
+the drawn nodes and edges each spec narrows, a node of the size the example's source states, also in
 the page as `window.node`, and the page point of a world point, a click and a drag there; the UML
 example's: opening it, the styles of the kinds of relationship written out, not read from it, and
 the page point, a click, and the drawn place of a node, the viewport set through Comb

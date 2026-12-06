@@ -36,8 +36,7 @@ skimmed. The design revision drops what prevented nothing
   inside a case, where shrinking may never reach them. A floor lies far below the least count of
   many runs, and a comment beside it gives that spread, as `END_FLOOR` of
   `crates/engine-wasm/src/properties.rs` does: a floor at the least count of a few runs fails on a
-  rare seed, as the floor of patches beyond the world's limit once did, and a flaky test is a
-  defect.
+  rare seed, as the floor of patches beyond the world's limit once did.
 - **An oracle owes nothing to the code it judges.** A test computes its expected value from the
   inputs, by brute force or by hand, never from a cache, buffer, or helper of the module under
   test; an oracle that reads the engine's own state agrees with the engine's mistakes. Nor does
@@ -73,12 +72,10 @@ skimmed. The design revision drops what prevented nothing
   test asserts that something is refused before it crosses into the engine, it counts the
   crossings (`bridgeCalls(name)` of `comb/testing`): a comparison of two timings holds only while
   the work either side happens to cost what it did, and fails on the same code another day.
-- **A fault is sprung at a step Comb orders.** A test that springs a fault, such as a trap of the
-  engine, at a moment of Comb's work hooks a step Comb's own code puts in order, such as its call
-  that places the canvas in the host element, not a step of a library's internals, such as the
-  first canvas PixiJS makes. A change of Comb's order moves the library's step without touching
-  the test, which then decides another case: the lost engine's `createComb` test failed so in CI
-  once Comb made its renderer while the engine loaded.
+- **A fault is sprung at a step Comb orders.** A test springs a fault, such as an engine's trap,
+  at a step of Comb's own code, such as placing the canvas, not at a step inside PixiJS. A change
+  of Comb moves PixiJS's steps, and the test then decides another case, as the lost engine's
+  `createComb` test did once Comb made its renderer while the engine loaded.
 - **A test's timeout is sized to its work.** A test that runs many edits or gestures takes one of
   two remedies. It sets a timeout of its own, with headroom for a loaded machine, as `HEAVY` of
   `packages/comb/src/api/changes.test.ts` does. Or, where its cases are independent and share no

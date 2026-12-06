@@ -2,8 +2,8 @@
 
 ## What to build
 
-No list of citations in the tree names one ADR twice, and a check fails one that does, also where
-the list wraps onto the next comment line.
+No list of citations in the tree names one ADR twice. A check fails a `Verifies:` marker that
+does, also where the marker wraps onto the next comment line.
 
 Three such lists stand in the tree:
 
@@ -16,8 +16,9 @@ Three such lists stand in the tree:
 
 Each came with an acceptance that moved citations to a successor by a map of old to new
 identifiers: the first and third with 7c7e5a26 (the companions' ADRs), the second with 4ec909db
-(the ADRs of uml-diagrams). Each line held the successor and its predecessor on two lines, and the
-move kept a citation that names one ADR twice once only within a line. 7c7e5a26's message says
+(the ADRs of uml-diagrams, before the count of this revision began). Each list held the successor
+and its predecessor on two lines, and the move kept a citation that names one ADR twice once
+only within a line. 7c7e5a26's message says
 "a citation naming one ADR twice afterwards kept once", and three lists still name one twice.
 
 Evidence: the three lists above, which passed the reviews and the checks of #132 and of the
@@ -34,11 +35,12 @@ the hand-off names it, so that it can go once the template's traceability check 
 
 - [ ] Given the three lists above, when this ticket lands, then each names each ADR once, and
       `scripts/check-traceability.sh` passes.
-- [ ] Given a comment whose list of citations names one ADR twice, on one line or wrapped over
-      two comment lines of `//`, `///`, ` *`, or `#`, when the new check runs, then it fails,
-      naming the file, the line, and the ADR.
-- [ ] Given two citations of one ADR in two separate sentences or lists, when the check runs, then
-      it passes.
+- [ ] Given a `Verifies:` marker that names one ADR twice, on one line or wrapped over two
+      comment lines of `//`, `///`, ` *`, or `#`, when the new check runs, then it fails, naming
+      the file, the line, and the ADR.
+- [ ] Given two `Verifies:` markers that each name one ADR once, when the check runs, then it
+      passes. A doc comment, such as the one in `packages/comb/src/store/index.ts`, is fixed by
+      hand and not checked.
 - [ ] Given the check's cases, when its self-test runs, then it reads them from a table under
       `scripts/fixtures/`, as *A check's cases are a table* asks, and `scripts/check-all.sh` runs
       the check.
