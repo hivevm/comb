@@ -1,0 +1,124 @@
+{
+  "graph": "shaped",
+  "copies": 3334,
+  "headed": true,
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13700",
+  "gpu": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "attached": true,
+  "browser": "158.0.8127.107",
+  "cpuThrottle": 2,
+  "reference": {
+    "ms": 325.09999990463257,
+    "js": 158.39999985694885,
+    "wasm": 158.09999990463257,
+    "gpu": 8.100000143051147
+  },
+  "load": {
+    "nodes": 50010,
+    "firstFrameMs": 395.39999985694885,
+    "fromCreateMs": 599.8999998569489,
+    "content": {
+      "nodes": {
+        "bet": 6668,
+        "epic": 16670,
+        "input-metric": 13336,
+        "north-star": 3334,
+        "kpi": 10002
+      },
+      "elements": {
+        "action": 28578,
+        "badge": 13336,
+        "icon": 28578,
+        "metric": 30488,
+        "progress": 9524,
+        "text": 57156
+      }
+    }
+  },
+  "drag": {
+    "p95": 16.700000000000728,
+    "steps": 120,
+    "frames": 117,
+    "truncated": false
+  },
+  "pan": {
+    "p95": 16.700000000000728,
+    "steps": 120,
+    "frames": 120,
+    "truncated": false
+  },
+  "zoom": {
+    "p95": 16.799999999999272,
+    "steps": 120,
+    "frames": 120,
+    "truncated": false
+  },
+  "levels": {
+    "near": {
+      "drag": {
+        "p95": 16.700000000004366,
+        "steps": 120,
+        "frames": 118,
+        "truncated": false
+      },
+      "pan": {
+        "p95": 16.799999999999272,
+        "steps": 120,
+        "frames": 120,
+        "truncated": false
+      },
+      "zoom": {
+        "p95": 16.700000000004366,
+        "steps": 120,
+        "frames": 120,
+        "truncated": false
+      },
+      "edit": {
+        "p95": 16.700000000004366,
+        "steps": 120,
+        "frames": 119,
+        "truncated": false
+      }
+    },
+    "middle": {
+      "drag": {
+        "p95": 16.700000000004366,
+        "steps": 120,
+        "frames": 118,
+        "truncated": false
+      },
+      "pan": {
+        "p95": 16.799999999999272,
+        "steps": 120,
+        "frames": 120,
+        "truncated": false
+      },
+      "zoom": {
+        "p95": 16.799999999995634,
+        "steps": 120,
+        "frames": 120,
+        "truncated": false
+      },
+      "edit": {
+        "p95": 16.799999999995634,
+        "steps": 120,
+        "frames": 119,
+        "truncated": false
+      }
+    },
+    "far": {
+      "zoom": {
+        "p95": 16.70000000001164,
+        "steps": 120,
+        "frames": 120,
+        "truncated": false
+      }
+    }
+  },
+  "edit": {
+    "p95": 16.700000000000728,
+    "steps": 120,
+    "frames": 119,
+    "truncated": false
+  }
+}

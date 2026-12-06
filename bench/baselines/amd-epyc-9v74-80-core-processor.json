@@ -4,14 +4,15 @@
   "cpu": "AMD EPYC 9V74 80-Core Processor",
   "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "reference": {
-    "ms": 564.9000000000233,
-    "js": 109.19999999995343,
+    "ms": 591.0999999999767,
+    "js": 109.20000000006985,
     "wasm": 109.19999999995343,
-    "gpu": 346.4000000000233
+    "gpu": 372.79999999993015
   },
   "load": {
     "nodes": 50010,
-    "firstFrameMs": 384.6999999999971,
+    "firstFrameMs": 473.0999999999767,
+    "fromCreateMs": 643.6999999999534,
     "content": {
       "nodes": {
         "bet": 6668,
@@ -31,45 +32,45 @@
     }
   },
   "drag": {
-    "p95": 250,
-    "steps": 39,
-    "frames": 36,
+    "p95": 200,
+    "steps": 42,
+    "frames": 39,
     "truncated": true
   },
   "pan": {
-    "p95": 183.40000000000146,
-    "steps": 44,
-    "frames": 45,
+    "p95": 183.40000000000873,
+    "steps": 43,
+    "frames": 44,
     "truncated": true
   },
   "zoom": {
-    "p95": 183.3000000000029,
-    "steps": 67,
-    "frames": 67,
+    "p95": 150.10000000000582,
+    "steps": 72,
+    "frames": 72,
     "truncated": true
   },
   "levels": {
     "near": {
       "drag": {
-        "p95": 116.70000000001164,
-        "steps": 76,
-        "frames": 74,
-        "truncated": true
-      },
-      "pan": {
-        "p95": 116.69999999998254,
-        "steps": 78,
+        "p95": 100.10000000000582,
+        "steps": 81,
         "frames": 79,
         "truncated": true
       },
+      "pan": {
+        "p95": 100.10000000000582,
+        "steps": 83,
+        "frames": 84,
+        "truncated": true
+      },
       "zoom": {
-        "p95": 133.39999999999418,
-        "steps": 87,
-        "frames": 87,
+        "p95": 133.30000000004657,
+        "steps": 91,
+        "frames": 91,
         "truncated": true
       },
       "edit": {
-        "p95": 116.70000000001164,
+        "p95": 116.59999999997672,
         "steps": 120,
         "frames": 120,
         "truncated": false
@@ -77,25 +78,25 @@
     },
     "middle": {
       "drag": {
-        "p95": 116.70000000001164,
-        "steps": 72,
-        "frames": 70,
+        "p95": 100.09999999997672,
+        "steps": 77,
+        "frames": 75,
         "truncated": true
       },
       "pan": {
-        "p95": 116.70000000001164,
-        "steps": 71,
-        "frames": 72,
+        "p95": 116.59999999997672,
+        "steps": 75,
+        "frames": 76,
         "truncated": true
       },
       "zoom": {
-        "p95": 116.70000000001164,
-        "steps": 66,
-        "frames": 66,
+        "p95": 100,
+        "steps": 70,
+        "frames": 70,
         "truncated": true
       },
       "edit": {
-        "p95": 116.79999999998836,
+        "p95": 116.70000000001164,
         "steps": 120,
         "frames": 120,
         "truncated": false
@@ -103,17 +104,17 @@
     },
     "far": {
       "zoom": {
-        "p95": 183.29999999998836,
-        "steps": 74,
-        "frames": 74,
+        "p95": 150.10000000003492,
+        "steps": 79,
+        "frames": 79,
         "truncated": true
       }
     }
   },
   "edit": {
-    "p95": 233.40000000000873,
-    "steps": 73,
-    "frames": 73,
+    "p95": 200,
+    "steps": 81,
+    "frames": 81,
     "truncated": true
   }
 }
