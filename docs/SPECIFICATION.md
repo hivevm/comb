@@ -179,9 +179,10 @@ i7-13700 slowed two times, is one.
   loaded, dragging a node, panning, zooming, and adding or removing a node or an edge draw a frame
   each refresh of a 60 Hz display on the reference machine: a p95 frame interval of at most
   16.8 ms as the browser times it, measured by the benchmark of the Strategy.
-- **Q-2** — Load time: a large graph is useless if it takes long to open. Loading a graph of 50,000
-  nodes and 50,000 edges until its first frame is drawn takes at most 1 s on the reference
-  machine.
+- **Q-2** — Load time: a large graph is useless if it takes long to open. Creating Comb and
+  loading a graph of 50,000 nodes and 50,000 edges into it until its first frame is drawn takes at
+  most 1 s on the reference machine, from the call of `createComb`, the host application's
+  building of the graph included.
 - **Q-3** — Embeddability: Comb is a framework for others' applications. It depends on no UI
   framework such as React or Vue, its public interface is fully typed in TypeScript, and its
   bundle of JavaScript and WebAssembly, gzipped and without PixiJS, stays under 300 kB.
