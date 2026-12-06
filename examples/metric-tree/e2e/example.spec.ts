@@ -129,7 +129,7 @@ test("the copies query parameter sets the size without the control", async ({ pa
 });
 
 test("the first load reports the time from createComb, and a later load none", async ({ page }) => {
-  // Verifies: PERF-benchmark-times-comb-creation, PERF-load-time-counts-comb-creation
+  // Verifies: PERF-load-time-counts-comb-creation
   await open(page, "?copies=10");
   const { first, pageMs } = await page.evaluate(async () => ({
     first: await window.loadReport,
