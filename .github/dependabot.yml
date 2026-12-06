@@ -4,7 +4,11 @@
 #   (SEC-actions-pinned-by-sha);
 # - the JavaScript dependencies pinned by bun.lock, and the Rust crates pinned by Cargo.lock;
 # - the images the Dev Container's Dockerfile pins by digest, and its Features
-# (DEV-container-adds-bun-rust-shellcheck).
+# (DEV-container-adds-bun-rust-shellcheck): a Feature is referenced by its major tag and built
+# from the digest .devcontainer/devcontainer-lock.json resolves
+# (NUC-container-hides-host-daemon §3), so a new release reaches the container only when the lock
+# moves. Dependabot raises a pull request that moves the lock, the nuc Feature's included, which
+# the git hooks hand their work to (NUC-hooks-run-nuc §4).
 version: 2
 updates:
   - package-ecosystem: github-actions
