@@ -102,7 +102,7 @@ export interface Run {
   /** The reference workload of the run, in milliseconds; absent in a run recorded without it. */
   reference?: Reference;
   /** The content is absent in a run recorded before it was named; the time from the call of
-   *  `createComb` in a run recorded before it was timed (PERF-benchmark-times-comb-creation). */
+   *  `createComb` in a run recorded before it was timed (PERF-load-time-counts-comb-creation). */
   load: { nodes: number; firstFrameMs: number; fromCreateMs?: number; content?: Content };
   drag: Gesture;
   pan: Gesture;
@@ -144,7 +144,7 @@ function numbers(run: Run): Record<string, number> {
   return Object.fromEntries([
     ["first frame (ms)", run.load.firstFrameMs],
     // A baseline taken before it was timed reports it unjudged
-    // (PERF-benchmark-times-comb-creation).
+    // (PERF-load-time-counts-comb-creation).
     ...(run.load.fromCreateMs === undefined
       ? []
       : [["from createComb (ms)", run.load.fromCreateMs]]),

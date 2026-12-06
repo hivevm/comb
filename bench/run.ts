@@ -66,10 +66,10 @@ const ACTION_BUDGET_MS = Number(process.env.BENCH_ACTION_MS ?? 30_000);
 const LOAD_TIMEOUT_MS = 300_000;
 // Q-1: a frame each refresh of a 60 Hz display, which the browser times at 16.7 and 16.8 ms.
 const TARGET_FRAME_MS = 16.8;
-// Verifies: Q-2 — the first frame of 50,000 nodes and edges within 1 s, judged by the report below
-// on the reference machine or its stand-in, the record naming the CPU's factor
-// (PERF-benchmark-slows-page-cpu).
-const TARGET_FIRST_FRAME_MS = 1000;
+// Verifies: Q-2 — 50,000 nodes and edges from the call of createComb to the first frame within 1 s
+// (PERF-load-time-counts-comb-creation), judged by the report below on the reference machine or
+// its stand-in, the record naming the CPU's factor (PERF-benchmark-slows-page-cpu).
+const TARGET_LOAD_MS = 1000;
 
 /** `A`, which compiles only while every member of `A` is one of `B`. */
 type Within<A extends B, B> = A;
@@ -546,12 +546,13 @@ async function measure(page: Page) {
   const load: LoadReport = await page.evaluate(() => window.loadReport);
   if (errors.length) throw new Error(`the example failed: ${errors.join("; ")}`);
   if (load.graph !== GRAPH) throw new Error(`the example loaded ${load.graph}, not ${GRAPH}`);
-  console.log(
-    `Loaded the ${load.graph} graph's ${load.nodes} nodes in ${load.firstFrameMs.toFixed(1)} ms to the first frame.`,
-  );
   const { fromCreateMs } = load;
   if (fromCreateMs === undefined)
     throw new Error("the example reported no time from createComb; no number holds");
+  console.log(
+    `Loaded the ${load.graph} graph's ${load.nodes} nodes in ${fromCreateMs.toFixed(1)} ms from ` +
+      `createComb, ${load.firstFrameMs.toFixed(1)} ms from the load, to the first frame.`,
+  );
   const renderer = await page.evaluate(() => window.inspect().renderer);
   if (renderer !== "webgl")
     throw new Error(`Comb draws with ${renderer}, not WebGL; no number holds`);
@@ -604,7 +605,7 @@ function verdict(value: number, target: number): string {
 
 function report(result: Awaited<ReturnType<typeof measure>>): void {
   const rows: [string, number, number | null, Measure | null][] = [
-    ...loadRows(result.load, TARGET_FIRST_FRAME_MS).map(
+    ...loadRows(result.load, TARGET_LOAD_MS).map(
       (row) => [...row, null] as [string, number, number | null, null],
     ),
     ...gestures(result).map(

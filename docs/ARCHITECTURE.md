@@ -915,11 +915,12 @@ each example.
   and its browser tests run in the Playwright project `uml` against it in test mode on a port of
   their own.
 - **Benchmark** (`bench/run.ts`) — the example at 50,010 nodes in Chromium, each node with the
-  content of its type, measuring the time to the first frame, the time from the call of
-  `createComb` to it, which only the baseline judges (PERF-benchmark-times-comb-creation), and p95
-  frame times over the frames Comb rendered of drag, pan, zoom, and edits one a frame, a node and an
-  edge added and removed again, the drag and the edits on the drawn node nearest the canvas centre
-  that a press at its centre grabs, as `bench/grab.ts` picks it, each gesture checked for its effect
+  content of its type, measuring the time from the call of `createComb` to the first frame, which
+  Q-2 bounds (PERF-load-time-counts-comb-creation), the time to it from the load, which only the
+  baseline judges, and p95 frame times over the frames Comb rendered of drag, pan, zoom, and edits
+  one a frame, a node and an edge added and removed again, the drag and the edits on the drawn node
+  nearest the canvas centre that a press at its centre grabs, as `bench/grab.ts` picks it, each
+  gesture checked for its effect
   (Q-1, Q-2): first at the view the example opens with, the whole graph fitted, in the order
   `bench/fitted.ts` holds, the edits beginning at the fitted view's scale and position again and
   recording that scale; then at each level of detail, centred in the graph, the pans first, near and

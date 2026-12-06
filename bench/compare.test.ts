@@ -877,7 +877,7 @@ describe("the time from createComb", () => {
   });
 
   test("beyond the margin of its baseline it is a regression that names it", () => {
-    // Verifies: PERF-benchmark-times-comb-creation
+    // Verifies: PERF-benchmark-times-comb-creation, PERF-load-time-counts-comb-creation
     const verdict = compare(created(run(200, 100), 1260), created(run(200, 100), 1000));
     expect(verdict).toMatchObject({
       kind: "compared",
@@ -886,14 +886,14 @@ describe("the time from createComb", () => {
   });
 
   test("it is judged by the margin of its baseline alone, whatever its size", () => {
-    // Verifies: PERF-benchmark-times-comb-creation
-    // 5 s, five times Q-2's target for the first frame, within the margin of a baseline of 4.5 s.
+    // Verifies: PERF-benchmark-times-comb-creation, PERF-load-time-counts-comb-creation
+    // 5 s, five times Q-2's target, within the margin of a baseline of 4.5 s.
     const verdict = compare(created(run(200, 100), 5000), created(run(200, 100), 4500));
     expect(verdict).toMatchObject({ kind: "compared", regressions: [] });
   });
 
   test("a baseline taken before it was timed reports it unjudged", () => {
-    // Verifies: PERF-benchmark-times-comb-creation
+    // Verifies: PERF-benchmark-times-comb-creation, PERF-load-time-counts-comb-creation
     const verdict = compare(created(run(200, 100), 9000), run(200, 100));
     expect(verdict.kind).toBe("compared");
     if (verdict.kind !== "compared") return;
@@ -902,7 +902,7 @@ describe("the time from createComb", () => {
   });
 
   test("the median keeps it only where every run has it", () => {
-    // Verifies: PERF-benchmark-times-comb-creation
+    // Verifies: PERF-benchmark-times-comb-creation, PERF-load-time-counts-comb-creation
     const timed = [900, 1000, 1100].map((ms) => created(run(200, 100), ms));
     const all = median(timed);
     const some = median([...timed.slice(1), run(200, 100)]);
