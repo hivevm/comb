@@ -435,7 +435,8 @@ each example.
   node's `side` and `offset`, a companion's side other than its leader's refused as
   `invalidAttachment` by `side`, `borderOf` names where one sits and a leader's companions, and
   `slide` drags one to the point of the outline nearest the pointer, a leader's companions with it
-  at the differences of offsets the drag read at its press; a load, `addNode`, and
+  at the differences of offsets the drag read at its press, or, for one the host added since, at
+  the drag's first sight of it; a load, `addNode`, and
   `updateNode` take a node's `outline` and a content row's separator byte, `innerOf` names the
   inner rectangle a node's content lies in, a frame's tab, for inspection, and `shapeOf` hands
   back the parts of a node's node shape at its size as the generated `ShapePart` list, a frame's
@@ -533,7 +534,8 @@ each example.
   tells a click on the element of the node's content under the release, hit anew, through the
   `click` of the gestures' `Context`; a border node it slides along its node's outline by the
   engine's `slide` instead, a companion along its leader's side alone, a leader with its companions
-  at the differences of offsets read at the press, asks no veto, and records `nodeMoved` at the
+  at the differences of offsets read at the press, one the host added since at its difference
+  when first seen, asks no veto, and records `nodeMoved` at the
   release only where its side or offset changed, and then one for each companion whose place
   changed; a cancelled pointer ends a gesture as no release.
   `drag.ts` holds the drag signal of the moving layer, which no other module calls: each gesture
