@@ -18,8 +18,8 @@ Each came with an acceptance that moved citations to a successor by a map of old
 identifiers: the first and third with 7c7e5a26 (the companions' ADRs), the second with 4ec909db
 (the ADRs of uml-diagrams, before the count of this revision began). Each list held the successor
 and its predecessor on two lines, and the move kept a citation that names one ADR twice once
-only within a line. 7c7e5a26's message says
-"a citation naming one ADR twice afterwards kept once", and three lists still name one twice.
+only within a line. 7c7e5a26's message says "a citation naming one ADR twice afterwards kept
+once", and three lists still name one twice.
 
 Evidence: the three lists above, which passed the reviews and the checks of #132 and of the
 acceptances of uml-diagrams. A mistake that a check would have caught becomes a check
