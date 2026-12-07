@@ -16,10 +16,9 @@ The check fails where `.github/nuc/install.sh`:
   line that runs the installer;
 - has no `SHA256SUMS` beside it.
 
-It fails too where `NUC_VERSION` is older than the `minimum` of `nuc.toml`. It fails where a job
-of `.github/workflows/checks.yml` that runs `scripts/test-git-hooks.sh`,
-`scripts/test-normalize-remap.sh`, or `scripts/test-ready-for-main.sh` does not run
-`.github/nuc/install.sh` before it.
+The check reads the installer's pins only. Which job of CI installs `nuc` stays with review, as
+the *Enforcement* of NUC-hooks-run-nuc says; a job that runs a hook without `nuc` fails in CI
+already. A `nuc` older than the `minimum` of `nuc.toml` is refused by the hooks themselves.
 
 Evidence: the second review of #148, the take-up of NUC v0.12.1, named as a lesser finding that no
 check holds the clauses of `.github/nuc/install.sh`, such as its `sha256sum --check`, as
@@ -35,10 +34,6 @@ check holds the clauses of `.github/nuc/install.sh`, such as its `sha256sum --ch
 - [ ] Given `.github/nuc/install.sh` that fetches the installer by a tag instead of
       `NUC_COMMIT`, or names a commit or a SHA-256 of the wrong length, when the check runs, then
       it fails, naming the file and the field.
-- [ ] Given a `NUC_VERSION` below the `minimum` of `nuc.toml`, when the check runs, then it
-      fails, naming both.
-- [ ] Given the `shell` job of `.github/workflows/checks.yml` without its step that runs
-      `.github/nuc/install.sh`, when the check runs, then it fails, naming the job.
 - [ ] Given the check's cases, when its self-test runs, then it reads them from a table under
       `scripts/fixtures/`, and `scripts/check-all.sh` and the **Checks** workflow run the check
       after its self-test.
@@ -47,7 +42,7 @@ check holds the clauses of `.github/nuc/install.sh`, such as its `sha256sum --ch
 
 - Touches: the check script the human chooses as the host, its self-test, its table under
   `scripts/fixtures/`, `scripts/check-all.sh`, `.github/workflows/checks.yml`; reads
-  `.github/nuc/install.sh`, `.github/nuc/SHA256SUMS`, `nuc.toml`
+  `.github/nuc/install.sh`, `.github/nuc/SHA256SUMS`
 - NUC-hooks-run-nuc §4; NUC-checks-are-bash; SEC-actions-pinned-by-sha;
   DEV-container-adds-bun-rust-shellcheck, *Enforcement*, the golden path of the ShellCheck
   installer's rules in `scripts/check-container.sh` (rule 6).
