@@ -26,8 +26,10 @@ statement and goals live in [`docs/SPECIFICATION.md`](docs/SPECIFICATION.md), th
   [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
   extension, or any DevContainer-compatible IDE
 - Docker / Podman (rootless) available on the host
-- Outside the Dev Container: bash 4.4 or later for the checks, 3.2 for the git hooks
-  ([NUC-checks-are-bash §1](docs/adr/NUC-checks-are-bash.md)); macOS ships 3.2
+- Outside the Dev Container: bash 4.4 or later for the checks
+  ([NUC-checks-are-bash §1](docs/adr/NUC-checks-are-bash.md)), which macOS does not ship, and
+  [`nuc`](https://github.com/hivevm/nuc-tools/releases) for the git hooks
+  ([NUC-hooks-run-nuc](docs/adr/NUC-hooks-run-nuc.md))
 
 ## Getting Started
 
@@ -444,7 +446,7 @@ allowed, and a drop within the node's own container asks nothing.
 
 ## Template
 
-- **Template release:** v0.11.1 — the release of [NUC](https://github.com/hivevm/nuc) this
+- **Template release:** v0.12.1 — the release of [NUC](https://github.com/hivevm/nuc) this
   repository carries; a project moves the line when it takes up a later one
   ([NUC-releases-are-semver-tags §5](docs/adr/NUC-releases-are-semver-tags.md)).
 

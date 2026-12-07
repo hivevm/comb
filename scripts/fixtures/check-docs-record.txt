@@ -14,7 +14,8 @@
 # hyphen, or underscore beside it; the rest of its wording is free. '<deleted>' stands for the
 # short hash of the commit of the last delete.
 #
-# A line that starts with '#' is a comment, not a case. The subjects are looked for in the part of
+# A blank line, or one that starts with '#' after any blanks, is a comment; any other line that
+# is no case stops the self-test and names the line. The subjects are looked for in the part of
 # the line before its key, so that none holds by the key alone. A field may start with '!': it then
 # holds where no line that ends in '[<key>]' holds the subjects in their order, so a field
 # '!<key> @ <a> @ <b>' is not broken by a line that names <b> before <a>.
@@ -135,6 +136,9 @@ docs/adr-refs | pass | - | a slug of one word is no citation | text README.md AP
 docs/adr-refs | pass | - | a slug of one word in a shell script is no citation | text scripts/lib/note.sh # An API:first design.
 docs/adr-refs | pass | - | a chain longer than an identifier is no citation, not one cut short | text README.md NUC:adrs-record-decisions-and-a-b.
 docs/adr-refs | pass | - | a hyphenated word of no category is no citation | text README.md UTF:8 and SHA:256 and CVE:2025-30066.
+docs/adr-refs | pass | - | a hook the hooks' blob list pins cites an ADR of another repository | layout .githooks/; text .githooks/pre-push # See SEC:y-rule.; write .githooks/nuc.blobs release v1.0.0\n0000000000000000000000000000000000000000 pre-push\n
+docs/adr-refs | fail | docs/adr-refs:unmatched @ SEC:y-rule | a hook the blob list does not pin is read like any file | text .githooks/pre-push # See SEC:y-rule.; write .githooks/nuc.blobs release v1.0.0\n
+docs/adr-refs | fail | docs/adr-refs:unmatched @ SEC:y-rule | a file of the project's own the blob list names is read like any file | text .githooks/own # See SEC:y-rule.; write .githooks/nuc.blobs release v1.0.0\n0000000000000000000000000000000000000000 own\n
 docs/adr-refs | fail | docs/adr-refs:unlisted @ SEC:x-rule.md @ docs/no-such-key | an accepted ADR that names a rule key the header of check-docs.sh lacks | adr SEC:x-rule accepted; applies SEC:x-rule the rule `docs/no-such-key` of `scripts/check-docs.sh`
 docs/adr-refs | fail | docs/adr-refs:unlisted @ SEC:x-rule.md @ docs/no-such-key | a proposed ADR that names a missing key among keys that exist | adr SEC:x-rule proposed; applies SEC:x-rule the rules `docs/links`, `docs/no-such-key`, and `docs/adr-refs` of `scripts/check-docs.sh`
 docs/adr-refs | pass | - | an ADR that names rule keys of the header | adr SEC:x-rule accepted; applies SEC:x-rule the rules `docs/links` and `docs/adr-refs` of `scripts/check-docs.sh`

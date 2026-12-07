@@ -2,7 +2,15 @@ name: Checks
 
 # Enforces the repository's rules as CI. Pure bash + coreutils, but for ShellCheck, which the
 # shell job installs with .devcontainer/install-shellcheck.sh, the one release the Dev Container
-# runs too (DEV-container-adds-bun-rust-shellcheck). scripts/check-all.sh is the local
+# runs too (DEV-container-adds-bun-rust-shellcheck), and nuc. The git hooks hand their work to
+# nuc, so each job that runs a hook, the docs job through the self-tests of the map script and the
+# readiness script and the shell job through that of the hooks, installs nuc first with
+# .github/nuc/install.sh: the installer of a nuc-tools release, fetched by its commit and verified
+# against its SHA-256, which installs the binary only where it matches the release's SHA256SUMS
+# committed beside it (NUC-hooks-run-nuc §4). No action installs it, since a tool that moves a SHA
+# pin of the Action moves it to a source commit that installs nothing (SEC-actions-pinned-by-sha).
+# Dependabot does not move this pin: a bump changes the version, the commit, and the checksums in
+# .github/nuc/ together. scripts/check-all.sh is the local
 # equivalent; the rule docs/check-lists of scripts/check-docs.sh holds its list, the jobs of this
 # workflow, and the required checks named in CONTRIBUTING.md together. Each job runs a check after
 # its own self-test, and each script's header says what it checks and which ADR it holds. The
@@ -73,6 +81,12 @@ jobs:
           persist-credentials: false
           submodules: recursive
           fetch-depth: 0
+      # nuc, which the merge driver of the ADR index hands its work to, for the self-tests of the
+      # map script and the readiness script; .github/nuc/install.sh names the release.
+      - name: Install the pinned nuc
+        run: |
+          bash .github/nuc/install.sh "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       # The check's own tests run first: a check that is wrong passes nothing worth trusting.
       - name: Self-test the documentation checks
         run: bash scripts/test-check-docs.sh
@@ -202,10 +216,20 @@ jobs:
         run: |
           bash .devcontainer/install-shellcheck.sh "$RUNNER_TEMP/bin"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      # nuc, which the git hooks hand their work to, for their self-test, on PATH of its own;
+      # .github/nuc/install.sh names the release.
+      - name: Install the pinned nuc
+        run: |
+          bash .github/nuc/install.sh "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Self-test the check runner
         run: bash scripts/test-check-all.sh
       - name: Self-test the git hooks
         run: bash scripts/test-git-hooks.sh
+      - name: Self-test the pin check of the git hooks
+        run: bash scripts/test-check-hooks.sh
+      - name: Check that the git hooks are the pinned shims and nuc.toml runs their rules
+        run: bash scripts/check-hooks.sh
       - name: Self-test the shell lint
         run: bash scripts/test-check-shell.sh
       - name: Lint shell scripts with ShellCheck
