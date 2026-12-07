@@ -17,13 +17,15 @@
 #      a URL whose path has no segment '$NUC_COMMIT' or '${NUC_COMMIT}' [nuc/fetch:unpinned]; or no
 #      URL that has one [nuc/fetch:none].
 #   3. SHA-256: no one assignment 'INSTALLER_SHA256="<64 lower-case hex digits>"'
-#      [nuc/digest:unpinned]; no line that runs the installer: one, the check aside, that names
-#      install-nuc.sh and no URL, or that pipes [nuc/run:none]; no 'sha256sum --check' (or '-c')
-#      of '$INSTALLER_SHA256' or '${INSTALLER_SHA256}' on a line without '||', a '!', or an if,
-#      while, or until [nuc/check:none]; or none before the first line that runs the installer
-#      [nuc/check:late]. What it does not read is left to review: a check that never runs, such as
-#      one in a function nobody calls, a run by eval or a variable, or a script that goes on
-#      after a failed check without 'set -e'.
+#      [nuc/digest:unpinned]; no line that runs the installer: one that names install-nuc.sh
+#      beside its URLs and the files it writes, or that pipes [nuc/run:none]; no
+#      'sha256sum --check' (or '-c') of '$INSTALLER_SHA256' or '${INSTALLER_SHA256}' on a line
+#      without '||', a '!', an if, while, or until, or a background '&' [nuc/check:none]; or
+#      none before the first line that runs the installer, the part of the check's own line
+#      before sha256sum included [nuc/check:late]. What it does not read is left to review: a
+#      check that never runs, such as one in a function nobody calls; a run by eval, by a
+#      variable, or of the installer fetched under another name; and a script that goes on after a
+#      failed check without 'set -e'.
 #   4. Checksums: no .github/nuc/SHA256SUMS [nuc/sums:absent]; one with no line [nuc/sums:empty];
 #      a line of it that is no '<64 lower-case hex digits>', a space, a space or '*', and a name
 #      [nuc/sums:malformed]; or a line that runs the installer without naming SHA256SUMS
@@ -119,24 +121,31 @@ else
 
   # 3. The installer's check before its run: the first line that runs install-nuc.sh, and the
   # lines that check it against INSTALLER_SHA256.
-  # A run is any line but the check that names install-nuc.sh and no URL, as the fetch does,
-  # or that pipes, so that no form of a shell, by its path, after sudo, or sourced, goes unseen.
-  # A harmless pipe before the check fails too: the check errs on the side of failing.
+  # A run is a line that names install-nuc.sh, read without its URLs and the files it writes
+  # by -o, --output, or '>', as the fetch does, or that pipes, so that no form of a shell, by its
+  # path, after sudo, or sourced, goes unseen. A harmless pipe before the check fails too: the
+  # check errs on the side of failing. Of the check's own line, the part before sha256sum is
+  # read so.
   runs='install-nuc\.sh|(^|[^|])\|([^|]|$)'
   # shellcheck disable=SC2016 # the pattern matches a literal '$'
   checks='sha256sum[[:space:]]+([^;&|]*[[:space:]])?(--check|-c)([[:space:]][^;&|]*)?\$(INSTALLER_SHA256|\{INSTALLER_SHA256\})'
-  lets='(^|[^A-Za-z0-9_])(if|while|until)[[:space:]]|(^|[;&|({[:space:]])![[:space:]]'
+  # A check whose failure '||', '!', a condition, or a background '&' lets through checks nothing.
+  lets='(^|[^A-Za-z0-9_])(if|while|until)[[:space:]]|(^|[;&|({[:space:]])![[:space:]]|(^|[^&>])&([^&>]|$)'
+  # runs_in <text> — whether the text runs the installer, its URLs and written files aside.
+  runs_in() {
+    local t
+    t="$(sed -E 's#[A-Za-z][A-Za-z0-9+.-]*://[^[:space:]"'"'"'`]+##g; s#(-o|--output)[[:space:]]+[^[:space:]]+##g; s#>[[:space:]]*[^[:space:]&]+##g' <<< "$1")"
+    [[ "$t" =~ $runs ]]
+  }
   run_at="" run_line="" check_at=""
   while IFS=$'\t' read -r at text; do
     [[ -n "$at" ]] || continue
     if [[ "$text" =~ $checks ]]; then
-      # A check whose failure '||', '!', or a condition lets through checks nothing.
+      if [[ -z "$run_at" ]] && runs_in "${text%%sha256sum*}"; then run_at="$at" run_line="$text"; fi
       [[ -z "$check_at" && "$text" != *'||'* && ! "$text" =~ $lets ]] && check_at="$at"
       continue
     fi
-    if [[ -z "$run_at" && "$text" =~ $runs && ! ( "$text" == *://* && "$text" != *'|'* ) ]]; then
-      run_at="$at" run_line="$text"
-    fi
+    if [[ -z "$run_at" ]] && runs_in "$text"; then run_at="$at" run_line="$text"; fi
   done <<< "$lines"
   if [[ -z "$run_at" ]]; then
     add_error "$INSTALLER: no line runs install-nuc.sh [nuc/run:none]"
@@ -146,8 +155,8 @@ else
   fi
   if [[ -z "$check_at" ]]; then
     add_error "$INSTALLER: runs no 'sha256sum --check' of INSTALLER_SHA256 — nothing runs before the installer matches it [nuc/check:none]"
-  elif [[ -n "$run_at" ]] && ((check_at > run_at)); then
-    add_error "$INSTALLER:$check_at: checks the installer after line $run_at runs it [nuc/check:late]"
+  elif [[ -n "$run_at" ]] && ((check_at >= run_at)); then
+    add_error "$INSTALLER:$check_at: checks the installer no earlier than line $run_at runs it [nuc/check:late]"
   fi
 fi
 
