@@ -17,10 +17,12 @@
 #      a URL whose path has no segment '$NUC_COMMIT' or '${NUC_COMMIT}' [nuc/fetch:unpinned]; or no
 #      URL that has one [nuc/fetch:none].
 #   3. SHA-256: no one assignment 'INSTALLER_SHA256="<64 lower-case hex digits>"'
-#      [nuc/digest:unpinned]; no line that runs install-nuc.sh by sh or bash, or as a command
-#      [nuc/run:none]; no 'sha256sum --check' (or '-c') of '$INSTALLER_SHA256' or
-#      '${INSTALLER_SHA256}' [nuc/check:none]; or none before the first line that runs the
-#      installer [nuc/check:late].
+#      [nuc/digest:unpinned]; no line that runs install-nuc.sh by sh, bash, '.', or source, or
+#      as a command, or that pipes into sh or bash [nuc/run:none]; no 'sha256sum --check' (or
+#      '-c') of '$INSTALLER_SHA256' or '${INSTALLER_SHA256}' on a line without '||'
+#      [nuc/check:none]; or none before the first line that runs the installer [nuc/check:late].
+#      What it does not read is left to review: a check that never runs, such as one in a function
+#      nobody calls, or a script that goes on after a failed check without 'set -e'.
 #   4. Checksums: no .github/nuc/SHA256SUMS [nuc/sums:absent]; one with no line [nuc/sums:empty];
 #      a line of it that is no '<64 lower-case hex digits>', a space, a space or '*', and a name
 #      [nuc/sums:malformed]; or a line that runs the installer without naming SHA256SUMS
@@ -118,15 +120,19 @@ else
   # lines that check it against INSTALLER_SHA256.
   # A command starts a line, or follows ';', '&', '|', '(', or a '{' with a space after it.
   start='(^|[;&|(][[:space:]]*|\{[[:space:]]+)'
-  runs="${start}([^;&|]*[[:space:]])?(sh|bash)[[:space:]]+([^;&|]*[[:space:]])?[\"']?[^[:space:]\"']*install-nuc\\.sh"
-  runs+="|${start}[\"']?[^[:space:]\"']*install-nuc\\.sh[\"']?([[:space:]]|\$)"
+  # A run is sh, bash, '.', or source naming install-nuc.sh, install-nuc.sh as a command, or
+  # anything piped into sh or bash.
+  runs="${start}([^;&|]*[[:space:]])?(sh|bash|\\.|source)[[:space:]]+([^;&|]*[[:space:]])?[\"']?"
+  runs+="[^[:space:]\"']*install-nuc\\.sh|${start}[\"']?[^[:space:]\"']*install-nuc\\.sh[\"']?([[:space:]]|\$)"
+  runs+="|(^|[^|])\\|[[:space:]]*(sh|bash)([[:space:]]|\$)"
   # shellcheck disable=SC2016 # the pattern matches a literal '$'
   checks='sha256sum[[:space:]]+([^;&|]*[[:space:]])?(--check|-c)([[:space:]][^;&|]*)?\$(INSTALLER_SHA256|\{INSTALLER_SHA256\})'
   run_at="" run_line="" check_at=""
   while IFS=$'\t' read -r at text; do
     [[ -n "$at" ]] || continue
     if [[ -z "$run_at" && "$text" =~ $runs ]]; then run_at="$at" run_line="$text"; fi
-    if [[ -z "$check_at" && "$text" =~ $checks ]]; then check_at="$at"; fi
+    # A check whose failure '||' lets through checks nothing.
+    if [[ -z "$check_at" && "$text" =~ $checks && "$text" != *'||'* ]]; then check_at="$at"; fi
   done <<< "$lines"
   if [[ -z "$run_at" ]]; then
     add_error "$INSTALLER: no line runs install-nuc.sh [nuc/run:none]"
