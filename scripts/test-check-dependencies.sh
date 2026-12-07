@@ -2,7 +2,7 @@
 #
 # Self-test of scripts/check-dependencies.sh.
 # Verifies: DEV-bun-vite-wasm-pack, API-bridge-counts-index-builds
-# Verifies: ARCH-graph-in-zustand-store
+# Verifies: ARCH-store-helpers-serve-both-writers
 #
 # Each case builds a fixture tree under a temporary directory — bun.lock, the bridge crate's
 # Cargo.toml, and the library's package.json — runs the check against it, and asserts the exit

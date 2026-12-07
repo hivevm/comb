@@ -142,7 +142,7 @@ test("a container dragged at its left handle grows to the left, keeps what it ho
 test("the connectors of a node hovered while it is resized lie on the box drawn in each frame of the resize", async ({
   page,
 }) => {
-  // Verifies: ARCH-graph-in-zustand-store, API-edges-dock-nodes-or-edges
+  // Verifies: ARCH-store-helpers-serve-both-writers, API-edges-dock-nodes-or-edges
   await open(page);
   await loaded(page, {
     nodes: [{ ...node("n", 100, 100), height: 200, resizable: true }],

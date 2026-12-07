@@ -66,7 +66,7 @@ describe("graph store", () => {
 
   test("an added node takes its slot in the map and the lists, and the change names it", () => {
     // Verifies: ARCH-engine-edits-nested-graph, API-edits-report-companion-moves
-    // Verifies: ARCH-graph-in-zustand-store
+    // Verifies: ARCH-store-helpers-serve-both-writers
     const store = createGraphStore();
     store.getState().load(graph as KeptGraph, units);
     const { nodes, positionsVersion, idUnits } = store.getState();
@@ -79,7 +79,7 @@ describe("graph store", () => {
     expect(state.slots.get("cc")).toBe(2);
     expect(state.idUnits).toBe(idUnits + 2);
     // Its slot is the signal; no counter moves, so that a kept query survives it
-    // (ARCH-graph-in-zustand-store).
+    // (ARCH-store-helpers-serve-both-writers).
     expect(state.positionsVersion).toBe(positionsVersion);
     expect(state.change).toEqual({ kind: "nodeAdded", by: "host", id: "cc" });
     // Selecting changes nothing of the graph, so the change stays the one of the addition.
@@ -90,7 +90,7 @@ describe("graph store", () => {
 
 describe("graph store node updates", () => {
   test("a node's update records it by its identifier and the fields of the patch it changed", () => {
-    // Verifies: API-edits-report-companion-moves, ARCH-graph-in-zustand-store
+    // Verifies: API-edits-report-companion-moves, ARCH-store-helpers-serve-both-writers
     const store = createGraphStore();
     store.getState().load(graph as KeptGraph, units);
     const { nodes } = store.getState();
@@ -118,7 +118,7 @@ describe("graph store node updates", () => {
 
 describe("graph store sizes", () => {
   test("a node's view holds no size, only whether the host gave a height, and a resize records none", () => {
-    // Verifies: ARCH-graph-in-zustand-store, API-bridge-counts-index-builds
+    // Verifies: ARCH-store-helpers-serve-both-writers, API-bridge-counts-index-builds
     const store = createGraphStore();
     const given = { id: "g", width: 100, height: 200, heightGiven: true as const };
     store.getState().load({ nodes: [given], edges: [] } as unknown as KeptGraph, 1);
@@ -145,7 +145,7 @@ describe("graph store sizes", () => {
   });
 
   test("a resize marks a node given no height as given one, so that what is told of it follows", () => {
-    // Verifies: ARCH-graph-in-zustand-store, API-export-apply-change
+    // Verifies: ARCH-store-helpers-serve-both-writers, API-export-apply-change
     const store = createGraphStore();
     store.getState().addNode({ id: "u", x: 0, y: 0, width: 80, content: [] }, 0);
     expect(store.getState().nodes[0]).toEqual({ id: "u" });

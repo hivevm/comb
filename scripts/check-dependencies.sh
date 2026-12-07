@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Check of the dependencies the toolchain, the bridge, and the store decided.
-# Verifies: DEV-bun-vite-wasm-pack, API-bridge-counts-index-builds, ARCH-graph-in-zustand-store
+# Verifies: DEV-bun-vite-wasm-pack, API-bridge-counts-index-builds
+# Verifies: ARCH-store-helpers-serve-both-writers
 #
 # Fails on what would undo those decisions without a word:
 #
@@ -15,7 +16,8 @@
 #      under [target.'…'.dependencies] or not, or inherited with `workspace = true` from the root
 #      Cargo.toml's [workspace.dependencies] — says `default-features = false` and enables no
 #      `json` feature; and no serde_json is named, under any key or as a renamed `package`.
-#   3. Store (ARCH-graph-in-zustand-store): the dependency lists of packages/comb/package.json
+#   3. Store (ARCH-store-helpers-serve-both-writers): the dependency lists of
+#   packages/comb/package.json
 #   (dependencies,
 #      devDependencies, peerDependencies, optionalDependencies) name none of the state libraries
 #      listed below; zustand is the store.
@@ -123,7 +125,7 @@ if [[ -f "$library" ]]; then
 fi
 
 if ((${#problems[@]})); then
-  echo "Dependency check FAILED (DEV-bun-vite-wasm-pack, API-bridge-counts-index-builds, ARCH-graph-in-zustand-store):" >&2
+  echo "Dependency check FAILED (DEV-bun-vite-wasm-pack, API-bridge-counts-index-builds, ARCH-store-helpers-serve-both-writers):" >&2
   printf '  - %s\n' "${problems[@]}" >&2
   exit 1
 fi

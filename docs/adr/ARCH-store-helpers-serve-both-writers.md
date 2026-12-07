@@ -1,6 +1,6 @@
 # ARCH-store-helpers-serve-both-writers: The graph's structure and what the pointer is over live in a vanilla Zustand store, and the graph's coordinates in the engine
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-12-07
 - **Deciders:** Markus Brigl
 - **Applies to:** `packages/comb/src/store/`, the state `packages/comb/src/interaction/` keeps between pointer events, and every module that reads or writes the state of the graph or the viewport

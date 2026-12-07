@@ -1,5 +1,6 @@
 // The drag signal of the moving layer
-// (REN-moving-layer-uploads-each-change, ARCH-graph-in-zustand-store): a gesture that moves nodes
+// (REN-moving-layer-uploads-each-change, ARCH-store-helpers-serve-both-writers): a gesture that
+// moves nodes
 // in the engine, a node's drag, a border node's, a resize, and the drag of a line between regions,
 // hands each move's engine call and its release's record to a drag of this module. Each move
 // increments the store's `movesVersion`, the first also naming the slots it drags in `dragged`, and

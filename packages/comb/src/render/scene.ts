@@ -271,7 +271,8 @@ export class Scene {
   }
 
   /** Draws `state` from the engine behind `bridge`, a connection being dragged to the world point
-   *  `pointer`, which interaction keeps outside the store (ARCH-graph-in-zustand-store). */
+   *  `pointer`, which interaction keeps outside the store
+   *  (ARCH-store-helpers-serve-both-writers). */
   render(
     state: GraphView,
     bridge: Bridge,

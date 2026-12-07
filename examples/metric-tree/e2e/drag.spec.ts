@@ -132,7 +132,7 @@ test("a node dragged across frames stays under the pointer, its edges' ends at i
     const renders = await page.evaluate(() => window.renderCount());
     await page.mouse.move(pointer.x, pointer.y);
     // The frame that drew this move, read before any other: one render per move
-    // (ARCH-graph-in-zustand-store).
+    // (ARCH-store-helpers-serve-both-writers).
     const frame = await drawnFrame(page, northStar);
     expect(frame.renders).toBe(renders + 1);
     const local = { x: pointer.x - origin.left, y: pointer.y - origin.top };

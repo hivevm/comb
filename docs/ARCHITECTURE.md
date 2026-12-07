@@ -520,7 +520,7 @@ each example.
   (`positionsVersion`), a counter for a drag's moves (`movesVersion`), and a counter for moves of
   the point a connection is dragged to (`pointerVersion`); no coordinates of
   nodes, edges, or the pointer
-  ([ARCH-graph-in-zustand-store](adr/ARCH-graph-in-zustand-store.md)).
+  ([ARCH-store-helpers-serve-both-writers](adr/ARCH-store-helpers-serve-both-writers.md)).
   `GraphView` is its state without the actions, the type the render layer reads.
   `store/viewport.ts` holds the viewport's arithmetic, the transform between world and screen and
   the level of detail of a scale included, for interaction, the scene, `api`'s `fitView`,
@@ -1202,7 +1202,8 @@ example fail where `testMode()` says the build runs the bridge in test mode.
 `scripts/check-dependencies.sh` fails on a lockfile of another package manager beside `bun.lock`
 (DEV-bun-vite-wasm-pack), on tsify's default or `json` features or `serde_json` in the bridge
 crate (API-bridge-counts-index-builds), in whatever form the entry takes, and on a listed state
-library other than zustand in the library's dependency lists (ARCH-graph-in-zustand-store).
+library other than zustand in the library's dependency lists
+(ARCH-store-helpers-serve-both-writers).
 `scripts/check-devcontainer.sh`, the template's, which `scripts/check-all.sh` and the **Checks**
 workflow run beside `scripts/check-code.sh`, fails on a host Docker socket mounted, a Feature not
 referenced by its major tag alone, or a lock that does not name the Features

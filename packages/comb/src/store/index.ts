@@ -1,4 +1,5 @@
-// The state of the graph and the viewport (ARCH-graph-in-zustand-store). Coordinates are not kept
+// The state of the graph and the viewport (ARCH-store-helpers-serve-both-writers). Coordinates are
+// not kept
 // here: positions live in the engine's buffer, and `positionsVersion` tells readers that they
 // moved, `movesVersion` that a drag moved its nodes (REN-moving-layer-uploads-each-change); the
 // point a connection is dragged to lives in interaction, and `pointerVersion` tells them that it
@@ -200,7 +201,8 @@ export interface EdgePatch {
  *  whether it is resizable, the node it is attached to, and the leader it rides as a companion,
  *  each where the node has one (API-edits-report-companion-moves). Its position, its size, and
  *  its content are the engine's, which every reader takes from the engine's buffers
- *  (ARCH-graph-in-zustand-store, REN-node-content-and-outline-hits); a new object for every change
+ *  (ARCH-store-helpers-serve-both-writers, REN-node-content-and-outline-hits); a new object for
+ *  every change
  *  of its content, so that a view tells the change by identity. */
 export type NodeView = Pick<
   NodeData,
@@ -335,7 +337,8 @@ export interface NodeUpdate {
 export type By = "user" | "host";
 
 /** The change the last action that changed the graph made, by kind and the identifier it touched,
- *  never a coordinate (ARCH-graph-in-zustand-store, API-edits-report-companion-moves): `api`
+ *  never a coordinate (ARCH-store-helpers-serve-both-writers, API-edits-report-companion-moves):
+ *  `api`
  *  delivers it to the host application, reading what it carries from the store and the engine's
  *  buffers. A new object for every change, so
  *  that one is told from the next by identity. */
@@ -398,7 +401,7 @@ export type StoreChange =
  *  it yet, the source's own only where loops are allowed and but for `side`, and over its
  *  connector `target` where a release connects. The world point it is dragged
  *  to is no part of it: interaction keeps that point and signals its moves by `pointerVersion`
- *  (ARCH-graph-in-zustand-store). */
+ *  (ARCH-store-helpers-serve-both-writers). */
 export interface Connection {
   readonly source: number;
   readonly side: Side;
@@ -431,7 +434,7 @@ export interface GraphView {
   readonly connection: Connection | null;
   readonly viewport: Readonly<Viewport>;
   /** Counts the changes of the engine's positions that a query the scene keeps does not survive:
-   *  a load, the release of a drag, a move of a label drag (ARCH-graph-in-zustand-store,
+   *  a load, the release of a drag, a move of a label drag (ARCH-store-helpers-serve-both-writers,
    *  REN-moving-layer-uploads-each-change). */
   readonly positionsVersion: number;
   /** The node slots a drag moves, from its first move to its release, or none; a load, or a
@@ -810,7 +813,8 @@ function withNode(
     slots,
     idUnits: state.idUnits + units,
     // Its slot in `nodes` is the signal of the new node, which a kept query at the far level
-    // survives (REN-moving-layer-uploads-each-change, ARCH-graph-in-zustand-store); no counter
+    // survives (REN-moving-layer-uploads-each-change, ARCH-store-helpers-serve-both-writers); no
+    // counter
     // moves.
     change: { kind: "nodeAdded", by: "host", id },
   };
@@ -848,7 +852,8 @@ export function createGraphStore() {
     addNode: (node, slot, regions = { read: [], slots: [] }) =>
       set((state) => withNode(state, node, slot, regions)),
     updateNode: (update) => set((state) => updatedFrom(state, update)),
-    // The engine keeps the size the resize left (ARCH-graph-in-zustand-store), and the height
+    // The engine keeps the size the resize left (ARCH-store-helpers-serve-both-writers), and the
+    // height
     // as one given, which the host's copy then holds as `nodeResized` tells it.
     nodeResized: (id, moved, regions = []) =>
       set((state) => ({

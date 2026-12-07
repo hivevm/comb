@@ -16,7 +16,8 @@ export const SLOP = 4;
 export type ContentClick = Readonly<{ node: string } & ElementHit>;
 
 /** What a gesture works on: the store, the bridge to the engine, the world point a connection is
- *  dragged to, which the store does not hold (ARCH-graph-in-zustand-store), the one hit test,
+ *  dragged to, which the store does not hold (ARCH-store-helpers-serve-both-writers), the one hit
+ *  test,
  *  which the press, the hover, and the connection ask (REN-node-content-and-outline-hits), and what
  *  a click and a drop hand to `api`. */
 export interface Context {
