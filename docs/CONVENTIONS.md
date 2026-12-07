@@ -166,7 +166,10 @@ skimmed. The design revision drops what prevented nothing
   can hand over what it refuses, and what Comb refuses of it already: a criterion that refuses
   what Comb refuses first, such as an edge of a node with itself where the host application does
   not allow loops (`selfEdge`), or what no gesture produces, cannot arise, and its ticket closes
-  with the criterion disputed.
+  with the criterion disputed. A candidate that a hand-off names for the human, such as a speed-up,
+  names likewise the function it read and the run its estimate comes from. One of four load
+  speed-ups named so once proposed to stop building a map again that the engine builds once, and
+  the session the human sent to implement them spent its profiling on finding that out.
 - **A host application's copy follows what Comb took.** The UML example, like any host
   application that keeps its own copy of the graph, writes into that copy only after Comb took the
   change, from what `onChange` tells or after the call returned, never before the call: Comb may
