@@ -151,13 +151,7 @@ impl ContentColumns<'_> {
     pub(crate) fn fit(&self, nodes: usize) -> bool {
         let elements = self.kinds.len();
         let rows = self.element_bounds.len().saturating_sub(1);
-        let (texts, names) = (self.text_valid.len(), self.name_valid.len());
-        let (filled_texts, filled_names) = self
-            .kinds
-            .iter()
-            .map(|&kind| filled(kind))
-            .fold((0, 0), |(t, n), (dt, dn)| (t + dt, n + dn));
-        runs_fit(self.row_bounds, nodes, rows)
+        let lengths_fit = runs_fit(self.row_bounds, nodes, rows)
             && runs_fit(self.element_bounds, rows, elements)
             && self.separators.len() == rows
             && (0..rows).all(|row| match self.separators[row] {
@@ -170,23 +164,28 @@ impl ContentColumns<'_> {
             && self.directions.len() == elements
             && self.colors.len() == elements
             && runs_fit(self.segment_bounds, elements, self.fractions.len())
-            && self.segment_colors.len() == self.fractions.len()
-            && self.kinds.iter().enumerate().all(|(element, &kind)| {
-                kind == KindCode::Progress as u8 || self.segments(element).is_empty()
-            })
-            && self
-                .kinds
-                .iter()
-                .all(|&kind| kind <= KindCode::Unnamed as u8)
-            && self
-                .roles
-                .iter()
-                .all(|&role| role <= RoleCode::Unnamed as u8)
-            && self
-                .directions
-                .iter()
-                .all(|&direction| direction <= DirectionCode::Unnamed as u8)
-            && self.text_valid.iter().all(|&valid| valid <= 1)
+            && self.segment_colors.len() == self.fractions.len();
+        if !lengths_fit {
+            return false;
+        }
+        // One pass over the elements, which a large load holds hundreds of thousands of.
+        let (mut filled_texts, mut filled_names) = (0, 0);
+        for element in 0..elements {
+            let kind = self.kinds[element];
+            let codes_fit = kind <= KindCode::Unnamed as u8
+                && self.roles[element] <= RoleCode::Unnamed as u8
+                && self.directions[element] <= DirectionCode::Unnamed as u8;
+            let segments_fit =
+                kind == KindCode::Progress as u8 || self.segments(element).is_empty();
+            if !(codes_fit && segments_fit) {
+                return false;
+            }
+            let (texts, names) = filled(kind);
+            filled_texts += texts;
+            filled_names += names;
+        }
+        let (texts, names) = (self.text_valid.len(), self.name_valid.len());
+        self.text_valid.iter().all(|&valid| valid <= 1)
             && self.name_valid.iter().all(|&valid| valid <= 1)
             && texts == filled_texts
             && names == filled_names
