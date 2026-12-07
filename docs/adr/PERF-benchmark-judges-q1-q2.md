@@ -158,6 +158,8 @@ The span of Q-2:
 - **Comb's work only:** `createComb` to its return, plus the load to the first frame, without the
   host's building in between. It needs a second mark in the example and the sum of two spans. The
   per-node calls of `heightOf` into Comb would fall outside Q-2.
+- **Both spans, with and without the host's building** — more to read and two baselines to keep,
+  for a difference that is the host application's.
 - **From navigation start** — it also times the download of the page's script, which is not Comb's
   work.
 - **Starting `firstFrameMs` at `createComb`** — one number, but it changes what every baseline's
