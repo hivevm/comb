@@ -1,4 +1,4 @@
-// The rows of a run's report for its load (PERF-load-time-counts-comb-creation).
+// The rows of a run's report for its load (PERF-benchmark-judges-q1-q2).
 
 /** A row of the report: its name, its value, and the target it is printed against, or none. */
 export type LoadRow = [name: string, value: number, target: number | null];

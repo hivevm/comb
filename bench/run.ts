@@ -16,7 +16,7 @@
 // same page, by which bench/compare.ts tells whether the runner is in the state its kind's baseline
 // was taken in; the CPU model it records names the runner's kind, the content the example counts
 // names what was loaded, and each gesture records the steps it sent and the frames Comb rendered.
-// It measures the graph BENCH_GRAPH names (PERF-benchmark-measures-named-graph): the metric tree,
+// It measures the graph BENCH_GRAPH names (PERF-benchmark-judges-q1-q2): the metric tree,
 // or the shaped graph, the metric tree's nodes and edges in the same columns and order in the node
 // shapes in turn, its rows spaced so that no two nodes overlap, docked on the outline, with a loop
 // on one node in a hundred, which the example loads with `?graph=shaped`; it records the graph's
@@ -32,11 +32,11 @@
 //   BENCH_CDP=http://host.docker.internal:9223
 //                                   attach to a Chrome started outside the run, through its
 //                                   debugging port, instead of launching Chromium
-//                                   (PERF-benchmark-drives-host-chrome)
+//                                   (PERF-benchmark-stands-in-on-host)
 //   BENCH_CPU_THROTTLE=2            slow the measured page's CPU by that factor
-//                                   (PERF-benchmark-slows-page-cpu)
+//                                   (PERF-benchmark-stands-in-on-host)
 //   BENCH_GRAPH=shaped              measure the shaped graph instead of the metric tree
-//                                   (PERF-benchmark-measures-named-graph)
+//                                   (PERF-benchmark-judges-q1-q2)
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { lookup } from "node:dns/promises";
@@ -67,8 +67,8 @@ const LOAD_TIMEOUT_MS = 300_000;
 // Q-1: a frame each refresh of a 60 Hz display, which the browser times at 16.7 and 16.8 ms.
 const TARGET_FRAME_MS = 16.8;
 // Verifies: Q-2 — 50,000 nodes and edges from the call of createComb to the first frame within 1 s
-// (PERF-load-time-counts-comb-creation), judged by the report below on the reference machine or
-// its stand-in, the record naming the CPU's factor (PERF-benchmark-slows-page-cpu).
+// (PERF-benchmark-judges-q1-q2), judged by the report below on the reference machine or
+// its stand-in, the record naming the CPU's factor (PERF-benchmark-stands-in-on-host).
 const TARGET_LOAD_MS = 1000;
 
 /** `A`, which compiles only while every member of `A` is one of `B`. */
@@ -660,7 +660,7 @@ try {
   for (let i = 0; i < 100 && !(await serving()); i++) await Bun.sleep(100);
   if (!(await serving())) throw new Error("the preview server did not start");
   // An attached browser is one started outside the run with a window of its own
-  // (PERF-benchmark-drives-host-chrome).
+  // (PERF-benchmark-stands-in-on-host).
   const attached = BROWSER.kind === "attach";
   const browser = attached
     ? await chromium.connectOverCDP(await addressed(BROWSER.endpoint, (host) => lookup(host)))

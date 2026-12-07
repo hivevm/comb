@@ -10,16 +10,16 @@
 // from the baseline's by at most MARGIN, or the run is refused as taken on a runner not in the
 // state the baseline was taken in. The reference decides only whether to compare, never by how
 // much a number moved. A run names the graph it measured, the metric tree where it names none
-// (PERF-benchmark-measures-named-graph): the shaped graph's baseline of a kind is
+// (PERF-benchmark-judges-q1-q2): the shaped graph's baseline of a kind is
 // bench/baselines/<kind>.shaped.json, a run is compared only with the baseline of its graph, and
 // runs of different graphs have no median. Runs of another size, mode, or GPU than the baseline's
 // are refused as well, as are runs that attached to a browser against a baseline that launched one,
-// or the other way round, though not runs of different versions of the attached browser
-// (PERF-benchmark-drives-host-chrome), and runs of a CPU slowed by another factor
-// (PERF-benchmark-slows-page-cpu); and so is a run that names no GPU, as one on a fallback renderer
-// would, and a run without a reference against a baseline with one. Against a baseline without a
-// reference the numbers are compared and the gate is reported as not checked. The median, with the
-// CPU model and each gesture's steps and frames, is written as bench-results/median.json, of the
+// or the other way round, though not runs of different versions of the attached browser, and runs
+// of a CPU slowed by another factor (PERF-benchmark-stands-in-on-host); and so is a run that names
+// no GPU, as one on a fallback renderer would, and a run without a reference against a baseline
+// with one. Against a baseline without a reference the numbers are compared and the gate is
+// reported as not checked. The median, with the CPU model and each gesture's steps and frames, is
+// written as bench-results/median.json, of the
 // shaped graph as bench-results/median.shaped.json, the file a new baseline is taken from: a median
 // of runs on `main` on a GitHub runner of that kind, saved under the file name the refusal prints
 // in a pull request that says why.
@@ -30,7 +30,7 @@
 // Exit code 0 when no number regressed; 1 when a number regressed, naming each; 2 when the runs
 // cannot be compared, the runner gate included; 3 when the runs' kind has no baseline of their
 // graph, a refusal of its own, by which the Benchmark workflow passes a shaped graph without a
-// baseline on its kind, and fails the metric tree's (PERF-benchmark-measures-named-graph).
+// baseline on its kind, and fails the metric tree's (PERF-benchmark-judges-q1-q2).
 import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import {
@@ -80,7 +80,7 @@ export interface Content {
 
 /** The parts of a run of bench/run.ts that are compared. */
 export interface Run {
-  /** The graph the run measured (PERF-benchmark-measures-named-graph); absent in a run recorded
+  /** The graph the run measured (PERF-benchmark-judges-q1-q2); absent in a run recorded
    *  before, of the metric
    *  tree. */
   graph?: Graph;
@@ -91,18 +91,17 @@ export interface Run {
   /** The renderer WebGL reports, as bench/run.ts reads it. */
   gpu?: string;
   /** Whether the run attached to a browser started outside it rather than launching Chromium,
-   *  and that browser's version (PERF-benchmark-drives-host-chrome); absent in a run recorded
+   *  and that browser's version (PERF-benchmark-stands-in-on-host); absent in a run recorded
    *  before. */
   attached?: boolean;
   browser?: string;
-  /** The factor the measured page's CPU was slowed by (PERF-benchmark-slows-page-cpu); 1, or absent
-   *  in a run recorded
-   *  before, where nothing was. */
+  /** The factor the measured page's CPU was slowed by (PERF-benchmark-stands-in-on-host); 1, or
+   *  absent in a run recorded before, where nothing was. */
   cpuThrottle?: number;
   /** The reference workload of the run, in milliseconds; absent in a run recorded without it. */
   reference?: Reference;
   /** The content is absent in a run recorded before it was named; the time from the call of
-   *  `createComb` in a run recorded before it was timed (PERF-load-time-counts-comb-creation). */
+   *  `createComb` in a run recorded before it was timed (PERF-benchmark-judges-q1-q2). */
   load: { nodes: number; firstFrameMs: number; fromCreateMs?: number; content?: Content };
   drag: Gesture;
   pan: Gesture;
@@ -144,7 +143,7 @@ function numbers(run: Run): Record<string, number> {
   return Object.fromEntries([
     ["first frame (ms)", run.load.firstFrameMs],
     // A baseline taken before it was timed reports it unjudged
-    // (PERF-load-time-counts-comb-creation).
+    // (PERF-benchmark-judges-q1-q2).
     ...(run.load.fromCreateMs === undefined
       ? []
       : [["from createComb (ms)", run.load.fromCreateMs]]),
@@ -153,12 +152,11 @@ function numbers(run: Run): Record<string, number> {
 }
 
 /** What a run measured with beside its kind, size, mode, and GPU, as a median and a baseline taken
- *  from it record it: whether it attached to a browser started outside it, that browser's version
- *  (PERF-benchmark-drives-host-chrome), and the factor its CPU was slowed by where not 1
- *  (PERF-benchmark-slows-page-cpu). A comparison and a median require the attachment and the factor
- *  to agree, through `setting`; the version is only recorded, so runs of different versions of the
- *  attached browser compare and median together,
- *  and the median records the first run's. */
+ *  from it record it: whether it attached to a browser started outside it, that browser's version,
+ *  and the factor its CPU was slowed by where not 1 (PERF-benchmark-stands-in-on-host). A
+ *  comparison and a median require the attachment and the factor to agree, through `setting`; the
+ *  version is only recorded, so runs of different versions of the attached browser compare and
+ *  median together, and the median records the first run's. */
 function measuredWith(run: Run): Pick<Run, "attached" | "browser" | "cpuThrottle"> {
   const throttle = run.cpuThrottle ?? 1;
   return {
@@ -199,7 +197,7 @@ const ofGraph = (run: Run) => ofTheGraph(graphOf(run));
 
 /** The file name of the baseline a run of `run`'s kind and graph is compared with: its kind's name
  *  and `.json` for the metric tree, `.shaped.json` for the shaped graph
- *  (PERF-benchmark-measures-named-graph). */
+ *  (PERF-benchmark-judges-q1-q2). */
 export function baselineFile(run: Run): string {
   return `${baselineName(run.cpu ?? "")}${graphSuffix(graphOf(run))}.json`;
 }

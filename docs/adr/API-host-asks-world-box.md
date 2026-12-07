@@ -23,7 +23,7 @@ their regions without any error.
 The shell holds every slot's box already. A region takes a node slot, the shell's map from
 identifiers to slots holds nodes and regions alike (*Identifiers*), and the engine keeps each
 slot's world position and size in the buffers the shell reads as typed-array views
-([API-bridge-gives-height-back](API-bridge-gives-height-back.md)). `boxAt` in
+([API-bridge-counts-index-builds](API-bridge-counts-index-builds.md)). `boxAt` in
 `packages/comb/src/bridge/index.ts` reads a slot's box from them, for the resize gesture and this
 query alike, so the query needs no change of the engine or of what crosses the bridge. A region's
 box in those buffers includes its own band; its regions and its nodes lie within it.

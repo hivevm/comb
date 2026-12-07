@@ -56,7 +56,7 @@ Some refusals only the store's map from identifiers to slots can give:
 - an end of `addEdge` that the graph does not hold.
 
 The engine keeps no identifiers
-([API-bridge-gives-height-back](API-bridge-gives-height-back.md)), so the bridge crate cannot
+([API-bridge-counts-index-builds](API-bridge-counts-index-builds.md)), so the bridge crate cannot
 check them against the graph it holds.
 [ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md) makes them `api`'s.
 
@@ -220,7 +220,7 @@ veto a user's connection, deletion, or move into a container.
     - an identifier the graph holds already (`duplicateNode`, `duplicateEdge`);
     - an edge to a node the graph does not hold (`missingNode`).
   - Every kind of refusal is a kind of the generated `GraphDataProblem`
-    ([API-bridge-gives-height-back](API-bridge-gives-height-back.md)), never one written in
+    ([API-bridge-counts-index-builds](API-bridge-counts-index-builds.md)), never one written in
     TypeScript.
 - **Vetoes:** Comb calls each synchronously, in the input event that ends the gesture, and never
   for the host application's own calls. Where one throws, Comb makes no edit, ends the gesture,

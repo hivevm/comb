@@ -20,11 +20,11 @@ nodes in a loop pays it each time. A frame of 16.7 ms has no room for it.
 
 A slot is the index of a node or an edge in the engine's buffers, the same on both sides of the
 bridge. The shell keeps the map from identifiers to slots, and every call into the engine after a
-load names slots ([API-bridge-gives-height-back](API-bridge-gives-height-back.md), *Slots*), which
-leaves open when slots are compacted after deletions. Removing an item leaves its slot empty; what
-fills it decides whether slots stay dense, whether the buffers grow with every edit, and in what
-order nodes are drawn, since the scene and the hit test need an order of nodes that says which one
-is on top ([REN-virtualized-nested-scene](REN-virtualized-nested-scene.md)). A node the host
+load names slots ([API-bridge-counts-index-builds](API-bridge-counts-index-builds.md), *Slots*),
+which leaves open when slots are compacted after deletions. Removing an item leaves its slot empty;
+what fills it decides whether slots stay dense, whether the buffers grow with every edit, and in
+what order nodes are drawn, since the scene and the hit test need an order of nodes that says which
+one is on top ([REN-virtualized-nested-scene](REN-virtualized-nested-scene.md)). A node the host
 application adds has to come to the front, where the user dropped it, also when it takes a freed
 slot below others; slot order alone cannot give that.
 [REN-virtualized-nested-scene](REN-virtualized-nested-scene.md) binds node views and particles in
@@ -187,7 +187,7 @@ None.
 - **Append only, removed slots left as holes** — a new node always takes the highest slot, so it is
   drawn on top, but every addition grows the buffers and the grids for good. A session that adds and
   removes reaches the limit of 1,000,000 slots without holding as many items, and needs the
-  compaction [API-bridge-gives-height-back](API-bridge-gives-height-back.md) leaves open, which
+  compaction [API-bridge-counts-index-builds](API-bridge-counts-index-builds.md) leaves open, which
   renumbers slots under the shell's map.
 - **A draw-order key the shell keeps** — the scene would sort the found node slots by a key of
   its own per frame, in JavaScript, and the engine's hit test would still need the same key to

@@ -1,5 +1,5 @@
 // The shaped graph the benchmark measures beside the metric tree
-// (PERF-benchmark-measures-named-graph): `?graph=shaped` loads the metric tree's copies, the same
+// (PERF-benchmark-judges-q1-q2): `?graph=shaped` loads the metric tree's copies, the same
 // nodes and edges in the same columns and order, whose nodes take the node shapes in turn, centred
 // on their rows, which are spaced for the tallest node, so that no two overlap; whose edges dock on
 // the outline; and of whose nodes one in a hundred has a loop. Without the query the example loads
@@ -24,7 +24,7 @@ const SHAPES = [
 ] as const;
 const FILLED: readonly string[] = ["circle", "ringed-circle", "bar"];
 /** The width of a circle and a ringed circle, the least height of a node
- *  (PERF-benchmark-measures-named-graph). */
+ *  (PERF-benchmark-judges-q1-q2). */
 const CIRCLE = 64;
 /** The distance between the metric tree's rows, written here rather than read from the example. */
 const ROW = 110;
@@ -113,7 +113,7 @@ test(
   "?graph=shaped loads the metric tree's 50,010 nodes in the node shapes in turn, docked on the outline, a loop on one in a hundred",
   { tag: "@built" },
   async ({ page }) => {
-    // Verifies: PERF-benchmark-measures-named-graph
+    // Verifies: PERF-benchmark-judges-q1-q2
     test.setTimeout(180_000);
     const tree = await loadedGraph(page, "?copies=3334");
     expect(tree.report).toMatchObject({ graph: "metric-tree", nodes: 50_010, edges: 50_010 });

@@ -693,7 +693,7 @@ describe("the content a run loaded", () => {
 
 describe("benchmark comparison of the browser and the CPU a run measured with", () => {
   test("the median of attached, slowed runs keeps both, so that a baseline taken from it compares", () => {
-    // Verifies: PERF-benchmark-drives-host-chrome, PERF-benchmark-slows-page-cpu
+    // Verifies: PERF-benchmark-stands-in-on-host
     const slowed = {
       ...run(200, 100),
       headed: true,
@@ -708,7 +708,7 @@ describe("benchmark comparison of the browser and the CPU a run measured with", 
   });
 
   test("a run of an attached browser is not compared with a baseline of a launched one", () => {
-    // Verifies: PERF-benchmark-drives-host-chrome
+    // Verifies: PERF-benchmark-stands-in-on-host
     const attached = { ...run(200, 100), headed: true, attached: true };
     const verdict = compare(attached, { ...run(200, 100), headed: true });
     expect(verdict).toMatchObject({
@@ -719,7 +719,7 @@ describe("benchmark comparison of the browser and the CPU a run measured with", 
   });
 
   test("runs of an attached browser that differ only in its version compare and median together", () => {
-    // Verifies: PERF-benchmark-drives-host-chrome — the version is recorded, and decides neither a
+    // Verifies: PERF-benchmark-stands-in-on-host — the version is recorded, and decides neither a
     // comparison nor a median.
     const older = { ...run(200, 100), headed: true, attached: true, browser: "155" };
     const newer = { ...older, browser: "156" };
@@ -731,7 +731,7 @@ describe("benchmark comparison of the browser and the CPU a run measured with", 
   });
 
   test("a run of a CPU slowed by another factor than the baseline's is not compared", () => {
-    // Verifies: PERF-benchmark-slows-page-cpu
+    // Verifies: PERF-benchmark-stands-in-on-host
     const slowed = { ...run(200, 100), cpuThrottle: 2 };
     const verdict = compare(slowed, run(200, 100));
     expect(verdict).toMatchObject({
@@ -754,7 +754,7 @@ const shaped = (firstFrameMs = 400, p95 = 200): Run => ({
   graph: "shaped",
 });
 
-// Verifies: PERF-benchmark-measures-named-graph — a run names the graph it measured, the metric
+// Verifies: PERF-benchmark-judges-q1-q2 — a run names the graph it measured, the metric
 // tree where it names none, and is compared only with the baseline of its kind and graph:
 // bench/baselines/<kind>.json for the metric tree, bench/baselines/<kind>.shaped.json for the
 // shaped graph.
@@ -794,7 +794,7 @@ describe("the graph a run measured", () => {
   });
 });
 
-// Verifies: PERF-benchmark-measures-named-graph — the command picks the baseline of the runs' kind
+// Verifies: PERF-benchmark-judges-q1-q2 — the command picks the baseline of the runs' kind
 // and graph, and refuses a graph without one on the kind, naming the file it would be saved as.
 describe("the command, by graph", () => {
   test("the command compares each graph's runs with the baseline of their kind and graph", async () => {
@@ -813,7 +813,7 @@ describe("the command, by graph", () => {
   });
 
   test("exits 3 on a graph without a baseline on its kind, naming the file it would be saved as", async () => {
-    // Verifies: PERF-benchmark-measures-named-graph — a code of its own, by which the workflow
+    // Verifies: PERF-benchmark-judges-q1-q2 — a code of its own, by which the workflow
     // tells a missing baseline of the shaped graph from a refusal or a regression.
     const { code, err } = await command([run(200, 100)], [shaped()]);
     expect(code).toBe(3);
@@ -848,7 +848,7 @@ describe("the command, by graph", () => {
   });
 });
 
-// Verifies: PERF-benchmark-measures-named-graph — the default graph is omitted where a run recorded
+// Verifies: PERF-benchmark-judges-q1-q2 — the default graph is omitted where a run recorded
 // before it names none: in the median and its file, and in a refusal.
 describe("the command, of the default graph", () => {
   test("the metric tree's median names no graph and is median.json, its refusal no graph", async () => {
@@ -877,7 +877,7 @@ describe("the time from createComb", () => {
   });
 
   test("beyond the margin of its baseline it is a regression that names it", () => {
-    // Verifies: PERF-load-time-counts-comb-creation
+    // Verifies: PERF-benchmark-judges-q1-q2
     const verdict = compare(created(run(200, 100), 1260), created(run(200, 100), 1000));
     expect(verdict).toMatchObject({
       kind: "compared",
@@ -886,14 +886,14 @@ describe("the time from createComb", () => {
   });
 
   test("it is judged by the margin of its baseline alone, whatever its size", () => {
-    // Verifies: PERF-load-time-counts-comb-creation
+    // Verifies: PERF-benchmark-judges-q1-q2
     // 5 s, five times Q-2's target, within the margin of a baseline of 4.5 s.
     const verdict = compare(created(run(200, 100), 5000), created(run(200, 100), 4500));
     expect(verdict).toMatchObject({ kind: "compared", regressions: [] });
   });
 
   test("a baseline taken before it was timed reports it unjudged", () => {
-    // Verifies: PERF-load-time-counts-comb-creation
+    // Verifies: PERF-benchmark-judges-q1-q2
     const verdict = compare(created(run(200, 100), 9000), run(200, 100));
     expect(verdict.kind).toBe("compared");
     if (verdict.kind !== "compared") return;
@@ -902,7 +902,7 @@ describe("the time from createComb", () => {
   });
 
   test("the median keeps it only where every run has it", () => {
-    // Verifies: PERF-load-time-counts-comb-creation
+    // Verifies: PERF-benchmark-judges-q1-q2
     const timed = [900, 1000, 1100].map((ms) => created(run(200, 100), ms));
     const all = median(timed);
     const some = median([...timed.slice(1), run(200, 100)]);

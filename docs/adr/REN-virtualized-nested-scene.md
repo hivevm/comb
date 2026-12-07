@@ -21,7 +21,7 @@ transform of a container to the GPU, so panning and zooming it costs little CPU.
 
 Culling alone does not hold Q-1. Zoomed out far enough, all 50,000 nodes are in the viewport at
 once, and a display object with full node content for each of them is too much for the CPU and
-for the load time of Q-2. The engine already owns the coordinates (API-bridge-gives-height-back)
+for the load time of Q-2. The engine already owns the coordinates (API-bridge-counts-index-builds)
 and is the place for a spatial index (ARCH-one-workspace-per-example).
 
 The edge mesh grows with what the engine flattens, not with what is visible. A path subdivided
@@ -47,7 +47,7 @@ what they claim:
   at the scale queried, within Q-4 until the next query. Split where it enters and leaves the grown
   rectangle, no vertex of a segment that meets the rectangle lies farther from it than the grown
   rectangle reaches, so what the rectangle shows rounds by its distance from the query's origin
-  (API-bridge-gives-height-back), however far the segment's ends lie. A depth of 24 keeps the
+  (API-bridge-counts-index-builds), however far the segment's ends lie. A depth of 24 keeps the
   quarter pixel in the rectangle for an edge from (0, 0) to (-1e8, 3e7); the rectangle and the mesh
   budget, not the depth, bound what an edge costs.
 - **Sixteen split points.** The flattened points lie on the curve, and each split point marks a
@@ -88,7 +88,7 @@ vertices per query, and choose by zoom between three levels of detail.
   - An `overlay` lies outside `world`, in screen coordinates.
   - A layer joins the list with the change that builds it, such as a grid or the connectors.
 - **The world at the query's origin:** `world` stands at the screen point of the last query's
-  origin (API-bridge-gives-height-back), computed in `f64`.
+  origin (API-bridge-counts-index-builds), computed in `f64`.
   - The layers that draw from the query's relative streams, now `edges` and `labels`, stand at its
     (0, 0).
   - The layers placed by node positions, now `containers`, `nodes`, and `particles`, stand at
@@ -116,7 +116,7 @@ vertices per query, and choose by zoom between three levels of detail.
 - **Edges:** the engine owns the stroke.
   - It flattens every edge it finds within a quarter pixel at the current zoom inside the query's
     rectangle. It tessellates the edge into the buffers of one mesh
-    (API-bridge-gives-height-back): per vertex its position, its distance along the path, its
+    (API-bridge-counts-index-builds): per vertex its position, its distance along the path, its
     colour, and its dash pattern, and an arrowhead whose tip is the edge's end.
   - `edges` uploads them into one mesh, never a `Graphics` per edge. The mesh's shader only leaves
     out the gaps of dash patterns.
@@ -268,7 +268,7 @@ What an edge and a query cost:
   to a frame's time.
 - Negative / trade-offs: an edge drawn as its chord for the budget strays beyond 0.5 px and draws
   no arrowhead. Q-4 allows that in a coarsened mesh, which inspection reports.
-- Negative / trade-offs: the query's origin (API-bridge-gives-height-back) bounds the rounding of
+- Negative / trade-offs: the query's origin (API-bridge-counts-index-builds) bounds the rounding of
   vertices near the rectangle, not of every vertex the mesh holds. An end at a distance `d` from the
   origin strays by up to `d` × 2^-24 world units, which at a scale `s` reaches 0.5 px from `d` =
   2^23 / `s`, about 2.1e6 at a scale of 4. The split keeps the ends of a segment that meets the

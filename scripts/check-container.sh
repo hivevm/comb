@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # The Dev Container's image and its reach (DEV-container-adds-bun-rust-shellcheck,
-# SEC-no-container-engine), and its way to a Chrome on the host (PERF-benchmark-drives-host-chrome).
+# SEC-no-container-engine), and its way to a Chrome on the host (PERF-benchmark-stands-in-on-host).
 #
 # scripts/check-devcontainer.sh holds the template's part, the socket, the Features' tags, and the
 # lock (NUC-container-hides-host-daemon). This check holds what Comb decided on top of it, from the
@@ -20,7 +20,7 @@
 #      (SEC-no-container-engine).
 #   5. Host: no '--add-host=host.docker.internal:host-gateway' among its run arguments, or no 4173
 #      among its forwarded ports, by which the benchmark reaches a Chrome on the host and that
-#      Chrome its preview server (PERF-benchmark-drives-host-chrome).
+#      Chrome its preview server (PERF-benchmark-stands-in-on-host).
 #   6. ShellCheck: .devcontainer/install-shellcheck.sh, the one place that names the release, has
 #      no line 'SHELLCHECK_VERSION="<major>.<minor>.<patch>"', no line naming x86_64 or aarch64
 #      beside a SHA-256 of 64 hex digits, or no 'sha256sum --check' (or '-c'); or the Dockerfile
@@ -120,9 +120,9 @@ else
 
   # 5. Host.
   grep -qF '"--add-host=host.docker.internal:host-gateway"' <<< "$config" \
-    || add_error "$CONFIG: has no run argument --add-host=host.docker.internal:host-gateway — the benchmark reaches a Chrome on the host by it (PERF-benchmark-drives-host-chrome)"
+    || add_error "$CONFIG: has no run argument --add-host=host.docker.internal:host-gateway — the benchmark reaches a Chrome on the host by it (PERF-benchmark-stands-in-on-host)"
   grep -qE '"forwardPorts"[[:space:]]*:[[:space:]]*\[[^]]*\b4173\b' <<< "$config" \
-    || add_error "$CONFIG: does not forward port 4173 — a Chrome on the host loads the benchmark's preview server through it (PERF-benchmark-drives-host-chrome)"
+    || add_error "$CONFIG: does not forward port 4173 — a Chrome on the host loads the benchmark's preview server through it (PERF-benchmark-stands-in-on-host)"
 
   mapfile -t features < <(feature_ids "$config")
   for id in "${features[@]}"; do

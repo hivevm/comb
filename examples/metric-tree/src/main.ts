@@ -58,7 +58,7 @@ import {
 const PALETTE_TYPE = "application/x-metric-tree-kind";
 
 /** The graphs the example loads: the metric tree, or, with `?graph=shaped`, the shaped graph the
- *  benchmark measures beside it (PERF-benchmark-measures-named-graph). */
+ *  benchmark measures beside it (PERF-benchmark-judges-q1-q2). */
 export type GraphName = "metric-tree" | "shaped";
 
 /** How the last load went: what the benchmark and the browser tests read. */
@@ -71,7 +71,7 @@ export interface LoadReport {
   firstFrameMs: number;
   /** Of the load that follows the creation of Comb only: milliseconds from the call of
    *  `createComb` until that first frame, the example's setup and building of the graph between
-   *  them included (PERF-load-time-counts-comb-creation). With `?engine=` other than the default,
+   *  them included (PERF-benchmark-judges-q1-q2). With `?engine=` other than the default,
    *  it includes the example's own fetch and compilation of the engine as well. */
   fromCreateMs?: number;
   /** The content loaded, its nodes by type and their elements by kind, counted after the first
@@ -167,7 +167,7 @@ const comb = await createComb(element("canvas"), {
   engine: form ? await engineAs(form) : fetch(engineUrl),
   allowCanvasFallback: fallback,
   // `?loops=allow` allows loops, edges from a node back to itself (API-edges-dock-nodes-or-edges),
-  // as the shaped graph does, whose nodes have loops (PERF-benchmark-measures-named-graph).
+  // as the shaped graph does, whose nodes have loops (PERF-benchmark-judges-q1-q2).
   allowLoops: query.get("loops") === "allow" || graphName === "shaped",
   canDelete: (deletion) => (window.canDelete ? window.canDelete(deletion) : true) as boolean,
   canMoveInto: (move) => (window.canMoveInto ? window.canMoveInto(move) : true) as boolean,

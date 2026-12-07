@@ -1,8 +1,7 @@
 // The options of a benchmark run taken from its environment: which browser it measures in, one it
-// launches or one started outside it whose debugging port it attaches to
-// (PERF-benchmark-drives-host-chrome), by what factor it slows the measured page's CPU
-// (PERF-benchmark-slows-page-cpu), and which graph it measures
-// (PERF-benchmark-measures-named-graph). Each refuses a value it cannot take, before anything is
+// launches or one started outside it whose debugging port it attaches to, and by what factor it
+// slows the measured page's CPU (PERF-benchmark-stands-in-on-host), and which graph it measures
+// (PERF-benchmark-judges-q1-q2). Each refuses a value it cannot take, before anything is
 // measured.
 import { isIP } from "node:net";
 
@@ -55,7 +54,7 @@ export function cpuThrottleFor(env: Record<string, string | undefined>): number 
   return factor;
 }
 
-/** The graphs a run measures (PERF-benchmark-measures-named-graph): the metric tree, and the metric
+/** The graphs a run measures (PERF-benchmark-judges-q1-q2): the metric tree, and the metric
  *  tree at the same size
  *  whose nodes take the node shapes in turn, whose edges dock on the outline, and of whose nodes
  *  one in a hundred has a loop. */
@@ -75,7 +74,7 @@ const unlessDefault = <T>(graph: Graph, named: (graph: Graph) => T, omitted: T):
 export const graphNamed = (graph: Graph | undefined): Graph => graph ?? DEFAULT_GRAPH;
 
 /** What the file names of a graph's baseline and median add before `.json`: nothing for the
- *  default graph, `.shaped` for the shaped graph (PERF-benchmark-measures-named-graph). */
+ *  default graph, `.shaped` for the shaped graph (PERF-benchmark-judges-q1-q2). */
 export const graphSuffix = (graph: Graph) => unlessDefault(graph, (g) => `.${g}`, "");
 
 /** What a sentence naming a run's kind adds of its graph: nothing for the default graph,

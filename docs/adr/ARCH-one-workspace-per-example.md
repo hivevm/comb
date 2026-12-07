@@ -21,7 +21,7 @@ effects. Its *Does not fit* warns of large mutable state copied on every step; w
 to them and stay deterministic and free of effects.
 
 The engine knows nodes and edges by slot only and keeps no identifiers
-([API-bridge-gives-height-back](API-bridge-gives-height-back.md)); the map from identifiers to
+([API-bridge-counts-index-builds](API-bridge-counts-index-builds.md)); the map from identifiers to
 slots is the store's, in the shell. So some refusals of graph data need that map, and the bridge
 crate cannot make them: an identifier that `updateNode`, `removeNodes`, `removeEdges`, or
 `updateEdge` names and the graph does not hold, an identifier that `addNode`, `addEdge`, or a
@@ -97,7 +97,7 @@ whose only door to the engine is its `bridge` module.
   - A query strokes for at most 2^114 world units a screen pixel, far beyond the shell's least
     zoom.
   - The limit lies far beyond any graph a host application draws. The origin of
-    [API-bridge-gives-height-back](API-bridge-gives-height-back.md) holds the rounding near the
+    [API-bridge-counts-index-builds](API-bridge-counts-index-builds.md) holds the rounding near the
     rectangle to Q-4 at 5e7 world units, 2^25 and more. 2^120 is about 1.3e36.
 - **What the bridge cannot see:** `api` decides two things itself, each because the bridge cannot.
   - A string the store keeps may hold a lone surrogate. serde-wasm-bindgen hands it to the bridge
@@ -107,7 +107,7 @@ whose only door to the engine is its `bridge` module.
   - A patch's key, which the store does not keep, crosses as written. A refusal names the key
     with U+FFFD in place of the lone surrogate.
   - `api` checks what only the store's map from identifiers to slots knows. Only the shell keeps
-    that map ([API-bridge-gives-height-back](API-bridge-gives-height-back.md)). The check holds
+    that map ([API-bridge-counts-index-builds](API-bridge-counts-index-builds.md)). The check holds
     whichever method of the public interface or gesture asks.
   - `api` refuses an identifier named that the graph does not hold (`unknownNode`,
     `unknownEdge`), as `updateNode`, `removeNodes`, `removeEdges`, and `updateEdge` name one.
@@ -121,7 +121,7 @@ whose only door to the engine is its `bridge` module.
     it.
   - The defaults `api` fills in for an edge's colour, arrowhead, and sides refuse nothing.
   - Each refusal `api` makes is a kind of the generated `GraphDataProblem`
-    ([API-bridge-gives-height-back](API-bridge-gives-height-back.md)).
+    ([API-bridge-counts-index-builds](API-bridge-counts-index-builds.md)).
 - **Shell:** `packages/comb/src` has the following modules:
   - `api`, the public interface, which only reads. It copies the host application's graph data
     once into primitives, and what it cannot read is malformed. It hands the copy to the bridge
@@ -160,13 +160,13 @@ None.
 - **Derived points cut to `f32` as they are written** — nothing refused, but a vertex cut is no
   longer on its path, and the drawing would be wrong where it should be absent.
 - **The query's rectangle cut to the world** — keeps the origin within the world as well, but moves
-  it off what [API-bridge-gives-height-back](API-bridge-gives-height-back.md) decides, the
+  it off what [API-bridge-counts-index-builds](API-bridge-counts-index-builds.md) decides, the
   rectangle's centre snapped to its grid, and the bound needs it not: an origin of a rectangle that
   finds anything lies within 2^127 of it.
 - **`api` refusing against the map only an identifier `updateNode` names** — the narrowest refusal
   in the shell, but every other method that names or adds an identifier would refuse it nowhere,
   or the engine would keep a second map of identifiers, against the slots of
-  [API-bridge-gives-height-back](API-bridge-gives-height-back.md).
+  [API-bridge-counts-index-builds](API-bridge-counts-index-builds.md).
 - **A string with a lone surrogate handed over as `false` wherever it stands** — one rule for
   every string, but a patch's key is no string the store keeps, so there is no other string the
   bridge could check in its place; it crosses as written and is named with U+FFFD in its place.
@@ -176,12 +176,12 @@ None.
 - **Validation split by where a field is kept** — the bridge crate checks what the engine keeps,
   and `api` checks in TypeScript what only the store keeps. No text crosses the bridge, but there
   are two places of validation, and error kinds written by hand stand beside the generated ones
-  of [API-bridge-gives-height-back](API-bridge-gives-height-back.md).
+  of [API-bridge-counts-index-builds](API-bridge-counts-index-builds.md).
 - **Lone surrogates checked in the bridge crate** — one place for that refusal too, but the
   bridge would have to read each string as a JavaScript string before serde-wasm-bindgen converts
   it, outside the generated types of
-  [API-bridge-gives-height-back](API-bridge-gives-height-back.md), for a refusal `api` makes with
-  one expression.
+  [API-bridge-counts-index-builds](API-bridge-counts-index-builds.md), for a refusal `api` makes
+  with one expression.
 - **Validation in `api` alone** — the shell checks all graph data in TypeScript before the
   bridge. The bridge crate would check again in its own types, so every rule would be written
   twice in two languages.
@@ -245,7 +245,7 @@ None.
   own to the checks.
 - Follow-ups: none; the data format of the bridge, the store, the scene graph and its culling, and
   the model of node content are decided in
-  [API-bridge-gives-height-back](API-bridge-gives-height-back.md),
+  [API-bridge-counts-index-builds](API-bridge-counts-index-builds.md),
   [ARCH-graph-in-zustand-store](ARCH-graph-in-zustand-store.md),
   [REN-virtualized-nested-scene](REN-virtualized-nested-scene.md), and
   [REN-node-content-and-outline-hits](REN-node-content-and-outline-hits.md).

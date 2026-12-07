@@ -15,7 +15,7 @@ The specification asks for a lightweight TypeScript store, such as Zustand or si
 What decides Q-1 is not the library but what passes through it. With 50,000 nodes, an immutable
 update of every position on every frame of a drag rebuilds a large object for each frame, and a
 signal per node keeps 50,000 reactive objects alive.
-[API-bridge-gives-height-back](API-bridge-gives-height-back.md) puts node positions, edge path
+[API-bridge-counts-index-builds](API-bridge-counts-index-builds.md) puts node positions, edge path
 points, and culling results into buffers the engine owns. The store then holds what changes at the
 pace of the user's edits, not of the frames: the structure of the graph, attributes, node content,
 edge appearance, the selection, and the viewport.
@@ -98,7 +98,7 @@ None.
 
 - **The graph's coordinates in the store** — one place for all state, but an update per frame of
   a drag through an immutable store works against Q-1, and
-  [API-bridge-gives-height-back](API-bridge-gives-height-back.md) already moves them through
+  [API-bridge-counts-index-builds](API-bridge-counts-index-builds.md) already moves them through
   buffers.
 - **The dragged point in the store** — one place for all state besides the graph's coordinates,
   but a store update per frame of a connection drag, the cost the store avoids for positions.

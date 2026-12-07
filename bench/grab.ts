@@ -1,4 +1,4 @@
-// The node a drag of the benchmark takes (PERF-benchmark-measures-named-graph): of the drawn nodes
+// The node a drag of the benchmark takes (PERF-benchmark-judges-q1-q2): of the drawn nodes
 // nearest the canvas centre, the nearest one that a press at its centre grabs. An earlier drag may
 // leave two nodes overlapping, and a press there grabs the one on top
 // (REN-node-content-and-outline-hits), which may be another than the nearest.

@@ -376,7 +376,7 @@ export function metricTree(
 }
 
 /** The shaped graph the benchmark measures beside the metric tree
- *  (PERF-benchmark-measures-named-graph): the metric tree's
+ *  (PERF-benchmark-judges-q1-q2): the metric tree's
  *  copies, the same nodes and edges in the same columns and order, the nodes taking the node
  *  shapes in turn, laid out by `laidOut` so that no two overlap. A circle and a ringed circle are
  *  64 wide, a bar keeps the node's width, and a filled node holds no content; a content node keeps
