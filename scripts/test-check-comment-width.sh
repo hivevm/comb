@@ -57,7 +57,7 @@ expand() {
 table_cases() {
   local n=0 line want needle name tree s op rest path text d
   while IFS= read -r line; do
-    [[ "$line" =~ ^(pass|fail) ]] || continue
+    table_row "$line" "^(pass|fail) \\| " || continue
     n=$((n + 1))
     IFS=$'\x1f' read -r want needle name tree <<< "${line// | /$'\x1f'}"
     d="$(repo "$1-$n")"

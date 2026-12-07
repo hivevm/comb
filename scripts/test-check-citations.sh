@@ -26,7 +26,7 @@ notation() { local text; text="$(table_hyphens "$1")"; printf '%s' "${text//\~/-
 
 n=0
 while IFS= read -r line; do
-  [[ "$line" =~ ^(pass|fail) ]] || continue
+  table_row "$line" "^(pass|fail) \\| " || continue
   n=$((n + 1))
   IFS=$'\x1f' read -r want needle name steps <<< "${line// | /$'\x1f'}"
   d="$work/case-$n"
