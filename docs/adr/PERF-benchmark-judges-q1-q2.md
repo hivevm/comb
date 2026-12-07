@@ -201,15 +201,13 @@ The span of Q-2:
 - Negative / trade-offs: the span holds the example's own building of its graph, about 65 ms on the
   host. A change to the example moves Q-2's number.
 - Negative / trade-offs: the span holds the engine's fetch from the preview server, which is less
-  stable than script time alone.
+  stable than script time alone. The page's CPU factor of
+  [PERF-benchmark-stands-in-on-host](PERF-benchmark-stands-in-on-host.md) does not slow that fetch.
+  The human weighed it on 2026-12-06 and kept the stand-in for Q-2: the fetch is local and short.
 - Follow-ups:
   - The shaped graph's baselines, and baselines with `fromCreateMs`, on the four runner kinds that
     lack them.
   - A measure of the span on the reference machine.
-  - The page's CPU slowed by a factor stands in for the reference machine
-    ([PERF-benchmark-stands-in-on-host](PERF-benchmark-stands-in-on-host.md)). The span holds the
-    engine's fetch, which that factor does not slow. Whether the stand-in still holds for Q-2 is
-    the human's to reconsider.
 
 ## Enforcement
 
