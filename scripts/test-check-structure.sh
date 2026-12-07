@@ -389,7 +389,7 @@ expect fail "a render layer without its edges layer fails" "$d" "edges.ts: missi
 TABLE="$ROOT/scripts/fixtures/check-structure.txt"
 n=0
 while IFS= read -r line; do
-  [[ "$line" =~ ^(pass|fail) ]] || continue
+  table_row "$line" "^(pass|fail) \\| " || continue
   n=$((n + 1))
   IFS=$'\x1f' read -r want needle name steps <<< "${line// | /$'\x1f'}"
   d="$(tree "table-$n")"

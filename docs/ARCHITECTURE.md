@@ -6,7 +6,7 @@
 > is updated in the same change as the structure it describes
 > ([NUC-documents-are-fixed](adr/NUC-documents-are-fixed.md)).
 >
-> **Last design revision:** 2026-12-06, due after 20 changes. The revision that took the count
+> **Last design revision:** 2026-12-07, due after 20 changes. The revision that took the count
 > moves the date; the number is this project's to set; a sensor counts the changes outside
 > `docs/` since the commit that set the date and says when the next is due
 > ([NUC-design-is-revised §4](adr/NUC-design-is-revised.md)).
@@ -520,7 +520,7 @@ each example.
   (`positionsVersion`), a counter for a drag's moves (`movesVersion`), and a counter for moves of
   the point a connection is dragged to (`pointerVersion`); no coordinates of
   nodes, edges, or the pointer
-  ([ARCH-graph-in-zustand-store](adr/ARCH-graph-in-zustand-store.md)).
+  ([ARCH-store-helpers-serve-both-writers](adr/ARCH-store-helpers-serve-both-writers.md)).
   `GraphView` is its state without the actions, the type the render layer reads.
   `store/viewport.ts` holds the viewport's arithmetic, the transform between world and screen and
   the level of detail of a scale included, for interaction, the scene, `api`'s `fitView`,
@@ -1124,16 +1124,28 @@ waiters, and input handlers do nothing, so no trap escapes as a page error.
 
 **Holding the shape.** `scripts/check-all.sh` and the **Checks** workflow
 (`.github/workflows/checks.yml`) run the template's checks (the documentation, plan modes,
-traceability, and Dev Container checks, the sensors, two of them as failing checks with `--require`,
-the plain rules and the actions pinned by SHA (SEC-actions-pinned-by-sha), the shell lint, the
-self-tests of the check runner and the hooks, and those of the scripts run on instruction), the
-structural, the dependency, the container, the overview, and the comment width checks below, the
-self-tests of the engine, the bundle, and the mutants checks, and `scripts/check-code.sh`, which
-runs the build, the lint, the tests, and then the bundle check. `scripts/check-all.sh` runs them
-side by side and, with `--changed`, skips a self-test whose inputs did not change; the workflow runs
-each check after its self-test, on every pull request, on a push to `main`, on demand, and weekly.
-The review-binding sensor runs in a workflow of its own, `.github/workflows/review-binding.yml`, on
-a pull request's hand-off. The `pre-commit` hook runs the documentation check, and all of
+traceability, and Dev Container checks, the pin check of the git hooks, the sensors, two of them as
+failing checks with `--require`, the plain rules and the actions pinned by SHA
+(SEC-actions-pinned-by-sha), the shell lint, the self-tests of the check runner and the hooks, and
+those of the scripts run on instruction), the citations, the nuc installer, the structural, the
+dependency, the container, the overview, and the comment width checks below, the self-tests of
+the engine, the bundle, and the mutants checks, and `scripts/check-code.sh`, which runs the build,
+the lint, the tests, and then the bundle check. `scripts/check-all.sh` runs them side by side and,
+with `--changed`, skips a self-test whose inputs did not change; one run at a time holds a lock
+under `/tmp` for the user, and a second run waits for it to end. The workflow runs each check after
+its self-test, on every pull request, on a push to `main`, on demand, and weekly. The review-binding
+sensor runs in a workflow of its own, `.github/workflows/review-binding.yml`, on a pull request's
+hand-off. The git hooks under `.githooks/` are the shims of `nuc`, pinned by
+`.githooks/nuc.blobs`, which `scripts/check-hooks.sh` compares them with; each hands its work to
+`nuc hook <name>`, with the rules `nuc.toml` names (NUC-hooks-run-nuc). The Dev Container installs
+`nuc` by its Feature, and the `docs` and `shell` jobs of the workflow by `.github/nuc/install.sh`,
+which fetches the installer of the release by its commit and checks it and the binary against
+their SHA-256. `scripts/check-nuc-install.sh` fails where that file names no version, commit, or
+SHA-256 of the installer of the right form, fetches by anything but the commit, runs the installer
+before `sha256sum --check` of its SHA-256 or without `SHA256SUMS`, or where `SHA256SUMS` is missing
+or holds a line that is no checksum (NUC-hooks-run-nuc §4). It reads the pins only. Which job
+installs `nuc` stays with review. The `shell` job runs it before it installs `nuc`.
+The `pre-commit` hook runs the documentation check, and all of
 `scripts/check-all.sh --changed` where it concludes a conflicted merge; the `pre-merge-commit` hook
 runs the documentation check on the merged tree; the `pre-push` hook runs
 `scripts/check-all.sh --changed`, as the Git hooks of CONTRIBUTING.md say.
@@ -1173,7 +1185,11 @@ TypeScript sources and of `devcontainer.json`, and the `#` comments of the shell
 hooks under `.githooks/`, the YAML files, the TOML files, the Dockerfile, and `CODEOWNERS`, of
 every such file git lists, the template's files included; a shebang and a `#` after code are no
 comment line. It fails too where git lists no Rust or no TypeScript file. No ADR decides it; the
-check holds it as its own rule and this overview describes it. `scripts/check-bundle.sh` builds the
+check holds it as its own rule and this overview describes it. `scripts/check-citations.sh` fails a
+`Verifies:` marker that names one identifier twice, read as the traceability check reads a marker,
+a list wrapped over comment lines included, and a tree in which it reads no marker. No ADR decides
+it either; the check holds it as its own rule until the template's traceability check refuses the
+case. `scripts/check-bundle.sh` builds the
 library and fails when its gzipped JavaScript and the engine file reach the 300 kB of Q-3, when no
 engine file is measured, when the JavaScript inlines the engine (API-host-hands-comb-engine), and
 when the bundle carries either seam of the bridge's test mode, each by a mark of its own the
@@ -1186,11 +1202,13 @@ example fail where `testMode()` says the build runs the bridge in test mode.
 `scripts/check-dependencies.sh` fails on a lockfile of another package manager beside `bun.lock`
 (DEV-bun-vite-wasm-pack), on tsify's default or `json` features or `serde_json` in the bridge
 crate (API-bridge-counts-index-builds), in whatever form the entry takes, and on a listed state
-library other than zustand in the library's dependency lists (ARCH-graph-in-zustand-store).
+library other than zustand in the library's dependency lists
+(ARCH-store-helpers-serve-both-writers).
 `scripts/check-devcontainer.sh`, the template's, which `scripts/check-all.sh` and the **Checks**
 workflow run beside `scripts/check-code.sh`, fails on a host Docker socket mounted, a Feature not
 referenced by its major tag alone, or a lock that does not name the Features
-(NUC-container-hides-host-daemon), and on a container that no longer mounts the host's
+(NUC-container-hides-host-daemon), on a definition without the nuc Feature (NUC-hooks-run-nuc),
+and on a container that no longer mounts the host's
 `~/.config/gh` writable, no longer creates that source in `initializeCommand`, or no longer runs
 `gh auth setup-git --force` on start (DEV-gh-login-outlives-rebuild). `scripts/check-container.sh`
 fails where the Dev Container does not build from its Dockerfile, where the Dockerfile names an

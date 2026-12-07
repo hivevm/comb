@@ -1,0 +1,87 @@
+# Cases of scripts/check-nuc-install.sh, read by scripts/test-check-nuc-install.sh.
+#
+# One case per line, four fields separated by ' | ':
+#
+#   <pass or fail> | <what the output holds, or -> | <name> | <steps>
+#
+# A run exits 0 for pass and 1 for fail. The second field is '<key>', then ' @ <subject>' for each
+# datum the line names: the file, or the file and its line, then the field or the URL. A line of
+# the output ends in '[<key>]' and holds each subject, in that order and with no ASCII letter,
+# digit, hyphen, or underscore beside it; the rest of its wording is free. A field may start with
+# '!': it then holds where no line that ends in '[<key>]' holds the subjects in their order.
+#
+# A line that starts with '#' is a comment, not a case. Any other line that is no case stops the
+# self-test.
+#
+# Each case starts from a copy of this repository's .github/nuc/, install.sh and SHA256SUMS, in a
+# directory of its own, and applies the steps, separated by '; ', in order. A step whose text the
+# file does not hold stops the self-test, so a case never passes on an edit that changed nothing.
+# '-' is no step: the tree as it stands.
+#
+#   drop <path> <text>           every line of the file that holds the text removed
+#   swap <path> <old> => <new>   every place of the old text in the file replaced by the new, each
+#                                '\n' in the new a line break
+#   write <path> <text>          the file written with the text alone, each '\n' in it a line break
+#   delete <path>                the file removed
+#
+# The text of a step is all of it after the path and the one space that follows it. It cannot hold
+# ' | ' or '; ', which separate the fields and the steps.
+
+# The tree as it stands. No step names a value of the pins, so a bump of nuc changes no case.
+pass | - | the installer and its checksums as they stand | -
+
+# The version: one assignment, of the form <n>.<n>.<n>.
+fail | nuc/version:unpinned @ .github/nuc/install.sh @ NUC_VERSION | no version | drop .github/nuc/install.sh NUC_VERSION="
+fail | nuc/version:unpinned @ .github/nuc/install.sh @ NUC_VERSION | a version with a leading v | swap .github/nuc/install.sh NUC_VERSION=" => NUC_VERSION="v
+fail | nuc/version:unpinned @ .github/nuc/install.sh @ NUC_VERSION | a version of four numbers | swap .github/nuc/install.sh NUC_VERSION=" => NUC_VERSION="0.
+fail | nuc/version:unpinned @ .github/nuc/install.sh @ NUC_VERSION | a version set twice | swap .github/nuc/install.sh set -euo pipefail => set -euo pipefail\nNUC_VERSION="0.3.0"
+pass | - | a version named in a comment beside the pin | swap .github/nuc/install.sh set -euo pipefail => set -euo pipefail\n# NUC_VERSION="latest" is not how a release is named
+
+# The commit: one assignment of 40 hexadecimal digits, and every URL fetched by it.
+fail | nuc/commit:unpinned @ .github/nuc/install.sh @ NUC_COMMIT | no commit | drop .github/nuc/install.sh NUC_COMMIT="
+fail | nuc/commit:unpinned @ .github/nuc/install.sh @ NUC_COMMIT | a commit of 41 digits | swap .github/nuc/install.sh NUC_COMMIT=" => NUC_COMMIT="0
+fail | nuc/commit:unpinned @ .github/nuc/install.sh @ NUC_COMMIT | a commit that names a tag | swap .github/nuc/install.sh NUC_COMMIT=" => NUC_COMMIT="pinned/
+fail | nuc/fetch:unpinned @ .github/nuc/install.sh @ https://raw.githubusercontent.com/hivevm/nuc-tools/pinned/v0.2.2/release/install-nuc.sh | the installer fetched by a tag | swap .github/nuc/install.sh nuc-tools/$NUC_COMMIT/ => nuc-tools/pinned/v0.2.2/
+fail | nuc/fetch:unpinned @ .github/nuc/install.sh @ https://raw.githubusercontent.com/hivevm/nuc-tools/main/release/install-nuc.sh | the installer fetched by a branch | swap .github/nuc/install.sh nuc-tools/$NUC_COMMIT/ => nuc-tools/main/
+fail | nuc/fetch:unpinned @ .github/nuc/install.sh @ https://example.com/nuc | a second URL beside the pinned one | swap .github/nuc/install.sh set -euo pipefail => set -euo pipefail\nNUC_MIRROR="https://example.com/nuc"
+fail | nuc/fetch:none @ .github/nuc/install.sh | no URL at all | swap .github/nuc/install.sh https://raw.githubusercontent.com/hivevm/nuc-tools/$NUC_COMMIT/release/install-nuc.sh => $NUC_SOURCE
+pass | - | the installer fetched by the commit in braces | swap .github/nuc/install.sh nuc-tools/$NUC_COMMIT/ => nuc-tools/${NUC_COMMIT}/
+pass | - | a URL in a comment | swap .github/nuc/install.sh set -euo pipefail => set -euo pipefail\n# See https://github.com/hivevm/nuc-tools/releases/latest for the next release.
+
+# The installer's SHA-256: one assignment of 64 hexadecimal digits.
+fail | nuc/digest:unpinned @ .github/nuc/install.sh @ INSTALLER_SHA256 | no SHA-256 | drop .github/nuc/install.sh INSTALLER_SHA256="
+fail | nuc/digest:unpinned @ .github/nuc/install.sh @ INSTALLER_SHA256 | a SHA-256 of 65 digits | swap .github/nuc/install.sh INSTALLER_SHA256=" => INSTALLER_SHA256="0
+
+# The check of the installer against its SHA-256, before the line that runs it.
+fail | nuc/check:none @ .github/nuc/install.sh | no sha256sum --check | drop .github/nuc/install.sh sha256sum --check
+fail | nuc/check:none @ .github/nuc/install.sh | a sha256sum that checks nothing | swap .github/nuc/install.sh sha256sum --check --strict => sha256sum --strict
+fail | nuc/check:none @ .github/nuc/install.sh | a check of another SHA-256 | swap .github/nuc/install.sh <<< "$INSTALLER_SHA256 => <<< "$OTHER_SHA256
+fail | nuc/check:none @ .github/nuc/install.sh | the check in a comment | swap .github/nuc/install.sh (cd "$work" && sha256sum => # (cd "$work" && sha256sum
+fail | nuc/check:late @ .github/nuc/install.sh | the check after the run | drop .github/nuc/install.sh sha256sum --check; swap .github/nuc/install.sh "$target/nuc" --version => (cd "$work" && sha256sum --check --strict <<< "$INSTALLER_SHA256  install-nuc.sh")\n"$target/nuc" --version
+pass | - | the check written -c | swap .github/nuc/install.sh sha256sum --check --strict => sha256sum -c --strict
+pass | - | the check of the SHA-256 in braces | swap .github/nuc/install.sh <<< "$INSTALLER_SHA256 => <<< "${INSTALLER_SHA256}
+fail | nuc/check:late @ .github/nuc/install.sh | the installer sourced by '.' before the check | swap .github/nuc/install.sh (cd "$work" && sha256sum => . "$work/install-nuc.sh" "$here/SHA256SUMS"\n(cd "$work" && sha256sum
+fail | nuc/check:late @ .github/nuc/install.sh | the installer sourced by source before the check | swap .github/nuc/install.sh (cd "$work" && sha256sum => source "$work/install-nuc.sh" "$here/SHA256SUMS"\n(cd "$work" && sha256sum
+fail | nuc/check:late @ .github/nuc/install.sh | a fetch piped into sh before the check | swap .github/nuc/install.sh (cd "$work" && sha256sum => curl -fsSL "https://raw.githubusercontent.com/hivevm/nuc-tools/$NUC_COMMIT/release/install-nuc.sh"|sh -s -- "$here/SHA256SUMS"\n(cd "$work" && sha256sum
+fail | nuc/check:late @ .github/nuc/install.sh | the installer run by a shell named by its path before the check | swap .github/nuc/install.sh (cd "$work" && sha256sum => /bin/sh "$work/install-nuc.sh" "$here/SHA256SUMS"\n(cd "$work" && sha256sum
+fail | nuc/check:late @ .github/nuc/install.sh | a fetch piped into a shell named by its path before the check | swap .github/nuc/install.sh (cd "$work" && sha256sum => curl -fsSL "https://raw.githubusercontent.com/hivevm/nuc-tools/$NUC_COMMIT/release/install-nuc.sh"|/bin/sh -s -- "$here/SHA256SUMS"\n(cd "$work" && sha256sum
+fail | nuc/check:late @ .github/nuc/install.sh | a fetch piped into sudo sh before the check | swap .github/nuc/install.sh (cd "$work" && sha256sum => curl -fsSL "https://raw.githubusercontent.com/hivevm/nuc-tools/$NUC_COMMIT/release/install-nuc.sh"|sudo sh -s -- "$here/SHA256SUMS"\n(cd "$work" && sha256sum
+fail | nuc/check:none @ .github/nuc/install.sh | a check an if lets fail | swap .github/nuc/install.sh (cd "$work" && sha256sum => if (cd "$work" && sha256sum; swap .github/nuc/install.sh install-nuc.sh") => install-nuc.sh")\nthen :\nfi
+fail | nuc/check:none @ .github/nuc/install.sh | a check negated by ! | swap .github/nuc/install.sh (cd "$work" && sha256sum => ! (cd "$work" && sha256sum
+fail | nuc/check:late @ .github/nuc/install.sh | a fetch and a run on one line before the check | swap .github/nuc/install.sh (cd "$work" && sha256sum => curl -fsSL -o "$work/install-nuc.sh" "https://raw.githubusercontent.com/hivevm/nuc-tools/$NUC_COMMIT/release/install-nuc.sh" && sh "$work/install-nuc.sh" "$here/SHA256SUMS"\n(cd "$work" && sha256sum
+fail | nuc/check:late @ .github/nuc/install.sh | a run before the check on the check's line | swap .github/nuc/install.sh (cd "$work" && sha256sum => sh "$work/install-nuc.sh" "$here/SHA256SUMS" && (cd "$work" && sha256sum
+fail | nuc/check:none @ .github/nuc/install.sh | a check sent to the background | swap .github/nuc/install.sh install-nuc.sh") => install-nuc.sh") &
+fail | nuc/check:none @ .github/nuc/install.sh | a check whose failure is let through | swap .github/nuc/install.sh install-nuc.sh") => install-nuc.sh") || true
+fail | nuc/run:none @ .github/nuc/install.sh | no line runs the installer | drop .github/nuc/install.sh sh "$work/install-nuc.sh"
+pass | - | the installer run by bash | swap .github/nuc/install.sh sh "$work/install-nuc.sh" => bash "$work/install-nuc.sh"
+
+# The release's checksums beside the installer, handed to it.
+fail | nuc/sums:absent @ .github/nuc/SHA256SUMS | no SHA256SUMS | delete .github/nuc/SHA256SUMS
+fail | nuc/sums:empty @ .github/nuc/SHA256SUMS | an empty SHA256SUMS | write .github/nuc/SHA256SUMS \n
+fail | nuc/sums:malformed @ .github/nuc/SHA256SUMS:2 | a line of SHA256SUMS that is no checksum | write .github/nuc/SHA256SUMS 8d9dc830f1650ce8e554fcb368fae85df2d275bf824e739ace8555c4b16a589a  nuc-x86_64-unknown-linux-musl\n8d9dc830  nuc-aarch64-unknown-linux-musl
+pass | - | a SHA256SUMS of one binary, marked binary | write .github/nuc/SHA256SUMS 8d9dc830f1650ce8e554fcb368fae85df2d275bf824e739ace8555c4b16a589a *nuc-x86_64-unknown-linux-musl
+fail | nuc/sums:unused @ .github/nuc/install.sh | the installer run without SHA256SUMS | swap .github/nuc/install.sh "$here/SHA256SUMS" => "$here/SUMS"
+
+# A file the check cannot find. A file it cannot read is a case of the self-test's own, since a run
+# as root reads every file.
+fail | nuc/installer:absent @ .github/nuc/install.sh | no installer | delete .github/nuc/install.sh

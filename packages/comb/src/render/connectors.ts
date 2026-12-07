@@ -4,7 +4,7 @@
 // ones drawn apart, the source's own where loops are allowed but for the one it starts from; and in
 // the overlay, a line from the source's connector to the pointer. It reads the store, the engine's
 // positions, and the point interaction keeps for the pointer, and writes none of them
-// (ARCH-graph-in-zustand-store, ARCH-one-workspace-per-example).
+// (ARCH-store-helpers-serve-both-writers, ARCH-one-workspace-per-example).
 import { Graphics } from "pixi.js";
 import type { GraphView, Side } from "../store";
 import { toScreen } from "../store/viewport";

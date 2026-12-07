@@ -17,7 +17,8 @@ name: Checks
 # documentation job also runs scripts/check-plan-modes.sh, which refuses an unattended ticket that
 # names a protected part of DEV-implementer-and-fresh-reviewer. The traceability job also runs
 # scripts/check-citations.sh, the project's own check that no Verifies marker names one identifier
-# twice.
+# twice. The shell job also runs scripts/check-nuc-install.sh, the project's own check that
+# .github/nuc/install.sh pins the release, its commit, and its SHA-256, before it installs nuc.
 #
 # The sensors report for the reviewer and fail on nothing they count, except the plain rules and
 # the action references, which this workflow runs with --require (SEC-actions-pinned-by-sha for the
@@ -216,8 +217,12 @@ jobs:
         run: |
           bash .devcontainer/install-shellcheck.sh "$RUNNER_TEMP/bin"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Self-test the nuc installer check
+        run: bash scripts/test-check-nuc-install.sh
+      - name: Check that the nuc installer pins the release, its commit, and its SHA-256
+        run: bash scripts/check-nuc-install.sh
       # nuc, which the git hooks hand their work to, for their self-test, on PATH of its own;
-      # .github/nuc/install.sh names the release.
+      # .github/nuc/install.sh names the release, and the check above holds its pins.
       - name: Install the pinned nuc
         run: |
           bash .github/nuc/install.sh "$RUNNER_TEMP/bin"

@@ -3,7 +3,7 @@
 // colour, at its four corners and the middles of its four sides, the same size at every scale,
 // drawn in the overlay at the near and the middle level, where the engine hits them
 // (REN-node-content-and-outline-hits). It reads the store and the engine's buffers, and writes
-// neither (ARCH-graph-in-zustand-store, ARCH-one-workspace-per-example).
+// neither (ARCH-store-helpers-serve-both-writers, ARCH-one-workspace-per-example).
 import { Graphics } from "pixi.js";
 import type { ResizeHandle } from "../bridge";
 import type { GraphView } from "../store";

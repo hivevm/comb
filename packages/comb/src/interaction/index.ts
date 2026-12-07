@@ -131,7 +131,7 @@ export interface Interaction {
   hitAt(x: number, y: number): Hit;
   /** The world point the connection the user drags is dragged to, while the store holds one: kept
    *  here, not in the store, and its moves signalled by the store's `pointerVersion`
-   *  (ARCH-graph-in-zustand-store). */
+   *  (ARCH-store-helpers-serve-both-writers). */
   readonly pointer: { readonly x: number; readonly y: number };
   /** Removes the input from the canvas. */
   detach(): void;

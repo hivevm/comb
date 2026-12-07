@@ -30,6 +30,7 @@ const before = (slot: number, id: string, offset: number): CompanionBefore => ({
 describe("a companion's move", () => {
   test("is told for each companion whose place changed, in their order, by whom it names", () => {
     // Verifies: API-edits-report-companion-moves, ARCH-border-nodes-and-companions
+    // Verifies: ARCH-store-helpers-serve-both-writers
     const { store, told } = storeOf(["a", "b", "c"]);
     const bridge = bridgeOf([
       { side: "top", offset: 70 },
