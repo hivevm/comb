@@ -207,8 +207,8 @@ Each test below cites this ADR with `Verifies: ARCH-store-helpers-serve-both-wri
 - Each function of the companion helper takes the store as a `GraphStore`. Rule 3 of
   `scripts/check-structure.sh` fails when a file of `render` names `GraphStore`, so `render` cannot
   call the companion helper.
+- `scripts/check-dependencies.sh` fails when `packages/comb` depends on a store library other than
+  `zustand`.
 
 **Not mechanically decidable:** whether a later shared helper takes the store as a `GraphStore`
 too. Only then does rule 3 keep `render` from calling it, so the review holds it.
-- `scripts/check-dependencies.sh` fails when `packages/comb` depends on a store library other than
-  `zustand`.
