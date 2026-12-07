@@ -809,11 +809,33 @@ function edgeOf(read: Reader, edge: Fields) {
   };
   const from = { node: source, edge: sourceEdge, t: sourceT, side: sourceSide };
   const to = { node: target, edge: targetEdge, t: targetT, side: targetSide };
-  const ends = {
-    source: endOf(read, from, SOURCE, looped ? "top" : "right", snapshot),
-    target: endOf(read, to, TARGET, looped ? "top" : "left", snapshot),
-  };
+  const ends = onNodes
+    ? nodeEndsOf(read, from, to, looped, snapshot)
+    : {
+        source: endOf(read, from, SOURCE, "right", snapshot),
+        target: endOf(read, to, TARGET, "left", snapshot),
+      };
   return { edge: withOptional(read, snapshot, { label, labels, dash, lightning }), ends };
+}
+
+/** The ends `from` and `to` of an edge that names no edge at either, read into `snapshot` as
+ *  `endOf` reads them and in its order, by fixed keys: nearly every edge of a load is one, and
+ *  keys looked up by name cost a large load milliseconds. */
+function nodeEndsOf(
+  read: Reader,
+  from: GivenEnd,
+  to: GivenEnd,
+  looped: boolean,
+  snapshot: Record<string, unknown>,
+): { source: EndValues; target: EndValues } {
+  snapshot.source = read.id(from.node);
+  snapshot.sourceSide = read.text(from.side) ?? (looped ? "top" : "right");
+  snapshot.target = read.id(to.node);
+  snapshot.targetSide = read.text(to.side) ?? (looped ? "top" : "left");
+  return {
+    source: { node: snapshot.source, edge: undefined, t: undefined, side: snapshot.sourceSide },
+    target: { node: snapshot.target, edge: undefined, t: undefined, side: snapshot.targetSide },
+  };
 }
 
 /** The names of the fields of the source of an edge, and of its target: the node, the edge, the
