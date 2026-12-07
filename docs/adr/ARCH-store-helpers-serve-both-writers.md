@@ -45,9 +45,9 @@ Two writers tell a companion's move: `updateNode` in `api/editors.ts`, and the l
 and calls the store's `nodeMoved` for each companion the change moved. Before #145, each writer
 held its own copy of that reading. #145 merged the two copies into
 `packages/comb/src/store/companions.ts`, which both writers import. It is the first module of
-`store/` that reads the bridge and calls a store action. The *Writers* clause named `api` and
-`interaction` alone, so a reader without this record could take the helper for a misplaced writer
-and move it into one of the two.
+`store/` that reads the bridge at run time and calls a store action. The *Writers* clause named
+`api` and `interaction` alone, so a reader without this record could take the helper for a
+misplaced writer and move it into one of the two.
 
 ## Decision
 
@@ -62,13 +62,12 @@ its own signals each kind of coordinate.
   - The store increments a counter of its own for each kind of coordinate when it moves. The
     counter signals the move to its readers.
 - **Writers:** `api` and `interaction` change the store through its actions.
-  - A shared helper of the store is a module of `store/` that `api` and `interaction` both import.
-    Today it is `packages/comb/src/store/companions.ts`.
-  - A shared helper may read the bridge and call the store's actions on behalf of `api` and
-    `interaction`.
-  - Only `api` and `interaction` call a shared helper.
+  - A shared helper of the store is a module of `store/` that reads the bridge and calls the
+    store's actions. Today it is `packages/comb/src/store/companions.ts`.
+  - A shared helper may do so on behalf of `api` and `interaction`.
   - `render` only reads the store
-    ([ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md)).
+    ([ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md)). It calls no shared
+    helper.
 - **Rendering:** `api` subscribes to the store.
   - `api` schedules at most one render per animation frame, however many changes it carries.
   - `whenRendered` resolves once every change made before the call is drawn. It is part of the
@@ -176,8 +175,8 @@ None.
   the store's view.
 - Positive: the two writers tell a companion's move in one place, and the record says why that
   place is `store/`.
-- Negative / trade-offs: a module of `store/` depends on the bridge's types and calls the store's
-  actions, so `store/` is no longer only the state and its actions.
+- Negative / trade-offs: a module of `store/` reads the bridge at run time and calls the store's
+  actions, so `store/` is no longer only the state, its actions, and their arithmetic.
 - Follow-ups: whether actions are batched into one notification when the host application loads
   a large graph (Q-2).
 
@@ -206,7 +205,10 @@ Each test below cites this ADR with `Verifies: ARCH-store-helpers-serve-both-wri
   (`packages/comb/src/store/companions.test.ts`). It asserts that the helper calls `nodeMoved` for
   each companion whose place the bridge reads as moved, and for no other.
 - Each function of the companion helper takes the store as a `GraphStore`. Rule 3 of
-  `scripts/check-structure.sh` fails when a file of `render` names `GraphStore`, so `render` calls
-  no shared helper that writes.
+  `scripts/check-structure.sh` fails when a file of `render` names `GraphStore`, so `render` cannot
+  call the companion helper.
+
+**Not mechanically decidable:** whether a later shared helper takes the store as a `GraphStore`
+too. Only then does rule 3 keep `render` from calling it, so the review holds it.
 - `scripts/check-dependencies.sh` fails when `packages/comb` depends on a store library other than
   `zustand`.
