@@ -83,8 +83,8 @@ stands in for the reference machine.
     reference workload. So every number of one run is slowed alike.
   - The maintainer measures by the factor 2 on their machine.
 - **The record:**
-  - A run records whether it measured an attached browser. An attached run records the browser's
-    version and the GPU its WebGL reports, beside the CPU model.
+  - An attached run records that it measured an attached browser, with the browser's version and
+    the GPU its WebGL reports, beside the CPU model.
   - A run records `cpuThrottle`, 1 where nothing was slowed.
   - `bench/compare.ts` compares a run only with baselines of the same factor. It refuses a run of
     another factor and names both factors.
