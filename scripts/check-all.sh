@@ -266,6 +266,8 @@ run "Check runner self-test" scripts/test-check-all.sh
 run "Git hooks self-test" scripts/test-git-hooks.sh
 run "Hooks pin self-test" scripts/test-check-hooks.sh
 run "Hooks pin" scripts/check-hooks.sh
+run "nuc installer self-test" scripts/test-check-nuc-install.sh
+run "nuc installer" scripts/check-nuc-install.sh
 run "Shell lint self-test" scripts/test-check-shell.sh
 run "Shell lint" scripts/check-shell.sh
 run "Structure self-test" scripts/test-check-structure.sh
