@@ -827,7 +827,7 @@ function nodeEndsOf(
   to: GivenEnd,
   looped: boolean,
   snapshot: Record<string, unknown>,
-) {
+): { source: EndValues; target: EndValues } {
   snapshot.source = read.id(from.node);
   snapshot.sourceSide = read.text(from.side) ?? (looped ? "top" : "right");
   snapshot.target = read.id(to.node);
