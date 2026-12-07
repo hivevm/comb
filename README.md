@@ -75,7 +75,7 @@ its self-test, as do the self-tests of the engine and the bundle checks.
   same way (G-12)
 - **Benchmark:** `bun run bench` — the example at 50,010 nodes and edges, each node with the content
   of its type, in Chromium: the time from the call of `createComb` to the first frame against Q-2
-  (PERF-load-time-counts-comb-creation), the time to that first frame from the load against the
+  (PERF-benchmark-judges-q1-q2), the time to that first frame from the load against the
   kind's baseline alone, and p95 frame times of drag, pan, zoom, and edits against Q-1, at the
   fitted view the example opens with and at each level of detail (`drag near` … `edit middle`),
   written with the content loaded, nodes by type and elements by kind, to
@@ -88,7 +88,7 @@ its self-test, as do the self-tests of the engine and the bundle checks.
   `BENCH_HEADED=1` opens a window that uses the machine's GPU, which is how the numbers on the
   reference machine are taken; `BENCH_COPIES` sets another size. `BENCH_GRAPH=shaped` measures the
   shaped graph instead of the metric tree
-  ([PERF-benchmark-measures-named-graph](docs/adr/PERF-benchmark-measures-named-graph.md)): the same
+  ([PERF-benchmark-judges-q1-q2](docs/adr/PERF-benchmark-judges-q1-q2.md)): the same
   nodes and edges in the same columns and order, the nodes in the node shapes in turn, a filled one
   without content and a circle 64 wide, each centred on its row and column, the rows spaced for the
   tallest node so that no two overlap, every end docked on the outline, and a loop on one node in a
@@ -96,7 +96,7 @@ its self-test, as do the self-tests of the engine and the bundle checks.
   compared only with baselines of its graph: the metric tree's under `bench/baselines/<kind>.json`,
   the shaped graph's under `bench/baselines/<kind>.shaped.json`. The Dev Container has no display
   and no GPU, so from it the run measures in a Chrome on the host
-  ([PERF-benchmark-drives-host-chrome](docs/adr/PERF-benchmark-drives-host-chrome.md)). On the host,
+  ([PERF-benchmark-stands-in-on-host](docs/adr/PERF-benchmark-stands-in-on-host.md)). On the host,
   for the measurement only, start Chrome with a throwaway profile and bridge its debugging port to
   the Docker bridge alone (`ip -4 addr show docker0` names its address, often `172.17.0.1`):
   `google-chrome --remote-debugging-port=9222 --user-data-dir="$(mktemp -d)"` and
@@ -107,8 +107,9 @@ its self-test, as do the self-tests of the engine and the bundle checks.
   to its debugging port whose Host header is a name other than `localhost`.
   `BENCH_CPU_THROTTLE=2` slows the measured page's CPU by that factor, where the machine's
   processor outruns the reference's
-  ([PERF-benchmark-slows-page-cpu](docs/adr/PERF-benchmark-slows-page-cpu.md)); the record names
-  `cpuThrottle`, and a run is compared only with baselines of the same factor and kind of browser.
+  ([PERF-benchmark-stands-in-on-host](docs/adr/PERF-benchmark-stands-in-on-host.md)); the record
+  names `cpuThrottle`, and a run is compared only with baselines of the same factor and kind of
+  browser.
   Stop Chrome and socat after the measurement: the port gives whoever reaches it the browser. After
   the load and the first frame, before the gestures, each run times a fixed reference workload in
   the same page (`bench/reference.ts`: a JavaScript loop, a WebAssembly loop, and a WebGL2 draw of a

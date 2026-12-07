@@ -32,7 +32,7 @@ error, and the host application learns of the loss through a listener it registe
 - **Detection:** the bridge recognises a trap as a `WebAssembly.RuntimeError` thrown from a call of
   the engine, or the error the glue throws for an object still borrowed, and marks the engine lost
   for the page. Errors the bridge returns as values
-  ([API-bridge-gives-height-back](API-bridge-gives-height-back.md)) are not traps.
+  ([API-bridge-counts-index-builds](API-bridge-counts-index-builds.md)) are not traps.
 - **Refusal:** `load`, `updateNode`, `setViewport`, `fitView`, and a `createComb` after the loss
   throw `EngineLostError`, which `comb` exports beside its other errors and which names itself.
   Calls that do not touch the engine (`viewport`, `onSelectionChange`, `destroy`) keep working.

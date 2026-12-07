@@ -18,7 +18,7 @@ mistakes in types of their own, such as `SlotError` for a slot that holds no nod
 architecture overview says. A number the shell computes is such a mistake; refused as
 `GraphDataProblem` `malformed`, it would hand the host a kind it can do nothing about.
 
-[API-bridge-gives-height-back](API-bridge-gives-height-back.md) asks every export that receives
+[API-bridge-counts-index-builds](API-bridge-counts-index-builds.md) asks every export that receives
 graph data to return a typed error naming the node, edge, or field at fault. A point or a pixel is
 not graph data, so it does not decide how either one is refused. Q-7 asks that malformed input
 never crash or hang the host page.
@@ -38,7 +38,7 @@ shell guards each such number before it calls the export, or rests on an invaria
 call, so no refusal of this type is reached from an input event.
 
 **Out of scope:** the shape of `SlotError`, which stays as it is; the refusals of graph data, which
-[API-bridge-gives-height-back](API-bridge-gives-height-back.md) and
+[API-bridge-counts-index-builds](API-bridge-counts-index-builds.md) and
 [ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md)
 decide; what the shell answers in place of a refused call, which each caller decides as `targetAt`
 and the label drag do today.
@@ -68,7 +68,7 @@ None.
 - Commits 0abc64e (the refusal of a point at the bridge), 5a58413 (the shell's guard after it
   became a page error), and 7230e6a (`TranslateError` narrowed to `nonFiniteDelta`) of this
   repository.
-- [API-bridge-gives-height-back](API-bridge-gives-height-back.md) (*Errors*),
+- [API-bridge-counts-index-builds](API-bridge-counts-index-builds.md) (*Errors*),
   [ARCH-one-workspace-per-example](ARCH-one-workspace-per-example.md) (the bridge's refusals of
   what is not finite), and the overview's *Bridge* entry.
 

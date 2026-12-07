@@ -276,7 +276,7 @@ None.
   until it allows loops.
 - Positive: the path is one cubic, so the rectangle, the sixteen split points, the mesh budget, and
   the precision far from the world's origin of
-  [API-bridge-gives-height-back](API-bridge-gives-height-back.md) and
+  [API-bridge-counts-index-builds](API-bridge-counts-index-builds.md) and
   [REN-virtualized-nested-scene](REN-virtualized-nested-scene.md) hold.
 - Positive: the UML example anchors comments and conditions on relationships, and draws
   multiplicities at both ends of an association.

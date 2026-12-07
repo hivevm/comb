@@ -4,7 +4,6 @@
 - **Date:** 2026-12-03
 - **Deciders:** Markus Brigl
 - **Applies to:** `crates/engine-wasm/`, `packages/comb/src/bridge/`, the snapshot of a load in `packages/comb/src/api/snapshot.ts`, the script that writes the corpus of its columns in `packages/comb/src/api/corpus.ts`, every value that crosses between them, the node views of `packages/comb/src/store/`, and the readers of a node's size in `packages/comb/src/render/connectors.ts`, `packages/comb/src/render/particles.ts`, `packages/comb/src/render/nodes.ts`, `packages/comb/src/api/index.ts`, and `packages/comb/src/api/changes.ts`; and the parts of a node shape the engine computes in `crates/engine/src/shape.rs` and the shell asks for in `packages/comb/src/render/scene.ts`; and the height a resize gives back in `packages/comb/src/interaction/resize.ts`; and the count of index builds `packages/comb/src/testing.ts` hands the benchmark in `bench/run.ts`
-- **Supersedes:** [API-bridge-gives-height-back](API-bridge-gives-height-back.md)
 
 ## Context
 
@@ -84,8 +83,8 @@ on memory stay valid.
   [ARCH-engine-edits-nested-graph](ARCH-engine-edits-nested-graph.md) asks for it. Edge paths
   that lie beyond the extent of the nodes' boxes can make it build at every edit. The tests count
   the builds, but the benchmark cannot: it runs the release build of the example, outside test
-  mode, and sees the engine only through the bridge. Q-1 and Q-2 are unmeasured since the UML
-  diagrams, and a run that misses its margin needs the count to tell a rebuild from other cost.
+  mode, and sees the engine only through the bridge. A run that misses its margin needs the count
+  to tell a rebuild from other cost.
 
 ## Decision
 
@@ -693,6 +692,9 @@ The count of index builds:
   for the test, not on the graph and the gestures the benchmark times.
 - **Frame times alone** — no count to keep, but a slow frame does not tell a rebuild from other
   cost.
+- **The bridge as it stood, with no export of the count** — every other clause of this decision,
+  without `indexBuilds()`. It did not stand: a benchmark run that missed its margin could not
+  tell a rebuild of the index from other cost.
 
 ## Sources / Prior art
 
@@ -754,9 +756,9 @@ The count of index builds:
   2026-11-28, with the numbers of each node shape in both (read on 2026-11-28).
 - The draft of `givenHeight`, `giveHeight`, and the gesture's give-back that found a release on the
   box a resize began at leaving the engine's given height (read on 2026-11-29).
-- The backlog entry `docs/backlog/q-1-and-q-2-are-unmeasured-after-uml-diagrams.md`, and
-  `crates/engine/src/graph/index.rs` with its counter of builds under `#[cfg(test)]` (read on
-  2026-12-03).
+- The backlog entry on Q-1 and Q-2 unmeasured after the UML diagrams, which the baselines of
+  2026-12-06 closed, and `crates/engine/src/graph/index.rs` with its counter of builds under
+  `#[cfg(test)]` (read on 2026-12-03).
 
 ## Consequences
 

@@ -59,7 +59,7 @@ their ranks (ARCH-engine-edits-nested-graph), the edge labels in slot order, and
 drawn one pixel wide at the far level and a few pixels wide nearer, so it can only be hit within a
 tolerance. An edge label is a pill whose width follows its text, which the shell measures with its
 `BitmapText` font and the engine cannot; the query receives only the widest pill's reach, one
-number for all labels ([API-bridge-gives-height-back](API-bridge-gives-height-back.md)).
+number for all labels ([API-bridge-counts-index-builds](API-bridge-counts-index-builds.md)).
 ARCH-one-workspace-per-example keeps geometry out of the shell, and the engine's spatial index
 already holds the nodes, the edges, and the label points.
 
@@ -322,7 +322,7 @@ answer every press and hover from one hit test of the engine.
     - the edge or label in the highest slot;
     - the line of the innermost regions.
   - **One call:** the result crosses as one generated structured value
-    (API-bridge-gives-height-back). It names the kind and the slot, for a connector its side, and
+    (API-bridge-counts-index-builds). It names the kind and the slot, for a connector its side, and
     for a node the element hit. Interaction calls it on press, on hover, and on the release of a
     press on a node, and draws the cursor from it.
   - **What a press does:**
@@ -373,7 +373,7 @@ None.
   host application; a layout algorithm needs every size before the first load.
 - **An anchor in `NodeData`** — the host application gives the node's middle, or another point,
   and Comb places the corner. It serves centring but not a layout algorithm, and widens `NodeData`
-  and the columns of a load (API-bridge-gives-height-back).
+  and the columns of a load (API-bridge-counts-index-builds).
 - **The height in the change `nodeAdded`** — the host application hears it after the node is
   drawn, too late to place it.
 - **`heightsOf(contents, width)`, many contents in one crossing** — serves a layout of 50,000

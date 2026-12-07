@@ -930,7 +930,7 @@ each example.
   their own.
 - **Benchmark** (`bench/run.ts`) — the example at 50,010 nodes in Chromium, each node with the
   content of its type, measuring the time from the call of `createComb` to the first frame, which
-  Q-2 bounds (PERF-load-time-counts-comb-creation), the time to it from the load, which only the
+  Q-2 bounds (PERF-benchmark-judges-q1-q2), the time to it from the load, which only the
   baseline judges, both printed as the rows of `bench/load.ts`, and p95 frame times over the
   frames Comb rendered of drag, pan, zoom, and edits one a frame, a node and an edge added and
   removed again, the drag and the edits on the drawn node nearest the canvas centre that a press
@@ -946,14 +946,14 @@ each example.
   gestures the index builds they caused (`indexBuilds`, API-bridge-counts-index-builds); no
   baseline judges either. It is served from the example's production build by `vite preview` on
   port 4173, in a Chromium started by `bench/chromium.ts`, or attached through its debugging port
-  to a Chrome on the host where `BENCH_CDP` names one (PERF-benchmark-drives-host-chrome);
-  `BENCH_CPU_THROTTLE` slows the measured page's CPU (PERF-benchmark-slows-page-cpu); `BENCH_GRAPH`
+  to a Chrome on the host where `BENCH_CDP` names one, and `BENCH_CPU_THROTTLE` slows the measured
+  page's CPU (PERF-benchmark-stands-in-on-host); `BENCH_GRAPH`
   names the graph, `metric-tree` or `shaped`, which the example loads with `?graph=shaped`: the
   metric tree's nodes and edges in the same columns and order, the nodes in the node shapes in
   turn, a node in a filled node shape without content, a circle and a ringed circle 64 wide, each
   node centred on its row and column, the rows spaced for the tallest node by the gap the metric
   tree leaves under its own, so that no two nodes overlap, the ends docked on the outline, and a
-  loop on one node in a hundred (`shaped` in `src/graph.ts`, PERF-benchmark-measures-named-graph).
+  loop on one node in a hundred (`shaped` in `src/graph.ts`, PERF-benchmark-judges-q1-q2).
   `bench/options.ts` reads all three and refuses a value it cannot take; a run records `graph`, and
   checks that the example loaded it, and the type checker holds the graphs `bench/options.ts` names
   to the example's `GraphName`, which ARCH-one-workspace-per-example keeps from importing `bench`.
@@ -1198,7 +1198,7 @@ image without a digest, or where a Feature installs Node.js
 (DEV-container-adds-bun-rust-shellcheck), on a Feature that brings a container engine or a Compose
 file (SEC-no-container-engine), and where the
 container does not reach the host by `--add-host=host.docker.internal:host-gateway` or does not
-forward port 4173, which the benchmark on the host needs (PERF-benchmark-drives-host-chrome). It
+forward port 4173, which the benchmark on the host needs (PERF-benchmark-stands-in-on-host). It
 also fails where `.devcontainer/install-shellcheck.sh`, the one place that names the ShellCheck
 release, names no version, no SHA-256 beside each architecture, or no `sha256sum --check`, where
 the Dockerfile does not run that script or installs ShellCheck from a package, where the Dockerfile
