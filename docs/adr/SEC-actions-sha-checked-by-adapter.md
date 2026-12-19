@@ -1,6 +1,6 @@
 # SEC-actions-sha-checked-by-adapter: Workflows reference actions by full commit SHA, which a check of the GitHub adapter holds and Dependabot keeps current
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-12-19
 - **Deciders:** Markus Brigl
 - **Applies to:** every `uses:` line under `.github/workflows/`, `.github/dependabot.yml`, `scripts/host/github/check-action-refs.sh`, and `scripts/host/github/sensor-action-refs.sh`

@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 #
-# The scripts a listed script runs in turn (OPS-measuring-workflows-are-no-gate §3), read by the
+# The scripts a listed script runs in turn (OPS-measuring-workflows-gate-nothing §3), read by the
 # rule docs/check-lists of scripts/check-docs.sh and the rule github/check-lists of
 # scripts/host/github/check-github.sh. Sourced, never run; it reads $ROOT and calls _contains of
 # scripts/lib/check.sh, which the caller sources.

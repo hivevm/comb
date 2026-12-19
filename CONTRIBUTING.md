@@ -242,7 +242,8 @@ The hooks are the reference shims of `nuc`, the binary of
 A hook needs `nuc` on the `PATH`, no older than the `minimum` of [`nuc.toml`](nuc.toml), whose
 `rules` turn on every `hook/` rule; a project removes none of them. The Dev Container installs
 `nuc` by its Feature. CI pins actions by commit SHA
-([SEC-actions-pinned-by-sha](docs/adr/SEC-actions-pinned-by-sha.md)), so it installs `nuc` by the
+([SEC-actions-sha-checked-by-adapter](docs/adr/SEC-actions-sha-checked-by-adapter.md)), so it
+installs `nuc` by the
 installer of a release instead, as the ADR's latitude says:
 [`.github/nuc/install.sh`](.github/nuc/install.sh) fetches the installer by its commit, checks
 it against its SHA-256, and installs the binary that matches the release's `SHA256SUMS`, committed
@@ -411,7 +412,7 @@ for the settings of its own host:
   [`docs/adr/`](docs/adr/)
   ([NUC-decisions-are-proposed-then-accepted §5](docs/adr/NUC-decisions-are-proposed-then-accepted.md)),
   and the protected parts of
-  [DEV-implementer-and-fresh-reviewer](docs/adr/DEV-implementer-and-fresh-reviewer.md), cannot be
+  [DEV-harness-protects-host-adapter](docs/adr/DEV-harness-protects-host-adapter.md), cannot be
   merged without the owner named in [`.github/CODEOWNERS`](.github/CODEOWNERS), which has to carry a
   real handle or team for the requirement to mean anything;
 - enable **secret scanning with push protection**, the only mechanical backstop behind the secrets

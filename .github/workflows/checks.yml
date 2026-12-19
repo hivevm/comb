@@ -13,16 +13,16 @@ name: Checks
 #
 # Before the runner, the job installs what its scripts need. ShellCheck comes from
 # .devcontainer/install-shellcheck.sh, the one release the Dev Container runs too
-# (DEV-container-adds-bun-rust-shellcheck), ahead of the runner image's own on PATH. nuc, which the
+# (DEV-container-shares-shellcheck-with-ci), ahead of the runner image's own on PATH. nuc, which the
 # git hooks hand their work to, comes from .github/nuc/install.sh: the installer of a nuc-tools
 # release, fetched by its commit and verified against its SHA-256, which installs the binary only
 # where it matches the release's SHA256SUMS committed beside it (NUC-hooks-run-nuc §4). No action
 # installs it, since a tool that moves a SHA pin of the Action moves it to a source commit that
-# installs nothing (SEC-actions-pinned-by-sha). Dependabot does not move this pin: a bump changes
-# the version, the commit, and the checksums in .github/nuc/ together. Bun, Rust with the
+# installs nothing (SEC-actions-sha-checked-by-adapter). Dependabot does not move this pin: a bump
+# changes the version, the commit, and the checksums in .github/nuc/ together. Bun, Rust with the
 # WebAssembly target, and Chromium serve scripts/check-code.sh (DEV-bun-vite-wasm-pack), which the
 # runner runs. Every action of every workflow is referenced by its full commit SHA, with its version
-# in a trailing comment (SEC-actions-pinned-by-sha).
+# in a trailing comment (SEC-actions-sha-checked-by-adapter).
 #
 # On a pull request the runner gets its range with --ci: the branch it goes into, its base, and
 # its head. The tests-kept, binding ADRs, plain rules, and review binding sensors read it, and the
@@ -80,7 +80,7 @@ jobs:
           submodules: recursive
           fetch-depth: 0
       # The ShellCheck release the Dev Container runs, ahead of the runner's own on PATH; the lint's
-      # first line names the version it ran (DEV-container-adds-bun-rust-shellcheck §3).
+      # first line names the version it ran (DEV-container-shares-shellcheck-with-ci §3).
       - name: Install the pinned ShellCheck and the pinned nuc
         run: |
           bash .devcontainer/install-shellcheck.sh "$RUNNER_TEMP/bin"

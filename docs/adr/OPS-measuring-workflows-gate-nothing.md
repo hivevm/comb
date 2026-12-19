@@ -1,6 +1,6 @@
 # OPS-measuring-workflows-gate-nothing: A workflow that measures what the local gate cannot is no gate, and a script a listed one runs counts where that one runs
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-12-19
 - **Deciders:** Markus Brigl
 - **Applies to:** the `# Not a gate:` and `# On instruction:` lines of `scripts/check-all.sh`, the rule `docs/check-lists` of `scripts/check-docs.sh` and its cases in `scripts/fixtures/check-docs-record.txt`, the rule `github/check-lists` of `scripts/host/github/check-github.sh` and its cases in `scripts/host/github/fixtures/check-github.txt`, `scripts/lib/nested.sh`, `.github/workflows/benchmark.yml`, `.github/workflows/mutation.yml`, `.github/workflows/devcontainer.yml`
