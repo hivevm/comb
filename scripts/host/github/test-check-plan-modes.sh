@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Self-test of scripts/check-plan-modes.sh.
+# Self-test of scripts/host/github/check-plan-modes.sh.
 #
 # Each case builds a fixture under a temporary directory, a .github/CODEOWNERS and tickets under
 # docs/plan/, runs the check against it, and asserts the exit code and, for a failing case, the
@@ -14,13 +14,13 @@
 # section the check reads.
 #
 # Usage:
-#     scripts/test-check-plan-modes.sh
+#     scripts/host/github/test-check-plan-modes.sh
 # Exit code 0 when every case passes, 1 otherwise.
 
 set -uo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CHECK="$ROOT/scripts/check-plan-modes.sh"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+CHECK="$ROOT/scripts/host/github/check-plan-modes.sh"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT

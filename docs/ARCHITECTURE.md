@@ -8,7 +8,8 @@
 >
 > **Last design revision:** 2026-12-07, due after 20 changes. The revision that took the count
 > moves the date; the number is this project's to set; a sensor counts the changes outside
-> `docs/` since the commit that set the date and says when the next is due
+> `docs/` since the commit that set the date, leaves out those a closed spec covers, and says when
+> the next is due
 > ([NUC-design-is-revised §4](adr/NUC-design-is-revised.md)).
 
 ## Context
@@ -1124,6 +1125,7 @@ waiters, and input handlers do nothing, so no trap escapes as a page error.
 
 **Holding the shape.** `scripts/check-all.sh` and the **Checks** workflow
 (`.github/workflows/checks.yml`) run the template's checks (the documentation, plan modes,
+budget, boundary, fixups, GitHub adapter,
 traceability, and Dev Container checks, the pin check of the git hooks, the sensors, two of them as
 failing checks with `--require`, the plain rules and the actions pinned by SHA
 (SEC-actions-pinned-by-sha), the shell lint, the self-tests of the check runner and the hooks, and
@@ -1132,19 +1134,21 @@ dependency, the container, the overview, and the comment width checks below, the
 the engine, the bundle, and the mutants checks, and `scripts/check-code.sh`, which runs the build,
 the lint, the tests, and then the bundle check. `scripts/check-all.sh` runs them side by side and,
 with `--changed`, skips a self-test whose inputs did not change; one run at a time holds a lock
-under `/tmp` for the user, and a second run waits for it to end. The workflow runs each check after
-its self-test, on every pull request, on a push to `main`, on demand, and weekly. The review-binding
-sensor runs in a workflow of its own, `.github/workflows/review-binding.yml`, on a pull request's
-hand-off. The git hooks under `.githooks/` are the shims of `nuc`, pinned by
+under `/tmp` for the user, and a second run waits for it to end. The workflow has one job, `checks`,
+which sets up the toolchain and calls `scripts/check-all.sh --ci` with the range of the pull
+request, on every pull request, on a push to `main`, on demand, and weekly. What GitHub reads and
+the scripts that read it are the adapter, `.github/` and `scripts/host/github/`, whose checks and
+sensors the runner finds by their names; every other script needs no host
+(NUC-host-is-an-adapter). The git hooks under `.githooks/` are the shims of `nuc`, pinned by
 `.githooks/nuc.blobs`, which `scripts/check-hooks.sh` compares them with; each hands its work to
 `nuc hook <name>`, with the rules `nuc.toml` names (NUC-hooks-run-nuc). The Dev Container installs
-`nuc` by its Feature, and the `docs` and `shell` jobs of the workflow by `.github/nuc/install.sh`,
+`nuc` by its Feature, and the job of the workflow by `.github/nuc/install.sh`,
 which fetches the installer of the release by its commit and checks it and the binary against
-their SHA-256. `scripts/check-nuc-install.sh` fails where that file names no version, commit, or
-SHA-256 of the installer of the right form, fetches by anything but the commit, runs the installer
-before `sha256sum --check` of its SHA-256 or without `SHA256SUMS`, or where `SHA256SUMS` is missing
-or holds a line that is no checksum (NUC-hooks-run-nuc §4). It reads the pins only. Which job
-installs `nuc` stays with review. The `shell` job runs it before it installs `nuc`.
+their SHA-256. `scripts/host/github/check-nuc-install.sh` fails where that file names no version,
+commit, or SHA-256 of the installer of the right form, fetches by anything but the commit, runs the
+installer before `sha256sum --check` of its SHA-256 or without `SHA256SUMS`, or where `SHA256SUMS`
+is missing or holds a line that is no checksum (NUC-hooks-run-nuc §4). It reads the pins
+only. That the job installs `nuc` before the runner stays with review.
 The `pre-commit` hook runs the documentation check, and all of
 `scripts/check-all.sh --changed` where it concludes a conflicted merge; the `pre-merge-commit` hook
 runs the documentation check on the merged tree; the `pre-push` hook runs
@@ -1224,7 +1228,7 @@ downloads anything by its own command, a URL outside `FROM` and `COPY`, `curl`, 
 of a repository, and where it marks an unsigned archive or package as trusted
 (DEV-container-adds-bun-rust-shellcheck). The workflow `.github/workflows/devcontainer.yml` builds
 the container and asserts the pinned Bun, Cargo with the WebAssembly target, the ShellCheck version
-the install script names, and no Node.js inside it, and the `shell` job of
+the install script names, and no Node.js inside it, and the job of
 `.github/workflows/checks.yml` installs the same release with the same script
 (DEV-container-adds-bun-rust-shellcheck). The type
 checker does the rest for the render layer: `GraphView` has no action to call. ESLint forbids the
