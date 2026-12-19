@@ -8,7 +8,7 @@
 # scripts/check-all.sh, whose checks run side by side; the rule docs/check-lists of
 # scripts/check-docs.sh counts a
 # script this one runs. The checks that need no toolchain, and the self-tests of these two, run
-# on lines of their own in scripts/check-all.sh and in the code job of checks.yml.
+# on lines of their own in scripts/check-all.sh, which the job of checks.yml calls.
 #
 # Needs Bun, Rust with the wasm32-unknown-unknown target, and Chromium for Playwright, as the Dev
 # Container provides them (DEV-container-adds-bun-rust-shellcheck). Where Bun or Cargo is missing

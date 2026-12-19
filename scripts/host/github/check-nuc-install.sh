@@ -35,17 +35,18 @@
 # [nuc/sums:unread], since a check that reads nothing passes everything.
 #
 # Pure bash + coreutils/grep/awk. Usage:
-#     scripts/check-nuc-install.sh [--root <dir>]
-# The root defaults to this repository; scripts/test-check-nuc-install.sh passes fixtures.
+#     scripts/host/github/check-nuc-install.sh [--root <dir>]
+# The root defaults to this repository; scripts/host/github/test-check-nuc-install.sh passes
+# fixtures.
 # Exit code 0 when the check passes, 1 otherwise, 2 on a wrong call.
 
 set -uo pipefail
 
-# shellcheck source-path=SCRIPTDIR source=lib/bash.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/bash.sh"
-# shellcheck source-path=SCRIPTDIR source=lib/root.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/root.sh"
-usage="scripts/check-nuc-install.sh [--root <dir>]"
+# shellcheck source-path=SCRIPTDIR source=../../lib/bash.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/bash.sh"
+# shellcheck source-path=SCRIPTDIR source=../../lib/root.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/root.sh"
+usage="scripts/host/github/check-nuc-install.sh [--root <dir>]"
 enter_root "${BASH_SOURCE[0]}" "$usage" "$@"
 set -- "${ARGS[@]}"
 rest_args "${BASH_SOURCE[0]}" "$usage" 0 "$@"

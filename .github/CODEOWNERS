@@ -37,3 +37,5 @@
 /scripts/test-sensor-*.sh @mbrigl
 /scripts/test-git-hooks.sh @mbrigl
 /scripts/lib/ @mbrigl
+# The GitHub adapter, where some of those checks and sensors moved (NUC-host-is-an-adapter §2).
+/scripts/host/ @mbrigl

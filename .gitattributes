@@ -18,8 +18,9 @@
 
 # A Markdown file a tool writes, such as a generated changelog or API reference, is marked
 # 'linguist-generated': the rule docs/prose-width of scripts/check-docs.sh then leaves its line
-# width alone, and GitHub folds it in a diff. scripts/check-comment-width.sh leaves the comments
-# of a generated Rust or TypeScript source alone the same way. For example:
+# width alone, the rule docs/adr-refs its citations of superseded and rejected ADRs, and GitHub
+# folds it in a diff. scripts/check-comment-width.sh leaves the comments of a generated Rust or
+# TypeScript source alone the same way. For example:
 #     CHANGELOG.md linguist-generated
 
 # The ADR index merges its table rows by keeping the lines of both sides, and its prose as text: two

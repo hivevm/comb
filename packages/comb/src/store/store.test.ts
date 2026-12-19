@@ -207,8 +207,8 @@ describe("graph store removals", () => {
 
 describe("graph store edge edits", () => {
   test("an added edge takes its slot and counts its identifiers; a patch merges, null clears", () => {
-    // Verifies: ARCH-engine-edits-nested-graph, API-edits-report-companion-moves,
-    // API-edges-dock-nodes-or-edges
+    // Verifies: ARCH-engine-edits-nested-graph, API-edits-report-companion-moves
+    // Verifies: API-edges-dock-nodes-or-edges
     const store = createGraphStore();
     store.getState().load(graph as KeptGraph, units);
     const { idUnits } = store.getState();

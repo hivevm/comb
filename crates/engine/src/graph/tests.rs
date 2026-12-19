@@ -3322,9 +3322,10 @@ impl Combined {
 
 #[test]
 fn nested_graphs_with_regions_border_nodes_and_edges_on_edges_match_a_model_through_random_edits() {
-    // Verifies: ARCH-engine-edits-nested-graph, ARCH-regions-are-container-slots,
-    // ARCH-border-nodes-and-companions, API-edges-dock-nodes-or-edges,
-    // REN-node-content-and-outline-hits Per clause, the cases it rests on: see `Mixed`.
+    // Verifies: ARCH-engine-edits-nested-graph, ARCH-regions-are-container-slots
+    // Verifies: ARCH-border-nodes-and-companions, API-edges-dock-nodes-or-edges
+    // Verifies: REN-node-content-and-outline-hits
+    // Per clause, the cases it rests on: see `Mixed`.
     let mut rng = Lcg(0x00C0_FFEE);
     let mut counts = Mixed::default();
     for _ in 0..30 {

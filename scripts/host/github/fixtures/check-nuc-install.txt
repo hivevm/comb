@@ -1,4 +1,4 @@
-# Cases of scripts/check-nuc-install.sh, read by scripts/test-check-nuc-install.sh.
+# Cases of scripts/host/github/check-nuc-install.sh, read by scripts/host/github/test-check-nuc-install.sh.
 #
 # One case per line, four fields separated by ' | ':
 #

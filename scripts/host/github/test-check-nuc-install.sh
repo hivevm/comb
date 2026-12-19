@@ -1,28 +1,29 @@
 #!/usr/bin/env bash
 #
-# Self-test of scripts/check-nuc-install.sh.
+# Self-test of scripts/host/github/check-nuc-install.sh.
 #
 # Each case copies this repository's .github/nuc/, the installer of nuc and the release's
 # checksums, into a directory of its own, applies its steps, runs the check against it, and
 # asserts the exit code and, for a failing case, the key of the line that names the break and the
-# file and the field it names. The cases stand in scripts/fixtures/check-nuc-install.txt, which
-# says its format. The copy as it stands passes. The check holds that CI verifies the release it
-# installs against the release's checksums (NUC-hooks-run-nuc §4).
+# file and the field it names. The cases stand in
+# scripts/host/github/fixtures/check-nuc-install.txt, which says its format. The copy as it stands
+# passes. The check holds that CI verifies the release it installs against the release's checksums
+# (NUC-hooks-run-nuc §4).
 #
 # Verifies: NUC-hooks-run-nuc
-# Inputs: scripts/check-nuc-install.sh scripts/lib/ scripts/fixtures/check-nuc-install.txt
-#   .github/nuc/
+# Inputs: scripts/host/github/check-nuc-install.sh scripts/lib/
+#   scripts/host/github/fixtures/check-nuc-install.txt .github/nuc/
 #
 # Usage:
-#     scripts/test-check-nuc-install.sh
+#     scripts/host/github/test-check-nuc-install.sh
 # Exit code 0 when every case passes, 1 otherwise.
 
 set -uo pipefail
 
-# shellcheck source-path=SCRIPTDIR source=lib/selftest.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/selftest.sh"
-CHECK="$ROOT/scripts/check-nuc-install.sh"
-TABLE="$ROOT/scripts/fixtures/check-nuc-install.txt"
+# shellcheck source-path=SCRIPTDIR source=../../lib/selftest.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/selftest.sh"
+CHECK="$ROOT/scripts/host/github/check-nuc-install.sh"
+TABLE="$ROOT/scripts/host/github/fixtures/check-nuc-install.txt"
 
 # stop <message> — a step the table cannot apply stops the self-test.
 stop() { echo "fixture table ${TABLE#"$ROOT/"}: $1" >&2; exit 2; }

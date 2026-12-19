@@ -162,8 +162,8 @@ async function companionFrames(page: Page, legs: readonly (readonly [number, num
 test("a companion goes with its pin along the side and round the corner, and both are told", async ({
   page,
 }) => {
-  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves,
-  // API-export-apply-change, G-17
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves
+  // Verifies: API-export-apply-change, G-17
   await open(page);
   // `pin` on the top side at 40, `name` riding it 30 further on.
   const name = { ...pin("name", "act", "top", 70), rides: "pin" } as BorderNodeData;
@@ -694,8 +694,8 @@ test("a companion that rides wrongly is refused by load and addNode by rides, th
 test("updateNode moving a pin to the left side takes its companion there, told after it by the host", async ({
   page,
 }) => {
-  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves,
-  // API-export-apply-change
+  // Verifies: ARCH-border-nodes-and-companions, API-edits-report-companion-moves
+  // Verifies: API-export-apply-change
   await open(page);
   await loaded(page, COMPANIONED);
   await page.evaluate(() => window.comb.updateNode("pin", { side: "left", offset: 10 }));
