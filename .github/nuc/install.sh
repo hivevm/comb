@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Installs the one nuc release that CI's jobs which run a git hook use (NUC-hooks-run-nuc §4).
-# The workflows pin every action by commit SHA (SEC-actions-pinned-by-sha), and a tool that moves
-# the pin of the Action hivevm/nuc-tools moves it to a release's source commit, which installs
+# The workflows pin every action by commit SHA (SEC-actions-sha-checked-by-adapter), and a tool that
+# moves the pin of the Action hivevm/nuc-tools moves it to a release's source commit, which installs
 # nothing. So CI runs the installer of the release instead, as NUC-hooks-run-nuc's latitude says,
 # and this file is the one place that names it: the version, the release commit of nuc-tools that
 # carries the installer, and the installer's SHA-256. SHA256SUMS beside it is the release's own

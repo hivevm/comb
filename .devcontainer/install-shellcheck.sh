@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Installs the one ShellCheck release the Dev Container and CI's shell lint both run
-# (DEV-container-adds-bun-rust-shellcheck §2, §3). This file is the one place that names it: the
+# (DEV-container-shares-shellcheck-with-ci §2, §3). This file is the one place that names it: the
 # version, and the SHA-256 of the release's Linux archive for each architecture it serves. The
 # Dockerfile runs it into /usr/local/bin, the job of .github/workflows/checks.yml into a
 # directory ahead of the runner's own ShellCheck on PATH. A bump changes the version and both

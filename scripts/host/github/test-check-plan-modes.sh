@@ -13,6 +13,8 @@
 # which the check leaves to the plan frontier sensor; and an unattended ticket with neither
 # section the check reads.
 #
+# Verifies: DEV-harness-protects-host-adapter
+#
 # Usage:
 #     scripts/host/github/test-check-plan-modes.sh
 # Exit code 0 when every case passes, 1 otherwise.

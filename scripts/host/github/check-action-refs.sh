@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 #
 # Action references check: every action of every workflow is referenced by its full commit SHA
-# (SEC-actions-pinned-by-sha). It runs the sensor beside it, sensor-action-refs.sh, with
+# (SEC-actions-sha-checked-by-adapter). It runs the sensor beside it, sensor-action-refs.sh, with
 # '--require sha', which fails on any other form; the runner runs the sensor itself without the
 # flag, as a report. test-sensor-action-refs.sh holds the flag's cases.
 #
-# Verifies: SEC-actions-pinned-by-sha
+# Verifies: SEC-actions-sha-checked-by-adapter
 #
 # Usage:
 #     scripts/host/github/check-action-refs.sh [--root <dir>]

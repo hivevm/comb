@@ -11,7 +11,7 @@
 # on lines of their own in scripts/check-all.sh, which the job of checks.yml calls.
 #
 # Needs Bun, Rust with the wasm32-unknown-unknown target, and Chromium for Playwright, as the Dev
-# Container provides them (DEV-container-adds-bun-rust-shellcheck). Where Bun or Cargo is missing
+# Container provides them (DEV-container-shares-shellcheck-with-ci). Where Bun or Cargo is missing
 # it fails and says so: a gate that skips itself is one somebody believes in and does not have.
 #
 # Usage:
@@ -36,7 +36,7 @@ for tool in bun cargo; do
   command -v "$tool" > /dev/null || missing+=("$tool")
 done
 if ((${#missing[@]})); then
-  echo "check-code: ${missing[*]} not found — run it in the Dev Container (DEV-container-adds-bun-rust-shellcheck)." >&2
+  echo "check-code: ${missing[*]} not found — run it in the Dev Container (DEV-container-shares-shellcheck-with-ci)." >&2
   exit 1
 fi
 

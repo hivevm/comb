@@ -21,7 +21,7 @@ name: Benchmark
 # It runs weekly and on demand, not on every pull request: a run takes minutes, and runner numbers
 # scatter too much to gate each change. It needs no secret (SEC-no-secrets-in-repository); every
 # action it uses is
-# pinned by commit SHA (SEC-actions-pinned-by-sha), and its checkout keeps no credentials.
+# pinned by commit SHA (SEC-actions-sha-checked-by-adapter), and its checkout keeps no credentials.
 
 on:
   workflow_dispatch:

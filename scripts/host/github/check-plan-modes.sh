@@ -2,7 +2,7 @@
 #
 # Plan modes check: an unattended ticket names no protected part.
 #
-# DEV-implementer-and-fresh-reviewer keeps its protected parts with the maintainer, and
+# DEV-harness-protects-host-adapter keeps its protected parts with the maintainer, and
 # .github/CODEOWNERS names them. This
 # check is the project's own rule beside that ADR: it decides the paths a ticket names, not what
 # the work touches. It reads the protected patterns from .github/CODEOWNERS, the first field of
@@ -94,7 +94,7 @@ to_regex() {
 }
 
 if [[ ! -f "$ROOT/$OWNERS" ]]; then
-  echo "Plan modes check: $OWNERS not found — the protected parts of DEV-implementer-and-fresh-reviewer are unreadable." >&2
+  echo "Plan modes check: $OWNERS not found — the protected parts of DEV-harness-protects-host-adapter are unreadable." >&2
   exit 1
 fi
 patterns=() regexes=()
@@ -104,7 +104,7 @@ while read -r p _ || [[ -n "${p:-}" ]]; do
   regexes+=("$(to_regex "$p")")
 done < "$ROOT/$OWNERS"
 if ((${#patterns[@]} == 0)); then
-  echo "Plan modes check: $OWNERS names no pattern — the protected parts of DEV-implementer-and-fresh-reviewer are unreadable." >&2
+  echo "Plan modes check: $OWNERS names no pattern — the protected parts of DEV-harness-protects-host-adapter are unreadable." >&2
   exit 1
 fi
 
@@ -157,7 +157,7 @@ for t in ${tickets[@]+"${tickets[@]}"}; do
 done
 
 if ((${#errors[@]})); then
-  echo "Plan modes check: ${#errors[@]} finding(s) in the tickets (DEV-implementer-and-fresh-reviewer):" >&2
+  echo "Plan modes check: ${#errors[@]} finding(s) in the tickets (DEV-harness-protects-host-adapter):" >&2
   printf '  - %s\n' "${errors[@]}" >&2
   exit 1
 fi

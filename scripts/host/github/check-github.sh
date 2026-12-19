@@ -20,7 +20,7 @@
 #      publishes rather than checks, is exempt, while each script it runs must be one check-all.sh
 #      runs, by a 'run' line or as a script it finds in a subdirectory of scripts/host/, or one
 #      check-all.sh names on an '# On instruction:' line; a script such a script runs counts with
-#      it (OPS-measuring-workflows-are-no-gate, scripts/lib/nested.sh). A job
+#      it (OPS-measuring-workflows-gate-nothing, scripts/lib/nested.sh). A job
 #      with a matrix reports one check run per entry, so CONTRIBUTING.md names it by those,
 #      '<job> (<values>)', and never by its bare name. A step counts as running a script only on
 #      a line 'run: bash scripts/<name>.sh': a script named in a block scalar ('run: |') or on a
@@ -159,7 +159,7 @@ check_check_lists() {  # github/check-lists
   if ((${#all_scripts[@]})); then
     while IFS= read -r line; do all_scripts+=("$line"); done < <(host_scripts "$ROOT")
     # A script that only workflows that are no gate run may stand on an '# On instruction:' line
-    # instead, and a script a listed one runs counts with it (OPS-measuring-workflows-are-no-gate).
+    # instead, and a script a listed one runs counts with it (OPS-measuring-workflows-gate-nothing).
     with_nested all_scripts
     with_nested published
     local on_instruction=()
