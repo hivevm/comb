@@ -462,36 +462,48 @@ d="$(repo jobs-zero)"
 CHECK_ALL_JOBS=0 expect_exit "CHECK_ALL_JOBS=0 exits 2" 2 "$d"
 
 # stopped <name> <dir> — a runner stopped by TERM stops the checks it started and waits for them:
-# none outlives it, and one that cleans up on TERM has done so when the runner returns. Each check
-# notes its process id first and then sleeps far longer than the case runs, so a check left
-# running is found alive, however long a loaded machine takes to pass the TERM on, and a runner
-# that waited for them instead of stopping them would take a minute. A second after the runner
-# returns, a check it orphaned has noted its id too. Only the first check, the one that cleans up,
-# notes its start, once its trap stands, so the TERM never finds it without the trap.
+# none is still running after it, and one that cleans up on TERM has done so when the runner
+# returns. The case waits on a condition, never on a time, so a loaded machine decides it as an
+# idle one does. The runner holds descriptor 3 open on a pipe, and every process it starts inherits
+# it; each check runs until the test releases it, and what a check starts in turn closes it, since
+# that may outlive the check. Once the runner has returned, the pipe reads its end at once if no
+# check is left, and nothing until the release if one is.
 stopped() {
-  local name="$1" d="$2" s runner rc took started_at pid
-  local -a alive=()
-  # shellcheck disable=SC2016 # the stub's variables, not this script's
-  printf 'echo $$ >> "%s/pids"; trap '\''kill $!; sleep 0.3; touch "%s/cleaned"; exit 1'\'' TERM; touch "%s/started"; sleep 60 & wait $!\n' \
-    "$d" "$d" "$d" >> "$d/${scripts[0]}"
-  for s in "${scripts[@]:1}"; do
-    # shellcheck disable=SC2016 # the stub's variable, not this script's
-    printf 'echo $$ >> "%s/pids"; exec sleep 60\n' "$d" >> "$d/$s"
+  local name="$1" d="$2" s runner watchdog rc held
+  # shellcheck disable=SC2016 # the stub's variable, not this script's
+  {
+    printf 'trap '\''sleep 0.3 3>&-; touch "%s/cleaned" 3>&-; exit 1'\'' TERM\n' "$d"
+    printf 'touch "%s/trapped" 3>&-; sleep 5 3>&- & wait $!\n' "$d"
+  } >> "$d/${scripts[0]}"
+  for s in "${scripts[@]}"; do
+    printf 'touch "%s/started" 3>&-; until [[ -e "%s/released" ]]; do sleep 0.1 3>&-; done\n' \
+      "$d" "$d" >> "$d/$s"
   done
-  started_at=$SECONDS
-  bash "$d/scripts/check-all.sh" > /dev/null 2>&1 &
+  mkfifo "$d/held"
+  bash "$d/scripts/check-all.sh" > /dev/null 2>&1 3> "$d/held" &
   runner=$!
-  for _ in $(seq 100); do [[ -e "$d/started" ]] && break; sleep 0.1; done
+  exec 4< "$d/held"
+  # Until the check that cleans up has its trap; the bound only ends a wait that would otherwise
+  # not end, on a runner that starts nothing.
+  for _ in $(seq 600); do [[ -e "$d/trapped" ]] && break; sleep 0.1; done
   kill -TERM "$runner"
-  wait "$runner"; rc=$? took=$((SECONDS - started_at))
-  sleep 1
-  while read -r pid; do kill -0 "$pid" 2>/dev/null && alive+=("$pid"); done < <(cat "$d/pids" 2>/dev/null)
-  ((${#alive[@]})) && kill "${alive[@]}" 2>/dev/null
+  # A runner that waits for its checks without stopping them would wait for ever; after a minute
+  # the test releases them, and notes that it had to.
+  (
+    for _ in $(seq 600); do kill -0 "$runner" 2> /dev/null || exit 0; sleep 0.1; done
+    touch "$d/waited" "$d/released"
+  ) &
+  watchdog=$!
+  wait "$runner"; rc=$?
+  kill "$watchdog" 2> /dev/null; wait "$watchdog"
+  read -r -t 5 -u 4 _; held=$?
+  exec 4<&-
+  touch "$d/released"
   check "$name exits 143" test "$rc" -eq 143
-  check "$name had started a check" test -e "$d/started"
+  check "$name had started a check" test -e "$d/trapped"
+  check "$name stops its checks instead of waiting for them to end" test ! -e "$d/waited"
   check "$name returns once a check that cleans up on TERM has done so" test -e "$d/cleaned"
-  check "$name: no check it started outlives it" test "${#alive[@]}" -eq 0
-  check "$name stops its checks rather than waiting for them to end" test "$took" -lt 30
+  check "$name: no check it started is still running after it" test "$held" -eq 1
 }
 stopped "a runner stopped by TERM" "$(repo stopped)"
 
