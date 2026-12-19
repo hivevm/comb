@@ -10,6 +10,6 @@
     "comb": "workspace:*"
   },
   "devDependencies": {
-    "vite": "8.4.1"
+    "vite": "8.4.4"
   }
 }
