@@ -11,8 +11,9 @@
 # not read either. Of them, the check reads two families:
 #   - `//` and `/*`: every `.rs` and `.ts` file, and every `devcontainer.json`, JSON with comments;
 #   - `#`: every `.sh`, `.yml`, `.yaml`, and `.toml` file, every `Dockerfile`, every `CODEOWNERS`,
-#     and every file under `.githooks/`, the git hooks, bash scripts with no extension. The files
-#     of the template a take-up brings are held as the project's own.
+#     and every file under `.githooks/`, scripts with no extension, but the hooks the blob list
+#     there pins: they are another repository's files, which no edit may wrap (scripts/lib/pin.sh).
+#     The other files of the template a take-up brings are held as the project's own.
 #
 # A comment line of the `//` family is:
 #   - a line whose first characters after its indentation are `//`, which takes in the doc
@@ -27,6 +28,8 @@
 # line. A string literal is code too, but one over lines, a template literal, a raw string, a
 # heredoc, or a YAML block, whose line begins with a comment marker is read as a comment: the check
 # reads lines, not the language. A heredoc's `#` line is a comment of the file it writes.
+# The '# Inputs:' line of a self-test passes at any width: `nuc gate`, which the hooks run, reads
+# its paths from that one line, so it cannot wrap.
 #
 # Columns are characters, not bytes, so an em dash is one column, as docs/prose-width counts them.
 # A line that cannot break passes, as in docs/prose-width: one whose text after the comment marker
@@ -53,6 +56,8 @@ set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib/bash.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/root.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/root.sh"
+# shellcheck source-path=SCRIPTDIR source=lib/pin.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/pin.sh"
 usage="scripts/check-comment-width.sh [--root <dir>]"
 enter_root "${BASH_SOURCE[0]}" "$usage" "$@"
 set -- "${ARGS[@]}"
@@ -68,12 +73,14 @@ fail() {
 git -C "$ROOT" rev-parse --is-inside-work-tree > /dev/null 2>&1 \
   || fail "$ROOT is not a git repository — git lists the files the check reads. [comments/files:norepository]"
 
+mapfile -t pinned < <(pinned_files "$ROOT")
 files=()
 rust=0 typescript=0
 # The listing is NUL-separated, so that git does not quote a path that holds a character beyond
 # ASCII, which would then name no file.
 while IFS= read -r -d '' rel; do
   [[ -n "$rel" && -f "$ROOT/$rel" ]] || continue
+  for hook in "${pinned[@]}"; do [[ "$rel" == "$hook" ]] && continue 2; done
   case "$(git -C "$ROOT" check-attr linguist-generated -- "$rel")" in
     *": set" | *": true") continue ;;
   esac
@@ -124,6 +131,7 @@ for rel in "${files[@]}"; do
       [[ "${line#*/\*}" == *"*/"* ]] || block=1
     fi
     ((comment && ${#line} > 100)) || continue
+    [[ "${rel##*/}" == test-*.sh && "$line" == "# Inputs:"* ]] && continue
     can_break "$line" \
       && errors+=("$rel:$n: ${#line} columns — wrap the comment at 100 (a URL that does not fit stands on a line of its own) [comments/width:wide]")
   done < "$ROOT/$rel"

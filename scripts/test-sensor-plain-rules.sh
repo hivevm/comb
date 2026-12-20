@@ -20,8 +20,7 @@
 # item a line break splits, a renamed ADR, an ADR identifier read as one token, and a take-up on
 # comb's glossary. Two cases read the glossary reader's rows directly.
 #
-# Inputs: scripts/sensor-plain-rules.sh scripts/lib/ scripts/fixtures/plain-rules.txt
-#   docs/adr/ AGENTS.md
+# Inputs: scripts/sensor-plain-rules.sh scripts/lib/ scripts/fixtures/plain-rules.txt docs/adr/ AGENTS.md
 #
 # Usage:
 #     scripts/test-sensor-plain-rules.sh
