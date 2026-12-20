@@ -6,10 +6,7 @@
 > is updated in the same change as the structure it describes
 > ([NUC-documents-are-fixed](adr/NUC-documents-are-fixed.md)).
 >
-> **Last design revision:** 2026-12-07, due after 20 changes. The revision that took the count
-> moves the date; the number is this project's to set; a sensor counts the changes outside
-> `docs/` since the commit that set the date, leaves out those a closed spec covers, and says when
-> the next is due
+> **Last design revision:** 2026-12-07, due after 20 changes. The number is this project's to set
 > ([NUC-design-is-revised §4](adr/NUC-design-is-revised.md)).
 
 ## Context
@@ -1151,9 +1148,10 @@ installer before `sha256sum --check` of its SHA-256 or without `SHA256SUMS`, or 
 is missing or holds a line that is no checksum (NUC-hooks-run-nuc §4). It reads the pins only. That
 the job installs `nuc` before the runner stays with review.
 The `pre-commit` hook runs the documentation check, and all of
-`scripts/check-all.sh --changed` where it concludes a conflicted merge; the `pre-merge-commit` hook
-runs the documentation check on the merged tree; the `pre-push` hook runs
-`scripts/check-all.sh --changed`, as the Git hooks of CONTRIBUTING.md say.
+`nuc gate --changed` where it concludes a conflicted merge; the `pre-merge-commit` hook
+runs the documentation check on the merged tree; the `pre-push` hook runs `nuc gate --changed`,
+which reads the list of `scripts/check-all.sh`. Without `nuc` the hooks guard `main` alone and run
+no check, as the Git hooks of CONTRIBUTING.md say.
 `scripts/check-commits.sh`, on a human's instruction before a branch integrates, runs the checks
 but the browser tests and the examples' builds on each commit of the branch, each in a worktree of
 its own (DEV-commit-checks-on-instruction).
@@ -1185,12 +1183,14 @@ for a method or property of the `Comb` interface, an option of
 `CombOptions`, or a function or constant `comb/testing` exports (NUC-documents-are-fixed), and where
 it reads no names from one of those sources. `scripts/check-comment-width.sh` fails, naming the file
 and the line, on a comment line wider than 100 columns, the width Prettier holds the code to, unless
-it cannot break, as a URL on a line of its own. It reads the `//` and `/*` comments of the Rust and
-TypeScript sources and of `devcontainer.json`, and the `#` comments of the shell scripts, the git
-hooks under `.githooks/`, the YAML files, the TOML files, the Dockerfile, and `CODEOWNERS`, of
-every such file git lists, the template's files included; a shebang and a `#` after code are no
-comment line. It fails too where git lists no Rust or no TypeScript file. No ADR decides it; the
-check holds it as its own rule and this overview describes it. `scripts/check-citations.sh` fails a
+it cannot break, as a URL on a line of its own or the `# Inputs:` line of a self-test, which
+`scripts/check-all.sh` and `nuc gate` read as one line. It reads the `//` and `/*` comments of the
+Rust and TypeScript sources and of `devcontainer.json`, and the `#` comments of the shell scripts,
+the files under `.githooks/` but the hooks its blob list pins, the YAML files, the TOML files, the
+Dockerfile, and `CODEOWNERS`, of every such file git lists, the template's files included; a shebang
+and a `#` after code are no comment line. It fails too where git lists no Rust or no TypeScript
+file. No ADR decides it; the check holds it as its own rule and this overview describes it.
+`scripts/check-citations.sh` fails a
 `Verifies:` marker that names one identifier twice, read as the traceability check reads a marker,
 a list wrapped over comment lines included, and a tree in which it reads no marker. No ADR decides
 it either; the check holds it as its own rule until the template's traceability check refuses the

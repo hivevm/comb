@@ -6,7 +6,7 @@
 # scripts are stubs: every script the copy runs is replaced by one that prints its own name, and
 # the arguments it was given where it was given any, so the test sees which ran and with what.
 # The self-test stubs declare their inputs in an '# Inputs:' line — a file, a directory, a path
-# that does not exist, a line that goes on in the next, or no line at all — and the cases change
+# that does not exist, or no line at all — and the cases change
 # one path on a branch and assert which self-tests ran. The checks themselves run in every case.
 # A host subdirectory of stubs, and one with the headers of the template's own host scripts, show
 # which of its scripts the runner finds. The inputs leave scripts/host/ out: a project without the
@@ -47,14 +47,13 @@ checks=()
 for s in "${scripts[@]}"; do
   if [[ "$s" == scripts/test-*.sh ]]; then tests+=("$s"); else checks+=("$s"); fi
 done
-if ((${#tests[@]} < 5 || ${#checks[@]} < 1)); then
-  echo "check-all self-test: the runner lists ${#tests[@]} self-tests and ${#checks[@]} checks; the cases need five and one" >&2
+if ((${#tests[@]} < 4 || ${#checks[@]} < 1)); then
+  echo "check-all self-test: the runner lists ${#tests[@]} self-tests and ${#checks[@]} checks; the cases need four and one" >&2
   exit 1
 fi
-# The five self-tests the cases are about; every other one names a file of its own under src/.
+# The four self-tests the cases are about; every other one names a file of its own under src/.
 by_file="${tests[0]}" no_line="${tests[1]}" by_dir="${tests[2]}" missing="${tests[3]}"
-goes_on="${tests[4]}"
-others="${tests[*]:5}"
+others="${tests[*]:4}"
 
 # stub <dir> <script> <inputs or empty> — a script that prints the arguments it was given, where
 # it was given any, and then its name, with an Inputs line.
@@ -82,14 +81,11 @@ repo() {
       "$no_line") stub "$dir" "$s" "" ;;
       "$by_dir") stub "$dir" "$s" "lib/" ;;
       "$missing") stub "$dir" "$s" "src/by-file.sh gone/" ;;
-      "$goes_on") stub "$dir" "$s" $'src/by-file.sh\n#   src/first.sh\n#   src/second.sh' ;;
       *) stub "$dir" "$s" "src/$(basename "$s")" ;;
     esac
     : > "$dir/src/$(basename "$s")"
   done
   : > "$dir/src/by-file.sh"
-  : > "$dir/src/first.sh"
-  : > "$dir/src/second.sh"
   : > "$dir/lib/x.sh"
   git -C "${dir:?}" init -q -b main
   g "$dir" add -A
@@ -156,17 +152,12 @@ fi
 
 d="$(repo untouched)"
 expect "--changed on an unchanged branch runs the checks and the self-tests without a line or with a missing input" \
-  "$d" "${checks[*]} $no_line $missing" "$by_file $by_dir $goes_on $others" --changed
+  "$d" "${checks[*]} $no_line $missing" "$by_file $by_dir $others" --changed
 
 d="$(repo file)"
 echo change > "$d/src/by-file.sh"
 expect "--changed runs a self-test whose input file changed uncommitted" \
   "$d" "$by_file" "$by_dir $others" --changed
-
-d="$(repo goes-on)"
-echo change > "$d/src/second.sh"
-expect "--changed reads an input on a line the Inputs line goes on in" \
-  "$d" "$goes_on" "$by_file $by_dir $others" --changed
 
 d="$(repo committed)"
 echo change > "$d/lib/x.sh"
@@ -350,6 +341,23 @@ for path in scripts/new.sh .agents/skills/x/SKILL.md .githooks/pre-push; do
   g "$d" commit -q -m "$path"
   expect "a pull request that changes $path runs every self-test" "$d" "${scripts[*]}" "" --ci main main H0 --verbose
 done
+
+# A self-test whose header says it repeats the others runs by its inputs there too.
+d="$(repo ci-repeats)"
+git -C "${d:?}" switch -q main
+echo "# Repeats the others: each of the rest" >> "$d/$by_dir"
+g "$d" commit -q -am "a self-test that repeats the others"
+git -C "${d:?}" switch -q -C feature
+: > "$d/scripts/new.sh"
+g "$d" add -A
+g "$d" commit -q -m "a script"
+expect "a pull request that changes a script leaves out the self-test that repeats the others" \
+  "$d" "${checks[*]} $by_file $no_line $missing $others" "$by_dir" --ci main main H0 --verbose
+echo change > "$d/lib/x.sh"
+g "$d" commit -q -am "its input"
+expect "a pull request that changes a script and its input runs it" \
+  "$d" "${scripts[*]}" "" --ci main main H0 --verbose
+expect "a run that names no pull request runs it" "$d" "${scripts[*]}" "" --ci "" "" "" --verbose
 
 # The checks run side by side; their output follows the order of the list, the first check
 # finishing last included, and one at a time on CHECK_ALL_JOBS=1,
