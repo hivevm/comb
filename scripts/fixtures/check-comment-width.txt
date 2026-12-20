@@ -102,3 +102,8 @@ fail | comments/width:wide @ gen/out.ts:1 @ 120 | a file marked not generated is
 fail | comments/files:norust | a repository with no .rs file | rm src/lib.rs
 fail | comments/files:notypescript | a repository with no .ts file | rm src/index.ts
 fail | comments/files:norepository | a directory that is no git repository | nogit
+pass | - | a hook the blob list pins, with a comment of 101 columns | write .githooks/nuc.blobs 0123456789012345678901234567890123456789 pre-push; write .githooks/pre-push # <prose 99>
+fail | comments/width:wide @ .githooks/pre-commit:1 @ 101 | a hook the blob list does not pin, beside one it does | write .githooks/nuc.blobs 0123456789012345678901234567890123456789 pre-push; write .githooks/pre-commit # <prose 99>
+pass | - | the Inputs line of a self-test of 111 columns | write scripts/test-a.sh # Inputs: <prose 101>
+fail | comments/width:wide @ scripts/a.sh:1 @ 111 | an Inputs line in a script that is no self-test | write scripts/a.sh # Inputs: <prose 101>
+fail | comments/width:wide @ scripts/test-a.sh:2 @ 101 | another comment of a self-test | write scripts/test-a.sh # Inputs: a b; write scripts/test-a.sh # <prose 99>
