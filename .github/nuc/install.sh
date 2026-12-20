@@ -20,10 +20,10 @@
 
 set -euo pipefail
 
-NUC_VERSION="0.2.2"
-# The release commit of nuc-tools v0.2.2, which the tag pinned/v0.2.2 names, and the SHA-256 of
+NUC_VERSION="0.7.0"
+# The release commit of nuc-tools v0.7.0, which the tag pinned/v0.7.0 names, and the SHA-256 of
 # release/install-nuc.sh there.
-NUC_COMMIT="0222eaeabf032e9b40aa83981d82d236c008c9e8"
+NUC_COMMIT="467a3272ef105c9a89e2f05b7e620e0e9965a58d"
 INSTALLER_SHA256="99ce388f38a6f19b6c791b48e349f9d7034481fcef3fa9961b0c22bf59f96b76"
 
 if (($# != 1)); then
