@@ -1130,14 +1130,17 @@ the nuc installer, the structural, the dependency, the container, the overview, 
 width checks below, the self-tests of the engine, the bundle, and the mutants checks, and
 `scripts/check-code.sh`, which runs the build, the lint, the tests, and then the bundle check.
 `scripts/check-all.sh` runs them side by side and, with `--changed`, skips a self-test whose inputs
-did not change; one run at a time holds a lock under `/tmp` for the user, and a second run waits for
-it to end. The workflow has one job, `checks`, which sets up the toolchain and calls
-`scripts/check-all.sh --ci` with the range of the pull request, on every pull request, on a push to
-`main`, on demand, and weekly. On a pull request that changes nothing under `scripts/`,
-`.agents/skills/`, or `.githooks/`, it skips a self-test whose inputs did not change; on `main` it
-runs every one. What GitHub reads and the scripts that read it are the adapter, `.github/` and
-`scripts/host/github/`, whose checks and sensors the runner finds by their names; every other script
-needs no host (NUC-host-is-an-adapter). The git hooks under `.githooks/` are the shims of `nuc`,
+did not change; one run of it at a time holds a lock under `/tmp` for the user, and a second run
+waits for it to end. `nuc gate`, which the hooks run, holds a lock of its own in the git directory,
+so a hook's run and a run of the script do not wait for each other. The workflow has one job,
+`checks`, which sets up the toolchain and calls `scripts/check-all.sh --ci` with the range of the
+pull request, on every pull request, on a push to `main`, on demand, and weekly. On a pull request
+that changes nothing under `scripts/`, `.agents/skills/`, or `.githooks/`, it skips a self-test
+whose inputs did not change; on `main` it runs every one. A self-test whose header says it repeats
+the others runs by its inputs on every pull request. What GitHub reads and the scripts that read it
+are the adapter, `.github/` and `scripts/host/github/`, whose checks and sensors the runner finds by
+their names; every other script needs no host (NUC-host-is-an-adapter). The git hooks under
+`.githooks/` are the shims of `nuc`,
 pinned by `.githooks/nuc.blobs`, which `scripts/check-hooks.sh` compares them with; each hands its
 work to `nuc hook <name>`, with the rules `nuc.toml` names (NUC-hooks-run-nuc). The Dev Container
 installs `nuc` by its Feature, and the job of the workflow by `.github/nuc/install.sh`, which

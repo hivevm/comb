@@ -11,8 +11,8 @@
 # '||', and a POSIX sh script without pipefail pass; the forms that read the input whole report the
 # match of a producer that writes on after it, where the pipe reads none. A tracked script the tree
 # lacks and the blob list beside the hooks are not linted. Where ShellCheck is not on PATH the lint
-# skips ShellCheck, and so does this test with the cases that need it; a stand-in on PATH shows that
-# the lint names the release it ran. The rules
+# skips ShellCheck, and fails in CI; this test skips the cases that need it, and a stand-in on PATH
+# shows that the lint names the release it ran. The rules
 # shell/root, shell/bash-floor, and shell/mode run the cases of scripts/fixtures/check-shell.txt,
 # which says its format; inline beside them, the root.sh a script reads refuses a --root given
 # twice or standing as the value of an option, and a script the rules hold is started only when a
