@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Self-test of scripts/check-citations.sh.
-# Inputs: scripts/check-citations.sh scripts/lib/ scripts/fixtures/check-citations.txt
+# Inputs: scripts/check-citations.sh .agents/lib/ scripts/lib/ scripts/fixtures/check-citations.txt
 #
 # Each case builds a git repository with no commit under a temporary directory, writes the files
 # its tree names, runs the check against it, and asserts the exit code and, for a failing case,
@@ -16,8 +16,8 @@
 
 set -uo pipefail
 
-# shellcheck source-path=SCRIPTDIR source=lib/selftest.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/selftest.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/selftest.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/selftest.sh"
 CHECK="$ROOT/scripts/check-citations.sh"
 TABLE="$ROOT/scripts/fixtures/check-citations.txt"
 

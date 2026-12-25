@@ -1,6 +1,6 @@
 # shellcheck shell=bash
-# What the checks and sensors ask git the same way. Sourced by scripts/check-all.sh and by the
-# sensors that compare a change with main.
+# What Comb's checks ask git the same way, kept from the template's library of v0.14.5 for the
+# scripts under scripts/ that source it.
 
 # main_merge_base <head> — the merge base of head with origin/main, else with main, in the
 # repository of the current directory; prints nothing and returns 1 when neither exists. The

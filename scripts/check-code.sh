@@ -4,11 +4,9 @@
 # (DEV-toolchain-declared-to-nuc),
 # the tests running the check of the engine's freshness (scripts/check-engine.sh) first, and the
 # bundle budget (scripts/check-bundle.sh, Q-3) last, which runs that check too. Both read what
-# the build writes, so they run here, after it, rather than beside it in
-# scripts/check-all.sh, whose checks run side by side; the rule docs/check-lists of
-# scripts/check-docs.sh counts a
-# script this one runs. The checks that need no toolchain, and the self-tests of these two, run
-# on lines of their own in scripts/check-all.sh, which the job of checks.yml calls.
+# the build writes, so they run here, after it, rather than beside it in nuc gate, whose checks
+# run side by side. The checks that need no toolchain, and the self-tests of these two, are
+# [[check]] tables of their own in nuc.toml, which nuc gate runs, in the job of checks.yml too.
 #
 # Needs Bun, Rust with the wasm32-unknown-unknown target, and Chromium for Playwright, as the Dev
 # Container provides them (DEV-container-and-ci-share-shellcheck). Where Bun or Cargo is missing
@@ -21,10 +19,10 @@
 
 set -euo pipefail
 
-# shellcheck source-path=SCRIPTDIR source=lib/bash.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/bash.sh"
-# shellcheck source-path=SCRIPTDIR source=lib/root.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/root.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/bash.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/bash.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/root.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/root.sh"
 usage="scripts/check-code.sh [--root <dir>]"
 enter_root "${BASH_SOURCE[0]}" "$usage" "$@"
 set -- "${ARGS[@]}"

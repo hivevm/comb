@@ -57,7 +57,7 @@ at most 300 kB gzipped without PixiJS). The checks that need no toolchain, the s
 [ARCH-one-workspace-per-example](docs/adr/ARCH-one-workspace-per-example.md), the dependency check,
 the container check, the overview check of
 [NUC-documents-are-fixed](docs/adr/NUC-documents-are-fixed.md), and the check that no comment of a
-Rust or TypeScript source runs past 100 columns, run beside it in `scripts/check-all.sh`, each after
+Rust or TypeScript source runs past 100 columns, run beside it in `nuc gate`, each with
 its self-test, as do the self-tests of the engine and the bundle checks.
 
 - **Build:** `bun run build` — the engine with wasm-pack, the type check, and both examples
@@ -447,7 +447,7 @@ allowed, and a drop within the node's own container asks nothing.
 
 ## Template
 
-- **Template release:** v0.14.5 — the release of [NUC](https://github.com/hivevm/nuc) this
+- **Template release:** v0.15.0 — the release of [NUC](https://github.com/hivevm/nuc) this
   repository carries; a project moves the line when it takes up a later one
   ([NUC-releases-are-semver-tags §5](docs/adr/NUC-releases-are-semver-tags.md)).
 

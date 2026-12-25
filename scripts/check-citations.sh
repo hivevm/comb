@@ -2,14 +2,14 @@
 #
 # Citations check: no `Verifies:` marker names one identifier twice.
 #
-# The project's own check beside scripts/check-traceability.sh, which is the template's and lets
+# The project's own check beside the rule traceability/citations of nuc, which lets
 # such a marker through. Two acceptances that moved citations to a successor by a map of old to
 # new identifiers left three lists that named one ADR twice, each wrapped over two lines (the
 # design revision of 2026-12-06). This check can go once the template's traceability check
 # refuses the case.
 #
 # It reads every file git tracks or would track under the root that is not Markdown, as
-# scripts/check-traceability.sh does, and reads a marker as it does: the word 'Verifies', a colon,
+# that rule does, and reads a marker as it does: the word 'Verifies', a colon,
 # and identifiers of scripts/lib/adr.sh's form separated by spaces or commas, anywhere in a line,
 # ending at the first word of another form. Where the list reaches the end of its line and the
 # line starts with a comment opener, '//', '///', '//!', '*', or '#', it goes on over the next
@@ -30,12 +30,12 @@
 
 set -uo pipefail
 
-# shellcheck source-path=SCRIPTDIR source=lib/bash.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/bash.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/bash.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/bash.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/adr.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/adr.sh"
-# shellcheck source-path=SCRIPTDIR source=lib/root.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/root.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/root.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/root.sh"
 usage="scripts/check-citations.sh [--root <dir>]"
 enter_root "${BASH_SOURCE[0]}" "$usage" "$@"
 set -- "${ARGS[@]}"

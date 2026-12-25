@@ -3,7 +3,7 @@
 # The Dev Container's image and its reach (DEV-container-and-ci-share-shellcheck,
 # SEC-no-container-engine), and its way to a Chrome on the host (PERF-benchmark-stands-in-on-host).
 #
-# scripts/check-devcontainer.sh holds the template's part, the socket, the Features' tags, and the
+# The rules devcontainer/* of nuc hold the template's part, the socket, the Features' tags, and the
 # lock (NUC-container-hides-host-daemon). This check holds what Comb decided on top of it, from the
 # files the decisions
 # name, and fails, naming each, on:
@@ -36,7 +36,8 @@
 #      '--allow-untrusted', or '--nogpgcheck' (DEV-container-and-ci-share-shellcheck §5).
 #
 # A Feature id is a key directly inside the 'features' object, read by tracking brace depth as
-# check-devcontainer.sh reads it, so that a key elsewhere, such as a settings glob, is none.
+# the template's Dev Container check read it, so that a key elsewhere, such as a settings glob, is
+# none.
 # Full-line '//' comments are dropped first, as there; full-line '#' comments of the Dockerfile
 # and the install script too. Rules 6 and 7 read the Dockerfile's instructions with their
 # continuation lines joined, a line of a heredoc as one of its own, and a RUN as its commands
@@ -50,10 +51,10 @@
 
 set -uo pipefail
 
-# shellcheck source-path=SCRIPTDIR source=lib/bash.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/bash.sh"
-# shellcheck source-path=SCRIPTDIR source=lib/root.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/root.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/bash.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/bash.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/root.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/root.sh"
 usage="scripts/check-container.sh [--root <dir>]"
 enter_root "${BASH_SOURCE[0]}" "$usage" "$@"
 set -- "${ARGS[@]}"
@@ -69,7 +70,7 @@ add_error() { errors+=("$1"); }
 uncommented() { grep -vE "^[[:space:]]*$2" "$1"; }
 
 # feature_ids <text> — the keys directly inside the "features" object, one per line; the reading
-# of scripts/check-devcontainer.sh, which belongs to the template and is not shared.
+# of the template's Dev Container check, which nuc ports and does not share.
 feature_ids() {
   awk '
     {

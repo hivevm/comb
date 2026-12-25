@@ -1,30 +1,37 @@
-# Comb's cases of the GitHub login in scripts/check-devcontainer.sh (DEV-gh-login-kept-on-host),
-# read by scripts/test-check-devcontainer.sh.
+# The cases of scripts/check-devcontainer-gh-login.sh (DEV-gh-login-kept-on-host), read by
+# scripts/test-check-devcontainer-gh-login.sh.
 #
-# The format is that of scripts/fixtures/check-devcontainer.txt, its steps included, with three
-# changes. The base tree adds to devcontainer.json, before the postStartCommand, the line
+# One row is one case, its four fields separated by ' | ':
+#
+#   <pass or fail> | <expected> | <name> | <tree>
+#
+# <expected> is a field as .agents/lib/selftest.sh reads it (table_holds): '-' for anything, or a
+# key such as 'devcontainer/gh-login:mount' that a line of the output ends in. A failing case
+# must name a key. <tree> is '-' for the base tree, or its steps separated by '; '.
+#
+# The base tree is .devcontainer/devcontainer.json with a full-line comment, an image, the lines
 #
 #   "mounts": [ "source=${localEnv:HOME}${localEnv:USERPROFILE}/.claude,target=/home/vscode/.claude,type=bind", "source=${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh,target=/home/vscode/.config/gh,type=bind" ],
-#
-# and the line
-#
 #   "initializeCommand": "(mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.config\" || cd .) && (mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh\" || cd .) && exit 0",
+#   "postStartCommand": <post>,
 #
-# and its <post> adds, after the index entry, the entry
+# a features block, and a customizations block. <post> is the object
 #
-#   "credentials": "gh auth setup-git --hostname github.com --force"
+#   { "hooks": "git config core.hooksPath .githooks", "merge": "git config merge.ff false && git config pull.ff only", "index": "git config merge.adr-index.driver '.githooks/merge-adr-index %O %A %B %S %X %Y'", "credentials": "gh auth setup-git --hostname github.com --force" }
 #
-# Two steps are added, each of which writes devcontainer.json again like extra, post, and feature:
+# The base tree passes. Each step writes devcontainer.json again and keeps the changes of the
+# steps before it:
 #
 #   mounts [json]               the json as the value of mounts, or no such line when no json is
 #                               given
 #   init [json]                 the json as the value of initializeCommand, or no such line when
 #                               no json is given
-#
-# A post step writes the json as it stands; it does not add the credentials entry.
+#   post [json]                 the json as the value of postStartCommand, or no such line when
+#                               no json is given
+#   extra <json line>           the line added as it stands before the features block
 
-pass | devcontainer/check:passed | the mount of the host's .config/gh alone | mounts [ "source=${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh,target=/home/vscode/.config/gh,type=bind" ]
-pass | devcontainer/check:passed | a mount of the host's .config/gh whose options come in another order, under other names | mounts [ "type=bind,dst=/home/vscode/.config/gh,src=${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh" ]
+pass | devcontainer/gh-login:passed | the mount of the host's .config/gh alone | mounts [ "source=${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh,target=/home/vscode/.config/gh,type=bind" ]
+pass | devcontainer/gh-login:passed | a mount of the host's .config/gh whose options come in another order, under other names | mounts [ "type=bind,dst=/home/vscode/.config/gh,src=${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh" ]
 fail | devcontainer/gh-login:mount | no mount of the host's .config/gh | mounts [ "source=${localEnv:HOME}${localEnv:USERPROFILE}/.claude,target=/home/vscode/.claude,type=bind" ]
 fail | devcontainer/gh-login:mount | no mounts at all | mounts
 fail | devcontainer/gh-login:mount | the host's .config/gh mounted at another target | mounts [ "source=${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh,target=/home/vscode/gh,type=bind" ]
@@ -32,7 +39,7 @@ fail | devcontainer/gh-login:mount | another source mounted at the target | moun
 fail | devcontainer/gh-login:mount | a volume instead of a bind mount | mounts [ "source=${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh,target=/home/vscode/.config/gh,type=volume" ]
 fail | devcontainer/gh-login:mount | a read-only mount, in which gh auth login cannot write | mounts [ "source=${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh,target=/home/vscode/.config/gh,type=bind,readonly" ]
 fail | devcontainer/gh-login:mount | the source and the target in two different mounts | mounts [ "source=${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh,target=/home/vscode/.claude,type=bind", "source=${localEnv:HOME}/.claude,target=/home/vscode/.config/gh,type=bind" ]
-pass | devcontainer/check:passed | an initializeCommand that creates the source unquoted | init "mkdir ${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh || exit 0"
+pass | devcontainer/gh-login:passed | an initializeCommand that creates the source unquoted | init "mkdir ${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh || exit 0"
 fail | devcontainer/gh-login:init | no initializeCommand at all | init
 fail | devcontainer/gh-login:init | an initializeCommand that names the source but does not create it | init "ls ${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh || exit 0"
 fail | devcontainer/gh-login:init | an initializeCommand that creates only the parent of the source | init "(mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.config\" || cd .) && exit 0"

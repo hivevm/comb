@@ -9,7 +9,7 @@
 # not reported. The identifiers are the fixture's own, none of the tree's.
 #
 # Verifies: NUC-checks-are-bash
-# Inputs: scripts/sensor-superseded-citations.sh scripts/lib/
+# Inputs: scripts/sensor-superseded-citations.sh .agents/lib/ scripts/lib/
 #
 # Usage:
 #     scripts/test-sensor-superseded-citations.sh
@@ -17,8 +17,8 @@
 
 set -uo pipefail
 
-# shellcheck source-path=SCRIPTDIR source=lib/selftest.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/selftest.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/selftest.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/selftest.sh"
 SENSOR="$ROOT/scripts/sensor-superseded-citations.sh"
 # The category of a citation, kept apart from the fixture's slugs so that the rule docs/adr-refs of
 # scripts/check-docs.sh does not read them as citations of this repository's record.

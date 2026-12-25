@@ -4,7 +4,7 @@
 # Verifies: REN-virtualized-nested-scene, REN-webgl2-or-canvas-fallback
 # Verifies: ARCH-one-workspace-per-example
 # Verifies: G-12
-# Inputs: scripts/check-structure.sh scripts/lib/ scripts/fixtures/check-structure.txt
+# Inputs: scripts/check-structure.sh .agents/lib/ scripts/lib/ scripts/fixtures/check-structure.txt
 #
 # Each case builds a fixture tree under a temporary directory — a core crate with its lock, a
 # library with a bridge, a store, a render layer, and gestures, an example, and the modules of the
@@ -23,8 +23,8 @@
 
 set -uo pipefail
 
-# shellcheck source-path=SCRIPTDIR source=lib/selftest.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/selftest.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/selftest.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/selftest.sh"
 CHECK="$ROOT/scripts/check-structure.sh"
 
 # tree <name> — a tree that keeps every rule; prints its path.
