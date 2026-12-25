@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# The Dev Container's image and its reach (DEV-container-shares-shellcheck-with-ci,
+# The Dev Container's image and its reach (DEV-container-and-ci-share-shellcheck,
 # SEC-no-container-engine), and its way to a Chrome on the host (PERF-benchmark-stands-in-on-host).
 #
 # scripts/check-devcontainer.sh holds the template's part, the socket, the Features' tags, and the
@@ -10,12 +10,12 @@
 #
 #   1. Build: .devcontainer/devcontainer.json not building from .devcontainer/Dockerfile — no
 #      '"dockerfile": "Dockerfile"', or an '"image"' of its own
-#      (DEV-container-shares-shellcheck-with-ci).
+#      (DEV-container-and-ci-share-shellcheck).
 #   2. Digests: a 'FROM' or a 'COPY --from=' of .devcontainer/Dockerfile that names an image
 #      without '@sha256:' and 64 hex digits; a stage the file itself names with 'AS', in any case,
-#      or a stage by its index is no image and passes (DEV-container-shares-shellcheck-with-ci).
+#      or a stage by its index is no image and passes (DEV-container-and-ci-share-shellcheck).
 #   3. Node.js: a Feature whose id is a 'node' Feature ('…/node' or '…/node:N')
-#   (DEV-container-shares-shellcheck-with-ci).
+#   (DEV-container-and-ci-share-shellcheck).
 #   4. Engine: a Feature whose id contains 'docker' or 'podman', or a 'dockerComposeFile'
 #      (SEC-no-container-engine).
 #   5. Host: no '--add-host=host.docker.internal:host-gateway' among its run arguments, or no 4173
@@ -25,7 +25,7 @@
 #      no line 'SHELLCHECK_VERSION="<major>.<minor>.<patch>"', no line naming x86_64 or aarch64
 #      beside a SHA-256 of 64 hex digits, or no 'sha256sum --check' (or '-c'); or the Dockerfile
 #      runs no command of a RUN that is install-shellcheck.sh, or bash or sh with it, or installs
-#      a package named shellcheck with a package manager (DEV-container-shares-shellcheck-with-ci
+#      a package named shellcheck with a package manager (DEV-container-and-ci-share-shellcheck
 #      §2, §3).
 #   7. Downloads: an instruction other than FROM or COPY that names a URL scheme,
 #      '<scheme>://', whatever command, form, or heredoc carries it; a command of a RUN whose
@@ -33,7 +33,7 @@
 #      by its base name; an ADD whose source starts with 'git@'; or a mark of an unsigned
 #      archive or package as trusted: '[trusted=yes]', '--allow-unauthenticated',
 #      'AllowUnauthenticated', 'AllowInsecureRepositories', '--allow-insecure-repositories',
-#      '--allow-untrusted', or '--nogpgcheck' (DEV-container-shares-shellcheck-with-ci §5).
+#      '--allow-untrusted', or '--nogpgcheck' (DEV-container-and-ci-share-shellcheck §5).
 #
 # A Feature id is a key directly inside the 'features' object, read by tracking brace depth as
 # check-devcontainer.sh reads it, so that a key elsewhere, such as a settings glob, is none.
@@ -104,15 +104,15 @@ SHA256='(^|[^0-9a-f])[0-9a-f]{64}([^0-9a-f]|$)'
 
 features=()
 if [[ ! -f "$ROOT/$CONFIG" ]]; then
-  add_error "$CONFIG: not found — DEV-container-shares-shellcheck-with-ci builds the Dev Container from it"
+  add_error "$CONFIG: not found — DEV-container-and-ci-share-shellcheck builds the Dev Container from it"
 else
   config="$(uncommented "$ROOT/$CONFIG" '//')"
 
   # 1. Build.
   grep -qE '"dockerfile"[[:space:]]*:[[:space:]]*"Dockerfile"' <<< "$config" \
-    || add_error "$CONFIG: does not build from \"dockerfile\": \"Dockerfile\" — the Dev Container builds from $DOCKERFILE (DEV-container-shares-shellcheck-with-ci)"
+    || add_error "$CONFIG: does not build from \"dockerfile\": \"Dockerfile\" — the Dev Container builds from $DOCKERFILE (DEV-container-and-ci-share-shellcheck)"
   grep -qE '"image"[[:space:]]*:' <<< "$config" \
-    && add_error "$CONFIG: names an \"image\" — the Dev Container builds from $DOCKERFILE, not from an image (DEV-container-shares-shellcheck-with-ci)"
+    && add_error "$CONFIG: names an \"image\" — the Dev Container builds from $DOCKERFILE, not from an image (DEV-container-and-ci-share-shellcheck)"
 
   # 4. Engine: Compose.
   grep -qE '"dockerComposeFile"[[:space:]]*:' <<< "$config" \
@@ -128,7 +128,7 @@ else
   for id in "${features[@]}"; do
     # 3. Node.js.
     [[ "$id" =~ /node(:[^/]*)?$ ]] \
-      && add_error "$CONFIG: Feature '$id' installs Node.js — the container carries Bun and no Node.js (DEV-container-shares-shellcheck-with-ci)"
+      && add_error "$CONFIG: Feature '$id' installs Node.js — the container carries Bun and no Node.js (DEV-container-and-ci-share-shellcheck)"
     # 4. Engine: a Feature.
     [[ "$id" == *docker* || "$id" == *podman* ]] \
       && add_error "$CONFIG: Feature '$id' brings a container engine — the work inside the Dev Container reaches none (SEC-no-container-engine)"
@@ -138,7 +138,7 @@ fi
 # 2. Digests.
 images=0
 if [[ ! -f "$ROOT/$DOCKERFILE" ]]; then
-  add_error "$DOCKERFILE: not found — DEV-container-shares-shellcheck-with-ci builds the Dev Container from it"
+  add_error "$DOCKERFILE: not found — DEV-container-and-ci-share-shellcheck builds the Dev Container from it"
 else
   stages=()
   while read -r instruction rest; do
@@ -166,7 +166,7 @@ else
     if ((stage)); then continue; fi
     images=$((images + 1))
     [[ "$image" =~ $DIGEST ]] \
-      || add_error "$DOCKERFILE: ${instruction^^} names '$image' without a digest — every image is pinned by '@sha256:' (DEV-container-shares-shellcheck-with-ci)"
+      || add_error "$DOCKERFILE: ${instruction^^} names '$image' without a digest — every image is pinned by '@sha256:' (DEV-container-and-ci-share-shellcheck)"
   done < <(uncommented "$ROOT/$DOCKERFILE" '#')
   ((images)) || add_error "$DOCKERFILE: names no image in a FROM — there is nothing the Dev Container builds from"
 
@@ -177,7 +177,7 @@ else
       FROM | COPY) ;;
       *)
         [[ "$instruction $rest" =~ [a-zA-Z][a-zA-Z0-9+.-]*://[^][:space:]\"\'(),]* ]] \
-          && add_error "$DOCKERFILE: ${instruction^^} names a URL, '${BASH_REMATCH[0]}' — the Dockerfile fetches nothing from the network by its own command; a download goes through a script that checks its SHA-256 (DEV-container-shares-shellcheck-with-ci §5)"
+          && add_error "$DOCKERFILE: ${instruction^^} names a URL, '${BASH_REMATCH[0]}' — the Dockerfile fetches nothing from the network by its own command; a download goes through a script that checks its SHA-256 (DEV-container-and-ci-share-shellcheck §5)"
         ;;
     esac
     case "${instruction^^}" in
@@ -186,7 +186,7 @@ else
         for word in "${words[@]}"; do
           [[ "$word" == --* ]] && continue
           [[ "$word" == git@* ]] \
-            && add_error "$DOCKERFILE: ADD fetches '$word' — the Dockerfile fetches nothing from the network by its own command (DEV-container-shares-shellcheck-with-ci §5)"
+            && add_error "$DOCKERFILE: ADD fetches '$word' — the Dockerfile fetches nothing from the network by its own command (DEV-container-and-ci-share-shellcheck §5)"
           break
         done
         ;;
@@ -209,7 +209,7 @@ else
           ((${#words[@]})) || continue
           case "${words[0]##*/}" in
             curl | wget)
-              add_error "$DOCKERFILE: RUN runs ${words[0]##*/} — the Dockerfile fetches nothing from the network by its own command; a download goes through a script that checks its SHA-256 (DEV-container-shares-shellcheck-with-ci §5)" ;;
+              add_error "$DOCKERFILE: RUN runs ${words[0]##*/} — the Dockerfile fetches nothing from the network by its own command; a download goes through a script that checks its SHA-256 (DEV-container-and-ci-share-shellcheck §5)" ;;
           esac
           script="${words[0]}"
           [[ "$script" == bash || "$script" == sh ]] && script="${words[1]:-}"
@@ -219,7 +219,7 @@ else
             apt-get | apt | aptitude | apk | dnf | yum | microdnf | zypper | pacman)
               for word in "${words[@]:1}"; do
                 [[ "$word" == shellcheck || "$word" == shellcheck=* ]] \
-                  && add_error "$DOCKERFILE: installs ShellCheck from a package with ${words[0]} — it comes from $INSTALLER, the one release CI runs too (DEV-container-shares-shellcheck-with-ci §3)"
+                  && add_error "$DOCKERFILE: installs ShellCheck from a package with ${words[0]} — it comes from $INSTALLER, the one release CI runs too (DEV-container-and-ci-share-shellcheck §3)"
               done ;;
           esac
         done
@@ -227,9 +227,9 @@ else
     esac
   done < <(logical "$(uncommented "$ROOT/$DOCKERFILE" '#')")
   ((runs_installer)) \
-    || add_error "$DOCKERFILE: does not run install-shellcheck.sh as a command of a RUN — the container's ShellCheck is the release $INSTALLER names (DEV-container-shares-shellcheck-with-ci §3)"
+    || add_error "$DOCKERFILE: does not run install-shellcheck.sh as a command of a RUN — the container's ShellCheck is the release $INSTALLER names (DEV-container-and-ci-share-shellcheck §3)"
   while read -r mark; do
-    add_error "$DOCKERFILE: marks an archive or a package as trusted without a signature, '$mark' — the Dockerfile installs only what its archive signs (DEV-container-shares-shellcheck-with-ci §5)"
+    add_error "$DOCKERFILE: marks an archive or a package as trusted without a signature, '$mark' — the Dockerfile installs only what its archive signs (DEV-container-and-ci-share-shellcheck §5)"
   done < <(uncommented "$ROOT/$DOCKERFILE" '#' \
     | grep -oiE '\[?trusted=yes\]?|--allow-unauthenticated|AllowUnauthenticated|AllowInsecureRepositories|--allow-insecure-repositories|--allow-untrusted|--nogpgcheck' \
     | sort -u)
@@ -238,19 +238,19 @@ fi
 # 6. ShellCheck: the install script.
 shellcheck_version=""
 if [[ ! -f "$ROOT/$INSTALLER" ]]; then
-  add_error "$INSTALLER: not found — it is the one place that names the ShellCheck release, for the container and CI (DEV-container-shares-shellcheck-with-ci §2)"
+  add_error "$INSTALLER: not found — it is the one place that names the ShellCheck release, for the container and CI (DEV-container-and-ci-share-shellcheck §2)"
 else
   installer="$(uncommented "$ROOT/$INSTALLER" '#')"
   shellcheck_version="$(grep -m1 -oE '^SHELLCHECK_VERSION="[0-9]+\.[0-9]+\.[0-9]+"[[:space:]]*$' <<< "$installer")"
   shellcheck_version="$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' <<< "$shellcheck_version")"
   [[ -n "$shellcheck_version" ]] \
-    || add_error "$INSTALLER: names no SHELLCHECK_VERSION=\"<major>.<minor>.<patch>\" — the script names the one ShellCheck release (DEV-container-shares-shellcheck-with-ci §2)"
+    || add_error "$INSTALLER: names no SHELLCHECK_VERSION=\"<major>.<minor>.<patch>\" — the script names the one ShellCheck release (DEV-container-and-ci-share-shellcheck §2)"
   for arch in x86_64 aarch64; do
     grep -qE "$SHA256" <<< "$(grep -E "$arch" <<< "$installer")" \
-      || add_error "$INSTALLER: names no SHA-256 for $arch beside it — the archive of each architecture is checked against its own (DEV-container-shares-shellcheck-with-ci §2)"
+      || add_error "$INSTALLER: names no SHA-256 for $arch beside it — the archive of each architecture is checked against its own (DEV-container-and-ci-share-shellcheck §2)"
   done
   grep -qE 'sha256sum[[:space:]]+(.*[[:space:]])?(--check|-c)([[:space:]]|$)' <<< "$installer" \
-    || add_error "$INSTALLER: runs no 'sha256sum --check' — the archive is checked against its SHA-256 before anything is unpacked (DEV-container-shares-shellcheck-with-ci §2)"
+    || add_error "$INSTALLER: runs no 'sha256sum --check' — the archive is checked against its SHA-256 before anything is unpacked (DEV-container-and-ci-share-shellcheck §2)"
 fi
 
 if ((${#errors[@]})); then

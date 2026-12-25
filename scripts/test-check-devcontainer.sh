@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Self-test of scripts/check-devcontainer.sh.
-# Verifies: NUC-container-hides-host-daemon NUC-hooks-run-nuc DEV-gh-login-outlives-rebuild
+# Verifies: NUC-container-hides-host-daemon NUC-hooks-run-nuc DEV-gh-login-kept-on-host
 #
 # Each case builds a fixture under a temporary directory — a devcontainer.json with comments, two
 # pinned Features, one of them nuc's, and the postStartCommand that enables the git hooks, the lock
@@ -14,7 +14,7 @@
 # a Dev Container without the nuc Feature (NUC-hooks-run-nuc §4), and a lock that pins the nuc
 # Feature at no version or one older than the minimum of nuc.toml (NUC-hooks-run-nuc §3), and a
 # file of the three that is no JSON.
-# Comb's container also keeps its GitHub login (DEV-gh-login-outlives-rebuild): every fixture
+# Comb's container also keeps its GitHub login (DEV-gh-login-kept-on-host): every fixture
 # carries the mount, the initializeCommand, and 'gh auth setup-git --force' of the repository's own,
 # a postStartCommand a case of the template's table writes gains the last, and the cases of
 # scripts/fixtures/check-devcontainer-gh-login.txt break one part each.

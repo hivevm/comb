@@ -43,14 +43,14 @@ statement and goals live in [`docs/SPECIFICATION.md`](docs/SPECIFICATION.md), th
    the GitHub CLI with `gh auth login`. Both logins lie on the host, in `~/.claude` and
    `~/.config/gh`, which the container mounts, so they outlive a rebuild; the container sets `gh`
    up as git's credential helper on every start
-   ([DEV-gh-login-outlives-rebuild](docs/adr/DEV-gh-login-outlives-rebuild.md)).
+   ([DEV-gh-login-kept-on-host](docs/adr/DEV-gh-login-kept-on-host.md)).
 3. Start working with the agent. Drive the work from the specification and the ADRs.
 
 ## Build, Test & Run
 
 Inside the Dev Container, which provides Bun, Rust, wasm-pack, and Chromium
-([DEV-bun-vite-wasm-pack](docs/adr/DEV-bun-vite-wasm-pack.md),
-[DEV-container-shares-shellcheck-with-ci](docs/adr/DEV-container-shares-shellcheck-with-ci.md)).
+([DEV-toolchain-declared-to-nuc](docs/adr/DEV-toolchain-declared-to-nuc.md),
+[DEV-container-and-ci-share-shellcheck](docs/adr/DEV-container-and-ci-share-shellcheck.md)).
 [`scripts/check-code.sh`](scripts/check-code.sh) runs, in order, the first three below, build, lint,
 and test, the engine check before the tests, and then the bundle budget of Q-3 (`bun run build:lib`,
 at most 300 kB gzipped without PixiJS). The checks that need no toolchain, the structural check of

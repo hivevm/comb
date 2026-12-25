@@ -1,6 +1,6 @@
 # SEC-actions-sha-checked-in-github: Workflows reference actions by full commit SHA, which a declared check of `.github/scripts/` holds and Dependabot keeps current
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-12-25
 - **Deciders:** Markus Brigl
 - **Applies to:** every `uses:` line under `.github/workflows/`, `.github/dependabot.yml`, `.github/scripts/check-action-refs.sh` and its `[[check]]` in `nuc.toml`

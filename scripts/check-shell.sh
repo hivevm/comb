@@ -12,7 +12,7 @@
 #
 # ShellCheck is the one check dependency beyond bash + coreutils/git. The Dev Container's image and
 # the one job of CI both install the one release .devcontainer/install-shellcheck.sh names
-# (DEV-container-shares-shellcheck-with-ci), so a green lint in the container predicts
+# (DEV-container-and-ci-share-shellcheck), so a green lint in the container predicts
 # CI's. The lint prints the version of the ShellCheck it ran and its path first, which shows a
 # host outside the container linting with another release, and CI's log the one it
 # ran. Elsewhere, when shellcheck is not on PATH, the check skips it with a notice (CI remains the

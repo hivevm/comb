@@ -11,7 +11,7 @@
 # with the rules this check took over from it.
 #
 # Verifies: NUC-host-is-an-adapter NUC-template-learns-from-projects NUC-checks-are-bash
-# Verifies: OPS-measuring-workflows-gate-nothing
+# Verifies: OPS-measuring-workflows-named-not-gates
 # Inputs: scripts/host/github/ scripts/lib/
 #
 # Usage:

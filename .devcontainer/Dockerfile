@@ -1,7 +1,7 @@
-# The Dev Container's image (DEV-container-shares-shellcheck-with-ci): the Dev Containers base image
+# The Dev Container's image (DEV-container-and-ci-share-shellcheck): the Dev Containers base image
 # and the Bun binary, both pinned by digest, and the one ShellCheck release CI's shell lint runs
 # too. Rust comes as a Feature, locked by devcontainer-lock.json
-# (NUC-container-hides-host-daemon §3); there is no Node.js (DEV-bun-vite-wasm-pack).
+# (NUC-container-hides-host-daemon §3); there is no Node.js (DEV-toolchain-declared-to-nuc).
 FROM mcr.microsoft.com/devcontainers/base:debian@sha256:41ff7ce12ec45f2704f27a6e091831186ad922ec8112e6339425bfefdf5a70f9
 
 COPY --from=oven/bun:1.4.3-debian@sha256:923bedb355f7746666659f71e724998159a5c8c54bd1cb1030e1975a0698415b /usr/local/bin/bun /usr/local/bin/bun

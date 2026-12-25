@@ -1,6 +1,6 @@
 # OPS-measuring-workflows-named-not-gates: A workflow that measures what the local gate cannot is no gate, and nuc.toml names it
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-12-25
 - **Deciders:** Markus Brigl
 - **Applies to:** the key `not_gates` of `nuc.toml`, the scripts no `[[check]]` of `nuc.toml` declares, the rule `github/check-lists`, `.github/workflows/benchmark.yml`, `.github/workflows/mutation.yml`, `.github/workflows/devcontainer.yml`

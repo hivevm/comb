@@ -1,6 +1,6 @@
 # DEV-gh-login-kept-on-host: The Dev Container keeps its GitHub login in the host's `~/.config/gh`, which a check of Comb's own holds
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-12-25
 - **Deciders:** Markus Brigl
 - **Applies to:** the mounts, `initializeCommand`, and `postStartCommand` of `.devcontainer/devcontainer.json`, `scripts/check-devcontainer-gh-login.sh`, `scripts/test-check-devcontainer-gh-login.sh`, `scripts/fixtures/check-devcontainer-gh-login.txt`, and their `[[check]]` tables in `nuc.toml`

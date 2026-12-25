@@ -1,4 +1,4 @@
-# Comb's cases of the GitHub login in scripts/check-devcontainer.sh (DEV-gh-login-outlives-rebuild),
+# Comb's cases of the GitHub login in scripts/check-devcontainer.sh (DEV-gh-login-kept-on-host),
 # read by scripts/test-check-devcontainer.sh.
 #
 # The format is that of scripts/fixtures/check-devcontainer.txt, its steps included, with three

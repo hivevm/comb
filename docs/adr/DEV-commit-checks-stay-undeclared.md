@@ -1,6 +1,6 @@
 # DEV-commit-checks-stay-undeclared: The checks on each commit of a branch run on a human's instruction, before its integration, and no `[[check]]` declares them
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-12-25
 - **Deciders:** Markus Brigl
 - **Applies to:** `scripts/check-commits.sh`, the `[[check]]` tables of `nuc.toml` that declare its self-test and leave it out, and step 2 of the integration branches in `CONTRIBUTING.md`

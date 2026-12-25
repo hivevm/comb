@@ -335,7 +335,7 @@ run "Readiness script self-test" scripts/test-ready-for-main.sh
 run "Drop script self-test" scripts/test-drop-merged-branch.sh
 # The commit check checks out every commit of a branch and runs the checks on each, before a merge
 # on a human's instruction, as step 2 of the Integration branches of CONTRIBUTING.md: a fourth
-# kind beside the three of NUC-checks-are-bash §7 (DEV-commit-checks-on-instruction). Its
+# kind beside the three of NUC-checks-are-bash §7 (DEV-commit-checks-stay-undeclared). Its
 # self-test runs here.
 # On instruction: scripts/check-commits.sh
 run "Commit checks self-test" scripts/test-check-commits.sh
@@ -400,7 +400,7 @@ run "Mutants check self-test" scripts/test-check-mutants.sh
 # wrote, one after another in this one line.
 run "Build, test, lint" scripts/check-code.sh
 # The weekly benchmark measures on a runner and compares with the baselines
-# (DEV-bun-vite-wasm-pack); the Dev
+# (DEV-toolchain-declared-to-nuc); the Dev
 # Container workflow builds the container, which needs a container engine the container lacks
 # (SEC-no-container-engine).
 # Not a gate: .github/workflows/benchmark.yml

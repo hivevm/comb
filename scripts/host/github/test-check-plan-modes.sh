@@ -13,7 +13,7 @@
 # which the check leaves to the plan frontier sensor; and an unattended ticket with neither
 # section the check reads.
 #
-# Verifies: DEV-harness-protects-host-adapter
+# Verifies: DEV-harness-protects-declared-checks
 #
 # Usage:
 #     scripts/host/github/test-check-plan-modes.sh

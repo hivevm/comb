@@ -111,7 +111,7 @@
 #      (NUC-host-is-an-adapter §2).
 #      A script a listed one runs, by a line 'bash scripts/<name>.sh' or
 #      'bash "$ROOT/scripts/<name>.sh"', runs where that one runs, to any depth
-#      (OPS-measuring-workflows-gate-nothing, scripts/lib/nested.sh).
+#      (OPS-measuring-workflows-named-not-gates, scripts/lib/nested.sh).
 #   docs/check-tables
 #      Check cases in a table: every check <dir>/check-<name>.sh but check-all.sh whose text holds
 #      a rule key, '[<area>/<rule>:<reason>]', has a table <dir>/fixtures/check-<name>.txt or
@@ -1153,7 +1153,7 @@ check_check_lists() {  # docs/check-lists
 
   # A script the runner runs may run others in turn, as a project's build does with the checks that
   # read what it built: those run where it runs, to any depth
-  # (OPS-measuring-workflows-gate-nothing).
+  # (OPS-measuring-workflows-named-not-gates).
   with_nested all_scripts
 
   # Every script under scripts/ runs in the local runner, unless the runner names it on a line

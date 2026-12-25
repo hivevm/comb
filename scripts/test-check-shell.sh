@@ -18,7 +18,7 @@
 # twice or standing as the value of an option, and a script the rules hold is started only when a
 # line asks for it.
 #
-# Verifies: NUC-checks-are-bash, DEV-container-shares-shellcheck-with-ci
+# Verifies: NUC-checks-are-bash, DEV-container-and-ci-share-shellcheck
 # Inputs: scripts/check-shell.sh scripts/lib/ scripts/fixtures/check-shell.txt scripts/check-devcontainer.sh scripts/check-docs.sh scripts/sensor-binding-adrs.sh scripts/sensor-review-binding.sh
 #
 # Usage:
@@ -227,7 +227,7 @@ else
   printf '    %s\n' "$out" >&2
 fi
 
-# The lint names the release of the ShellCheck it ran (DEV-container-shares-shellcheck-with-ci §4),
+# The lint names the release of the ShellCheck it ran (DEV-container-and-ci-share-shellcheck §4),
 # here a stand-in on PATH that names one no real release has.
 stub="$work/stub-bin"
 mkdir -p "$stub"

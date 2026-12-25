@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Builds, tests, and lints Comb: the commands of the README's "Build, Test & Run"
-# (DEV-bun-vite-wasm-pack),
+# (DEV-toolchain-declared-to-nuc),
 # the tests running the check of the engine's freshness (scripts/check-engine.sh) first, and the
 # bundle budget (scripts/check-bundle.sh, Q-3) last, which runs that check too. Both read what
 # the build writes, so they run here, after it, rather than beside it in
@@ -11,7 +11,7 @@
 # on lines of their own in scripts/check-all.sh, which the job of checks.yml calls.
 #
 # Needs Bun, Rust with the wasm32-unknown-unknown target, and Chromium for Playwright, as the Dev
-# Container provides them (DEV-container-shares-shellcheck-with-ci). Where Bun or Cargo is missing
+# Container provides them (DEV-container-and-ci-share-shellcheck). Where Bun or Cargo is missing
 # it fails and says so: a gate that skips itself is one somebody believes in and does not have.
 #
 # Usage:
@@ -36,7 +36,7 @@ for tool in bun cargo; do
   command -v "$tool" > /dev/null || missing+=("$tool")
 done
 if ((${#missing[@]})); then
-  echo "check-code: ${missing[*]} not found — run it in the Dev Container (DEV-container-shares-shellcheck-with-ci)." >&2
+  echo "check-code: ${missing[*]} not found — run it in the Dev Container (DEV-container-and-ci-share-shellcheck)." >&2
   exit 1
 fi
 

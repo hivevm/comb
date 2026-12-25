@@ -245,7 +245,7 @@ as [NUC-checks-are-bash §3](docs/adr/NUC-checks-are-bash.md) says.
 Where `nuc` is installed, a hook needs one no older than the `minimum` of [`nuc.toml`](nuc.toml),
 whose `rules` turn on every `hook/` rule; a project removes none of them. The Dev Container installs
 `nuc` by its Feature. CI pins actions by commit SHA
-([SEC-actions-sha-checked-by-adapter](docs/adr/SEC-actions-sha-checked-by-adapter.md)), so it
+([SEC-actions-sha-checked-in-github](docs/adr/SEC-actions-sha-checked-in-github.md)), so it
 installs `nuc` by the
 installer of a release instead, as the ADR's latitude says:
 [`.github/nuc/install.sh`](.github/nuc/install.sh) fetches the installer by its commit, checks
@@ -428,7 +428,8 @@ for the settings of its own host:
   [`docs/adr/`](docs/adr/)
   ([NUC-decisions-are-proposed-then-accepted §5](docs/adr/NUC-decisions-are-proposed-then-accepted.md)),
   and the protected parts of
-  [DEV-harness-protects-host-adapter](docs/adr/DEV-harness-protects-host-adapter.md), cannot be
+  [DEV-harness-protects-declared-checks](docs/adr/DEV-harness-protects-declared-checks.md), cannot
+  be
   merged without the owner named in [`.github/CODEOWNERS`](.github/CODEOWNERS), which has to carry a
   real handle or team for the requirement to mean anything;
 - enable **secret scanning with push protection**, the only mechanical backstop behind the secrets

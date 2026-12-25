@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
 # Dev Container check for this repository (NUC-container-hides-host-daemon, NUC-hooks-run-nuc §4,
-# DEV-gh-login-outlives-rebuild).
+# DEV-gh-login-kept-on-host).
 #
 # NUC-container-hides-host-daemon keeps the host daemon out of a Dev Container's reach, locks its
 # Features, and mounts each project under a path of its own. A tree without .devcontainer/ has no
 # Dev Container, and nothing binds it (§1): the check passes and says so. Otherwise it reads the
 # files the decision names and fails on what would break a clause, and on a container that would
-# lose its GitHub login with a rebuild (DEV-gh-login-outlives-rebuild):
+# lose its GitHub login with a rebuild (DEV-gh-login-kept-on-host):
 #
 #   §2 Socket: .devcontainer/devcontainer.json mounts no host Docker socket — no 'docker.sock'
 #      and no '/var/run/docker' on any line that is not a full-line comment — and adds no
@@ -42,7 +42,7 @@
 #      user owns it rather than the engine creating it as root, and the postStartCommand runs
 #      'gh auth setup-git' with '--force', which makes gh git's credential helper even while
 #      nobody is logged in. The login made in the container lies on the host and outlives a
-#      rebuild (DEV-gh-login-outlives-rebuild). A mount written in the object form is not read and
+#      rebuild (DEV-gh-login-kept-on-host). A mount written in the object form is not read and
 #      fails.
 #
 # Only the default definition is read; a variant under a subdirectory of .devcontainer/ is not.
@@ -306,15 +306,15 @@ else
     ((gh_source && gh_target && gh_bind && !gh_readonly)) && gh_mounted=1
   done < <(top_level_value "$ROOT/$CONFIG" mounts | tr -d ' \t\n' | grep -oE '"[^"]*"')
   ((gh_mounted)) \
-    || add_error "$CONFIG: mounts does not bind-mount '$GH_SOURCE' at '$GH_TARGET' — the GitHub login made in the container is lost with every rebuild (DEV-gh-login-outlives-rebuild) [devcontainer/gh-login:mount]"
+    || add_error "$CONFIG: mounts does not bind-mount '$GH_SOURCE' at '$GH_TARGET' — the GitHub login made in the container is lost with every rebuild (DEV-gh-login-kept-on-host) [devcontainer/gh-login:mount]"
   # The source, its quotes dropped, stands for a token, so that a longer path does not match.
   init="$(top_level_value "$ROOT/$CONFIG" initializeCommand | sed 's/\\"//g' | tr '\t\n' '  ')"
   init="${init//"$GH_SOURCE"/@source@}"
   [[ "$init" =~ mkdir([[:space:]]+-[[:alnum:]]+)*[[:space:]]+@source@([^[:alnum:]_./-]|$) ]] \
-    || add_error "$CONFIG: initializeCommand does not create '$GH_SOURCE' — the engine would create the mount's source owned by root (DEV-gh-login-outlives-rebuild) [devcontainer/gh-login:init]"
+    || add_error "$CONFIG: initializeCommand does not create '$GH_SOURCE' — the engine would create the mount's source owned by root (DEV-gh-login-kept-on-host) [devcontainer/gh-login:init]"
   # The entry's string is quoted, so the flag must stand between the command and its closing quote.
   [[ "$post" =~ gh\ auth\ setup-git[^\"]*--force ]] \
-    || add_error "$CONFIG: postStartCommand does not run 'gh auth setup-git' with '--force' — git would not take its GitHub credentials from gh, or the start fails while nobody is logged in (DEV-gh-login-outlives-rebuild) [devcontainer/gh-login:credentials]"
+    || add_error "$CONFIG: postStartCommand does not run 'gh auth setup-git' with '--force' — git would not take its GitHub credentials from gh, or the start fails while nobody is logged in (DEV-gh-login-kept-on-host) [devcontainer/gh-login:credentials]"
 fi
 
 # §4 Host side, only in a tree that uses VS Code: the pair has to sit inside the

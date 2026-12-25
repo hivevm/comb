@@ -153,7 +153,7 @@ none. Few entries that hold beat many that are skimmed; which go is
 - **A ticket names its paths in full.** *What to build* and *Acceptance criteria* write every path
   from the repository root, `packages/comb/src/api/editors.ts` and not `api/editors.ts`, so that
   `scripts/host/github/check-plan-modes.sh` reads each one against the protected parts of
-  [DEV-harness-protects-host-adapter](adr/DEV-harness-protects-host-adapter.md); a short form
+  [DEV-harness-protects-declared-checks](adr/DEV-harness-protects-declared-checks.md); a short form
   passes that check unread.
 - **A premise is read in the code.** An ADR or a ticket that states how the system behaves today,
   such as the order the scene draws in or what a counter signals, names the function, the test, or

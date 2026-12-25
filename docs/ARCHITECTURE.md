@@ -977,9 +977,10 @@ each example.
 - **Mutation testing** (`.github/workflows/mutation.yml`) — cargo-mutants mutates `crates/engine`
   on a GitHub runner, weekly and on demand; `scripts/check-mutants.sh` compares the surviving
   mutants with `crates/engine/mutants-missed.txt` by file, function, and replacement, and fails
-  on a survivor the list does not name, and on a run that caught none (DEV-bun-vite-wasm-pack); like
+  on a survivor the list does not name, and on a run that caught none
+  (DEV-toolchain-declared-to-nuc); like
   the Benchmark and the Dev Container workflows it measures and is no gate
-  (OPS-measuring-workflows-gate-nothing).
+  (OPS-measuring-workflows-named-not-gates).
 
 **Test pattern:** Rust unit tests beside the code they test (`#[cfg(test)]`); a property test of the
 bridge crate's validation (`crates/engine-wasm/src/properties.rs`, proptest) that feeds it 10,000
@@ -1124,7 +1125,7 @@ waiters, and input handlers do nothing, so no trap escapes as a page error.
 (`.github/workflows/checks.yml`) run the template's checks (the documentation, budget, boundary,
 fixups, GitHub adapter, traceability, and Dev Container checks, the pin check of the git hooks, the
 sensors, two of them as failing checks with `--require`, the plain rules and the actions pinned by
-SHA (SEC-actions-sha-checked-by-adapter), the shell lint, the self-tests of the check runner and the
+SHA (SEC-actions-sha-checked-in-github), the shell lint, the self-tests of the check runner and the
 hooks, and those of the scripts run on instruction), and Comb's own: the plan modes, the citations,
 the nuc installer, the structural, the dependency, the container, the overview, and the comment
 width checks below, the self-tests of the engine, the bundle, and the mutants checks, and
@@ -1157,7 +1158,7 @@ which reads the list of `scripts/check-all.sh`. Without `nuc` the hooks guard `m
 no check, as the Git hooks of CONTRIBUTING.md say.
 `scripts/check-commits.sh`, on a human's instruction before a branch integrates, runs the checks
 but the browser tests and the examples' builds on each commit of the branch, each in a worktree of
-its own (DEV-commit-checks-on-instruction).
+its own (DEV-commit-checks-stay-undeclared).
 `scripts/check-engine.sh`, which `bun run test`, `bun run dev`, `bun run dev:uml`, and the bundle
 check run first,
 fails when `engine_bg.wasm` of `packages/comb/wasm/` or of `packages/comb/wasm/test-mode/` is
@@ -1208,7 +1209,7 @@ too when it does not recognise each in the library built in test mode, and the t
 engine's, which the example hands it over with. The benchmark and the browser test of the built
 example fail where `testMode()` says the build runs the bridge in test mode.
 `scripts/check-dependencies.sh` fails on a lockfile of another package manager beside `bun.lock`
-(DEV-bun-vite-wasm-pack), on tsify's default or `json` features or `serde_json` in the bridge
+(DEV-toolchain-declared-to-nuc), on tsify's default or `json` features or `serde_json` in the bridge
 crate (API-bridge-counts-index-builds), in whatever form the entry takes, and on a listed state
 library other than zustand in the library's dependency lists
 (ARCH-store-helpers-serve-both-writers).
@@ -1218,10 +1219,10 @@ referenced by its major tag alone, or a lock that does not name the Features
 (NUC-container-hides-host-daemon), on a definition without the nuc Feature (NUC-hooks-run-nuc),
 and on a container that no longer mounts the host's
 `~/.config/gh` writable, no longer creates that source in `initializeCommand`, or no longer runs
-`gh auth setup-git --force` on start (DEV-gh-login-outlives-rebuild). `scripts/check-container.sh`
+`gh auth setup-git --force` on start (DEV-gh-login-kept-on-host). `scripts/check-container.sh`
 fails where the Dev Container does not build from its Dockerfile, where the Dockerfile names an
 image without a digest, or where a Feature installs Node.js
-(DEV-container-shares-shellcheck-with-ci), on a Feature that brings a container engine or a Compose
+(DEV-container-and-ci-share-shellcheck), on a Feature that brings a container engine or a Compose
 file (SEC-no-container-engine), and where the
 container does not reach the host by `--add-host=host.docker.internal:host-gateway` or does not
 forward port 4173, which the benchmark on the host needs (PERF-benchmark-stands-in-on-host). It
@@ -1230,11 +1231,11 @@ release, names no version, no SHA-256 beside each architecture, or no `sha256sum
 the Dockerfile does not run that script or installs ShellCheck from a package, where the Dockerfile
 downloads anything by its own command, a URL outside `FROM` and `COPY`, `curl`, `wget`, or an `ADD`
 of a repository, and where it marks an unsigned archive or package as trusted
-(DEV-container-shares-shellcheck-with-ci). The workflow `.github/workflows/devcontainer.yml` builds
+(DEV-container-and-ci-share-shellcheck). The workflow `.github/workflows/devcontainer.yml` builds
 the container and asserts the pinned Bun, Cargo with the WebAssembly target, the ShellCheck version
 the install script names, and no Node.js inside it, and the job of
 `.github/workflows/checks.yml` installs the same release with the same script
-(DEV-container-shares-shellcheck-with-ci). The type
+(DEV-container-and-ci-share-shellcheck). The type
 checker does the rest for the render layer: `GraphView` has no action to call. ESLint forbids the
 DOM markup sinks (Q-5) and `eval`, implied eval, and `new Function` (Q-6) in Comb's library sources,
 outside its tests.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Self-test of scripts/check-dependencies.sh.
-# Verifies: DEV-bun-vite-wasm-pack, API-bridge-counts-index-builds
+# Verifies: DEV-toolchain-declared-to-nuc, API-bridge-counts-index-builds
 # Verifies: ARCH-store-helpers-serve-both-writers
 #
 # Each case builds a fixture tree under a temporary directory — bun.lock, the bridge crate's

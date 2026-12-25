@@ -33,7 +33,7 @@ These properties shape the security posture of the coding agents working here:
   token that flow grants lies in plain text in the host's `~/.config/gh`, which the container
   mounts so the login outlives a rebuild, in reach of everything the container runs; a leak is
   remedied by revoking it on GitHub
-  ([DEV-gh-login-outlives-rebuild](docs/adr/DEV-gh-login-outlives-rebuild.md)).
+  ([DEV-gh-login-kept-on-host](docs/adr/DEV-gh-login-kept-on-host.md)).
   What the repository's own git hooks guarantee for every agent and every human, and what
   bypasses each, is under [Git hooks](CONTRIBUTING.md#git-hooks) in the contributing guide.
 - **The specification and the decision record change only by human decision**
@@ -76,7 +76,7 @@ the built-in patterns miss.
 ## Actions in the workflows
 
 The workflows reference every action by its full commit SHA, with its version in a trailing comment
-([SEC-actions-sha-checked-by-adapter](docs/adr/SEC-actions-sha-checked-by-adapter.md)).
+([SEC-actions-sha-checked-in-github](docs/adr/SEC-actions-sha-checked-in-github.md)).
 [`.github/dependabot.yml`](.github/dependabot.yml) raises a pull request when one publishes a new
 version, so every change of the code a workflow runs is a reviewed diff.
 [`scripts/host/github/check-action-refs.sh`](scripts/host/github/check-action-refs.sh) fails on a
