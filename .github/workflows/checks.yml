@@ -81,8 +81,8 @@ jobs:
           persist-credentials: false
           submodules: recursive
           fetch-depth: 0
-      # The ShellCheck release the Dev Container runs, ahead of the runner's own on PATH; the lint's
-      # first line names the version it ran (DEV-container-and-ci-share-shellcheck §3).
+      # The ShellCheck release the Dev Container runs, ahead of the runner's own on PATH
+      # (DEV-container-and-ci-share-shellcheck §3).
       - name: Install the pinned ShellCheck and the pinned nuc
         run: |
           bash .devcontainer/install-shellcheck.sh "$RUNNER_TEMP/bin"

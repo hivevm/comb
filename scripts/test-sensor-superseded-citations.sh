@@ -21,7 +21,7 @@ set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/selftest.sh"
 SENSOR="$ROOT/scripts/sensor-superseded-citations.sh"
 # The category of a citation, kept apart from the fixture's slugs so that the rule docs/adr-refs of
-# scripts/check-docs.sh does not read them as citations of this repository's record.
+# nuc check does not read them as citations of this repository's record.
 A=SEC-
 
 # commit <dir> <message> — stage everything and commit with a fixed identity.

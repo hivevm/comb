@@ -12,7 +12,7 @@
 #   - `//` and `/*`: every `.rs` and `.ts` file, and every `devcontainer.json`, JSON with comments;
 #   - `#`: every `.sh`, `.yml`, `.yaml`, and `.toml` file, every `Dockerfile`, every `CODEOWNERS`,
 #     and every file under `.githooks/`, scripts with no extension, but the hooks the blob list
-#     there pins: they are another repository's files, which no edit may wrap (scripts/lib/pin.sh).
+#     there pins: they are another repository's files, which no edit may wrap (.agents/lib/pin.sh).
 #     The other files of the template a take-up brings are held as the project's own.
 #
 # A comment line of the `//` family is:

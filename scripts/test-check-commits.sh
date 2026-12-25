@@ -37,8 +37,9 @@
 #     package.json's lint and test is a command the script runs, but for the browser tests and
 #     the engine's freshness check, for which the script's own engine build stands.
 #
-# ADR numbers inside fixtures are assembled, never written literally, so that
-# scripts/check-docs.sh does not read this script's fixtures as references into this repository.
+# ADR numbers inside fixtures are assembled, never written literally, so that the rule
+# docs/adr-refs of nuc check does not read this script's fixtures as references into this
+# repository.
 #
 # Inputs: scripts/check-commits.sh .agents/lib/ scripts/lib/ package.json scripts/check-code.sh
 #
