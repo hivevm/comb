@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Installs the one nuc release that CI's jobs which run a git hook use (NUC-hooks-run-nuc §4).
-# The workflows pin every action by commit SHA (SEC-actions-sha-checked-by-adapter), and a tool that
+# The workflows pin every action by commit SHA (SEC-actions-sha-checked-in-github), and a tool that
 # moves the pin of the Action hivevm/nuc-tools moves it to a release's source commit, which installs
 # nothing. So CI runs the installer of the release instead, as NUC-hooks-run-nuc's latitude says,
 # and this file is the one place that names it: the version, the release commit of nuc-tools that
@@ -20,10 +20,10 @@
 
 set -euo pipefail
 
-NUC_VERSION="0.9.0"
-# The release commit of nuc-tools v0.9.0, which the tag pinned/v0.9.0 names, and the SHA-256 of
+NUC_VERSION="0.13.0"
+# The release commit of nuc-tools v0.13.0, which the tag pinned/v0.13.0 names, and the SHA-256 of
 # release/install-nuc.sh there.
-NUC_COMMIT="fac0795a8e18e038855f06a7afe1db8a8fd197f2"
+NUC_COMMIT="01b1076c21756a02c86770fbef22313882f6976f"
 INSTALLER_SHA256="99ce388f38a6f19b6c791b48e349f9d7034481fcef3fa9961b0c22bf59f96b76"
 
 if (($# != 1)); then

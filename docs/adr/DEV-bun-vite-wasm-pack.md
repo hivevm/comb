@@ -1,7 +1,7 @@
 # DEV-bun-vite-wasm-pack: TypeScript with Bun, Vite, Playwright, ESLint, and Prettier; Rust with wasm-pack, cargo test, clippy, and rustfmt
 
-- **Status:** 🟢 accepted
-- **Date:** 2026-11-17
+- **Status:** ⚪ superseded by DEV-toolchain-declared-to-nuc
+- **Date:** 2026-12-25
 - **Deciders:** Markus Brigl
 - **Applies to:** `package.json`, `bun.lock`, `Cargo.toml`, the lint and formatter configurations, `scripts/check-code.sh`, `scripts/check-all.sh`, `scripts/check-dependencies.sh`, `scripts/check-mutants.sh`, `crates/engine/mutants-missed.txt`, `bench/`, `playwright.config.ts`, `.github/workflows/`, and the **Build, Test & Run** section of `README.md`
 - **Role:** toolchain

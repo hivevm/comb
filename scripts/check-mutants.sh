@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Mutation testing: compares the survivors of a cargo-mutants run with the recorded list
-# (DEV-bun-vite-wasm-pack).
+# (DEV-toolchain-declared-to-nuc).
 #
 # cargo-mutants writes each mutant to a file of mutants.out by its outcome: missed.txt for the
 # survivors, caught.txt, and timeout.txt for those whose tests ran past the timeout. Each line is
@@ -31,10 +31,10 @@
 
 set -uo pipefail
 
-# shellcheck source-path=SCRIPTDIR source=lib/bash.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/bash.sh"
-# shellcheck source-path=SCRIPTDIR source=lib/root.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/root.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/bash.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/bash.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/root.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/root.sh"
 usage="scripts/check-mutants.sh [--root <dir>] [--record] <mutants.out> [<list>]"
 enter_root "${BASH_SOURCE[0]}" "$usage" "$@"
 set -- "${ARGS[@]}"
@@ -134,7 +134,7 @@ if [[ -n "$list" ]]; then
 fi
 
 if ((record)); then
-  echo "# Surviving mutants of crates/engine that the mutation workflow accepts (DEV-bun-vite-wasm-pack)."
+  echo "# Surviving mutants of crates/engine that the mutation workflow accepts (DEV-toolchain-declared-to-nuc)."
   echo "# One per line as '<file> <function> <replacement>', ' (xN)' when one key covers N mutants,"
   echo "# and for an equivalent mutant its reason after ' # '."
   echo "# Recorded with scripts/check-mutants.sh --record; the README says how the list changes."

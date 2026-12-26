@@ -13,7 +13,7 @@
 # that a port of the check is held to them. The table is read twice, the second time against a
 # copy of the check that rewords its messages.
 #
-# Inputs: scripts/check-comment-width.sh scripts/lib/ scripts/fixtures/check-comment-width.txt
+# Inputs: scripts/check-comment-width.sh .agents/lib/ scripts/lib/ scripts/fixtures/check-comment-width.txt
 #
 # Usage:
 #     scripts/test-check-comment-width.sh
@@ -21,8 +21,8 @@
 
 set -uo pipefail
 
-# shellcheck source-path=SCRIPTDIR source=lib/selftest.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/selftest.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/selftest.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/selftest.sh"
 CHECK="$ROOT/scripts/check-comment-width.sh"
 TABLE="$ROOT/scripts/fixtures/check-comment-width.txt"
 
@@ -89,6 +89,8 @@ table_cases table
 copy="$work/reworded/scripts"
 mkdir -p "$copy"
 cp -R "$ROOT/scripts/lib" "$copy/"
+mkdir -p "$work/reworded/.agents"
+cp -R "$ROOT/.agents/lib" "$work/reworded/.agents/"
 sed -E '/\[comments\//s/ (a|is|no|not|the) / reworded /g' "$CHECK" > "$copy/check-comment-width.sh"
 keyed="$(grep -c '\[comments/' "$CHECK")"
 check "a copy of the check rewords each message with a key" \

@@ -33,7 +33,7 @@ These properties shape the security posture of the coding agents working here:
   token that flow grants lies in plain text in the host's `~/.config/gh`, which the container
   mounts so the login outlives a rebuild, in reach of everything the container runs; a leak is
   remedied by revoking it on GitHub
-  ([DEV-gh-login-outlives-rebuild](docs/adr/DEV-gh-login-outlives-rebuild.md)).
+  ([DEV-gh-login-kept-on-host](docs/adr/DEV-gh-login-kept-on-host.md)).
   What the repository's own git hooks guarantee for every agent and every human, and what
   bypasses each, is under [Git hooks](CONTRIBUTING.md#git-hooks) in the contributing guide.
 - **The specification and the decision record change only by human decision**
@@ -69,17 +69,17 @@ commit message, echoed by a workflow step, pasted into an ADR) is caught by revi
 [secret scanning with push protection](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning),
 which is a repository setting (see [**Repository settings**](CONTRIBUTING.md#repository-settings))
 and does nothing until a maintainer enables it. No check in this repository looks for a secret: a
-regex scan in [`scripts/`](scripts/) would be false confidence rather than enforcement, and a
+regex scan written by hand would be false confidence rather than enforcement, and a
 scanning toolchain is a dependency a project adds through an ADR of its own once it has credentials
 the built-in patterns miss.
 
 ## Actions in the workflows
 
 The workflows reference every action by its full commit SHA, with its version in a trailing comment
-([SEC-actions-sha-checked-by-adapter](docs/adr/SEC-actions-sha-checked-by-adapter.md)).
+([SEC-actions-sha-checked-in-github](docs/adr/SEC-actions-sha-checked-in-github.md)).
 [`.github/dependabot.yml`](.github/dependabot.yml) raises a pull request when one publishes a new
 version, so every change of the code a workflow runs is a reviewed diff.
-[`scripts/host/github/check-action-refs.sh`](scripts/host/github/check-action-refs.sh) fails on a
+[`.github/scripts/check-action-refs.sh`](.github/scripts/check-action-refs.sh) fails on a
 reference in any other form.
 
 ## Supported versions

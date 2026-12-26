@@ -1,7 +1,7 @@
 # DEV-container-shares-shellcheck-with-ci: The Dev Container adds Bun and a pinned ShellCheck release, which CI's one job installs too, and takes Rust as a locked Feature
 
-- **Status:** 🟢 accepted
-- **Date:** 2026-12-19
+- **Status:** ⚪ superseded by DEV-container-and-ci-share-shellcheck
+- **Date:** 2026-12-25
 - **Deciders:** Markus Brigl
 - **Applies to:** `.devcontainer/`, `.vscode/launch.json`, `.vscode/extensions.json`, the job `checks` of `.github/workflows/checks.yml`, which sets up the toolchain, the version line of `scripts/check-shell.sh`, `scripts/check-container.sh`, `scripts/test-check-container.sh`, and `.github/workflows/devcontainer.yml`
 - **Supersedes:** [DEV-container-adds-bun-rust-shellcheck](DEV-container-adds-bun-rust-shellcheck.md)

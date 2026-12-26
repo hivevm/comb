@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Self-test of scripts/check-container.sh.
-# Verifies: DEV-container-shares-shellcheck-with-ci, SEC-no-container-engine
+# Verifies: DEV-container-and-ci-share-shellcheck, SEC-no-container-engine
 # Verifies: PERF-benchmark-stands-in-on-host
 #
 # Each case builds a fixture under a temporary directory — a devcontainer.json with comments that
@@ -9,7 +9,7 @@
 # and the image it copies Bun from by digest and runs the ShellCheck install script, beside an
 # install script that names the release and its SHA-256s — runs the check against it, and asserts
 # the exit code and, for a failing case, the message that names the violation. The baseline passes;
-# every failing case breaks one thing DEV-container-shares-shellcheck-with-ci or
+# every failing case breaks one thing DEV-container-and-ci-share-shellcheck or
 # SEC-no-container-engine decides, and the passing cases are near misses the check must not mistake
 # for one.
 #
@@ -121,7 +121,7 @@ d="$(repo baseline)"
 expect pass "a container built from a pinned Dockerfile, with Rust and no engine, passes" "$d" \
   "2 images pinned by digest, ShellCheck 0.11.0 pinned by SHA-256, 1 Features"
 
-# DEV-container-shares-shellcheck-with-ci: the build.
+# DEV-container-and-ci-share-shellcheck: the build.
 
 d="$(repo from-image)"
 config "$d" '"image": "mcr.microsoft.com/devcontainers/base:debian",' "ghcr.io/devcontainers/features/rust:1"
@@ -139,7 +139,7 @@ d="$(repo no-config)"
 rm "$d/.devcontainer/devcontainer.json"
 expect fail "no devcontainer.json" "$d" "devcontainer.json: not found"
 
-# DEV-container-shares-shellcheck-with-ci: the digests.
+# DEV-container-and-ci-share-shellcheck: the digests.
 
 d="$(repo base-by-tag)"
 dockerfile "$d" \
@@ -195,7 +195,7 @@ d="$(repo no-dockerfile)"
 rm "$d/.devcontainer/Dockerfile"
 expect fail "no Dockerfile" "$d" "Dockerfile: not found"
 
-# DEV-container-shares-shellcheck-with-ci: the install script names the release.
+# DEV-container-and-ci-share-shellcheck: the install script names the release.
 
 d="$(repo no-installer)"
 rm "$d/.devcontainer/install-shellcheck.sh"
@@ -218,7 +218,7 @@ d="$(repo no-sha-check)"
 installer "$d" "$VERSION_LINE" "$X86_LINE" "$ARM_LINE" "sha256sum \"\$archive\""
 expect fail "an install script that hashes without checking" "$d" "runs no 'sha256sum --check'"
 
-# DEV-container-shares-shellcheck-with-ci: the Dockerfile runs it, and fetches nothing itself.
+# DEV-container-and-ci-share-shellcheck: the Dockerfile runs it, and fetches nothing itself.
 
 d="$(repo installer-not-run)"
 dockerfile "$d" \
@@ -367,7 +367,7 @@ dockerfile "$d" \
   "RUN apt-get install -y --allow-unauthenticated tool"
 expect fail "an unauthenticated package allowed" "$d" "--allow-unauthenticated"
 
-# DEV-container-shares-shellcheck-with-ci: no Node.js.
+# DEV-container-and-ci-share-shellcheck: no Node.js.
 
 d="$(repo node-feature)"
 config "$d" '"build": { "dockerfile": "Dockerfile" },' \

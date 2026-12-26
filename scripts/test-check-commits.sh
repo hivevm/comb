@@ -14,9 +14,9 @@
 # on which commit.
 #
 #   - Every commit passing passes, each check run once on each commit.
-#   - A middle commit that fails the docs check fails, named with the check and its output, and
-#     the commits around it are not; a failing traceability, comment-width, and structure check
-#     are named too.
+#   - A middle commit that fails the comment-width check fails, named with the check and its
+#     output, and the commits around it are not; failing rules of 'nuc check' and a failing
+#     structure check are named too.
 #   - A failing Cargo test is named and the checks after it still run; a failed install names the
 #     checks it kept from running.
 #   - The engine is built on the first commit and again only after one that changes crates/,
@@ -32,15 +32,16 @@
 #   - An unknown option, a third argument, a revision that names no commit, and a temporary
 #     directory that cannot be made exit 2.
 #   - Each command the script runs is one of package.json's lint, test, build:engine, or
-#     typecheck scripts, the install of scripts/check-code.sh, or one of the four bash checks it
-#     names (docs, traceability, comment width, structure), which must exist; and each part of
+#     typecheck scripts, the install of scripts/check-code.sh, 'nuc check', or one of the two bash
+#     checks it names (comment width, structure), which must exist; and each part of
 #     package.json's lint and test is a command the script runs, but for the browser tests and
 #     the engine's freshness check, for which the script's own engine build stands.
 #
-# ADR numbers inside fixtures are assembled, never written literally, so that
-# scripts/check-docs.sh does not read this script's fixtures as references into this repository.
+# ADR numbers inside fixtures are assembled, never written literally, so that the rule
+# docs/adr-refs of nuc check does not read this script's fixtures as references into this
+# repository.
 #
-# Inputs: scripts/check-commits.sh scripts/lib/ package.json scripts/check-code.sh
+# Inputs: scripts/check-commits.sh .agents/lib/ scripts/lib/ package.json scripts/check-code.sh
 #
 # Usage:
 #     scripts/test-check-commits.sh
@@ -48,8 +49,8 @@
 
 set -uo pipefail
 
-# shellcheck source-path=SCRIPTDIR source=lib/selftest.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/selftest.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/selftest.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/selftest.sh"
 SCRIPT="$ROOT/scripts/check-commits.sh"
 
 # id <number> — the identifier ADR-NNNN.
@@ -60,7 +61,7 @@ id() { printf 'ADR-%04d' "$1"; }
 # The install says whether it found the node_modules/ an earlier commit's install left.
 bin="$work/bin"
 mkdir -p "$bin"
-for tool in bun bunx cargo; do
+for tool in bun bunx cargo nuc; do
   cat > "$bin/$tool" << 'EOF'
 #!/usr/bin/env bash
 tool="${0##*/}"
@@ -107,7 +108,7 @@ repo() {
   g "$dir" config user.name t
   g "$dir" config user.email t@t
   g "$dir" config commit.gpgsign false
-  for name in docs traceability comment-width structure; do
+  for name in comment-width structure; do
     # shellcheck disable=SC2016 # the stand-in's own expansions, written as they are
     printf '%s\n' '#!/usr/bin/env bash' 'cd "$(dirname "$0")/.." || exit 1' "name=$name" \
       'echo "$(git log -1 --format=%s) | check $name" >> "$STUB_LOG"' \
@@ -166,8 +167,7 @@ check "all pass: exit 0" [ "$rc" -eq 0 ]
 check "all pass: the summary" has "each of 3 commit(s) checked passes"
 check "all pass: none exempt" lacks "exempt"
 check "all pass: main is not checked" lacks "commit: $(short pass main)"
-check "all pass: the docs check on each" logged 3 '\| check docs$'
-check "all pass: the traceability check on each" logged 3 '\| check traceability$'
+check "all pass: the rules of nuc check on each" logged 3 '\| nuc check$'
 check "all pass: the comment-width check on each" logged 3 '\| check comment-width$'
 check "all pass: the structure check on each" logged 3 '\| check structure$'
 check "all pass: Cargo tests on each" logged 3 '\| cargo test --workspace$'
@@ -182,34 +182,36 @@ check "all pass: the temporary worktree is gone" worktree_gone pass
 check "all pass: the checkout is untouched" [ -z "$(g "$work/pass" status --porcelain)" ]
 check "all pass: still on the branch" [ "$(g "$work/pass" symbolic-ref --short HEAD)" == work ]
 
-# 2. The middle commit fails the docs check: it is named with the check, the others are not.
+# 2. The middle commit fails the comment-width check: it is named with the check, the others are
+# not.
 repo middle
 commit "$work/middle" "first fine" a.txt
-commit "$work/middle" "breaks the docs" fail-docs
-commit "$work/middle" "mends the docs" c.txt fail-docs
+commit "$work/middle" "breaks the width" fail-comment-width
+commit "$work/middle" "mends the width" c.txt fail-comment-width
 run_script middle
 check "middle: exit 1" [ "$rc" -eq 1 ]
-check "middle: names the commit and the check" summary_names "$(short middle HEAD~1) breaks the docs — docs"
+check "middle: names the commit and the check" \
+  summary_names "$(short middle HEAD~1) breaks the width — comment width"
 check "middle: one commit failed" has "1 of 3 commit(s) checked"
 check "middle: the first is not named" not summary_names "$(short middle HEAD~2)"
 check "middle: the last is not named" not summary_names "$(short middle HEAD)"
-check "middle: the check's output is shown" has "docs FAILED: fail-docs"
+check "middle: the check's output is shown" has "comment-width FAILED: fail-comment-width"
 
-# The traceability, the comment-width, and the structure check, failing one commit each, are
+# The rules of nuc check, the comment-width, and the structure check, failing one commit each, are
 # named the same way.
 repo checks
-commit "$work/checks" "breaks traceability" fail-traceability
-commit "$work/checks" "breaks the comment width" fail-comment-width fail-traceability
+commit "$work/checks" "breaks a rule" fail-nuc-check
+commit "$work/checks" "breaks the comment width" fail-comment-width fail-nuc-check
 commit "$work/checks" "breaks the structure" fail-structure fail-comment-width
 commit "$work/checks" "mends all" c.txt fail-structure
 run_script checks
 check "checks: exit 1" [ "$rc" -eq 1 ]
-check "checks: traceability named" summary_names "$(short checks HEAD~3) breaks traceability — traceability"
+check "checks: the rules named" summary_names "$(short checks HEAD~3) breaks a rule — rules"
 check "checks: comment width named" \
   summary_names "$(short checks HEAD~2) breaks the comment width — comment width"
 check "checks: structure named" summary_names "$(short checks HEAD~1) breaks the structure — structure"
 check "checks: the last is not named" not summary_names "$(short checks HEAD)"
-check "checks: the outputs are shown" has "traceability FAILED: fail-traceability"
+check "checks: the outputs are shown" has "comment-width FAILED: fail-comment-width"
 check "checks: the structure output is shown" has "structure FAILED: fail-structure"
 
 # 3. The engine is built again after a commit that changes one of its inputs, and only then.
@@ -269,8 +271,8 @@ check "stray: the install stayed" logged 1 '^s next \| node_modules kept$'
 
 # 6. The first commit of a numbering is exempt, said to be, and counted apart; a look-alike is not.
 repo numbering
-commit "$work/numbering" "docs(adr): number the drafts as $(id 3) to $(id 4)" fail-docs
-commit "$work/numbering" "chore: cite $(id 3) to $(id 4) by number, no longer as drafts" c.txt fail-docs
+commit "$work/numbering" "docs(adr): number the drafts as $(id 3) to $(id 4)" fail-nuc-check
+commit "$work/numbering" "chore: cite $(id 3) to $(id 4) by number, no longer as drafts" c.txt fail-nuc-check
 run_script numbering
 check "numbering: exit 0" [ "$rc" -eq 0 ]
 check "numbering: the exemption is said" has "exempt: $(short numbering HEAD~1) docs(adr): number the drafts"
@@ -278,7 +280,7 @@ check "numbering: the exempt commit runs nothing" logged 0 '^docs\(adr\)'
 check "numbering: the second commit is checked" has "commit: $(short numbering HEAD) chore: cite"
 check "numbering: counted apart" has "each of 1 commit(s) checked passes the checks on its own (1 exempt)."
 repo lookalike
-commit "$work/lookalike" "docs(adr): number the drafts as $(id 3) and more" fail-docs
+commit "$work/lookalike" "docs(adr): number the drafts as $(id 3) and more" fail-nuc-check
 run_script lookalike
 check "look-alike: exit 1" [ "$rc" -eq 1 ]
 check "look-alike: not exempt" lacks "exempt"
@@ -329,10 +331,11 @@ check "no temporary directory: exit 2" [ "$rc" -eq 2 ]
 
 # 10. The commands against package.json and scripts/check-code.sh, both ways.
 mapfile -t steps < <(sed -nE 's/^[[:space:]]*(if )?step "[^"]+" (.*)$/\2/p' "$SCRIPT" | sed 's/; then.*//')
-check "commands: the script runs thirteen checks" [ "${#steps[@]}" -eq 13 ]
+check "commands: the script runs twelve checks" [ "${#steps[@]}" -eq 12 ]
 for cmd in "${steps[@]}"; do
   case "$cmd" in
     "bash scripts/"*) check "commands: '$cmd' exists" [ -f "$ROOT/${cmd#bash }" ] ;;
+    "nuc check") check "commands: '$cmd' is the rules' run" true ;;
     "bun install"*) check "commands: '$cmd' is check-code's install" in_file "$ROOT/scripts/check-code.sh" "$cmd" ;;
     "bun run "*) check "commands: '$cmd' is a script of package.json" in_file "$ROOT/package.json" "\"${cmd#bun run }\":" ;;
     *) check "commands: '$cmd' is in package.json" in_file "$ROOT/package.json" "$cmd" ;;

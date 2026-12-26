@@ -1,36 +1,38 @@
 name: Checks
 
-# Enforces the repository's rules as CI, in one job that calls scripts/check-all.sh, the runner
-# whose list the git hooks run locally by 'nuc gate' (NUC-host-is-an-adapter §4). The
-# runner holds the one list of checks, sensors, and self-tests; the rule github/check-lists of
-# scripts/host/github/check-github.sh holds that each job of a workflow calls it and runs no script
-# itself, and that the required checks named in CONTRIBUTING.md name this job. On a pull request
-# that changes a path under scripts/, .agents/skills/, or .githooks/, and on main, the runner
-# runs every self-test; on any other pull request it runs a self-test by its inputs. A
-# self-test that repeats the others runs by its inputs on every pull request (NUC-checks-are-bash
-# §6). The runner shows all each check and sensor printed, with --verbose, for the reviewer. Each
-# script's header says what it checks and which ADR it holds.
+# Enforces the repository's rules as CI, in one job that runs the checks by 'nuc gate --ci', as the
+# git hooks run them locally by 'nuc gate' (NUC-host-is-an-adapter §4, NUC-checks-are-bash §5).
+# nuc gate runs the list nuc carries for the template release, the rules nuc.toml turns on, and the
+# checks its [[check]] tables declare. The rule github/check-lists holds that each job of a
+# workflow runs the gate and runs no check itself, but for the workflows nuc.toml names under
+# not_gates (OPS-measuring-workflows-named-not-gates), and that the required checks named in
+# CONTRIBUTING.md name this job; the rule checks/declared holds that this one step stands for every
+# declared check. On main, every self-test runs; on a pull request, a self-test may run by its
+# inputs (NUC-checks-are-bash §6). With --verbose, nuc gate shows all each check and sensor
+# printed, for the reviewer. Each check's header or rule says what it checks and which ADR it
+# holds.
 #
-# Before the runner, the job installs what its scripts need. ShellCheck comes from
+# Before the gate, the job installs what its checks need. ShellCheck comes from
 # .devcontainer/install-shellcheck.sh, the one release the Dev Container runs too
-# (DEV-container-shares-shellcheck-with-ci), ahead of the runner image's own on PATH. nuc, which the
-# git hooks hand their work to, comes from .github/nuc/install.sh: the installer of a nuc-tools
-# release, fetched by its commit and verified against its SHA-256, which installs the binary only
-# where it matches the release's SHA256SUMS committed beside it (NUC-hooks-run-nuc §4). No action
-# installs it, since a tool that moves a SHA pin of the Action moves it to a source commit that
-# installs nothing (SEC-actions-sha-checked-by-adapter). Dependabot does not move this pin: a bump
-# changes the version, the commit, and the checksums in .github/nuc/ together. Bun, Rust with the
-# WebAssembly target, and Chromium serve scripts/check-code.sh (DEV-bun-vite-wasm-pack), which the
-# runner runs. Every action of every workflow is referenced by its full commit SHA, with its version
-# in a trailing comment (SEC-actions-sha-checked-by-adapter).
+# (DEV-container-and-ci-share-shellcheck), ahead of the runner image's own on PATH. nuc, which
+# runs the gate and which the git hooks hand their work to, comes from .github/nuc/install.sh: the
+# installer of a nuc-tools release, fetched by its commit and verified against its SHA-256, which
+# installs the binary only where it matches the release's SHA256SUMS committed beside it
+# (NUC-hooks-run-nuc §4). No action installs it, since a tool that moves a SHA pin of the Action
+# moves it to a source commit that installs nothing (SEC-actions-sha-checked-in-github).
+# Dependabot does not move this pin: a bump changes the version, the commit, and the checksums in
+# .github/nuc/ together. Bun, Rust with the WebAssembly target, and Chromium serve
+# scripts/check-code.sh (DEV-toolchain-declared-to-nuc), a [[check]] the gate runs. Every action
+# of every workflow is referenced by its full commit SHA, with its version in a trailing comment
+# (SEC-actions-sha-checked-in-github).
 #
-# On a pull request the runner gets its range with --ci: the branch it goes into, its base, and
-# its head. The tests-kept, binding ADRs, plain rules, and review binding sensors read it, and the
+# On a pull request nuc gate gets its range with --ci: the branch it goes into, its base, and its
+# head. The tests-kept, binding ADRs, plain rules, and review binding sensors read it, and the
 # fixups check fails a pull request into main that carries a fixup commit. The review binding
 # sensor reads the hand-off commit at the head (AGENTS.md, section 5) and reports for the reviewer.
-# A push to main, the weekly run, and a run started by hand name no pull request, and the runner
+# A push to main, the weekly run, and a run started by hand name no pull request, and nuc gate
 # reads as it does locally. The scripts that run on a human's instruction run here only as their
-# self-tests (NUC-checks-are-bash §7).
+# self-tests (NUC-checks-are-bash §7, DEV-commit-checks-stay-undeclared).
 #
 # The job is bounded by a timeout — a hung step would otherwise occupy a runner until the
 # platform's own six-hour limit — and the checkout runs with 'persist-credentials: false': the
@@ -69,7 +71,7 @@ jobs:
     steps:
       # Submodules are checked out because the link check resolves relative targets against the
       # working tree: a documentation link into a submodule would otherwise break in CI while
-      # working locally. Their *contents* are never read — check-docs.sh enumerates via
+      # working locally. Their *contents* are never read — the docs rules enumerate via
       # `git ls-files`, which lists a submodule as one gitlink entry, not as its files. The whole
       # history is fetched: the sensors and the fixups check read the commits of the range, the
       # rule docs/adr-identifiers the identifiers of deleted ADRs, and the rule
@@ -79,8 +81,8 @@ jobs:
           persist-credentials: false
           submodules: recursive
           fetch-depth: 0
-      # The ShellCheck release the Dev Container runs, ahead of the runner's own on PATH; the lint's
-      # first line names the version it ran (DEV-container-shares-shellcheck-with-ci §3).
+      # The ShellCheck release the Dev Container runs, ahead of the runner's own on PATH
+      # (DEV-container-and-ci-share-shellcheck §3).
       - name: Install the pinned ShellCheck and the pinned nuc
         run: |
           bash .devcontainer/install-shellcheck.sh "$RUNNER_TEMP/bin"
@@ -102,7 +104,7 @@ jobs:
       # sensors read as their head; the review binding sensor and the fixups check read the
       # pull request's own head.
       - name: Run the checks, the sensors, and the self-tests
-        run: bash scripts/check-all.sh --verbose --ci "$INTO" "$BASE" "$HEAD_SHA"
+        run: nuc gate --verbose --ci "$INTO" "$BASE" "$HEAD_SHA"
         env:
           INTO: ${{ github.base_ref }}
           BASE: ${{ github.event.pull_request.base.sha }}

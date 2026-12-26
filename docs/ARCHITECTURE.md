@@ -977,9 +977,10 @@ each example.
 - **Mutation testing** (`.github/workflows/mutation.yml`) — cargo-mutants mutates `crates/engine`
   on a GitHub runner, weekly and on demand; `scripts/check-mutants.sh` compares the surviving
   mutants with `crates/engine/mutants-missed.txt` by file, function, and replacement, and fails
-  on a survivor the list does not name, and on a run that caught none (DEV-bun-vite-wasm-pack); like
+  on a survivor the list does not name, and on a run that caught none
+  (DEV-toolchain-declared-to-nuc); like
   the Benchmark and the Dev Container workflows it measures and is no gate
-  (OPS-measuring-workflows-gate-nothing).
+  (OPS-measuring-workflows-named-not-gates).
 
 **Test pattern:** Rust unit tests beside the code they test (`#[cfg(test)]`); a property test of the
 bridge crate's validation (`crates/engine-wasm/src/properties.rs`, proptest) that feeds it 10,000
@@ -1120,44 +1121,42 @@ the engine lost for the page and calls the listeners of `onEngineLost` once; fro
 (API-trapped-engine-is-lost). The frame that finds the engine lost stops rendering and resolves its
 waiters, and input handlers do nothing, so no trap escapes as a page error.
 
-**Holding the shape.** `scripts/check-all.sh` and the **Checks** workflow
-(`.github/workflows/checks.yml`) run the template's checks (the documentation, budget, boundary,
-fixups, GitHub adapter, traceability, and Dev Container checks, the pin check of the git hooks, the
-sensors, two of them as failing checks with `--require`, the plain rules and the actions pinned by
-SHA (SEC-actions-sha-checked-by-adapter), the shell lint, the self-tests of the check runner and the
-hooks, and those of the scripts run on instruction), and Comb's own: the plan modes, the citations,
-the nuc installer, the structural, the dependency, the container, the overview, and the comment
-width checks below, the self-tests of the engine, the bundle, and the mutants checks, and
-`scripts/check-code.sh`, which runs the build, the lint, the tests, and then the bundle check.
-`scripts/check-all.sh` runs them side by side and, with `--changed`, skips a self-test whose inputs
-did not change; one run of it at a time holds a lock under `/tmp` for the user, and a second run
-waits for it to end. `nuc gate`, which the hooks run, holds a lock of its own in the git directory,
-so a hook's run and a run of the script do not wait for each other. The workflow has one job,
-`checks`, which sets up the toolchain and calls `scripts/check-all.sh --ci` with the range of the
-pull request, on every pull request, on a push to `main`, on demand, and weekly. On a pull request
-that changes nothing under `scripts/`, `.agents/skills/`, or `.githooks/`, it skips a self-test
-whose inputs did not change; on `main` it runs every one. A self-test whose header says it repeats
-the others runs by its inputs on every pull request. What GitHub reads and the scripts that read it
-are the adapter, `.github/` and `scripts/host/github/`, whose checks and sensors the runner finds by
-their names; every other script needs no host (NUC-host-is-an-adapter). The git hooks under
-`.githooks/` are the shims of `nuc`,
-pinned by `.githooks/nuc.blobs`, which `scripts/check-hooks.sh` compares them with; each hands its
-work to `nuc hook <name>`, with the rules `nuc.toml` names (NUC-hooks-run-nuc). The Dev Container
+**Holding the shape.** `nuc gate` and the **Checks** workflow (`.github/workflows/checks.yml`)
+run the list `nuc` carries for the template release: the documentation, budget, boundary, fixups,
+GitHub adapter, traceability, and Dev Container rules, the pin check of the git hooks, the
+sensors, the plain rules among them as a failing check, and the self-tests of the scripts the
+template keeps under `.agents/` and `.github/scripts/`. Beside the list, `nuc gate` runs each check
+a `[[check]]` table of `nuc.toml` declares, Comb's own among them: the plan modes, the action
+references pinned by SHA (SEC-actions-sha-checked-in-github), the nuc installer, the citations,
+the structural, the dependency, the container, the overview, the GitHub login, and the comment
+width checks below, ShellCheck on Comb's scripts, the self-tests of each, of the engine, the
+bundle, the commit, and the mutants checks, and `scripts/check-code.sh`, which runs the build, the
+lint, the tests, and then the bundle check. With `--changed`, `nuc gate` skips a self-test whose
+inputs did not change, and it holds a lock of its own in the git directory. The workflow has one
+job, `checks`, which sets up the toolchain and runs `nuc gate --ci` with the range of the pull
+request, on every pull request, on a push to `main`, on demand, and weekly; on `main` it runs every
+self-test. The three workflows that measure what the gate cannot, the benchmark, the mutation run,
+and the build of the Dev Container, are named under `not_gates` in `nuc.toml`
+(OPS-measuring-workflows-named-not-gates). What GitHub reads and the scripts that read it are the
+adapter, `.github/` with its scripts under `.github/scripts/`; every other script needs no host
+(NUC-host-is-an-adapter). The git hooks under `.githooks/` are the shims of `nuc`, pinned by
+`.githooks/nuc.blobs`, which the rule `hooks/pin` compares them with; each hands its work to
+`nuc hook <name>`, with the rules `nuc.toml` names (NUC-hooks-run-nuc). The Dev Container
 installs `nuc` by its Feature, and the job of the workflow by `.github/nuc/install.sh`, which
 fetches the installer of the release by its commit and checks it and the binary against their
-SHA-256. `scripts/host/github/check-nuc-install.sh` fails where that file names no version, commit,
+SHA-256. `.github/scripts/check-nuc-install.sh` fails where that file names no version, commit,
 or SHA-256 of the installer of the right form, fetches by anything but the commit, runs the
 installer before `sha256sum --check` of its SHA-256 or without `SHA256SUMS`, or where `SHA256SUMS`
 is missing or holds a line that is no checksum (NUC-hooks-run-nuc §4). It reads the pins only. That
-the job installs `nuc` before the runner stays with review.
+the job installs `nuc` before the gate stays with review.
 The `pre-commit` hook runs the documentation check, and all of
 `nuc gate --changed` where it concludes a conflicted merge; the `pre-merge-commit` hook
-runs the documentation check on the merged tree; the `pre-push` hook runs `nuc gate --changed`,
-which reads the list of `scripts/check-all.sh`. Without `nuc` the hooks guard `main` alone and run
-no check, as the Git hooks of CONTRIBUTING.md say.
+runs the documentation check on the merged tree; the `pre-push` hook runs `nuc gate --changed`.
+Without `nuc` the hooks guard `main` alone and run no check, as the Git hooks of CONTRIBUTING.md
+say.
 `scripts/check-commits.sh`, on a human's instruction before a branch integrates, runs the checks
 but the browser tests and the examples' builds on each commit of the branch, each in a worktree of
-its own (DEV-commit-checks-on-instruction).
+its own (DEV-commit-checks-stay-undeclared).
 `scripts/check-engine.sh`, which `bun run test`, `bun run dev`, `bun run dev:uml`, and the bundle
 check run first,
 fails when `engine_bg.wasm` of `packages/comb/wasm/` or of `packages/comb/wasm/test-mode/` is
@@ -1187,7 +1186,7 @@ for a method or property of the `Comb` interface, an option of
 it reads no names from one of those sources. `scripts/check-comment-width.sh` fails, naming the file
 and the line, on a comment line wider than 100 columns, the width Prettier holds the code to, unless
 it cannot break, as a URL on a line of its own or the `# Inputs:` line of a self-test, which
-`scripts/check-all.sh` and `nuc gate` read as one line. It reads the `//` and `/*` comments of the
+`nuc gate` reads as one line. It reads the `//` and `/*` comments of the
 Rust and TypeScript sources and of `devcontainer.json`, and the `#` comments of the shell scripts,
 the files under `.githooks/` but the hooks its blob list pins, the YAML files, the TOML files, the
 Dockerfile, and `CODEOWNERS`, of every such file git lists, the template's files included; a shebang
@@ -1208,20 +1207,20 @@ too when it does not recognise each in the library built in test mode, and the t
 engine's, which the example hands it over with. The benchmark and the browser test of the built
 example fail where `testMode()` says the build runs the bridge in test mode.
 `scripts/check-dependencies.sh` fails on a lockfile of another package manager beside `bun.lock`
-(DEV-bun-vite-wasm-pack), on tsify's default or `json` features or `serde_json` in the bridge
+(DEV-toolchain-declared-to-nuc), on tsify's default or `json` features or `serde_json` in the bridge
 crate (API-bridge-counts-index-builds), in whatever form the entry takes, and on a listed state
 library other than zustand in the library's dependency lists
 (ARCH-store-helpers-serve-both-writers).
-`scripts/check-devcontainer.sh`, the template's, which `scripts/check-all.sh` and the **Checks**
-workflow run beside `scripts/check-code.sh`, fails on a host Docker socket mounted, a Feature not
+The rules `devcontainer/*` of `nuc` fail on a host Docker socket mounted, a Feature not
 referenced by its major tag alone, or a lock that does not name the Features
-(NUC-container-hides-host-daemon), on a definition without the nuc Feature (NUC-hooks-run-nuc),
-and on a container that no longer mounts the host's
-`~/.config/gh` writable, no longer creates that source in `initializeCommand`, or no longer runs
-`gh auth setup-git --force` on start (DEV-gh-login-outlives-rebuild). `scripts/check-container.sh`
+(NUC-container-hides-host-daemon), and on a definition without the nuc Feature
+(NUC-hooks-run-nuc). `scripts/check-devcontainer-gh-login.sh` fails on a container that no
+longer mounts the host's `~/.config/gh` writable, no longer creates that source in
+`initializeCommand`, or no longer runs `gh auth setup-git --force` on start
+(DEV-gh-login-kept-on-host). `scripts/check-container.sh`
 fails where the Dev Container does not build from its Dockerfile, where the Dockerfile names an
 image without a digest, or where a Feature installs Node.js
-(DEV-container-shares-shellcheck-with-ci), on a Feature that brings a container engine or a Compose
+(DEV-container-and-ci-share-shellcheck), on a Feature that brings a container engine or a Compose
 file (SEC-no-container-engine), and where the
 container does not reach the host by `--add-host=host.docker.internal:host-gateway` or does not
 forward port 4173, which the benchmark on the host needs (PERF-benchmark-stands-in-on-host). It
@@ -1230,11 +1229,11 @@ release, names no version, no SHA-256 beside each architecture, or no `sha256sum
 the Dockerfile does not run that script or installs ShellCheck from a package, where the Dockerfile
 downloads anything by its own command, a URL outside `FROM` and `COPY`, `curl`, `wget`, or an `ADD`
 of a repository, and where it marks an unsigned archive or package as trusted
-(DEV-container-shares-shellcheck-with-ci). The workflow `.github/workflows/devcontainer.yml` builds
+(DEV-container-and-ci-share-shellcheck). The workflow `.github/workflows/devcontainer.yml` builds
 the container and asserts the pinned Bun, Cargo with the WebAssembly target, the ShellCheck version
 the install script names, and no Node.js inside it, and the job of
 `.github/workflows/checks.yml` installs the same release with the same script
-(DEV-container-shares-shellcheck-with-ci). The type
+(DEV-container-and-ci-share-shellcheck). The type
 checker does the rest for the render layer: `GraphView` has no action to call. ESLint forbids the
 DOM markup sinks (Q-5) and `eval`, implied eval, and `new Function` (Q-6) in Comb's library sources,
 outside its tests.

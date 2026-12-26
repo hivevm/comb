@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Bundle budget of the library (DEV-bun-vite-wasm-pack). Verifies: Q-3
+# Bundle budget of the library (DEV-toolchain-declared-to-nuc). Verifies: Q-3
 #
 # Q-3 keeps the library bundle — Comb's JavaScript and WebAssembly, gzipped, without PixiJS —
 # under 300 kB. Without arguments this builds the bundle with `bun run build:lib` into
@@ -44,10 +44,10 @@
 
 set -uo pipefail
 
-# shellcheck source-path=SCRIPTDIR source=lib/bash.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/bash.sh"
-# shellcheck source-path=SCRIPTDIR source=lib/root.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/root.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/bash.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/bash.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/root.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/root.sh"
 usage="scripts/check-bundle.sh [--root <dir>] [<directory> [<budget>]]"
 enter_root "${BASH_SOURCE[0]}" "$usage" "$@"
 set -- "${ARGS[@]}"

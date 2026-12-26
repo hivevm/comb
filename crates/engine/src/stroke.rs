@@ -579,7 +579,7 @@ fn rgba(color: u32) -> u32 {
 
 fn unit(dx: f64, dy: f64) -> Option<(f64, f64)> {
     let length = length(dx, dy);
-    (length > f64::EPSILON).then(|| (dx / length, dy / length))
+    (length > f64::EPSILON).then_some((dx / length, dy / length))
 }
 
 /// The normal at point `i` of a polyline: the mean of the normals of its segments, lengthened so

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Comment width: a comment line is at most 100 columns, the width Prettier's `printWidth`
-# (.prettierrc.json) holds the code to and the rule docs/prose-width of scripts/check-docs.sh holds
+# (.prettierrc.json) holds the code to and the rule docs/prose-width of nuc holds
 # Markdown prose to. Prettier and rustfmt on stable leave a comment as written, and nothing formats
 # the comments of shell, YAML, or TOML, so without this check only review sees one that runs past.
 #
@@ -12,7 +12,7 @@
 #   - `//` and `/*`: every `.rs` and `.ts` file, and every `devcontainer.json`, JSON with comments;
 #   - `#`: every `.sh`, `.yml`, `.yaml`, and `.toml` file, every `Dockerfile`, every `CODEOWNERS`,
 #     and every file under `.githooks/`, scripts with no extension, but the hooks the blob list
-#     there pins: they are another repository's files, which no edit may wrap (scripts/lib/pin.sh).
+#     there pins: they are another repository's files, which no edit may wrap (.agents/lib/pin.sh).
 #     The other files of the template a take-up brings are held as the project's own.
 #
 # A comment line of the `//` family is:
@@ -52,12 +52,12 @@
 
 set -uo pipefail
 
-# shellcheck source-path=SCRIPTDIR source=lib/bash.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/bash.sh"
-# shellcheck source-path=SCRIPTDIR source=lib/root.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/root.sh"
-# shellcheck source-path=SCRIPTDIR source=lib/pin.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/pin.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/bash.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/bash.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/root.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/root.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/pin.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/pin.sh"
 usage="scripts/check-comment-width.sh [--root <dir>]"
 enter_root "${BASH_SOURCE[0]}" "$usage" "$@"
 set -- "${ARGS[@]}"

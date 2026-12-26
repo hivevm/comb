@@ -12,8 +12,9 @@
 # removed, so that none reaches the next commit's checks; the install, the built engine, and what
 # else git ignores stay:
 #
-#   docs, traceability, comment width,  scripts/check-docs.sh, scripts/check-traceability.sh,
-#   structure                           scripts/check-comment-width.sh, scripts/check-structure.sh
+#   rules, comment width, structure     'nuc check', the rules nuc.toml turns on, the documentation
+#                                       and the traceability rules among them;
+#                                       scripts/check-comment-width.sh, scripts/check-structure.sh
 #   rustfmt, clippy, Cargo tests        the Rust parts of 'bun run lint' and 'bun run test'
 #   install, engine build, type check   'bun install --frozen-lockfile', 'bun run build:engine',
 #                                       'bun run typecheck'
@@ -33,11 +34,11 @@
 # the drafts outside docs/adr/, so the checks fail on it and pass on the second, as
 # NUC-checks-are-bash decides; the script says so for each one it exempts.
 #
-# Needs git, and Bun and Cargo as the Dev Container provides them
-# (DEV-container-shares-shellcheck-with-ci).
+# Needs git, nuc, and Bun and Cargo as the Dev Container provides them
+# (DEV-container-and-ci-share-shellcheck).
 # Runs before a merge, on a human's instruction (step 2 of the Integration branches of
-# CONTRIBUTING.md, DEV-commit-checks-on-instruction); it is no gate of scripts/check-all.sh or CI,
-# which run its self-test, scripts/test-check-commits.sh.
+# CONTRIBUTING.md, DEV-commit-checks-stay-undeclared); no [[check]] of nuc.toml runs it, so it is
+# no gate of nuc gate or CI, which run its self-test, scripts/test-check-commits.sh.
 #
 # Usage:
 #     scripts/check-commits.sh [--root <dir>] [<base> [<head>]]
@@ -51,12 +52,12 @@
 
 set -uo pipefail
 
-# shellcheck source-path=SCRIPTDIR source=lib/bash.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/bash.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/bash.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/bash.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/git.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/git.sh"
-# shellcheck source-path=SCRIPTDIR source=lib/root.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/root.sh"
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/root.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/root.sh"
 
 usage="scripts/check-commits.sh [--root <dir>] [<base> [<head>]]"
 enter_root "${BASH_SOURCE[0]}" "$usage" "$@"
@@ -160,8 +161,7 @@ for c in "${commits[@]}"; do
     continue
   fi
 
-  step "docs" bash scripts/check-docs.sh
-  step "traceability" bash scripts/check-traceability.sh
+  step "rules" nuc check
   step "comment width" bash scripts/check-comment-width.sh
   step "structure" bash scripts/check-structure.sh
   step "rustfmt" cargo fmt --all --check

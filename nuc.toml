@@ -1,8 +1,38 @@
 # The nuc the git hooks hand their work to (NUC-hooks-run-nuc §3): the minimum release, at least
-# the one the shims under .githooks/ come from, and every hook/ rule of it, none of which a
-# project removes.
-minimum = "0.9.0"
+# the one the shims under .githooks/ come from, and the rules it runs: every hook/ rule of it, none
+# of which a project removes, and each rule of the list nuc carries for the template release.
+minimum = "0.13.0"
 rules = [
+  "boundary/core",
+  "budget/list",
+  "budget/size",
+  "devcontainer/definition",
+  "devcontainer/git-settings",
+  "devcontainer/lock",
+  "devcontainer/mount-path",
+  "devcontainer/nuc",
+  "devcontainer/settings",
+  "devcontainer/socket",
+  "docs/adr-header",
+  "docs/adr-identifiers",
+  "docs/adr-index",
+  "docs/adr-link-targets",
+  "docs/adr-refs",
+  "docs/adr-supersessions",
+  "docs/base-blobs",
+  "docs/check-lists",
+  "docs/check-tables",
+  "docs/links",
+  "docs/opens-no-issue",
+  "docs/project-layout",
+  "docs/prose-width",
+  "docs/section-refs",
+  "docs/skill-pointers",
+  "docs/template-identity",
+  "docs/template-release",
+  "github/check-lists",
+  "github/opens-no-issue",
+  "github/template-identity",
   "hook/commit-docs",
   "hook/commit-on-main",
   "hook/concluded-merge-on-feat",
@@ -14,4 +44,181 @@ rules = [
   "hook/push-checks",
   "hook/push-fixups",
   "hook/push-to-main",
+  "hooks/pin",
+  "hooks/toml",
+  "shell/mode",
+  "traceability/citations",
+  "traceability/coverage",
+  "traceability/criteria",
+  "traceability/sensor-tests",
 ]
+
+# The workflows that measure what the gate cannot and are no gate, whose jobs github/check-lists
+# leaves alone (OPS-measuring-workflows-named-not-gates).
+not_gates = [
+  ".github/workflows/benchmark.yml",
+  ".github/workflows/devcontainer.yml",
+  ".github/workflows/mutation.yml",
+]
+
+# The checks the list does not carry, which nuc gate runs beside it: the self-tests of the scripts
+# under .agents/ and .github/scripts/, and ShellCheck on those scripts.
+
+[[check]]
+label = "Claim self-test"
+run = ["bash", ".agents/skills/work-tickets/test-claim.sh"]
+
+[[check]]
+label = "Normalize map self-test (skill)"
+run = ["bash", ".agents/skills/normalize/test-remap.sh"]
+
+[[check]]
+label = "Repository settings sensor self-test (adapter)"
+run = ["bash", ".github/scripts/test-sensor-repo-settings.sh"]
+
+[[check]]
+label = "ShellCheck"
+run = [
+  "shellcheck", "-x",
+  ".agents/lib/bash.sh", ".agents/lib/pin.sh", ".agents/lib/root.sh", ".agents/lib/selftest.sh",
+  ".agents/lib/ticket.sh",
+  ".agents/skills/normalize/remap.sh", ".agents/skills/normalize/test-remap.sh",
+  ".agents/skills/work-tickets/claim.sh", ".agents/skills/work-tickets/test-claim.sh",
+  ".github/scripts/sensor-repo-settings.sh", ".github/scripts/test-sensor-repo-settings.sh",
+]
+
+# Comb's own checks, the self-tests of the scripts under scripts/ beside them, moved here from the
+# runner scripts/check-all.sh of v0.14.5. scripts/check-commits.sh and scripts/check-mutants.sh run
+# on instruction, so only their self-tests stand here (DEV-commit-checks-stay-undeclared,
+# OPS-measuring-workflows-named-not-gates). check-code.sh, the build, the lint, and the tests,
+# comes last (DEV-toolchain-declared-to-nuc).
+
+[[check]]
+label = "Commit checks self-test"
+run = ["bash", "scripts/test-check-commits.sh"]
+
+[[check]]
+label = "Citations self-test"
+run = ["bash", "scripts/test-check-citations.sh"]
+
+[[check]]
+label = "Citations"
+run = ["bash", "scripts/check-citations.sh"]
+
+[[check]]
+label = "Superseded citations sensor self-test"
+run = ["bash", "scripts/test-sensor-superseded-citations.sh"]
+
+[[check]]
+label = "Superseded citations sensor"
+run = ["bash", "scripts/sensor-superseded-citations.sh"]
+
+[[check]]
+label = "Structure self-test"
+run = ["bash", "scripts/test-check-structure.sh"]
+
+[[check]]
+label = "Structure"
+run = ["bash", "scripts/check-structure.sh"]
+
+[[check]]
+label = "Dependencies self-test"
+run = ["bash", "scripts/test-check-dependencies.sh"]
+
+[[check]]
+label = "Dependencies"
+run = ["bash", "scripts/check-dependencies.sh"]
+
+[[check]]
+label = "Container self-test"
+run = ["bash", "scripts/test-check-container.sh"]
+
+[[check]]
+label = "Container"
+run = ["bash", "scripts/check-container.sh"]
+
+[[check]]
+label = "Overview self-test"
+run = ["bash", "scripts/test-check-overview.sh"]
+
+[[check]]
+label = "Overview"
+run = ["bash", "scripts/check-overview.sh"]
+
+[[check]]
+label = "Comment width self-test"
+run = ["bash", "scripts/test-check-comment-width.sh"]
+
+[[check]]
+label = "Comment width"
+run = ["bash", "scripts/check-comment-width.sh"]
+
+[[check]]
+label = "Engine check self-test"
+run = ["bash", "scripts/test-check-engine.sh"]
+
+[[check]]
+label = "Bundle check self-test"
+run = ["bash", "scripts/test-check-bundle.sh"]
+
+[[check]]
+label = "Mutants check self-test"
+run = ["bash", "scripts/test-check-mutants.sh"]
+
+# More of Comb's own: the GitHub login (DEV-gh-login-kept-on-host), the GitHub adapter's checks
+# under .github/scripts/ with their self-tests, and ShellCheck on every script of Comb's
+# (DEV-container-and-ci-share-shellcheck).
+
+[[check]]
+label = "GitHub login self-test"
+run = ["bash", "scripts/test-check-devcontainer-gh-login.sh"]
+
+[[check]]
+label = "GitHub login"
+run = ["bash", "scripts/check-devcontainer-gh-login.sh"]
+
+[[check]]
+label = "Action references (adapter)"
+run = ["bash", ".github/scripts/check-action-refs.sh"]
+
+[[check]]
+label = "Nuc installer pins self-test (adapter)"
+run = ["bash", ".github/scripts/test-check-nuc-install.sh"]
+
+[[check]]
+label = "Nuc installer pins (adapter)"
+run = ["bash", ".github/scripts/check-nuc-install.sh"]
+
+[[check]]
+label = "Plan modes self-test (adapter)"
+run = ["bash", ".github/scripts/test-check-plan-modes.sh"]
+
+[[check]]
+label = "Plan modes (adapter)"
+run = ["bash", ".github/scripts/check-plan-modes.sh"]
+
+[[check]]
+label = "ShellCheck (Comb)"
+run = [
+  "shellcheck", "-x",
+  ".devcontainer/install-shellcheck.sh", ".github/nuc/install.sh",
+  ".github/scripts/check-action-refs.sh", ".github/scripts/check-nuc-install.sh",
+  ".github/scripts/check-plan-modes.sh", ".github/scripts/test-check-nuc-install.sh",
+  ".github/scripts/test-check-plan-modes.sh",
+  "scripts/lib/adr.sh", "scripts/lib/git.sh",
+  "scripts/check-bundle.sh", "scripts/check-citations.sh", "scripts/check-code.sh",
+  "scripts/check-comment-width.sh", "scripts/check-commits.sh", "scripts/check-container.sh",
+  "scripts/check-dependencies.sh", "scripts/check-devcontainer-gh-login.sh",
+  "scripts/check-engine.sh", "scripts/check-mutants.sh", "scripts/check-overview.sh",
+  "scripts/check-structure.sh", "scripts/sensor-superseded-citations.sh",
+  "scripts/test-check-bundle.sh", "scripts/test-check-citations.sh",
+  "scripts/test-check-comment-width.sh", "scripts/test-check-commits.sh",
+  "scripts/test-check-container.sh", "scripts/test-check-dependencies.sh",
+  "scripts/test-check-devcontainer-gh-login.sh", "scripts/test-check-engine.sh",
+  "scripts/test-check-mutants.sh", "scripts/test-check-overview.sh",
+  "scripts/test-check-structure.sh", "scripts/test-sensor-superseded-citations.sh",
+]
+
+[[check]]
+label = "Build, test, lint"
+run = ["bash", "scripts/check-code.sh"]
