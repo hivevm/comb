@@ -19,9 +19,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
-    # TypeScript 7, the native port, ships no compiler API, which bench/options.test.ts calls, and
+    # TypeScript 7, the native port, drops the classic API of ts.createProgram that
+    # bench/options.test.ts calls; its new one lives under typescript/sync and typescript/async.
     # typescript-eslint 8 accepts TypeScript below 6.1 only. Drop this when typescript-eslint
-    # accepts 7 and the test no longer calls the API.
+    # accepts 7 and the test no longer calls the classic API.
     ignore:
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
