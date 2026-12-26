@@ -79,7 +79,7 @@ The workflows reference every action by its full commit SHA, with its version in
 ([SEC-actions-sha-held-by-nuc](docs/adr/SEC-actions-sha-held-by-nuc.md)).
 [`.github/dependabot.yml`](.github/dependabot.yml) raises a pull request when one publishes a new
 version, so every change of the code a workflow runs is a reviewed diff.
-[`.github/scripts/check-action-refs.sh`](.github/scripts/check-action-refs.sh) fails on a
+A check of [`nuc.toml`](nuc.toml) runs `nuc sense action-refs --require sha`, which fails on a
 reference in any other form.
 
 ## Supported versions

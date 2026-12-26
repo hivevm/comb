@@ -72,8 +72,7 @@ docs/plan/            # open work: feature specs and their tickets, deleted as t
 scripts/check-*.sh    # Comb's own checks: each fails on what breaks a rule; a [[check]] of
                       # nuc.toml runs each, but check-commits.sh and check-mutants.sh, which run
                       # on instruction
-scripts/sensor-*.sh   # Comb's own sensor: reports for the reviewer
-scripts/test-*.sh     # self-tests of Comb's checks and sensor, each a [[check]] of nuc.toml
+scripts/test-*.sh     # self-tests of Comb's checks, each a [[check]] of nuc.toml
 scripts/lib/          # what Comb's scripts share beside .agents/lib/: the ADR header (adr.sh) and
                       # git (git.sh)
 scripts/fixtures/     # the cases of a check as a table, which its self-test reads
@@ -86,8 +85,8 @@ nuc.toml              # the minimum nuc the hooks need, the rules it runs: the h
                       # the list of the template release; the checks the list does not carry;
                       # and the workflows that are no gate (not_gates)
 .github/workflows/    # checks.yml: one job that runs the checks by nuc gate --ci
-.github/scripts/      # the GitHub adapter's scripts: check-action-refs.sh, check-nuc-install.sh,
-                      # and check-plan-modes.sh read the files of .github/, their cases in
+.github/scripts/      # the GitHub adapter's scripts: check-nuc-install.sh and
+                      # check-plan-modes.sh read the files of .github/, their cases in
                       # fixtures/; the sensor of the repository settings runs by hand
 .github/              # Dependabot, issue & pull request templates, code owners, and nuc/, the
                       # installer and checksums of the nuc CI runs
@@ -116,9 +115,10 @@ names the adapter's directory.
 
 A script `scripts/*.sh` of the project, other than its self-tests, takes its root as the
 template's do ([NUC-checks-are-bash §9](docs/adr/NUC-checks-are-bash.md)): it reads its own
-repository, or another one only as `--root <dir>`, through `enter_root` of `scripts/lib/root.sh`,
-and `rest_args` refuses an argument it does not read. The rule `shell/root` of
-`scripts/check-shell.sh` fails on one that does not. The rule `shell/mode` fails on a tracked
+repository, or another one only as `--root <dir>`, through `enter_root` of `.agents/lib/root.sh`,
+and `rest_args` refuses an argument it does not read. The rule `shell/root` that failed on one
+that does not left with `scripts/check-shell.sh` in v0.15.0, so review holds it. The rule
+`shell/mode` of `nuc check` fails on a tracked
 script `scripts/*.sh` or `.agents/skills/<name>/*.sh` whose mode in the index is not 100755
 ([NUC-checks-are-bash §9](docs/adr/NUC-checks-are-bash.md)).
 
