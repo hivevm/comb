@@ -19,6 +19,12 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # TypeScript 7, the native port, ships no compiler API, which bench/options.test.ts calls, and
+    # typescript-eslint 8 accepts TypeScript below 6.1 only. Drop this when typescript-eslint
+    # accepts 7 and the test no longer calls the API.
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: cargo
     directory: /
     schedule:
