@@ -1127,7 +1127,7 @@ GitHub adapter, traceability, and Dev Container rules, the pin check of the git 
 sensors, the plain rules among them as a failing check, and the self-tests of the scripts the
 template keeps under `.agents/` and `.github/scripts/`. Beside the list, `nuc gate` runs each check
 a `[[check]]` table of `nuc.toml` declares, Comb's own among them: the plan modes, the action
-references pinned by SHA (SEC-actions-sha-checked-in-github), the nuc installer, the citations,
+references pinned by SHA (SEC-actions-sha-held-by-nuc), the nuc installer, the citations,
 the structural, the dependency, the container, the overview, the GitHub login, and the comment
 width checks below, ShellCheck on Comb's scripts, the self-tests of each, of the engine, the
 bundle, the commit, and the mutants checks, and `scripts/check-code.sh`, which runs the build, the

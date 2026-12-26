@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 #
 # Action references check: every action of every workflow is referenced by its full commit SHA
-# (SEC-actions-sha-checked-in-github). It runs nuc's sensor 'nuc sense action-refs' with
+# (SEC-actions-sha-held-by-nuc). It runs nuc's sensor 'nuc sense action-refs' with
 # '--require sha', which fails on any other form; nuc gate runs the sensor itself without the
 # flag, as a report, and nuc's tests hold the flag's cases. A [[check]] of nuc.toml runs this one.
 #
-# Verifies: SEC-actions-sha-checked-in-github
+# Verifies: SEC-actions-sha-held-by-nuc
 #
 # Usage:
 #     .github/scripts/check-action-refs.sh [--root <dir>]

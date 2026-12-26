@@ -1,7 +1,7 @@
 # Keeps the dependencies current with pull requests to review:
 # - the GitHub Actions under .github/workflows/, referenced by commit SHA: Dependabot raises a
 #   pull request for every new release, updating the SHA and its version comment
-#   (SEC-actions-sha-checked-in-github);
+#   (SEC-actions-sha-held-by-nuc);
 # - the JavaScript dependencies pinned by bun.lock, and the Rust crates pinned by Cargo.lock;
 # - the images the Dev Container's Dockerfile pins by digest, and its Features
 # (DEV-container-lints-every-script): a Feature is referenced by its major tag and built

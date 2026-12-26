@@ -76,7 +76,7 @@ the built-in patterns miss.
 ## Actions in the workflows
 
 The workflows reference every action by its full commit SHA, with its version in a trailing comment
-([SEC-actions-sha-checked-in-github](docs/adr/SEC-actions-sha-checked-in-github.md)).
+([SEC-actions-sha-held-by-nuc](docs/adr/SEC-actions-sha-held-by-nuc.md)).
 [`.github/dependabot.yml`](.github/dependabot.yml) raises a pull request when one publishes a new
 version, so every change of the code a workflow runs is a reviewed diff.
 [`.github/scripts/check-action-refs.sh`](.github/scripts/check-action-refs.sh) fails on a

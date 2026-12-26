@@ -19,12 +19,12 @@ name: Checks
 # installer of a nuc-tools release, fetched by its commit and verified against its SHA-256, which
 # installs the binary only where it matches the release's SHA256SUMS committed beside it
 # (NUC-hooks-run-nuc §4). No action installs it, since a tool that moves a SHA pin of the Action
-# moves it to a source commit that installs nothing (SEC-actions-sha-checked-in-github).
+# moves it to a source commit that installs nothing (SEC-actions-sha-held-by-nuc).
 # Dependabot does not move this pin: a bump changes the version, the commit, and the checksums in
 # .github/nuc/ together. Bun, Rust with the WebAssembly target, and Chromium serve
 # scripts/check-code.sh (DEV-toolchain-declared-to-nuc), a [[check]] the gate runs. Every action
 # of every workflow is referenced by its full commit SHA, with its version in a trailing comment
-# (SEC-actions-sha-checked-in-github).
+# (SEC-actions-sha-held-by-nuc).
 #
 # On a pull request nuc gate gets its range with --ci: the branch it goes into, its base, and its
 # head. The tests-kept, binding ADRs, plain rules, and review binding sensors read it, and the

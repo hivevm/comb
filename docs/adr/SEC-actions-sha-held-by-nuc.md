@@ -1,6 +1,6 @@
 # SEC-actions-sha-held-by-nuc: Workflows reference actions by full commit SHA, which a declared check of nuc's sensor holds and Dependabot keeps current
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-12-26
 - **Deciders:** Markus Brigl
 - **Applies to:** every `uses:` line under `.github/workflows/`, `.github/dependabot.yml`, the `[[check]]` *Action references (adapter)* in `nuc.toml`

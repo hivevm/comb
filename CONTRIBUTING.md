@@ -242,7 +242,7 @@ rule of the list `nuc` carries for the template release, which `nuc gate` runs i
 `[[check]]` tables declare the checks the list does not carry: ShellCheck on the scripts under
 `.agents/` and `.github/scripts/` and their self-tests, and Comb's own checks. The Dev Container
 installs `nuc` by its Feature. CI pins actions by commit SHA
-([SEC-actions-sha-checked-in-github](docs/adr/SEC-actions-sha-checked-in-github.md)), so it
+([SEC-actions-sha-held-by-nuc](docs/adr/SEC-actions-sha-held-by-nuc.md)), so it
 installs `nuc` by the
 installer of a release instead, as the ADR's latitude says:
 [`.github/nuc/install.sh`](.github/nuc/install.sh) fetches the installer by its commit, checks
