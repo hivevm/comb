@@ -50,7 +50,7 @@ statement and goals live in [`docs/SPECIFICATION.md`](docs/SPECIFICATION.md), th
 
 Inside the Dev Container, which provides Bun, Rust, wasm-pack, and Chromium
 ([DEV-toolchain-declared-to-nuc](docs/adr/DEV-toolchain-declared-to-nuc.md),
-[DEV-container-and-ci-share-shellcheck](docs/adr/DEV-container-and-ci-share-shellcheck.md)).
+[DEV-container-lints-every-script](docs/adr/DEV-container-lints-every-script.md)).
 [`scripts/check-code.sh`](scripts/check-code.sh) runs, in order, the first three below, build, lint,
 and test, the engine check before the tests, and then the bundle budget of Q-3 (`bun run build:lib`,
 at most 300 kB gzipped without PixiJS). The checks that need no toolchain, the structural check of
