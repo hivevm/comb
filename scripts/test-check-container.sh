@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 #
 # Self-test of scripts/check-container.sh.
-# Verifies: DEV-container-and-ci-share-shellcheck, SEC-no-container-engine
+# Verifies: DEV-container-lints-every-script, SEC-no-container-engine
 # Verifies: PERF-benchmark-stands-in-on-host
 #
 # Each case builds a fixture under a temporary directory — a devcontainer.json with comments that
 # builds from the Dockerfile and adds the Rust Feature, and a Dockerfile that pins its base image
 # and the image it copies Bun from by digest and runs the ShellCheck install script, beside an
-# install script that names the release and its SHA-256s — runs the check against it, and asserts
+# install script that names the release and its SHA-256s, in a git repository whose nuc.toml has a
+# ShellCheck table name its one tracked script — runs the check against it, and asserts
 # the exit code and, for a failing case, the message that names the violation. The baseline passes;
-# every failing case breaks one thing DEV-container-and-ci-share-shellcheck or
+# every failing case breaks one thing DEV-container-lints-every-script or
 # SEC-no-container-engine decides, and the passing cases are near misses the check must not mistake
 # for one.
 #
@@ -18,6 +19,11 @@
 # Exit code 0 when every case passes, 1 otherwise.
 
 set -uo pipefail
+
+# The fixtures are git repositories; the bash floor unsets what binds git to this one, as a hook or
+# a linked worktree sets it.
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/bash.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/bash.sh"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CHECK="$ROOT/scripts/check-container.sh"
@@ -86,10 +92,39 @@ ARM_LINE="  aarch64 | arm64) arch=aarch64 sha256=$ARM ;;"
 # shellcheck disable=SC2016  # the fixture's expansions are its own
 CHECK_LINE='sha256sum --check --strict <<< "$sha256  $archive"'
 
+# toml <dir> <lines...> — write nuc.toml from the given lines.
+toml() {
+  local dir="$1"; shift
+  printf '%s\n' 'minimum = "0.13.0"' "$@" > "$dir/nuc.toml"
+}
+
+# The lines of a nuc.toml whose ShellCheck table lints the fixture's one script.
+LINT=(
+  '[[check]]'
+  'label = "ShellCheck (Comb)"'
+  'run = ['
+  '  "shellcheck", "-x",'
+  '  "scripts/a.sh",'
+  ']'
+)
+
+# track <dir> <paths...> — create the scripts and add them to the fixture's index.
+track() {
+  local dir="$1" path; shift
+  for path in "$@"; do
+    mkdir -p "$(dirname "$dir/$path")"
+    printf '#!/usr/bin/env bash\n' > "$dir/$path"
+  done
+  git -C "$dir" add -- "$@"
+}
+
 # repo <name> — a fixture that passes every check, printed as its path.
 repo() {
   local dir="$work/$1"
   mkdir -p "$dir/.devcontainer"
+  git -C "$dir" init -q
+  toml "$dir" "${LINT[@]}"
+  track "$dir" scripts/a.sh
   config "$dir" '"build": { "dockerfile": "Dockerfile" },' "ghcr.io/devcontainers/features/rust:1"
   dockerfile "$dir" \
     "FROM mcr.microsoft.com/devcontainers/base:debian@$SHA" \
@@ -119,9 +154,9 @@ expect() {
 
 d="$(repo baseline)"
 expect pass "a container built from a pinned Dockerfile, with Rust and no engine, passes" "$d" \
-  "2 images pinned by digest, ShellCheck 0.11.0 pinned by SHA-256, 1 Features"
+  "2 images pinned by digest, ShellCheck 0.11.0 pinned by SHA-256 and linting 1 tracked scripts, 1 Features"
 
-# DEV-container-and-ci-share-shellcheck: the build.
+# DEV-container-lints-every-script: the build.
 
 d="$(repo from-image)"
 config "$d" '"image": "mcr.microsoft.com/devcontainers/base:debian",' "ghcr.io/devcontainers/features/rust:1"
@@ -139,7 +174,7 @@ d="$(repo no-config)"
 rm "$d/.devcontainer/devcontainer.json"
 expect fail "no devcontainer.json" "$d" "devcontainer.json: not found"
 
-# DEV-container-and-ci-share-shellcheck: the digests.
+# DEV-container-lints-every-script: the digests.
 
 d="$(repo base-by-tag)"
 dockerfile "$d" \
@@ -195,7 +230,7 @@ d="$(repo no-dockerfile)"
 rm "$d/.devcontainer/Dockerfile"
 expect fail "no Dockerfile" "$d" "Dockerfile: not found"
 
-# DEV-container-and-ci-share-shellcheck: the install script names the release.
+# DEV-container-lints-every-script: the install script names the release.
 
 d="$(repo no-installer)"
 rm "$d/.devcontainer/install-shellcheck.sh"
@@ -218,7 +253,7 @@ d="$(repo no-sha-check)"
 installer "$d" "$VERSION_LINE" "$X86_LINE" "$ARM_LINE" "sha256sum \"\$archive\""
 expect fail "an install script that hashes without checking" "$d" "runs no 'sha256sum --check'"
 
-# DEV-container-and-ci-share-shellcheck: the Dockerfile runs it, and fetches nothing itself.
+# DEV-container-lints-every-script: the Dockerfile runs it, and fetches nothing itself.
 
 d="$(repo installer-not-run)"
 dockerfile "$d" \
@@ -367,7 +402,7 @@ dockerfile "$d" \
   "RUN apt-get install -y --allow-unauthenticated tool"
 expect fail "an unauthenticated package allowed" "$d" "--allow-unauthenticated"
 
-# DEV-container-and-ci-share-shellcheck: no Node.js.
+# DEV-container-lints-every-script: no Node.js.
 
 d="$(repo node-feature)"
 config "$d" '"build": { "dockerfile": "Dockerfile" },' \
@@ -430,6 +465,76 @@ PORTS='"forwardPorts": [5173, 41730],' config "$d" '"build": { "dockerfile": "Do
   "ghcr.io/devcontainers/features/rust:1"
 expect fail "the benchmark's port not forwarded, a longer number naming it no more" "$d" \
   "does not forward port 4173"
+
+# DEV-container-lints-every-script §4: every tracked script in a ShellCheck table.
+
+d="$(repo unlinted)"
+track "$d" scripts/b.sh
+expect fail "a tracked script no ShellCheck table names" "$d" \
+  "scripts/b.sh: no ShellCheck [[check]] of nuc.toml names it"
+
+d="$(repo untracked)"
+printf '#!/usr/bin/env bash\n' > "$d/scripts/b.sh"
+expect pass "a script git does not track is no tracked script" "$d" "linting 1 tracked scripts"
+
+d="$(repo two-tables)"
+track "$d" .agents/lib/x.sh
+toml "$d" '[[check]]' 'label = "ShellCheck"' "run = ['shellcheck', '.agents/lib/x.sh']" \
+  '' "${LINT[@]}"
+expect pass "two ShellCheck tables, one with literal strings, lint a script each" "$d" \
+  "linting 2 tracked scripts"
+
+d="$(repo label-after-run)"
+toml "$d" '[[check]]' 'run = ["shellcheck", "scripts/a.sh"]' "label = 'ShellCheck'"
+expect pass "a label after its run, in single quotes, still names a ShellCheck table" "$d"
+
+d="$(repo other-table)"
+toml "$d" '[[check]]' 'label = "Build"' 'run = ["bash", "scripts/a.sh"]'
+expect fail "a script only a table of another label runs" "$d" \
+  "scripts/a.sh: no ShellCheck [[check]] of nuc.toml names it"
+
+d="$(repo commented)"
+toml "$d" '[[check]]' 'label = "ShellCheck (Comb)"' 'run = [' '  "shellcheck",' \
+  '  # "scripts/a.sh",' ']'
+expect fail "a script named on a comment line of the table" "$d" \
+  "scripts/a.sh: no ShellCheck [[check]] of nuc.toml names it"
+
+d="$(repo next-table)"
+toml "$d" '[[check]]' 'label = "ShellCheck"' 'run = ["shellcheck"]' '' '[[check]]' \
+  'label = "Structure"' 'run = ["bash", "scripts/a.sh"]'
+expect fail "the label of one table does not reach into the next" "$d" \
+  "scripts/a.sh: no ShellCheck [[check]] of nuc.toml names it"
+
+d="$(repo trailing-comment)"
+track "$d" scripts/b.sh
+toml "$d" '[[check]]' 'label = "ShellCheck (Comb)"' 'run = [' '  "scripts/a.sh", # "scripts/b.sh"' ']'
+expect fail "a script named in a comment behind a path" "$d" \
+  "scripts/b.sh: no ShellCheck [[check]] of nuc.toml names it"
+
+d="$(repo key-after-run)"
+track "$d" scripts/b.sh
+toml "$d" '[[check]]' 'label = "ShellCheck (Comb)"' 'run = ["shellcheck", "scripts/a.sh"]' \
+  'env = ["scripts/b.sh"]'
+expect fail "a script named by a key after the run array" "$d" \
+  "scripts/b.sh: no ShellCheck [[check]] of nuc.toml names it"
+
+d="$(repo bracket-in-string)"
+toml "$d" '[[check]]' 'label = "ShellCheck (Comb)"' 'run = [' '  "shellcheck", "-e", "SC2]",' \
+  '  "scripts/a.sh",' ']'
+expect pass "a ']' inside a string does not end the run array" "$d" "linting 1 tracked scripts"
+
+d="$(repo quoted-path)"
+track "$d" "scripts/ä.sh"
+toml "$d" '[[check]]' 'label = "ShellCheck (Comb)"' 'run = ["shellcheck", "scripts/a.sh", "scripts/ä.sh"]'
+expect pass "a path outside ASCII is read as git tracks it" "$d" "linting 2 tracked scripts"
+
+d="$(repo no-toml)"
+rm "$d/nuc.toml"
+expect fail "no nuc.toml" "$d" "nuc.toml: not found"
+
+d="$(repo no-git)"
+rm -rf "$d/.git"
+expect fail "a root git does not read" "$d" "no work tree git reads"
 
 # --- summary -------------------------------------------------------------------------------
 

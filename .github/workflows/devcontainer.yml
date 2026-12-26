@@ -2,7 +2,7 @@ name: Dev Container
 
 # Builds the Dev Container as VS Code does, from .devcontainer/devcontainer.json, its Dockerfile,
 # and its Features resolved by devcontainer-lock.json, and asserts the toolchain
-# DEV-container-and-ci-share-shellcheck decides inside it: the Bun of the Dockerfile's pinned
+# DEV-container-lints-every-script decides inside it: the Bun of the Dockerfile's pinned
 # 'oven/bun' tag, Cargo, the WebAssembly target, the ShellCheck release
 # .devcontainer/install-shellcheck.sh names, and no Node.js on PATH. Starting the container runs
 # its postCreateCommand too, the dependencies from bun.lock and Chromium, so the smoke test covers
@@ -17,7 +17,7 @@ name: Dev Container
 # runner's own Node.js, outside the container, at a pinned version; '--frozen-lockfile' fails the
 # build where the lock does not match the Features. It needs no secret
 # (SEC-no-secrets-in-repository); its action is
-# pinned by commit SHA (SEC-actions-sha-checked-in-github), and its checkout keeps no credentials.
+# pinned by commit SHA (SEC-actions-sha-held-by-nuc), and its checkout keeps no credentials.
 
 on:
   pull_request:
@@ -50,7 +50,7 @@ jobs:
           persist-credentials: false
       - name: Build and start the Dev Container
         run: npx --yes @devcontainers/cli@0.89.0 up --workspace-folder . --frozen-lockfile
-      # Verifies: DEV-container-and-ci-share-shellcheck — the container carries the pinned Bun,
+      # Verifies: DEV-container-lints-every-script — the container carries the pinned Bun,
       # Cargo with the WebAssembly target, the pinned ShellCheck, and no Node.js.
       - name: Assert the toolchain inside the container
         run: |
