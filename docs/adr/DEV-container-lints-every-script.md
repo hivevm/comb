@@ -1,6 +1,6 @@
 # DEV-container-lints-every-script: The Dev Container adds Bun and a pinned ShellCheck release, which CI's one job installs too and declared checks run on every script, and takes Rust as a locked Feature
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-12-26
 - **Deciders:** Markus Brigl
 - **Applies to:** `.devcontainer/`, `.vscode/launch.json`, `.vscode/extensions.json`, the job `checks` of `.github/workflows/checks.yml`, which sets up the toolchain, the ShellCheck `[[check]]` tables of `nuc.toml`, `scripts/check-container.sh`, `scripts/test-check-container.sh`, and `.github/workflows/devcontainer.yml`

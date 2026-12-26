@@ -1,6 +1,6 @@
 {
   // "Example: metric tree" builds the engine, serves the example, and opens it in the host's
-  // browser once Vite reports its address (G-9, DEV-container-and-ci-share-shellcheck).
+  // browser once Vite reports its address (G-9, DEV-container-lints-every-script).
   "version": "0.2.0",
   "configurations": [
     {

@@ -1220,7 +1220,7 @@ longer mounts the host's `~/.config/gh` writable, no longer creates that source 
 (DEV-gh-login-kept-on-host). `scripts/check-container.sh`
 fails where the Dev Container does not build from its Dockerfile, where the Dockerfile names an
 image without a digest, or where a Feature installs Node.js
-(DEV-container-and-ci-share-shellcheck), on a Feature that brings a container engine or a Compose
+(DEV-container-lints-every-script), on a Feature that brings a container engine or a Compose
 file (SEC-no-container-engine), and where the
 container does not reach the host by `--add-host=host.docker.internal:host-gateway` or does not
 forward port 4173, which the benchmark on the host needs (PERF-benchmark-stands-in-on-host). It
@@ -1229,11 +1229,11 @@ release, names no version, no SHA-256 beside each architecture, or no `sha256sum
 the Dockerfile does not run that script or installs ShellCheck from a package, where the Dockerfile
 downloads anything by its own command, a URL outside `FROM` and `COPY`, `curl`, `wget`, or an `ADD`
 of a repository, and where it marks an unsigned archive or package as trusted
-(DEV-container-and-ci-share-shellcheck). The workflow `.github/workflows/devcontainer.yml` builds
+(DEV-container-lints-every-script). The workflow `.github/workflows/devcontainer.yml` builds
 the container and asserts the pinned Bun, Cargo with the WebAssembly target, the ShellCheck version
 the install script names, and no Node.js inside it, and the job of
 `.github/workflows/checks.yml` installs the same release with the same script
-(DEV-container-and-ci-share-shellcheck). The type
+(DEV-container-lints-every-script). The type
 checker does the rest for the render layer: `GraphView` has no action to call. ESLint forbids the
 DOM markup sinks (Q-5) and `eval`, implied eval, and `new Function` (Q-6) in Comb's library sources,
 outside its tests.

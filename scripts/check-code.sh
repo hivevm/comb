@@ -9,7 +9,7 @@
 # [[check]] tables of their own in nuc.toml, which nuc gate runs, in the job of checks.yml too.
 #
 # Needs Bun, Rust with the wasm32-unknown-unknown target, and Chromium for Playwright, as the Dev
-# Container provides them (DEV-container-and-ci-share-shellcheck). Where Bun or Cargo is missing
+# Container provides them (DEV-container-lints-every-script). Where Bun or Cargo is missing
 # it fails and says so: a gate that skips itself is one somebody believes in and does not have.
 #
 # Usage:
@@ -34,7 +34,7 @@ for tool in bun cargo; do
   command -v "$tool" > /dev/null || missing+=("$tool")
 done
 if ((${#missing[@]})); then
-  echo "check-code: ${missing[*]} not found — run it in the Dev Container (DEV-container-and-ci-share-shellcheck)." >&2
+  echo "check-code: ${missing[*]} not found — run it in the Dev Container (DEV-container-lints-every-script)." >&2
   exit 1
 fi
 

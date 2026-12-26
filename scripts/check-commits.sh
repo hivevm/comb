@@ -35,7 +35,7 @@
 # NUC-checks-are-bash decides; the script says so for each one it exempts.
 #
 # Needs git, nuc, and Bun and Cargo as the Dev Container provides them
-# (DEV-container-and-ci-share-shellcheck).
+# (DEV-container-lints-every-script).
 # Runs before a merge, on a human's instruction (step 2 of the Integration branches of
 # CONTRIBUTING.md, DEV-commit-checks-stay-undeclared); no [[check]] of nuc.toml runs it, so it is
 # no gate of nuc gate or CI, which run its self-test, scripts/test-check-commits.sh.
