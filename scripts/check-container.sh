@@ -42,7 +42,7 @@
 # Rule 8 reads nuc.toml line by line: a '[[check]]' or any other header ends a table, and the
 # strings of a table's run array, quoted "…" or '…', are the paths it lints. A '#' outside a
 # string ends the line as a comment, and a ']' outside one ends the array; a key after it is not
-# read. A label may stand before or after its run. A path with a '"' or a "'" of its own is not
+# read. A label may stand before or after its run. A path with an escaped '\"' of its own is not
 # read whole, and fails.
 #
 # A Feature id is a key directly inside the 'features' object, read by tracking brace depth as
