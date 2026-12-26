@@ -34,6 +34,13 @@
 #      archive or package as trusted: '[trusted=yes]', '--allow-unauthenticated',
 #      'AllowUnauthenticated', 'AllowInsecureRepositories', '--allow-insecure-repositories',
 #      '--allow-untrusted', or '--nogpgcheck' (DEV-container-lints-every-script §5).
+#   8. Lint: a file 'git ls-files' lists by the pattern '*.sh' that no [[check]] table of nuc.toml
+#      whose label starts with 'ShellCheck' names among the strings of its run array; or no
+#      nuc.toml, or a root git does not read (DEV-container-lints-every-script §4).
+#
+# Rule 8 reads nuc.toml line by line: a '[[check]]' or any other header ends a table, and the
+# strings of a table's run array, quoted "…" or '…', are the paths it lints; a full-line '#'
+# comment is dropped. A label may stand before or after its run.
 #
 # A Feature id is a key directly inside the 'features' object, read by tracking brace depth as
 # the template's Dev Container check read it, so that a key elsewhere, such as a settings glob, is
@@ -254,11 +261,53 @@ else
     || add_error "$INSTALLER: runs no 'sha256sum --check' — the archive is checked against its SHA-256 before anything is unpacked (DEV-container-lints-every-script §2)"
 fi
 
+# 8. Lint: every tracked script in a ShellCheck table.
+# linted_paths <file> — the strings of the run arrays of the tables whose label starts with
+# ShellCheck, one per line.
+linted_paths() {
+  awk '
+    function flush() { if (shell) for (k = 1; k <= n; k++) print paths[k]; shell = 0; n = 0; inrun = 0 }
+    /^[[:space:]]*#/ { next }
+    /^[[:space:]]*\[/ { flush(); next }
+    /^[[:space:]]*label[[:space:]]*=/ {
+      v = $0; sub(/^[^=]*=[[:space:]]*/, "", v)
+      if (v ~ /^["\047]ShellCheck/) shell = 1
+      next
+    }
+    /^[[:space:]]*run[[:space:]]*=/ { inrun = 1 }
+    inrun {
+      line = $0
+      while (match(line, /"[^"]*"|\047[^\047]*\047/)) {
+        paths[++n] = substr(line, RSTART + 1, RLENGTH - 2)
+        line = substr(line, RSTART + RLENGTH)
+      }
+      if ($0 ~ /\]/) inrun = 0
+    }
+    END { flush() }' "$1"
+}
+
+scripts=0
+if [[ ! -f "$ROOT/nuc.toml" ]]; then
+  add_error "nuc.toml: not found — its ShellCheck [[check]] tables lint every tracked script (DEV-container-lints-every-script §4)"
+elif ! tracked="$(git -C "$ROOT" ls-files -- '*.sh' 2>/dev/null)"; then
+  add_error "$ROOT: git lists no files there — the check reads the tracked scripts by git ls-files (DEV-container-lints-every-script §4)"
+else
+  declare -A linted=()
+  while IFS= read -r path; do [[ -n "$path" ]] && linted["$path"]=1; done \
+    < <(linted_paths "$ROOT/nuc.toml")
+  while IFS= read -r path; do
+    [[ -z "$path" ]] && continue
+    scripts=$((scripts + 1))
+    [[ -n "${linted[$path]+set}" ]] \
+      || add_error "$path: no ShellCheck [[check]] of nuc.toml names it — every tracked *.sh is linted (DEV-container-lints-every-script §4)"
+  done <<< "$tracked"
+fi
+
 if ((${#errors[@]})); then
   echo "Container check FAILED:" >&2
   printf '  - %s\n' "${errors[@]}" >&2
   exit 1
 fi
 
-echo "Container check passed ($images images pinned by digest, ShellCheck $shellcheck_version pinned by SHA-256, ${#features[@]} Features, no Node.js, no container engine)."
+echo "Container check passed ($images images pinned by digest, ShellCheck $shellcheck_version pinned by SHA-256 and linting $scripts tracked scripts, ${#features[@]} Features, no Node.js, no container engine)."
 exit 0

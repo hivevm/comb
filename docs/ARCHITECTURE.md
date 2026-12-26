@@ -1229,7 +1229,9 @@ release, names no version, no SHA-256 beside each architecture, or no `sha256sum
 the Dockerfile does not run that script or installs ShellCheck from a package, where the Dockerfile
 downloads anything by its own command, a URL outside `FROM` and `COPY`, `curl`, `wget`, or an `ADD`
 of a repository, and where it marks an unsigned archive or package as trusted
-(DEV-container-lints-every-script). The workflow `.github/workflows/devcontainer.yml` builds
+(DEV-container-lints-every-script). It fails, too, on a tracked `*.sh` that no ShellCheck
+`[[check]]` of `nuc.toml` names (DEV-container-lints-every-script §4). The workflow
+`.github/workflows/devcontainer.yml` builds
 the container and asserts the pinned Bun, Cargo with the WebAssembly target, the ShellCheck version
 the install script names, and no Node.js inside it, and the job of
 `.github/workflows/checks.yml` installs the same release with the same script
