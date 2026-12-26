@@ -106,14 +106,6 @@ label = "Citations"
 run = ["bash", "scripts/check-citations.sh"]
 
 [[check]]
-label = "Superseded citations sensor self-test"
-run = ["bash", "scripts/test-sensor-superseded-citations.sh"]
-
-[[check]]
-label = "Superseded citations sensor"
-run = ["bash", "scripts/sensor-superseded-citations.sh"]
-
-[[check]]
 label = "Structure self-test"
 run = ["bash", "scripts/test-check-structure.sh"]
 
@@ -165,8 +157,9 @@ run = ["bash", "scripts/test-check-bundle.sh"]
 label = "Mutants check self-test"
 run = ["bash", "scripts/test-check-mutants.sh"]
 
-# More of Comb's own: the GitHub login (DEV-gh-login-kept-on-host), the GitHub adapter's checks
-# under .github/scripts/ with their self-tests, and ShellCheck on every script of Comb's
+# More of Comb's own: the GitHub login (DEV-gh-login-kept-on-host), the sensor of the action
+# references, the GitHub adapter's checks under .github/scripts/ with their self-tests, and
+# ShellCheck on every script of Comb's
 # (DEV-container-lints-every-script).
 
 [[check]]
@@ -177,9 +170,12 @@ run = ["bash", "scripts/test-check-devcontainer-gh-login.sh"]
 label = "GitHub login"
 run = ["bash", "scripts/check-devcontainer-gh-login.sh"]
 
+# The sensor of the action references, nuc's own, in the form SEC-actions-sha-held-by-nuc
+# decides.
+# Verifies: SEC-actions-sha-held-by-nuc
 [[check]]
 label = "Action references (adapter)"
-run = ["bash", ".github/scripts/check-action-refs.sh"]
+run = ["nuc", "sense", "action-refs", "--require", "sha"]
 
 [[check]]
 label = "Nuc installer pins self-test (adapter)"
@@ -202,7 +198,7 @@ label = "ShellCheck (Comb)"
 run = [
   "shellcheck", "-x",
   ".devcontainer/install-shellcheck.sh", ".github/nuc/install.sh",
-  ".github/scripts/check-action-refs.sh", ".github/scripts/check-nuc-install.sh",
+  ".github/scripts/check-nuc-install.sh",
   ".github/scripts/check-plan-modes.sh", ".github/scripts/test-check-nuc-install.sh",
   ".github/scripts/test-check-plan-modes.sh",
   "scripts/lib/adr.sh", "scripts/lib/git.sh",
@@ -210,13 +206,13 @@ run = [
   "scripts/check-comment-width.sh", "scripts/check-commits.sh", "scripts/check-container.sh",
   "scripts/check-dependencies.sh", "scripts/check-devcontainer-gh-login.sh",
   "scripts/check-engine.sh", "scripts/check-mutants.sh", "scripts/check-overview.sh",
-  "scripts/check-structure.sh", "scripts/sensor-superseded-citations.sh",
+  "scripts/check-structure.sh",
   "scripts/test-check-bundle.sh", "scripts/test-check-citations.sh",
   "scripts/test-check-comment-width.sh", "scripts/test-check-commits.sh",
   "scripts/test-check-container.sh", "scripts/test-check-dependencies.sh",
   "scripts/test-check-devcontainer-gh-login.sh", "scripts/test-check-engine.sh",
   "scripts/test-check-mutants.sh", "scripts/test-check-overview.sh",
-  "scripts/test-check-structure.sh", "scripts/test-sensor-superseded-citations.sh",
+  "scripts/test-check-structure.sh",
 ]
 
 [[check]]
