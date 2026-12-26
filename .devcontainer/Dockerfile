@@ -1,4 +1,4 @@
-# The Dev Container's image (DEV-container-and-ci-share-shellcheck): the Dev Containers base image
+# The Dev Container's image (DEV-container-lints-every-script): the Dev Containers base image
 # and the Bun binary, both pinned by digest, and the one ShellCheck release CI's shell lint runs
 # too. Rust comes as a Feature, locked by devcontainer-lock.json
 # (NUC-container-hides-host-daemon §3); there is no Node.js (DEV-toolchain-declared-to-nuc).

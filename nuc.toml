@@ -167,7 +167,7 @@ run = ["bash", "scripts/test-check-mutants.sh"]
 
 # More of Comb's own: the GitHub login (DEV-gh-login-kept-on-host), the GitHub adapter's checks
 # under .github/scripts/ with their self-tests, and ShellCheck on every script of Comb's
-# (DEV-container-and-ci-share-shellcheck).
+# (DEV-container-lints-every-script).
 
 [[check]]
 label = "GitHub login self-test"

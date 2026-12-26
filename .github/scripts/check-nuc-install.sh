@@ -6,7 +6,7 @@
 # against the checksums of that release).
 #
 # The project's own check, as scripts/check-container.sh holds the ShellCheck installer
-# (DEV-container-and-ci-share-shellcheck). It reads the installer's pins only: which job of CI
+# (DEV-container-lints-every-script). It reads the installer's pins only: which job of CI
 # installs nuc stays with review, as the Enforcement of NUC-hooks-run-nuc says.
 #
 # It reads the installer without its full-line '#' comments, with its continuation lines joined,
