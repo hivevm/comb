@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # The Dev Container's image and its reach (DEV-container-lints-every-script,
-# SEC-no-container-engine), and its way to a Chrome on the host (PERF-benchmark-stands-in-on-host).
+# SEC-no-container-engine), its way to a Chrome on the host (PERF-benchmark-stands-in-on-host), and
+# the shell lint it shares with CI, which reaches every tracked script.
 #
 # The rules devcontainer/* of nuc hold the template's part, the socket, the Features' tags, and the
 # lock (NUC-container-hides-host-daemon). This check holds what Comb decided on top of it, from the
@@ -39,8 +40,10 @@
 #      nuc.toml, or a root git does not read (DEV-container-lints-every-script §4).
 #
 # Rule 8 reads nuc.toml line by line: a '[[check]]' or any other header ends a table, and the
-# strings of a table's run array, quoted "…" or '…', are the paths it lints; a full-line '#'
-# comment is dropped. A label may stand before or after its run.
+# strings of a table's run array, quoted "…" or '…', are the paths it lints. A '#' outside a
+# string ends the line as a comment, and a ']' outside one ends the array; a key after it is not
+# read. A label may stand before or after its run. A path with a '"' or a "'" of its own is not
+# read whole, and fails.
 #
 # A Feature id is a key directly inside the 'features' object, read by tracking brace depth as
 # the template's Dev Container check read it, so that a key elsewhere, such as a settings glob, is
@@ -277,11 +280,13 @@ linted_paths() {
     /^[[:space:]]*run[[:space:]]*=/ { inrun = 1 }
     inrun {
       line = $0
-      while (match(line, /"[^"]*"|\047[^\047]*\047/)) {
-        paths[++n] = substr(line, RSTART + 1, RLENGTH - 2)
+      while (match(line, /"[^"]*"|\047[^\047]*\047|#|\]/)) {
+        token = substr(line, RSTART, RLENGTH)
+        if (token == "#") break
+        if (token == "]") { inrun = 0; break }
+        paths[++n] = substr(token, 2, RLENGTH - 2)
         line = substr(line, RSTART + RLENGTH)
       }
-      if ($0 ~ /\]/) inrun = 0
     }
     END { flush() }' "$1"
 }
@@ -289,8 +294,8 @@ linted_paths() {
 scripts=0
 if [[ ! -f "$ROOT/nuc.toml" ]]; then
   add_error "nuc.toml: not found — its ShellCheck [[check]] tables lint every tracked script (DEV-container-lints-every-script §4)"
-elif ! tracked="$(git -C "$ROOT" ls-files -- '*.sh' 2>/dev/null)"; then
-  add_error "$ROOT: git lists no files there — the check reads the tracked scripts by git ls-files (DEV-container-lints-every-script §4)"
+elif ! tracked="$(git -C "$ROOT" -c core.quotePath=false ls-files -- '*.sh' 2>/dev/null)"; then
+  add_error "$ROOT: no work tree git reads — the check reads the tracked scripts by git ls-files (DEV-container-lints-every-script §4)"
 else
   declare -A linted=()
   while IFS= read -r path; do [[ -n "$path" ]] && linted["$path"]=1; done \

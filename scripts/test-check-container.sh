@@ -20,6 +20,11 @@
 
 set -uo pipefail
 
+# The fixtures are git repositories; the bash floor unsets what binds git to this one, as a hook or
+# a linked worktree sets it.
+# shellcheck source-path=SCRIPTDIR source=../.agents/lib/bash.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/bash.sh"
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CHECK="$ROOT/scripts/check-container.sh"
 
@@ -475,7 +480,7 @@ expect pass "a script git does not track is no tracked script" "$d" "linting 1 t
 d="$(repo two-tables)"
 track "$d" .agents/lib/x.sh
 toml "$d" '[[check]]' 'label = "ShellCheck"' "run = ['shellcheck', '.agents/lib/x.sh']" \
-  '' '# A comment: [[check]]' "${LINT[@]}"
+  '' "${LINT[@]}"
 expect pass "two ShellCheck tables, one with literal strings, lint a script each" "$d" \
   "linting 2 tracked scripts"
 
@@ -500,13 +505,36 @@ toml "$d" '[[check]]' 'label = "ShellCheck"' 'run = ["shellcheck"]' '' '[[check]
 expect fail "the label of one table does not reach into the next" "$d" \
   "scripts/a.sh: no ShellCheck [[check]] of nuc.toml names it"
 
+d="$(repo trailing-comment)"
+track "$d" scripts/b.sh
+toml "$d" '[[check]]' 'label = "ShellCheck (Comb)"' 'run = [' '  "scripts/a.sh", # "scripts/b.sh"' ']'
+expect fail "a script named in a comment behind a path" "$d" \
+  "scripts/b.sh: no ShellCheck [[check]] of nuc.toml names it"
+
+d="$(repo key-after-run)"
+track "$d" scripts/b.sh
+toml "$d" '[[check]]' 'label = "ShellCheck (Comb)"' 'run = ["shellcheck", "scripts/a.sh"]' \
+  'env = ["scripts/b.sh"]'
+expect fail "a script named by a key after the run array" "$d" \
+  "scripts/b.sh: no ShellCheck [[check]] of nuc.toml names it"
+
+d="$(repo bracket-in-string)"
+toml "$d" '[[check]]' 'label = "ShellCheck (Comb)"' 'run = [' '  "shellcheck", "-e", "SC2]",' \
+  '  "scripts/a.sh",' ']'
+expect pass "a ']' inside a string does not end the run array" "$d" "linting 1 tracked scripts"
+
+d="$(repo quoted-path)"
+track "$d" "scripts/ä.sh"
+toml "$d" '[[check]]' 'label = "ShellCheck (Comb)"' 'run = ["shellcheck", "scripts/a.sh", "scripts/ä.sh"]'
+expect pass "a path outside ASCII is read as git tracks it" "$d" "linting 2 tracked scripts"
+
 d="$(repo no-toml)"
 rm "$d/nuc.toml"
 expect fail "no nuc.toml" "$d" "nuc.toml: not found"
 
 d="$(repo no-git)"
 rm -rf "$d/.git"
-expect fail "a root git does not read" "$d" "git lists no files there"
+expect fail "a root git does not read" "$d" "no work tree git reads"
 
 # --- summary -------------------------------------------------------------------------------
 
