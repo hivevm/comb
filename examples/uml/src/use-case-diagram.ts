@@ -1,5 +1,5 @@
 // The use case diagram of the example (G-12): Comb's actors, the developer, the user, and the host
-// application, outside the subject Comb, which holds the use cases of G-1 to G-17, in the notation
+// application, outside the subject Comb, which holds the use cases of G-1 to G-19, in the notation
 // of UML 2.5.1. An actor is an `actor`, its name below its drawing; a use case an ellipse of its
 // name and, below a separator, its extension points; the subject a rectangular container titled
 // Comb. An association joins an actor and a use case, a multiplicity at each end; an include and an
@@ -167,10 +167,12 @@ const SEEDS: {
   useCase("draw-in-view", "Draw what is in view", [1, 4]),
   useCase("add-node", "Add a node", [2, 0]),
   useCase("describe-content", "Describe a node's content", [2, 1]),
-  useCase("style-edge", "Style an edge", [2, 2]),
+  useCase("attach-border-node", "Attach a border node", [2, 2]),
   useCase("shape-node", "Shape a node", [2, 3]),
   useCase("divide", "Divide a node into regions", [2, 4]),
-  useCase("attach-border-node", "Attach a border node", [2, 5]),
+  useCase("style-edge", "Style an edge", [2, 5]),
+  useCase("shape-node-uml", "Shape a node as UML does", [1, 3]),
+  useCase("style-edge-uml", "Style an edge as UML does", [1, 5]),
   {
     node: {
       id: "delete-condition",
@@ -195,6 +197,8 @@ const RELATIONSHIPS: [string, string, RelationshipKind?][] = [
   ["pan-zoom", "draw-in-view", "include"],
   ["delete", "select", "extend"],
   ["drop-in-container", "drag-node", "use-case-generalization"],
+  ["shape-node-uml", "shape-node", "use-case-generalization"],
+  ["style-edge-uml", "style-edge", "use-case-generalization"],
   ["developer", "user", "use-case-generalization"],
 ];
 

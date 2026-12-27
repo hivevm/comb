@@ -846,7 +846,7 @@ each example.
   partitions, the nested ones among them; as the activity diagram's, its veto of a move refuses a
   move out of the frame onto the canvas. Chosen, the use case diagram
   (`src/use-case-diagram.ts`) shows the developer, the user, and the host application as actors
-  outside the subject Comb, a container that holds the use cases of G-1 to G-17 as ellipses, a use
+  outside the subject Comb, a container that holds the use cases of G-1 to G-19 as ellipses, a use
   case's extension points below a separator; its associations carry a multiplicity at each end, its
   include and extend are dashed with an open arrowhead and their keyword, the extend's condition a
   comment anchored at its middle, and its generalizations, between actors and between use cases, end
