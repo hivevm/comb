@@ -980,7 +980,7 @@ each example.
   on a survivor the list does not name, and on a run that caught none
   (DEV-toolchain-declared-to-nuc); like
   the Benchmark and the Dev Container workflows it measures and is no gate
-  (OPS-measuring-workflows-named-not-gates).
+  (OPS-measuring-workflows-run-readme-commands).
 
 **Test pattern:** Rust unit tests beside the code they test (`#[cfg(test)]`); a property test of the
 bridge crate's validation (`crates/engine-wasm/src/properties.rs`, proptest) that feeds it 10,000
@@ -1137,8 +1137,8 @@ directory. The workflow has one job, `checks`, which sets up the toolchain and r
 `nuc gate --ci` with the range of the pull request, on every pull request, on a push to `main`, on
 demand, and weekly. The three workflows that measure what the gate cannot, the benchmark, the
 mutation run, and the build of the Dev Container, are named under `not_gates` in `nuc.toml`
-(OPS-measuring-workflows-named-not-gates). What GitHub reads and the scripts that read it are the
-adapter, `.github/` with its scripts under `.github/scripts/`; every other script needs no host
+(OPS-measuring-workflows-run-readme-commands). What GitHub reads and the scripts that read it are
+the adapter, `.github/` with its scripts under `.github/scripts/`; every other script needs no host
 (NUC-host-is-an-adapter). The git hooks under `.githooks/` are the shims of `nuc`, pinned by
 `.githooks/nuc.blobs`, which the rule `hooks/pin` compares them with; each hands its work to
 `nuc hook <name>`, with the rules `nuc.toml` names (NUC-hooks-run-nuc). The Dev Container
@@ -1156,7 +1156,7 @@ Without `nuc` the hooks guard `main` alone and run no check, as the Git hooks of
 say.
 `scripts/check-commits.sh`, on a human's instruction before a branch integrates, runs the checks
 but the browser tests and the examples' builds on each commit of the branch, each in a worktree of
-its own (DEV-commit-checks-stay-undeclared).
+its own (DEV-commit-checks-run-from-readme).
 `scripts/check-engine.sh`, which `bun run test`, `bun run dev`, `bun run dev:uml`, and the bundle
 check run first,
 fails when `engine_bg.wasm` of `packages/comb/wasm/` or of `packages/comb/wasm/test-mode/` is

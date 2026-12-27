@@ -37,7 +37,7 @@
 # Needs git, nuc, and Bun and Cargo as the Dev Container provides them
 # (DEV-container-lints-every-script).
 # Runs before a merge, on a human's instruction (step 2 of the Integration branches of
-# CONTRIBUTING.md, DEV-commit-checks-stay-undeclared); no [[check]] of nuc.toml runs it, so it is
+# CONTRIBUTING.md, DEV-commit-checks-run-from-readme); no [[check]] of nuc.toml runs it, so it is
 # no gate of nuc gate or CI, which run its self-test, scripts/test-check-commits.sh.
 #
 # Usage:
