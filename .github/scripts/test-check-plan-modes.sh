@@ -95,12 +95,12 @@ expect 0 "an unattended ticket naming only unprotected paths passes" "$d" "1 tic
   "1 unattended"
 
 d="$(tree glob)"
-ticket "$d" 01-a.md "unattended" "Change the checks." "Given \`scripts/check-docs.sh\`, it fails."
+ticket "$d" 01-a.md "unattended" "Change the checks." "Given \`scripts/check-structure.sh\`, it fails."
 expect 1 "a glob pattern covers a path the Acceptance criteria name" "$d" \
-  "docs/plan/s/01-a.md" "scripts/check-docs.sh" "/scripts/check-*.sh"
+  "docs/plan/s/01-a.md" "scripts/check-structure.sh" "/scripts/check-*.sh"
 
 d="$(tree glob-slash)"
-ticket "$d" 01-a.md "unattended" "Change \`scripts/check-docs/notes.sh\`."
+ticket "$d" 01-a.md "unattended" "Change \`scripts/check-structure/notes.sh\`."
 expect 0 "a '*' of a pattern does not cross a '/'" "$d" "1 ticket(s)"
 
 d="$(tree link)"
