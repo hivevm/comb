@@ -1131,12 +1131,12 @@ references pinned by SHA (SEC-actions-sha-held-by-nuc), the nuc installer, the c
 the structural, the dependency, the container, the overview, the GitHub login, and the comment
 width checks below, ShellCheck on Comb's scripts, the self-tests of each, of the engine, the
 bundle, the commit, and the mutants checks, and `scripts/check-code.sh`, which runs the build, the
-lint, the tests, and then the bundle check. With `--changed`, `nuc gate` skips a self-test whose
-inputs did not change, and it holds a lock of its own in the git directory. The workflow has one
-job, `checks`, which sets up the toolchain and runs `nuc gate --ci` with the range of the pull
-request, on every pull request, on a push to `main`, on demand, and weekly; on `main` it runs every
-self-test. The three workflows that measure what the gate cannot, the benchmark, the mutation run,
-and the build of the Dev Container, are named under `not_gates` in `nuc.toml`
+lint, the tests, and then the bundle check. `nuc gate` runs every declared check on every run,
+with `--changed` too (NUC-checks-run-by-nuc §2), and it holds a lock of its own in the git
+directory. The workflow has one job, `checks`, which sets up the toolchain and runs
+`nuc gate --ci` with the range of the pull request, on every pull request, on a push to `main`, on
+demand, and weekly. The three workflows that measure what the gate cannot, the benchmark, the
+mutation run, and the build of the Dev Container, are named under `not_gates` in `nuc.toml`
 (OPS-measuring-workflows-named-not-gates). What GitHub reads and the scripts that read it are the
 adapter, `.github/` with its scripts under `.github/scripts/`; every other script needs no host
 (NUC-host-is-an-adapter). The git hooks under `.githooks/` are the shims of `nuc`, pinned by

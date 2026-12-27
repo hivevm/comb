@@ -6,6 +6,7 @@ rules = [
   "boundary/core",
   "budget/list",
   "budget/size",
+  "checks/declared",
   "devcontainer/definition",
   "devcontainer/git-settings",
   "devcontainer/lock",

@@ -32,7 +32,7 @@
 # One commit is exempt: the first of the two commits by which scripts/number-adrs.sh numbers the
 # drafts, known by its fixed subject 'docs(adr): number the drafts as ADR-…'. Its tree still cites
 # the drafts outside docs/adr/, so the checks fail on it and pass on the second, as
-# NUC-checks-are-bash decides; the script says so for each one it exempts.
+# NUC-checks-run-by-nuc decides; the script says so for each one it exempts.
 #
 # Needs git, nuc, and Bun and Cargo as the Dev Container provides them
 # (DEV-container-lints-every-script).
@@ -148,7 +148,7 @@ exempt=0
 for c in "${commits[@]}"; do
   label="$(git log -1 --format='%h %s' "$c")"
   if [[ "$(git log -1 --format=%s "$c")" =~ $numbering ]]; then
-    echo "exempt: $label — the first commit of a numbering by scripts/number-adrs.sh, whose tree still cites the drafts outside docs/adr/; the checks run on the second (NUC-checks-are-bash)"
+    echo "exempt: $label — the first commit of a numbering by scripts/number-adrs.sh, whose tree still cites the drafts outside docs/adr/; the checks run on the second (NUC-checks-run-by-nuc)"
     exempt=$((exempt + 1))
     continue
   fi
