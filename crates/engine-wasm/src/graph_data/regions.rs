@@ -320,9 +320,9 @@ pub(crate) fn within_world_divided(
 }
 
 /// The problem of a division `addNode` or `updateNode` hands the engine: past the limit of node
-/// slots, which each checks first as `tooMany`, a graph that holds more items than the engine can
-/// number; a slot that holds no node or a part out of place, which their checks leave no room for,
-/// a malformed call refused, never a panic that would trap the engine
+/// slots, which each checks first as `tooMany`, a malformed call, a graph that holds more items
+/// than the engine can number; a slot that holds no node or a part out of place, which their checks
+/// leave no room for, a malformed call refused, never a panic that would trap the engine
 /// (API-shell-mistake-refused-as-shells).
 pub(crate) fn division_problem(error: DivideError) -> GraphDataProblem {
     match error {

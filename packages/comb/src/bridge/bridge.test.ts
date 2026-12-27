@@ -1528,7 +1528,7 @@ describe("bridge fields of the wrong kind", () => {
     ]);
   });
 
-  test("a patch of a node that names its id or holds content of the wrong kind comes back as a typed error", () => {
+  test("a patch of a node that holds an id or content of the wrong kind comes back as a typed error", () => {
     // Verifies: ARCH-one-workspace-per-example, API-bridge-counts-index-builds
     bridge.loadGraph(graph([node("a", 0, 0)]));
     expect(bridge.updateNode(0, "a", plain({ content: titled("A") }), NONE_KEPT)).toEqual(
