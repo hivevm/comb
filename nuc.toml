@@ -193,6 +193,9 @@ run = [
   "scripts/test-check-structure.sh",
 ]
 
+# It runs alone, after every other check has ended, so that the load of the other checks of the
+# same gate cannot push its browser tests past their timeouts.
 [[check]]
 label = "Build, test, lint"
 run = ["bash", "scripts/check-code.sh"]
+alone = true
