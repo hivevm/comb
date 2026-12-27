@@ -378,6 +378,20 @@ tickets, as the `plan-feature` skill says. Each step waits for a human's instruc
    `origin/main` lacks, takes up the remote's `main`, and deletes the local branch; then the
    `git push origin --delete feat/<topic>` it names.
 
+### A spec assigned to a `feat/` branch
+
+The human may assign a spec to a `feat/` branch, naming both
+([DEV-tickets-integrate-on-feat](docs/adr/DEV-tickets-integrate-on-feat.md)). Its tickets then
+part from the `work-tickets` skill, which reads the frontier on `main` and claims a ticket there:
+
+- The frontier is the `feat/` branch's: `nuc sense plan-frontier --repo <checkout>`, run on a
+  checkout of `feat/<topic>`, such as a worktree of it.
+- The claim is made at the head of the `feat/` branch,
+  `git branch ticket/<spec>/<NN>-<slug> feat/<topic>`, never by `nuc branch claim`, which makes
+  it at `main`.
+- The tickets are worked one after another. The next starts only once the last is integrated by
+  the steps above, `scripts/check-commits.sh` of step 2 among them.
+
 ## Cutting a release
 
 A human cuts a release
