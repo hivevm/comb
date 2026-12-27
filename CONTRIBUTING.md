@@ -382,15 +382,17 @@ tickets, as the `plan-feature` skill says. Each step waits for a human's instruc
 
 The human may assign a spec to a `feat/` branch, naming both
 ([DEV-tickets-integrate-on-feat](docs/adr/DEV-tickets-integrate-on-feat.md)). Its tickets then
-part from the `work-tickets` skill, which reads the frontier on `main` and claims a ticket there:
+depart from the `work-tickets` skill, which reads the frontier on `main` and claims a ticket there:
 
 - The frontier is the `feat/` branch's: `nuc sense plan-frontier --repo <checkout>`, run on a
-  checkout of `feat/<topic>`, such as a worktree of it.
+  checkout of `feat/<topic>`, such as a worktree of it. While a worktree has the branch checked
+  out, the `git merge --ff-only` of step 2 runs in that worktree.
 - The claim is made at the head of the `feat/` branch,
   `git branch ticket/<spec>/<NN>-<slug> feat/<topic>`, never by `nuc branch claim`, which makes
-  it at `main`.
-- The tickets are worked one after another. The next starts only once the last is integrated by
-  the steps above, `scripts/check-commits.sh` of step 2 among them.
+  it at `main`. The local branch holds the claim.
+- The tickets are worked one after another. The next starts only once the last is integrated,
+  after its review, on the `feat/` branch by step 2 or 3, `scripts/check-commits.sh` of step 2
+  among them, which closes it as a blocker there.
 
 ## Cutting a release
 
