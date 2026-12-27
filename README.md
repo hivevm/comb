@@ -149,11 +149,12 @@ check with its self-test, as do the self-tests of the engine and the bundle chec
   CPU model, runs of another graph, size, mode, or GPU than the baseline's, runs of different graphs
   together, runs that name no GPU, and runs without a reference against a baseline with one are
   refused.
-- **Mutation testing:** `cargo mutants -p comb-engine --no-shuffle --timeout 30` mutates
+- **Mutation testing:** `cargo mutants -p comb-engine --no-shuffle --timeout 120` mutates
   `crates/engine` and runs its tests against each mutant, writing `mutants.out/`. It tests them one
   after another: 3,379 mutants on 2026-12-21, about 23 s each in the Dev Container and 28 s on a
   runner, a day or so. `--shard k/32 --sharding round-robin` tests every 32nd of them, from the
-  `k`-th, in under an hour. It needs cargo-mutants 27.1.0
+  `k`-th, in under an hour. The timeout of 120 s, about four times the run of the tests, also
+  bounds the unmutated baseline that each run tests first. It needs cargo-mutants 27.1.0
   (`cargo install cargo-mutants --version 27.1.0 --locked`).
   `bash scripts/check-mutants.sh mutants.out crates/engine/mutants-missed.txt` then compares the
   survivors with the recorded list by file, function, and replacement, not by line, and fails
