@@ -36,7 +36,10 @@ Authority runs **specification → accepted ADRs → task**
    that `.claude/skills/` holds links and not copies; links need the Developer Mode of Windows.
    `ln -s` makes a link there under `MSYS=winsymlinks:nativestrict`; without such a setting it
    copies, and the documentation check refuses the copy.
-3. **Open a pull request** against `main` and fill in the PR template.
+3. **Open a pull request** against `main` and fill in the PR template. Its body and its commits
+   name an issue with a closing keyword of the host, such as `Closes #12`, only where the merge
+   settles the issue whole, since the host closes it at the merge; one settled in part, or closed
+   by hand after a tag, is named without such a keyword.
 
 ## Project Layout
 
@@ -78,7 +81,7 @@ scripts/lib/          # what Comb's scripts share beside .agents/lib/: the ADR h
 scripts/fixtures/     # the cases of a check as a table, which its self-test reads
 .agents/lib/          # the template's library of the skill scripts and of .github/scripts/: the
                       # bash floor (bash.sh), the root a script reads (root.sh), the self-tests
-                      # (selftest.sh), the ticket path (ticket.sh), the pinned files (pin.sh)
+                      # (selftest.sh), the pinned files (pin.sh)
 .githooks/            # git hooks, the pinned shims of nuc: nothing lands on main locally; checks
                       # before a commit, a merge, and a push; their blob list nuc.blobs
 nuc.toml              # the minimum nuc the hooks need, the rules it runs: the hook/ rules and
@@ -96,7 +99,7 @@ nuc.toml              # the minimum nuc the hooks need, the rules it runs: the h
 .gitattributes        # line-ending normalization (LF everywhere), the ADR index merged by its driver
 .gitignore            # what git leaves out, .scratch/ for session artifacts among it
 .agents/skills/       # the procedures of AGENTS.md as Agent Skills, one directory each,
-                      # with their scripts, templates, and maps (claim.sh, remap.sh, ticket.md)
+                      # with their scripts, templates, and maps (remap.sh, ticket.md)
 .agents/lib/          # the library the scripts of the skills and of .github/scripts/ source
 .claude/CLAUDE.md     # pointer for Claude Code to read AGENTS.md
 .claude/skills/       # pointers (one symlink per skill) for Claude Code to read .agents/skills/
@@ -352,7 +355,10 @@ tickets, as the `plan-feature` skill says. Each step waits for a human's instruc
    the commit that changes `AGENTS.md`, so that neither commit is red alone. Each topic's message
    names the work it folds, such as the reviewed branches and the tickets, as
    `ticket 03 of <spec>` or `tickets 01 and 02 of <spec>`: the revision count reads that form
-   ([NUC-design-is-revised §4](docs/adr/NUC-design-is-revised.md)).
+   ([NUC-design-is-revised §4](docs/adr/NUC-design-is-revised.md)). A rebuild that writes its
+   topic commits anew rather than by the rebase gives the first of them the author date of the
+   branch's earliest commit, by `git commit --date=<date>`, since the work measures sensor reads a
+   branch's hours from the author date of its first commit to its merge.
    `nuc branch ready` then refuses a fixup the rework left,
    a head that is no hand-off commit, and a `Measures:` line that breaks the form of the hand-off.
    It rebases the branch onto the remote's `main` where it lacks it. A rebuild that keeps the
