@@ -60,7 +60,7 @@ const ATTRIBUTES = [
 /** A mesh an edges layer draws: a query's, which names the edges it found and where each one's
  *  indices start, or the moving layer's of a drag and of edits, which names its edges but not
  *  where their indices start, since nothing is hidden in it
- *  (REN-moving-layer-uploads-each-change). */
+ *  (REN-moving-layer-follows-pinned-pixijs). */
 export interface DrawnMesh {
   mesh: EdgeMesh;
   edges?: Uint32Array;
@@ -74,7 +74,7 @@ export interface EdgeLayer extends Container {
   /** Draws `drawn`, read before the engine's next call. */
   sync(drawn: DrawnMesh): void;
   /** Leaves the edges in `hidden` out of what the last sync drew
-   *  (REN-moving-layer-uploads-each-change). */
+   *  (REN-moving-layer-follows-pinned-pixijs). */
   hide(hidden: ReadonlySet<number>): void;
   /** Whether the mesh the last sync drew names the edge in `slot`. */
   names(slot: number): boolean;
@@ -132,7 +132,8 @@ function grown(size: number): number {
  *  copied in and its used part uploaded, and only a mesh that outgrows them reallocates. The
  *  indices past the used ones are 0, which draws empty triangles. Each `set` and each `hide`
  *  marks its own change once, which PixiJS 8.24 uploads at the mark once the GPU buffer exists,
- *  whether or not the mesh draws (REN-moving-layer-uploads-each-change). Exported for its test. */
+ *  whether or not the mesh draws (REN-moving-layer-follows-pinned-pixijs). Exported for its
+ *  test. */
 export class MeshBuffers {
   vertices = 0;
   indices = 0;
@@ -211,7 +212,7 @@ export class MeshBuffers {
 
   /** Leaves the triangles of `ranges` of the indices out, as empty triangles, and marks the one
    *  span of the index buffer that covers them for upload, nothing else, whatever a `set` marked
-   *  before it (REN-moving-layer-uploads-each-change). */
+   *  before it (REN-moving-layer-follows-pinned-pixijs). */
   hide(ranges: readonly [number, number][]): void {
     if (ranges.length === 0) return;
     const array = this.arrays.indices;
@@ -262,7 +263,7 @@ export class EdgesContainer extends Container implements EdgeLayer {
   }
 
   /** Leaves the edges in `hidden` out of the mesh the last sync drew, uploading the span of indices
-   *  they cover (REN-moving-layer-uploads-each-change). */
+   *  they cover (REN-moving-layer-follows-pinned-pixijs). */
   hide(hidden: ReadonlySet<number>): void {
     const { edges, starts } = this.found;
     this.buffers.hide(hiddenRanges(edges, starts, this.buffers.indices, hidden));

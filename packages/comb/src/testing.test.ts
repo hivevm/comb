@@ -96,7 +96,7 @@ describe("the edge mesh's uploads, as the WebGL context sees them", () => {
   }
 
   test("count the bytes uploaded from the mesh's arrays, and no others", () => {
-    // Verifies: REN-moving-layer-uploads-each-change
+    // Verifies: REN-moving-layer-follows-pinned-pixijs
     const { comb, gl, edges, indices } = canvas();
     const before = work(comb);
     const [index, vertex, other] = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
@@ -120,7 +120,7 @@ describe("the edge mesh's uploads, as the WebGL context sees them", () => {
   });
 
   test("read back the buffer the mesh's indices went into, through either target, none before", () => {
-    // Verifies: REN-moving-layer-uploads-each-change
+    // Verifies: REN-moving-layer-follows-pinned-pixijs
     const { comb, gl, indices } = canvas();
     // The first call wraps the context, and no upload of the mesh's indices was seen yet.
     expect(gpuEdgeIndices(comb)).toEqual(new Uint32Array(0));

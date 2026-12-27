@@ -82,8 +82,8 @@ Only a normalization renumbers them
     way.
 12. **G-12** — When the developer starts the launch configuration *Example: UML* in VS Code, the
     system shall build the engine, serve a second example host application, and open it in the
-    browser. Its sidebar switches between five UML diagrams of Comb itself, which show each
-    notation element in the notation UML 2.5.1 gives it.
+    browser. Its sidebar switches between six UML diagrams of Comb itself, two of them activity
+    diagrams, which show each notation element in the notation UML 2.5.1 gives it.
 
     A class diagram of Comb's public interface shows each class or interface as a node with its
     stereotype, its name, its attributes, and its operations, and each relationship as an edge
@@ -93,14 +93,14 @@ Only a normalization renumbers them
     stereotype «package» and its name, and each dependency as a dashed edge with an arrowhead
     and the label «import» or «use».
 
-    An activity diagram shows actions, call behavior actions, send signal actions, accept event
-    actions, accept time event actions, structured activity nodes, conditional nodes, loop nodes,
-    object nodes, data stores, central buffers, pins, value pins, activity parameter nodes,
-    parameter sets, streaming parameters, initial nodes, activity final nodes, flow final nodes,
-    decision and merge nodes, fork and join nodes, control flows and object flows with their
-    guards and weights, activity partitions, nested ones among them, interruptible activity
-    regions with their interrupting edges, expansion regions with their expansion nodes,
-    exception handlers, connectors, and the frame of the activity.
+    The two activity diagrams show between them actions, call behavior actions, send signal actions,
+    accept event actions, accept time event actions, structured activity nodes, conditional nodes,
+    loop nodes, object nodes, data stores, central buffers, pins, value pins, activity parameter
+    nodes, parameter sets, streaming parameters, initial nodes, activity final nodes, flow final
+    nodes, decision and merge nodes, fork and join nodes, control flows and object flows with their
+    guards and weights, activity partitions, nested ones among them, interruptible activity regions
+    with their interrupting edges, expansion regions with their expansion nodes, exception handlers,
+    connectors, and the frame of the activity.
 
     A use case diagram shows actors, use cases with their extension points, subjects,
     associations with their multiplicities, include and extend relationships, the condition of

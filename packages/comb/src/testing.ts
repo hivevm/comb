@@ -103,7 +103,7 @@ export function frameSplit(comb: Comb): Split {
  *  buffers created, buffer storage allocated (a buffer created or grown), bytes uploaded into
  *  buffers, and texture uploads. The bytes of the edge mesh are those of the uploads whose source
  *  data is an array of the query's edge mesh, told at each call by the arrays its buffers hold
- *  (REN-moving-layer-uploads-each-change). A resize is a buffer of the edge mesh given data of
+ *  (REN-moving-layer-follows-pinned-pixijs). A resize is a buffer of the edge mesh given data of
  *  another length, which PixiJS reports so that a renderer replaces the GPU buffer. */
 export interface Work {
   buffersCreated: number;
@@ -287,7 +287,7 @@ type Six = [number, number, number, number, number, number];
 /** The indices the GPU buffer of the edge mesh of `comb` holds, read back from it: what the mesh
  *  draws, whatever was marked for upload. The buffer is the one into which the WebGL context,
  *  wrapped as `work` wraps it, last saw the mesh's indices uploaded, through either target
- *  PixiJS uploads them by (REN-moving-layer-uploads-each-change). The first call for a canvas
+ *  PixiJS uploads them by (REN-moving-layer-follows-pinned-pixijs). The first call for a canvas
  *  starts the wrap, and none is read before the context saw such an upload. Read through the copy
  *  target, so that the binding of the vertex array PixiJS keeps stays as it is, and the copy
  *  target's binding is restored. Throws `UncountedRendererError` without WebGL2. */

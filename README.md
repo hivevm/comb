@@ -150,8 +150,9 @@ check with its self-test, as do the self-tests of the engine and the bundle chec
   together, runs that name no GPU, and runs without a reference against a baseline with one are
   refused.
 - **Mutation testing:** `cargo mutants -p comb-engine --no-shuffle --timeout 30` mutates
-  `crates/engine` and runs its tests against each mutant, in about half an hour, writing
-  `mutants.out/`; it needs cargo-mutants 27.1.0
+  `crates/engine` and runs its tests against each mutant, writing `mutants.out/`. It tests them one
+  after another: 3,379 mutants on 2026-12-21, about 23 s each in the Dev Container and 28 s on a
+  runner, a day or so. It needs cargo-mutants 27.1.0
   (`cargo install cargo-mutants --version 27.1.0 --locked`).
   `bash scripts/check-mutants.sh mutants.out crates/engine/mutants-missed.txt` then compares the
   survivors with the recorded list by file, function, and replacement, not by line, and fails

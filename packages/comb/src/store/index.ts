@@ -1,7 +1,7 @@
 // The state of the graph and the viewport (ARCH-store-helpers-serve-both-writers). Coordinates are
 // not kept
 // here: positions live in the engine's buffer, and `positionsVersion` tells readers that they
-// moved, `movesVersion` that a drag moved its nodes (REN-moving-layer-uploads-each-change); the
+// moved, `movesVersion` that a drag moved its nodes (REN-moving-layer-follows-pinned-pixijs); the
 // point a connection is dragged to lives in interaction, and `pointerVersion` tells them that it
 // moved.
 import { createStore } from "zustand/vanilla";
@@ -435,10 +435,10 @@ export interface GraphView {
   readonly viewport: Readonly<Viewport>;
   /** Counts the changes of the engine's positions that a query the scene keeps does not survive:
    *  a load, the release of a drag, a move of a label drag (ARCH-store-helpers-serve-both-writers,
-   *  REN-moving-layer-uploads-each-change). */
+   *  REN-moving-layer-follows-pinned-pixijs). */
   readonly positionsVersion: number;
   /** The node slots a drag moves, from its first move to its release, or none; a load, or a
-   *  removal of one of them, leaves none (REN-moving-layer-uploads-each-change). */
+   *  removal of one of them, leaves none (REN-moving-layer-follows-pinned-pixijs). */
   readonly dragged: readonly number[] | null;
   /** Counts the moves of the nodes in `dragged`, which a query the scene keeps survives. */
   readonly movesVersion: number;
@@ -586,7 +586,7 @@ function loadedFrom(state: GraphView, graph: KeptGraph, idUnits: number): Partia
 }
 
 /** What a removal leaving `nodes` changes of a drag of `state`: none dragged where it removed one
- *  of the nodes the drag moves (REN-moving-layer-uploads-each-change). */
+ *  of the nodes the drag moves (REN-moving-layer-follows-pinned-pixijs). */
 function draggedWithout(state: GraphView, nodes: GraphView["nodes"]): Partial<GraphView> {
   return state.dragged?.some((slot) => !nodes[slot]) ? { dragged: null } : {};
 }
@@ -609,7 +609,8 @@ function movedFrom(
   return { nodes, change };
 }
 
-/** The actions of a drag of nodes (REN-moving-layer-uploads-each-change), by the store's `set`. */
+/** The actions of a drag of nodes (REN-moving-layer-follows-pinned-pixijs), by the store's
+ *  `set`. */
 function dragsOf(set: (change: (state: GraphState) => Partial<GraphState>) => void) {
   return {
     dragStarted: (slots: readonly number[]) =>
@@ -813,7 +814,7 @@ function withNode(
     slots,
     idUnits: state.idUnits + units,
     // Its slot in `nodes` is the signal of the new node, which a kept query at the far level
-    // survives (REN-moving-layer-uploads-each-change, ARCH-store-helpers-serve-both-writers); no
+    // survives (REN-moving-layer-follows-pinned-pixijs, ARCH-store-helpers-serve-both-writers); no
     // counter
     // moves.
     change: { kind: "nodeAdded", by: "host", id },
