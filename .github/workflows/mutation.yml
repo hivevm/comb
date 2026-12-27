@@ -1,23 +1,25 @@
 name: Mutation testing
 
 # Mutation testing of crates/engine as a workflow of its own (DEV-toolchain-declared-to-nuc):
-# cargo-mutants, at a
-# pinned version, mutates the engine and runs its tests against each mutant. A mutant no test
-# kills is a survivor, written to mutants.out/missed.txt. scripts/check-mutants.sh compares the
-# survivors with crates/engine/mutants-missed.txt by file, function, and replacement, which no
-# edit above them moves; it fails naming each survivor the list does not, and reports each listed
-# survivor that is now caught. mutants.out is uploaded as an artefact whether the comparison
+# cargo-mutants, at a pinned version, mutates the engine and runs its tests against each mutant. A
+# mutant no test kills is a survivor, written to mutants.out/missed.txt. scripts/check-mutants.sh
+# compares the survivors with crates/engine/mutants-missed.txt by file, function, and replacement,
+# which no edit above them moves; it fails naming each survivor the list does not, and reports each
+# listed survivor that is now caught. mutants.out is uploaded as an artefact whether the comparison
 # passes or not. The list shrinks with each change that kills a mutant and grows only in a pull
 # request that says why.
 #
-# It runs weekly and on demand, not on every pull request. A run outlasts its 120 minutes: the run
-# of 2026-12-21 found 3,379 mutants at about 28 s each, a day or so one after another, and was
-# cancelled at the limit, so no run reaches the comparison until the work is split. The test timeout
-# is fixed at 30 seconds rather than set from the runner's baseline, so that a mutant times out on
-# one run as on the next; a listed survivor that times out is reported as timed out, not caught, and
-# a run that catches no mutant fails. It needs no secret (SEC-no-secrets-in-repository); every
-# action it uses is pinned by commit SHA (SEC-actions-sha-held-by-nuc), and its checkout keeps no
-# credentials.
+# It runs weekly and on demand, not on every pull request. The engine has about 3,400 mutants at
+# about 28 s each on a runner, a day or so one after another, so the run is split into 32 shards
+# that run side by side, each job testing every 32nd mutant by round-robin sharding, `--shard k/32`,
+# about 106 mutants in under an hour; a run of one job was cancelled at its limit on 2026-12-21.
+# Each shard uploads its mutants.out. A last job, once every shard has passed, downloads them, fails
+# unless all 32 are there, joins their missed, caught, and timed-out mutants into one mutants.out,
+# and compares it with the list. The test timeout is fixed at 30 seconds rather than set from the
+# runner's baseline, so that a mutant times out on one run as on the next; a listed survivor that
+# times out is reported as timed out, not caught, and a run that catches no mutant fails. It needs
+# no secret (SEC-no-secrets-in-repository); every action it uses is pinned by commit SHA
+# (SEC-actions-sha-held-by-nuc), and its checkout keeps no credentials.
 
 on:
   workflow_dispatch:
@@ -33,8 +35,15 @@ concurrency:
 
 jobs:
   mutants:
+    name: mutants (shard ${{ matrix.shard }} of 32)
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 90
+    strategy:
+      # Every shard runs to its end, so that one shard's survivors do not hide another's.
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+                16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,14 +57,49 @@ jobs:
         run: cargo install cargo-mutants --version 27.1.0 --locked
       # Exit code 2 says mutants were missed and 3 that tests timed out: the comparison decides
       # on both. Every other code is a run that did not work.
-      - name: Mutate the engine and run its tests against each mutant
+      - name: Mutate the engine and run its tests against the shard's mutants
+        env:
+          SHARD: ${{ matrix.shard }}
         run: |
           rc=0
-          cargo mutants -p comb-engine --no-shuffle --timeout 30 || rc=$?
+          cargo mutants -p comb-engine --no-shuffle --timeout 30 \
+            --shard "$SHARD/32" --sharding round-robin || rc=$?
           case "$rc" in
             0 | 2 | 3) ;;
             *) exit "$rc" ;;
           esac
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: mutants.out-${{ matrix.shard }}
+          path: mutants.out/
+          if-no-files-found: error
+
+  compare:
+    needs: mutants
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mutants.out-*
+          path: shards/
+      # A shard missing would drop its survivors from the comparison, so fewer than 32 fail.
+      - name: Join the shards' mutants into one mutants.out
+        run: |
+          shopt -s nullglob
+          shards=(shards/mutants.out-*)
+          if [[ "${#shards[@]}" -ne 32 ]]; then
+            echo "expected the mutants.out of 32 shards, found ${#shards[@]}" >&2
+            exit 1
+          fi
+          mkdir -p mutants.out
+          for outcome in missed caught timeout; do
+            cat "${shards[@]/%//$outcome.txt}" > "mutants.out/$outcome.txt"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

@@ -152,7 +152,8 @@ check with its self-test, as do the self-tests of the engine and the bundle chec
 - **Mutation testing:** `cargo mutants -p comb-engine --no-shuffle --timeout 30` mutates
   `crates/engine` and runs its tests against each mutant, writing `mutants.out/`. It tests them one
   after another: 3,379 mutants on 2026-12-21, about 23 s each in the Dev Container and 28 s on a
-  runner, a day or so. It needs cargo-mutants 27.1.0
+  runner, a day or so. `--shard k/32 --sharding round-robin` tests every 32nd of them, from the
+  `k`-th, in under an hour. It needs cargo-mutants 27.1.0
   (`cargo install cargo-mutants --version 27.1.0 --locked`).
   `bash scripts/check-mutants.sh mutants.out crates/engine/mutants-missed.txt` then compares the
   survivors with the recorded list by file, function, and replacement, not by line, and fails
@@ -161,8 +162,9 @@ check with its self-test, as do the self-tests of the engine and the bundle chec
   caught: a timeout neither fails the run nor shrinks the list. The key does not tell mutants of
   one function apart, so a listed survivor now caught and a new one under the same key in that
   function pass unnoticed.
-  The **Mutation testing** workflow does both on a GitHub runner, weekly and on demand
-  (*Actions* → *Mutation testing* → *Run workflow*), and uploads `mutants.out` as an artefact.
+  The **Mutation testing** workflow does both on GitHub runners, weekly and on demand
+  (*Actions* → *Mutation testing* → *Run workflow*): it runs the 32 shards side by side, joins
+  their `mutants.out` into one, compares it, and uploads it as an artefact.
   The list shrinks with each change that kills a mutant: delete its line, or lower its count. It
   grows only in a pull request that says why each new survivor stays; a survivor no test can
   tell from the code, an equivalent mutant, carries its reason in the list after ` # `.

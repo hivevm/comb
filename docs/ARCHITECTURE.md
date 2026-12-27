@@ -983,11 +983,11 @@ each example.
   reports its median (`bench/compare.ts` exits 3 for a kind without a baseline of the runs' graph, 2
   for the other refusals).
 - **Mutation testing** (`.github/workflows/mutation.yml`) — cargo-mutants mutates `crates/engine`
-  on a GitHub runner, weekly and on demand; `scripts/check-mutants.sh` compares the surviving
-  mutants with `crates/engine/mutants-missed.txt` by file, function, and replacement, and fails
-  on a survivor the list does not name, and on a run that caught none
-  (DEV-toolchain-declared-to-nuc); like
-  the Benchmark and the Dev Container workflows it measures and is no gate
+  on 32 GitHub runners side by side, a shard of the mutants each, weekly and on demand; a last job
+  joins the shards, and `scripts/check-mutants.sh` compares the surviving mutants with
+  `crates/engine/mutants-missed.txt` by file, function, and replacement, and fails on a survivor the
+  list does not name, and on a run that caught none (DEV-toolchain-declared-to-nuc); like the
+  Benchmark and the Dev Container workflows it measures and is no gate
   (OPS-measuring-workflows-run-readme-commands).
 
 **Test pattern:** Rust unit tests beside the code they test (`#[cfg(test)]`); a property test of the
