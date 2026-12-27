@@ -163,8 +163,12 @@ check with its self-test, as do the self-tests of the engine and the bundle chec
   one function apart, so a listed survivor now caught and a new one under the same key in that
   function pass unnoticed.
   The **Mutation testing** workflow does both on GitHub runners, weekly and on demand
-  (*Actions* → *Mutation testing* → *Run workflow*): it runs the 32 shards side by side, joins
-  their `mutants.out` into one, compares it, and uploads it as an artefact.
+  (*Actions* → *Mutation testing* → *Run workflow*): it runs the 32 shards, 16 at a time, and
+  uploads each shard's `mutants.out` with its logs. It joins their `missed.txt`, `caught.txt`, and
+  `timeout.txt` into one `mutants.out`, compares it, and uploads it as an artefact. By hand, with
+  each shard's output in a directory of its own under `shards/`, `mkdir -p mutants.out` and
+  `for o in missed caught timeout; do cat shards/*/$o.txt > mutants.out/$o.txt; done` join them
+  for the comparison.
   The list shrinks with each change that kills a mutant: delete its line, or lower its count. It
   grows only in a pull request that says why each new survivor stays; a survivor no test can
   tell from the code, an equivalent mutant, carries its reason in the list after ` # `.
