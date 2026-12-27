@@ -11,8 +11,6 @@
 # and each failing case breaks one clause of DEV-gh-login-kept-on-host. Two cases stay here: the
 # base tree, and a tree without a Dev Container, which no step of the table writes.
 #
-# Inputs: scripts/check-devcontainer-gh-login.sh .agents/lib/ scripts/fixtures/check-devcontainer-gh-login.txt
-#
 # Usage:
 #     scripts/test-check-devcontainer-gh-login.sh
 # Exit code 0 when every case passes, 1 otherwise.
