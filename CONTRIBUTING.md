@@ -75,8 +75,8 @@ playwright.config.ts  # the browser tests: Chromium, the servers of both example
                       # tree's built too, on free ports, and the test directory of each
 docs/plan/            # open work: feature specs and their tickets, deleted as they land
 scripts/check-*.sh    # Comb's own checks: each fails on what breaks a rule; a [[check]] of
-                      # nuc.toml runs each, but check-engine.sh and check-bundle.sh, which the
-                      # build's commands and check-code.sh run, and check-commits.sh and
+                      # nuc.toml runs each, but check-engine.sh, which the test and dev commands
+                      # run, check-bundle.sh, which check-code.sh runs, and check-commits.sh and
                       # check-mutants.sh, which run on instruction
 scripts/test-*.sh     # self-tests of Comb's checks, each a [[check]] of nuc.toml
 scripts/fixtures/     # the cases of a check as a table, which its self-test reads

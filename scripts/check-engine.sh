@@ -11,7 +11,7 @@
 # built from: every file under crates/ but those no build reads, Cargo.toml, and Cargo.lock. It
 # passes silently. A root without those sources fails, since there would be nothing to compare
 # with.
-# `bun run test`, `bun run dev` and `bun run dev:uml`, which Playwright serves the examples with,
+# `bun run test`, `bun run dev`, which Playwright serves the metric tree with, `bun run dev:uml`,
 # and scripts/check-bundle.sh run it before anything else.
 #
 # Usage:

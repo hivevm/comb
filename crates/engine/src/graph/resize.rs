@@ -1,10 +1,11 @@
 //! The resize of a node by its resize handles (API-edits-report-companion-moves, *Resizing*): the
 //! eight handles, the box a drag of one leaves, never smaller than 8 world units a side, than the
 //! node's content, an actor's and an hourglass's drawing among it, or than the boxes of the nodes
-//! that lie directly in it, a circle, a crossed circle, and a cross kept as high as wide, and the
-//! node given that box while what it holds keeps its world position, and its regions laid out below
-//! the top its new width gives. Also what a node's data says of its size: the height it gives,
-//! whether the user may resize it, and its content, from which the engine computes its height.
+//! that lie directly in it, a circle, a ringed circle, a crossed circle, and a cross kept as high
+//! as wide, and the node given that box while what it holds keeps its world position, and its
+//! regions laid out below the top its new width gives. Also what a node's data says of its size:
+//! the height it gives, whether the user may resize it, and its content, from which the engine
+//! computes its height.
 
 use super::{CANVAS, DivideError, Graph, MoveError, PositionError, SlotError};
 use crate::geometry::{Rect, WORLD_LIMIT};
