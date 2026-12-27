@@ -40,7 +40,8 @@ identifier (`duplicateLabel`) and more than 8 labels on one edge (`tooManyLabels
 placements, each label's refusal naming the edge and the label, a colour that is not an integer from
 `0` to `0xFFFFFF`, a text of node content, an action's identifier (`id`), an icon's name (`name`),
 or a label text that is not a string or longer than 1,000 UTF-16 code units, node content that is no
-list of rows, a row that is no list or an element that is no object (`invalidContentShape`, naming
+list of rows, a row that is neither a list nor the string `"separator"`, or an element that is no
+object (`invalidContentShape`, naming
 the node, row, and column), more than 8 rows or a row of more than 6 columns, an element of a kind
 other than `text`, `action`, `badge`, `progress`, `metric`, and `icon`, a weight that is not a
 positive finite number, a role of a text other than `title`, `body`, and `caption`, a trend's
@@ -97,10 +98,11 @@ identifiers, counted while the snapshot is read and read no further once they ex
 then the code units of the texts of content, counted and stopped at their budget alike
 (`checkContentBudget`, naming the node whose text passed it), then the snapshot, and the store keeps
 the snapshot's edges, whose sides `api` fills in where the host leaves them out, `right` to `left`,
-and `top` for both of a loop, and of each node its identifier, width, and node shape, which `api`
+and `top` for both of a loop, and of each node its identifier and node shape, which `api`
 fills in as `rectangle` where the host leaves it out, its outline, its container, its mark as a
-container, its height, whether it is resizable, its division, the node it rides (`attachedTo`),
-the leader a companion rides (`rides`), and, for a region, its view (`RegionView`); a node's
+container, a mark that it was given a height (`heightGiven`), whether it is resizable, its division,
+the node it rides (`attachedTo`), the leader a companion rides (`rides`), and, for a region, its
+view (`RegionView`); a node's
 content is the engine's alone, which the snapshot of a load writes straight into its columns, and
 which the engine's `content` builds
 when inspection or a change Comb tells asks for it. One walk reads a node's content, `walkContent`,
@@ -194,8 +196,9 @@ each example.
   lays its regions out below its top (`top`), and the resize of a node from the box it had at the
   press by a drag of a handle, never smaller than 8 a side, than the height the node shape needs at
   the new width for the content the engine holds, an actor's and an hourglass's drawing among it,
-  or than the boxes of the nodes that lie directly in it, a circle, a crossed circle, and a cross
-  as high as wide, the nodes it holds kept at their world positions and their positions relative
+  or than the boxes of the nodes that lie directly in it, a circle, a ringed circle, a crossed
+  circle, and a cross as high as wide, the nodes it holds kept at their world positions and their
+  positions relative
   to it kept anew, and its regions laid out below the top its new width gives: the node keeps the
   box the drag left, the first region gives way where that top moves down, and the node grows by
   only what the first region lacks of its least
@@ -318,8 +321,9 @@ each example.
   character the shell hands no advance for by the font's fallback, and cut before an ellipsis where
   it passes its column, and the node as high as the padding of 10 above and below and its rows, at
   least 64; `drawn_at` is the one rule of which elements a level draws, every element near, the
-  texts of role title middle, none far, by which the bridge's query places a found node's elements
-  and `element_at` finds the element whose rectangle holds a point of the node, which the bridge's
+  texts of role title and the separators middle, none far, by which the bridge's query places a
+  found node's elements and `element_at` finds the element whose rectangle holds a point of the
+  node, which the bridge's
   `hit` names beside the node it hits; `graph`'s `set_content` gives a node the height its content
   and its data give and re-places its edges and its place in the index. It depends on no crate that
   reaches the browser. `graph` keeps each edge's path and its bounds as of its last move, so that a
@@ -487,9 +491,10 @@ each example.
   layout and hit test read it, `node_content`, the content as the host application's type
   describes it, and `input`, the content of a single node read through serde-wasm-bindgen;
   `snapshot`, built for the tests alone, writes the columns the shell writes, `corpus` holds it to
-  the columns the shell wrote of a corpus of graph data and loads those columns, and `tests` holds
-  the builders the tests share. Its module `kept` holds what the bridge keeps of node content
-  between calls: the content of the nodes by slot (`ContentStore`) and the buffers of what a query
+  the columns the shell wrote of a corpus of graph data and loads those columns, `properties` is
+  the property test of the validation (Q-7), and `tests` holds the builders the tests share. Its
+  module `kept` holds what the bridge keeps of node content between calls: the content of the nodes
+  by slot (`ContentStore`) and the buffers of what a query
   places of it (`Drawn`). `kept` reads the types of `graph_data`, and `graph_data` names no `kept`.
   `packages/comb/src/bridge` is the one module that imports the WebAssembly package and reads those
   buffers through fresh typed-array views per read
@@ -1123,16 +1128,17 @@ waiters, and input handlers do nothing, so no trap escapes as a page error.
 
 **Holding the shape.** `nuc gate` and the **Checks** workflow (`.github/workflows/checks.yml`)
 run the list `nuc` carries for the template release: the documentation, budget, boundary, fixups,
-GitHub adapter, traceability, comment width, and Dev Container rules, the pin check of the git
-hooks, the sensors, the plain rules among them as a failing check, and the self-tests of the scripts
-the template keeps under `.agents/` and `.github/scripts/`. Beside the list, `nuc gate` runs each
-check a `[[check]]` table of `nuc.toml` declares, Comb's own among them: the plan modes, the action
-references pinned by SHA (SEC-actions-sha-held-by-nuc), the nuc installer, the structural, the
-dependency, the container, the overview, and the GitHub login checks below, ShellCheck on Comb's
-scripts, the self-tests of each, of the engine, the bundle, the commit, and the mutants checks, and
-`scripts/check-code.sh`, which runs the build, the
-lint, the tests, and then the bundle check. `nuc gate` runs every declared check on every run,
-with `--changed` too (NUC-checks-run-by-nuc §2), and it holds a lock of its own in the git
+GitHub adapter, traceability, comment width, shell mode, declared checks, and Dev Container rules,
+the pin and the rules of the git hooks, the sensors, and the plain rules among them as a failing
+check. Beside the list, `nuc gate` runs each check a `[[check]]` table of `nuc.toml` declares: the
+self-tests of the scripts the template keeps under `.agents/` and `.github/scripts/`, ShellCheck on
+those scripts, and Comb's own checks. Comb's are the plan modes, the action references pinned by
+SHA (SEC-actions-sha-held-by-nuc), the nuc installer, the structural, the dependency, the
+container, the overview, and the GitHub login checks below, ShellCheck on Comb's scripts, the
+self-tests of each, of the engine, the bundle, the commit, and the mutants checks, and
+`scripts/check-code.sh`, which runs the build, the lint, the tests, and then the bundle check.
+`nuc gate` runs every declared check on every run, with `--changed` too (NUC-checks-run-by-nuc §2),
+and it holds a lock of its own in the git
 directory. The workflow has one job, `checks`, which sets up the toolchain and runs
 `nuc gate --ci` with the range of the pull request, on every pull request, on a push to `main`, on
 demand, and weekly. The three workflows that measure what the gate cannot, the benchmark, the
@@ -1205,10 +1211,13 @@ example fail where `testMode()` says the build runs the bridge in test mode.
 crate (API-bridge-counts-index-builds), in whatever form the entry takes, and on a listed state
 library other than zustand in the library's dependency lists
 (ARCH-store-helpers-serve-both-writers).
-The rules `devcontainer/*` of `nuc` fail on a host Docker socket mounted, a Feature not
-referenced by its major tag alone, or a lock that does not name the Features
-(NUC-container-hides-host-daemon), and on a definition without the nuc Feature
-(NUC-hooks-run-nuc). `scripts/check-devcontainer-gh-login.sh` fails on a container that no
+The rules `devcontainer/*` of `nuc` fail on a definition that is no JSON with comments, a host
+Docker socket mounted, a Feature not referenced by its major tag alone, a lock that does not name
+the Features, a workspace path other than the default, a container-management extension not pinned
+to the host side in `.vscode/settings.json`, or a `postStartCommand` that does not set the git
+hooks and their merge settings (NUC-container-hides-host-daemon), and on a definition without the
+nuc Feature or with a lock that pins it below the `minimum` of `nuc.toml` (NUC-hooks-run-nuc).
+`scripts/check-devcontainer-gh-login.sh` fails on a container that no
 longer mounts the host's `~/.config/gh` writable, no longer creates that source in
 `initializeCommand`, or no longer runs `gh auth setup-git --force` on start
 (DEV-gh-login-kept-on-host). `scripts/check-container.sh`

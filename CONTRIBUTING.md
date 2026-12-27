@@ -60,6 +60,7 @@ crates/engine/        # the engine's pure Rust core: geometry over values and bu
 crates/engine-wasm/   # the bridge's Rust side: every WebAssembly export (API-bridge-counts-index-builds)
 packages/comb/        # the library: api, store, interaction, render, bridge
 examples/metric-tree/ # the example host application, with its browser tests (G-9)
+examples/uml/         # the UML example host application, with its browser tests (G-12)
 bench/                # the benchmark: the example in Chromium against Q-1 and Q-2, and the baselines
 Cargo.toml            # the Rust workspace of the two crates; Cargo.lock pins its dependencies
 Cargo.lock
@@ -70,11 +71,13 @@ tsconfig.json         # the TypeScript settings every package extends
 eslint.config.js      # ESLint's rules
 .prettierrc.json      # Prettier's settings, and .prettierignore what it leaves out
 .prettierignore
-playwright.config.ts  # the browser tests: Chromium, the example's server, the test directory
+playwright.config.ts  # the browser tests: Chromium, the servers of both examples, the metric
+                      # tree's built too, on free ports, and the test directory of each
 docs/plan/            # open work: feature specs and their tickets, deleted as they land
 scripts/check-*.sh    # Comb's own checks: each fails on what breaks a rule; a [[check]] of
-                      # nuc.toml runs each, but check-commits.sh and check-mutants.sh, which run
-                      # on instruction
+                      # nuc.toml runs each, but check-engine.sh, which the test and dev commands
+                      # run, check-bundle.sh, which check-code.sh runs, and check-commits.sh and
+                      # check-mutants.sh, which run on instruction
 scripts/test-*.sh     # self-tests of Comb's checks, each a [[check]] of nuc.toml
 scripts/fixtures/     # the cases of a check as a table, which its self-test reads
 .agents/lib/          # the template's library of the skill scripts and of .github/scripts/: the
@@ -85,7 +88,9 @@ scripts/fixtures/     # the cases of a check as a table, which its self-test rea
 nuc.toml              # the minimum nuc the hooks need, the rules it runs: the hook/ rules and
                       # the list of the template release; the checks the list does not carry;
                       # and the workflows that are no gate (not_gates)
-.github/workflows/    # checks.yml: one job that runs the checks by nuc gate --ci
+.github/workflows/    # checks.yml: one job that runs the checks by nuc gate --ci; and the
+                      # benchmark, the mutation run, and the build of the Dev Container, which
+                      # are no gate (not_gates)
 .github/scripts/      # the GitHub adapter's scripts: check-nuc-install.sh and
                       # check-plan-modes.sh read the files of .github/, their cases in
                       # fixtures/; the sensor of the repository settings runs by hand
@@ -129,15 +134,16 @@ as its Latitude says; they take their root the same way all the same, through `e
 
 ## Dev Container
 
-The environment is defined entirely in
-[`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json). It starts from a prebuilt
-base image and layers Dev Container Features and VS Code extensions on top; no Dockerfile or
-Compose file is required. Customise the environment by adding Features, switching the base image,
-or adding extensions. Features are pinned by major tag and resolved in the committed
-`devcontainer-lock.json`, which Dependabot moves by a pull request when a Feature publishes a new
-release ([`.github/dependabot.yml`](.github/dependabot.yml)). Extensions are listed by identifier
-only, because a published extension version cannot be repointed and a version suffix is VS
-Code-specific.
+The environment is defined in [`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json).
+It builds from [`.devcontainer/Dockerfile`](.devcontainer/Dockerfile), the base image and Bun pinned
+by digest and ShellCheck by its release
+([DEV-container-lints-every-script](docs/adr/DEV-container-lints-every-script.md)), and layers Dev
+Container Features and VS Code extensions on top; no Compose file is required. Customise the
+environment by adding Features, changing the Dockerfile, or adding extensions. Features are pinned
+by major tag and resolved in the committed `devcontainer-lock.json`, which Dependabot moves by a
+pull request when a Feature publishes a new release
+([`.github/dependabot.yml`](.github/dependabot.yml)). Extensions are listed by identifier only,
+because a published extension version cannot be repointed and a version suffix is VS Code-specific.
 
 The container allows 8192 tasks, threads included (`--pids-limit=8192` in `runArgs`), in place of
 Podman's default of 2048, so that two worktrees can run `CI=1 nuc gate` at once: one
