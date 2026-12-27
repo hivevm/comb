@@ -3,7 +3,7 @@
 // of the layer, never one per edge (REN-virtualized-nested-scene). Canvas 2D runs no shader, so
 // dash patterns draw solid; and no WebGL mesh is built, so nothing is uploaded, but the mesh is
 // kept, so that a drag fills it again without the edges it moves
-// (REN-moving-layer-uploads-each-change).
+// (REN-moving-layer-follows-pinned-pixijs).
 import { Container, Graphics } from "pixi.js";
 import { hiddenRanges, holds, type DrawnMesh, type EdgeLayer, type MeshSize } from "./edges";
 
@@ -51,7 +51,7 @@ export class EdgeFill extends Container implements EdgeLayer {
   }
 
   /** Fills the mesh the last sync drew again without the edges in `hidden`
-   *  (REN-moving-layer-uploads-each-change). */
+   *  (REN-moving-layer-follows-pinned-pixijs). */
   hide(hidden: ReadonlySet<number>): void {
     const { indices, edges, starts } = this.kept;
     const ranges = hiddenRanges(edges, starts, indices.length, hidden);

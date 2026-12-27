@@ -5,7 +5,8 @@
 // in it, what it holds kept where it lies in the world (API-edits-report-companion-moves), and of a
 // divided node the regions at the side it pulls changed (ARCH-regions-are-container-slots). The
 // node and what it holds are dragged as a drag's are, so that the moving layer redraws them and the
-// query is kept until the release (REN-moving-layer-uploads-each-change). The release records once
+// query is kept until the release (REN-moving-layer-follows-pinned-pixijs). The release records
+// once
 // where the resize left the node, unless it changed no box, when the node takes back the height
 // it was given at the press (API-bridge-counts-index-builds). A patch of the node's height takes
 // the gesture, as a load or a removal of the node does, and the patched height stands.

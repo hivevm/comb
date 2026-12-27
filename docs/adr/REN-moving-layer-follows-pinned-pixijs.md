@@ -1,6 +1,6 @@
 # REN-moving-layer-follows-pinned-pixijs: A drag, or an edit at the far level, redraws what it changed in a moving layer
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-12-27
 - **Deciders:** Markus Brigl
 - **Applies to:** the scene's culling and binding in `packages/comb/src/render/`, the edge meshes of `crates/engine` and `crates/engine-wasm` and their export in `packages/comb/src/bridge/`, the store's signals of a move and of an added node in `packages/comb/src/store/`, the node drag of `packages/comb/src/interaction/`, and what `work()` and `gpuEdgeIndices` of `packages/comb/src/testing.ts` count and read of the edge mesh

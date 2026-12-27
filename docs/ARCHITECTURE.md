@@ -290,7 +290,8 @@ each example.
   nearest a point and its distance along the normal there; `mesh_at` meshes every edge at given node
   slots and of given edge slots, found by a query or not, as the query meshes the edges it found,
   what a drag redraws of the nodes it moves and an edit of what it added
-  ([REN-moving-layer-uploads-each-change](adr/REN-moving-layer-uploads-each-change.md)). `stroke`
+  ([REN-moving-layer-follows-pinned-pixijs](adr/REN-moving-layer-follows-pinned-pixijs.md)).
+  `stroke`
   flattens the found edges within a tolerance and strokes them into the triangles of one mesh, with
   each edge's colour, dash pattern, and arrowhead, a filled triangle, two open strokes the edge's
   stroke runs on between to the tip, or a white triangle inside its outline, a lightning bolt's
@@ -410,7 +411,8 @@ each example.
   edges at given node slots and the given edge slots, each once, in the rectangle, at the level, and
   at the pixel of the query the scene keeps, relative to its origin, into a mesh of their own, their
   slots in `movingEdges…`, refuses a slot that holds no node or no edge and a pixel as `query` does,
-  and returns the mesh's detail (REN-moving-layer-uploads-each-change); `meshPtr` and `meshLen` read
+  and returns the mesh's detail (REN-moving-layer-follows-pinned-pixijs); `meshPtr` and `meshLen`
+  read
   a buffer of either mesh, named by a `MeshOf`, the query's or the moving layer's, by a
   `MeshBuffer`, so that the shell reads both through one function; `drawnEdges` computes the ends of
   the found edges and of the moving mesh's when inspection asks, as they lie then, and `hit` names
@@ -614,7 +616,8 @@ each example.
   `MovingLayer` (`moving.ts`), whose second edges layer stands directly above the edges, whose
   second `NodeParticles` directly above the particles, and whose `NodeParticles` of containers
   directly above the particles of containers
-  ([REN-moving-layer-uploads-each-change](adr/REN-moving-layer-uploads-each-change.md)), which holds
+  ([REN-moving-layer-follows-pinned-pixijs](adr/REN-moving-layer-follows-pinned-pixijs.md)), which
+  holds
   the state of that drawing, reads the edits through `edits.ts` from the store's arrays against the
   kept query's, tells the scene whether its query survives them, hides in the query's layers what
   moved or was removed, and answers inspection for what it drew, with the connectors of the node
@@ -649,7 +652,7 @@ each example.
   `EdgeLayer`, which the scene and the moving layer draw and hide edges in alike. Each sync and
   each hide marks its own change of the mesh's buffers once, which PixiJS uploads at the mark once
   the GPU buffer exists, a hidden mesh's too; the mesh keeps no mark for a draw
-  ([REN-moving-layer-uploads-each-change](adr/REN-moving-layer-uploads-each-change.md)). A node
+  ([REN-moving-layer-follows-pinned-pixijs](adr/REN-moving-layer-follows-pinned-pixijs.md)). A node
   view draws its node shape (`drawShape`, in
   the pooled `Graphics` that drew a node's box) from the parts `shapeOf` hands over, which the
   scene asks for each view bound, drawn, or resized anew once the views no longer read the
@@ -753,7 +756,7 @@ each example.
   margin, the label reach, the rescale); `work` counts what the canvas did: GPU buffers created and
   allocated, bytes uploaded, and texture uploads, counted at the WebGL context from its first
   call; the bytes the edge mesh uploaded, counted there too, from the calls whose source data is
-  an array of the mesh (REN-moving-layer-uploads-each-change); resizes of the edge mesh's buffers,
+  an array of the mesh (REN-moving-layer-follows-pinned-pixijs); resizes of the edge mesh's buffers,
   and views the pools made, and refuses with an `UncountedRendererError` where the canvas draws
   without WebGL; `edgeVertices` gives the screen point of every vertex of the edge mesh as its
   shader computes it in `f32`, `gpuEdgeIndices` the indices its GPU buffer holds, read back from
@@ -1051,7 +1054,7 @@ store's `dragged` the slots `removalOf` names and bumps `movesVersion` (`dragSta
 and a drag of a line between regions do, each later one bumps it too (`dragMoved`), and the release
 clears `dragged` and bumps `positionsVersion` (`dragEnded`). The store notifies the scene, which
 renders once per animation frame and keeps the query it drew at the press
-(REN-moving-layer-uploads-each-change): the first frame leaves the dragged node's edges out of the
+(REN-moving-layer-follows-pinned-pixijs): the first frame leaves the dragged node's edges out of the
 query's mesh, uploading its indices alone, and at the far level its particle; every frame asks the
 engine for the mesh of the edges at the dragged nodes and of the edges that end on them (`meshAt`),
 uploads it whole into the moving layer above the edges, and moves the dragged views, a container's
@@ -1059,7 +1062,8 @@ among them, or draws their particles in the moving layer, a container's in a mov
 above the containers' particles, and their edges' labels where they are now, so edges and labels
 follow the nodes in the same frame. The release hands a drop over another container to the move into
 it, or takes the drag back by `place`, and queries once. At the far level an edit of up to 256 slots
-keeps the query too (REN-moving-layer-uploads-each-change): the scene reads from the store's arrays
+keeps the query too (REN-moving-layer-follows-pinned-pixijs): the scene reads from the store's
+arrays
 which slots were added or removed, draws the added nodes' particles and edges in the moving layer,
 hides the removed ones in the query's mesh by the span of their indices, and queries anew past the
 bound, for a slot filled in both by another object, or for a removal that ends a drag.

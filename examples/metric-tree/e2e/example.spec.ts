@@ -180,7 +180,7 @@ test("picking the largest copies option shows at least 50,000 nodes and edges", 
     texts: 0,
   });
   // Verifies: REN-virtualized-nested-scene,
-  // Verifies: REN-moving-layer-uploads-each-change
+  // Verifies: REN-moving-layer-follows-pinned-pixijs
   // The world, the edges layer and its mesh, the particle container, the moving layer's edges and
   // their mesh and its particle container, the empty layers of node views, labels, and
   // connectors, and the containers layer with its empty particle container, the moving layer's
