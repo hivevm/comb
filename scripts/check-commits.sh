@@ -29,11 +29,6 @@
 # install fails, the checks that need it do not run, nor do the type check and the Bun tests where
 # the engine build fails; each is reported as not run.
 #
-# One commit is exempt: the first of the two commits by which scripts/number-adrs.sh numbers the
-# drafts, known by its fixed subject 'docs(adr): number the drafts as ADR-…'. Its tree still cites
-# the drafts outside docs/adr/, so the checks fail on it and pass on the second, as
-# NUC-checks-run-by-nuc decides; the script says so for each one it exempts.
-#
 # Needs git, nuc, and Bun and Cargo as the Dev Container provides them
 # (DEV-container-lints-every-script).
 # Runs before a merge, on a human's instruction (step 2 of the Integration branches of
@@ -81,9 +76,6 @@ if ((${#commits[@]} == 0)); then
   echo "check-commits: no commit between $(git rev-parse --short "$base") and $head_rev, nothing to check."
   exit 0
 fi
-
-# The subject scripts/number-adrs.sh gives the first commit of a numbering.
-numbering='^docs\(adr\): number the drafts as ADR-[0-9]{4}( to ADR-[0-9]{4})?$'
 
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/check-commits.XXXXXX")" \
   || { echo "check-commits: no temporary directory could be made." >&2; exit 2; }
@@ -144,14 +136,8 @@ not_run() {
 }
 
 built="" # the commit whose engine the tree holds, empty while it holds none
-exempt=0
 for c in "${commits[@]}"; do
   label="$(git log -1 --format='%h %s' "$c")"
-  if [[ "$(git log -1 --format=%s "$c")" =~ $numbering ]]; then
-    echo "exempt: $label — the first commit of a numbering by scripts/number-adrs.sh, whose tree still cites the drafts outside docs/adr/; the checks run on the second (NUC-checks-run-by-nuc)"
-    exempt=$((exempt + 1))
-    continue
-  fi
   echo "commit: $label"
   fails=()
   if ! { git -C "$tree" checkout -q --force --detach "$c" && git -C "$tree" clean -q -f -d; } \
@@ -195,13 +181,11 @@ for c in "${commits[@]}"; do
   fi
 done
 
-checked=$((${#commits[@]} - exempt))
-also=""
-((exempt)) && also=" ($exempt exempt)"
+checked=${#commits[@]}
 echo
 if ((${#failed[@]})); then
-  echo "check-commits FAILED: ${#failed[@]} of $checked commit(s) checked fail a check on their own$also:" >&2
+  echo "check-commits FAILED: ${#failed[@]} of $checked commit(s) checked fail a check on their own:" >&2
   printf '  - %s\n' "${failed[@]}" >&2
   exit 1
 fi
-echo "check-commits passed: each of $checked commit(s) checked passes the checks on its own$also."
+echo "check-commits passed: each of $checked commit(s) checked passes the checks on its own."
