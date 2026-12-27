@@ -1,11 +1,13 @@
 # The nuc the git hooks hand their work to (NUC-hooks-run-nuc §3): the minimum release, at least
 # the one the shims under .githooks/ come from, and the rules it runs: every hook/ rule of it, none
 # of which a project removes, and each rule of the list nuc carries for the template release.
-minimum = "0.13.0"
+minimum = "0.15.0"
 rules = [
   "boundary/core",
   "budget/list",
   "budget/size",
+  "checks/declared",
+  "comments/width",
   "devcontainer/definition",
   "devcontainer/git-settings",
   "devcontainer/lock",
@@ -54,7 +56,7 @@ rules = [
 ]
 
 # The workflows that measure what the gate cannot and are no gate, whose jobs github/check-lists
-# leaves alone (OPS-measuring-workflows-named-not-gates).
+# leaves alone (OPS-measuring-workflows-run-readme-commands).
 not_gates = [
   ".github/workflows/benchmark.yml",
   ".github/workflows/devcontainer.yml",
@@ -63,10 +65,6 @@ not_gates = [
 
 # The checks the list does not carry, which nuc gate runs beside it: the self-tests of the scripts
 # under .agents/ and .github/scripts/, and ShellCheck on those scripts.
-
-[[check]]
-label = "Claim self-test"
-run = ["bash", ".agents/skills/work-tickets/test-claim.sh"]
 
 [[check]]
 label = "Normalize map self-test (skill)"
@@ -81,29 +79,19 @@ label = "ShellCheck"
 run = [
   "shellcheck", "-x",
   ".agents/lib/bash.sh", ".agents/lib/pin.sh", ".agents/lib/root.sh", ".agents/lib/selftest.sh",
-  ".agents/lib/ticket.sh",
   ".agents/skills/normalize/remap.sh", ".agents/skills/normalize/test-remap.sh",
-  ".agents/skills/work-tickets/claim.sh", ".agents/skills/work-tickets/test-claim.sh",
   ".github/scripts/sensor-repo-settings.sh", ".github/scripts/test-sensor-repo-settings.sh",
 ]
 
 # Comb's own checks, the self-tests of the scripts under scripts/ beside them, moved here from the
 # runner scripts/check-all.sh of v0.14.5. scripts/check-commits.sh and scripts/check-mutants.sh run
-# on instruction, so only their self-tests stand here (DEV-commit-checks-stay-undeclared,
-# OPS-measuring-workflows-named-not-gates). check-code.sh, the build, the lint, and the tests,
-# comes last (DEV-toolchain-declared-to-nuc).
+# on instruction as commands of the README's Build, Test & Run section, so only their self-tests
+# stand here (DEV-commit-checks-run-from-readme, OPS-measuring-workflows-run-readme-commands).
+# check-code.sh, the build, the lint, and the tests, comes last (DEV-toolchain-declared-to-nuc).
 
 [[check]]
 label = "Commit checks self-test"
 run = ["bash", "scripts/test-check-commits.sh"]
-
-[[check]]
-label = "Citations self-test"
-run = ["bash", "scripts/test-check-citations.sh"]
-
-[[check]]
-label = "Citations"
-run = ["bash", "scripts/check-citations.sh"]
 
 [[check]]
 label = "Structure self-test"
@@ -136,14 +124,6 @@ run = ["bash", "scripts/test-check-overview.sh"]
 [[check]]
 label = "Overview"
 run = ["bash", "scripts/check-overview.sh"]
-
-[[check]]
-label = "Comment width self-test"
-run = ["bash", "scripts/test-check-comment-width.sh"]
-
-[[check]]
-label = "Comment width"
-run = ["bash", "scripts/check-comment-width.sh"]
 
 [[check]]
 label = "Engine check self-test"
@@ -193,6 +173,9 @@ run = ["bash", ".github/scripts/test-check-plan-modes.sh"]
 label = "Plan modes (adapter)"
 run = ["bash", ".github/scripts/check-plan-modes.sh"]
 
+# The table also keeps scripts/check-mutants.sh, which only mutation.yml runs, clear of
+# [github/check-lists:unrun]: under not_gates, that rule wants each script a workflow runs to be one
+# a [[check]] names, and this table is the one that names it.
 [[check]]
 label = "ShellCheck (Comb)"
 run = [
@@ -201,20 +184,21 @@ run = [
   ".github/scripts/check-nuc-install.sh",
   ".github/scripts/check-plan-modes.sh", ".github/scripts/test-check-nuc-install.sh",
   ".github/scripts/test-check-plan-modes.sh",
-  "scripts/lib/adr.sh", "scripts/lib/git.sh",
-  "scripts/check-bundle.sh", "scripts/check-citations.sh", "scripts/check-code.sh",
-  "scripts/check-comment-width.sh", "scripts/check-commits.sh", "scripts/check-container.sh",
-  "scripts/check-dependencies.sh", "scripts/check-devcontainer-gh-login.sh",
-  "scripts/check-engine.sh", "scripts/check-mutants.sh", "scripts/check-overview.sh",
-  "scripts/check-structure.sh",
-  "scripts/test-check-bundle.sh", "scripts/test-check-citations.sh",
-  "scripts/test-check-comment-width.sh", "scripts/test-check-commits.sh",
+  "scripts/lib/git.sh",
+  "scripts/check-bundle.sh", "scripts/check-code.sh", "scripts/check-commits.sh",
+  "scripts/check-container.sh", "scripts/check-dependencies.sh",
+  "scripts/check-devcontainer-gh-login.sh", "scripts/check-engine.sh", "scripts/check-mutants.sh",
+  "scripts/check-overview.sh", "scripts/check-structure.sh",
+  "scripts/test-check-bundle.sh", "scripts/test-check-commits.sh",
   "scripts/test-check-container.sh", "scripts/test-check-dependencies.sh",
   "scripts/test-check-devcontainer-gh-login.sh", "scripts/test-check-engine.sh",
   "scripts/test-check-mutants.sh", "scripts/test-check-overview.sh",
   "scripts/test-check-structure.sh",
 ]
 
+# It runs alone, after every other check has ended, so that the load of the other checks of the
+# same gate cannot push its browser tests past their timeouts.
 [[check]]
 label = "Build, test, lint"
 run = ["bash", "scripts/check-code.sh"]
+alone = true

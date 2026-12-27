@@ -1,8 +1,8 @@
-// Lint for TypeScript (DEV-toolchain-declared-to-nuc): typescript-eslint's recommended rules, the maintainability
-// sensors `complexity` and `max-lines-per-function` as errors, no local that shadows an outer
-// name, and in Comb's library sources no DOM markup sink, so that no graph data is ever parsed as
-// HTML (Q-5), and no eval, implied eval, or `new Function`, so that Comb runs under a policy
-// without `unsafe-eval` (Q-6).
+// Lint for TypeScript (DEV-toolchain-declared-to-nuc): typescript-eslint's recommended rules,
+// the maintainability sensors `complexity` and `max-lines-per-function` as errors, no local that
+// shadows an outer name, and in Comb's library sources no DOM markup sink, so that no graph data
+// is ever parsed as HTML (Q-5), and no eval, implied eval, or `new Function`, so that Comb runs
+// under a policy without `unsafe-eval` (Q-6).
 import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";

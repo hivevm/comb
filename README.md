@@ -26,8 +26,8 @@ statement and goals live in [`docs/SPECIFICATION.md`](docs/SPECIFICATION.md), th
   [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
   extension, or any DevContainer-compatible IDE
 - Docker / Podman (rootless) available on the host
-- Outside the Dev Container: bash 4.4 or later for the checks
-  ([NUC-checks-are-bash §1](docs/adr/NUC-checks-are-bash.md)), which macOS does not ship, and
+- Outside the Dev Container: bash 4.4 or later for the template's scripts and their self-tests
+  ([NUC-checks-run-by-nuc §6](docs/adr/NUC-checks-run-by-nuc.md)), which macOS does not ship, and
   [`nuc`](https://github.com/hivevm/nuc-tools/releases) for the git hooks
   ([NUC-hooks-run-nuc](docs/adr/NUC-hooks-run-nuc.md))
 
@@ -56,9 +56,9 @@ and test, the engine check before the tests, and then the bundle budget of Q-3 (
 at most 300 kB gzipped without PixiJS). The checks that need no toolchain, the structural check of
 [ARCH-one-workspace-per-example](docs/adr/ARCH-one-workspace-per-example.md), the dependency check,
 the container check, the overview check of
-[NUC-documents-are-fixed](docs/adr/NUC-documents-are-fixed.md), and the check that no comment of a
-Rust or TypeScript source runs past 100 columns, run beside it in `nuc gate`, each with
-its self-test, as do the self-tests of the engine and the bundle checks.
+[NUC-documents-are-fixed](docs/adr/NUC-documents-are-fixed.md), and the rules of `nuc`, among them
+`comments/width`, which holds each comment line to 100 columns, run beside it in `nuc gate`, each
+check with its self-test, as do the self-tests of the engine and the bundle checks.
 
 - **Build:** `bun run build` — the engine with wasm-pack, the type check, and both examples
 - **Test:** `bun run test` — `cargo test`, `bun test`, and the Playwright browser tests; it
@@ -66,6 +66,12 @@ its self-test, as do the self-tests of the engine and the bundle checks.
   reads, than `Cargo.toml`, or than `Cargo.lock` (`scripts/check-engine.sh`), naming the file and
   `bun run build:engine`; so does `bun run dev`, which serves the example to Playwright
 - **Lint:** `bun run lint` — rustfmt, clippy, ESLint, and Prettier
+- **Checks on each commit:** `bash scripts/check-commits.sh feat/<topic> <branch>` — runs the
+  checks that need no browser on every commit of the branch since `feat/<topic>`, each in a
+  temporary worktree of its own, and names every commit and check that fails. It runs on a human's
+  instruction, in step 2 of the integration branches in [`CONTRIBUTING.md`](CONTRIBUTING.md), and
+  no `[[check]]` of `nuc.toml` declares it; the gate runs its self-test
+  ([DEV-commit-checks-run-from-readme](docs/adr/DEV-commit-checks-run-from-readme.md))
 - **Corpus:** `bun run corpus` — writes the columns the shell writes of each case of
   `packages/comb/src/bridge/corpus.ts` into `crates/engine-wasm/src/graph_data/corpus.rs.in`, which
   the bridge crate's tests include; `bun test` fails while that file is stale
@@ -447,7 +453,7 @@ allowed, and a drop within the node's own container asks nothing.
 
 ## Template
 
-- **Template release:** v0.15.0 — the release of [NUC](https://github.com/hivevm/nuc) this
+- **Template release:** v0.17.0 — the release of [NUC](https://github.com/hivevm/nuc) this
   repository carries; a project moves the line when it takes up a later one
   ([NUC-releases-are-semver-tags §5](docs/adr/NUC-releases-are-semver-tags.md)).
 

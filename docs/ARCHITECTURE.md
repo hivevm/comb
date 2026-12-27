@@ -980,7 +980,7 @@ each example.
   on a survivor the list does not name, and on a run that caught none
   (DEV-toolchain-declared-to-nuc); like
   the Benchmark and the Dev Container workflows it measures and is no gate
-  (OPS-measuring-workflows-named-not-gates).
+  (OPS-measuring-workflows-run-readme-commands).
 
 **Test pattern:** Rust unit tests beside the code they test (`#[cfg(test)]`); a property test of the
 bridge crate's validation (`crates/engine-wasm/src/properties.rs`, proptest) that feeds it 10,000
@@ -1123,22 +1123,22 @@ waiters, and input handlers do nothing, so no trap escapes as a page error.
 
 **Holding the shape.** `nuc gate` and the **Checks** workflow (`.github/workflows/checks.yml`)
 run the list `nuc` carries for the template release: the documentation, budget, boundary, fixups,
-GitHub adapter, traceability, and Dev Container rules, the pin check of the git hooks, the
-sensors, the plain rules among them as a failing check, and the self-tests of the scripts the
-template keeps under `.agents/` and `.github/scripts/`. Beside the list, `nuc gate` runs each check
-a `[[check]]` table of `nuc.toml` declares, Comb's own among them: the plan modes, the action
-references pinned by SHA (SEC-actions-sha-held-by-nuc), the nuc installer, the citations,
-the structural, the dependency, the container, the overview, the GitHub login, and the comment
-width checks below, ShellCheck on Comb's scripts, the self-tests of each, of the engine, the
-bundle, the commit, and the mutants checks, and `scripts/check-code.sh`, which runs the build, the
-lint, the tests, and then the bundle check. With `--changed`, `nuc gate` skips a self-test whose
-inputs did not change, and it holds a lock of its own in the git directory. The workflow has one
-job, `checks`, which sets up the toolchain and runs `nuc gate --ci` with the range of the pull
-request, on every pull request, on a push to `main`, on demand, and weekly; on `main` it runs every
-self-test. The three workflows that measure what the gate cannot, the benchmark, the mutation run,
-and the build of the Dev Container, are named under `not_gates` in `nuc.toml`
-(OPS-measuring-workflows-named-not-gates). What GitHub reads and the scripts that read it are the
-adapter, `.github/` with its scripts under `.github/scripts/`; every other script needs no host
+GitHub adapter, traceability, comment width, and Dev Container rules, the pin check of the git
+hooks, the sensors, the plain rules among them as a failing check, and the self-tests of the scripts
+the template keeps under `.agents/` and `.github/scripts/`. Beside the list, `nuc gate` runs each
+check a `[[check]]` table of `nuc.toml` declares, Comb's own among them: the plan modes, the action
+references pinned by SHA (SEC-actions-sha-held-by-nuc), the nuc installer, the structural, the
+dependency, the container, the overview, and the GitHub login checks below, ShellCheck on Comb's
+scripts, the self-tests of each, of the engine, the bundle, the commit, and the mutants checks, and
+`scripts/check-code.sh`, which runs the build, the
+lint, the tests, and then the bundle check. `nuc gate` runs every declared check on every run,
+with `--changed` too (NUC-checks-run-by-nuc §2), and it holds a lock of its own in the git
+directory. The workflow has one job, `checks`, which sets up the toolchain and runs
+`nuc gate --ci` with the range of the pull request, on every pull request, on a push to `main`, on
+demand, and weekly. The three workflows that measure what the gate cannot, the benchmark, the
+mutation run, and the build of the Dev Container, are named under `not_gates` in `nuc.toml`
+(OPS-measuring-workflows-run-readme-commands). What GitHub reads and the scripts that read it are
+the adapter, `.github/` with its scripts under `.github/scripts/`; every other script needs no host
 (NUC-host-is-an-adapter). The git hooks under `.githooks/` are the shims of `nuc`, pinned by
 `.githooks/nuc.blobs`, which the rule `hooks/pin` compares them with; each hands its work to
 `nuc hook <name>`, with the rules `nuc.toml` names (NUC-hooks-run-nuc). The Dev Container
@@ -1156,7 +1156,7 @@ Without `nuc` the hooks guard `main` alone and run no check, as the Git hooks of
 say.
 `scripts/check-commits.sh`, on a human's instruction before a branch integrates, runs the checks
 but the browser tests and the examples' builds on each commit of the branch, each in a worktree of
-its own (DEV-commit-checks-stay-undeclared).
+its own (DEV-commit-checks-run-from-readme).
 `scripts/check-engine.sh`, which `bun run test`, `bun run dev`, `bun run dev:uml`, and the bundle
 check run first,
 fails when `engine_bg.wasm` of `packages/comb/wasm/` or of `packages/comb/wasm/test-mode/` is
@@ -1183,20 +1183,14 @@ match none fails, naming the row; a finding ends in `[structure/boundary:imports
 `scripts/check-overview.sh` fails, naming each, where this overview holds no code span of its own
 for a method or property of the `Comb` interface, an option of
 `CombOptions`, or a function or constant `comb/testing` exports (NUC-documents-are-fixed), and where
-it reads no names from one of those sources. `scripts/check-comment-width.sh` fails, naming the file
-and the line, on a comment line wider than 100 columns, the width Prettier holds the code to, unless
-it cannot break, as a URL on a line of its own or the `# Inputs:` line of a self-test, which
-`nuc gate` reads as one line. It reads the `//` and `/*` comments of the
-Rust and TypeScript sources and of `devcontainer.json`, and the `#` comments of the shell scripts,
-the files under `.githooks/` but the hooks its blob list pins, the YAML files, the TOML files, the
-Dockerfile, and `CODEOWNERS`, of every such file git lists, the template's files included; a shebang
-and a `#` after code are no comment line. It fails too where git lists no Rust or no TypeScript
-file. No ADR decides it; the check holds it as its own rule and this overview describes it.
-`scripts/check-citations.sh` fails a
-`Verifies:` marker that names one identifier twice, read as the traceability check reads a marker,
-a list wrapped over comment lines included, and a tree in which it reads no marker. No ADR decides
-it either; the check holds it as its own rule until the template's traceability check refuses the
-case. `scripts/check-bundle.sh` builds the
+it reads no names from one of those sources. The rule `comments/width` of `nuc`, which `nuc.toml`
+turns on, fails, naming the file and the line, on a comment line wider than 100 columns, the width
+Prettier holds the code to, unless it cannot break, as a link on a line of its own or the
+`# Inputs:` line of a self-test. It reads the comments of the Rust, TypeScript, and JavaScript
+sources, of `devcontainer.json`, the shell scripts, the YAML and TOML files, the Dockerfile,
+`CODEOWNERS`, and the files under `.githooks/`, but a file `.gitattributes` marks generated and the
+hooks the blob list pins. The rule `traceability/citations` fails a `Verifies:` marker that names
+one identifier twice, and one split over two lines. `scripts/check-bundle.sh` builds the
 library and fails when its gzipped JavaScript and the engine file reach the 300 kB of Q-3, when no
 engine file is measured, when the JavaScript inlines the engine (API-host-hands-comb-engine), and
 when the bundle carries either seam of the bridge's test mode, each by a mark of its own the
