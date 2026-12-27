@@ -164,15 +164,15 @@ const SEEDS: {
   useCase("run-uml", "Run the UML example", [0, 7]),
   useCase("drop-in-container", "Drop a node in a container", [1, 0]),
   useCase("delete", "Delete the selection", [1, 2]),
+  useCase("shape-node-uml", "Shape a node as UML does", [1, 3]),
   useCase("draw-in-view", "Draw what is in view", [1, 4]),
+  useCase("style-edge-uml", "Style an edge as UML does", [1, 5]),
   useCase("add-node", "Add a node", [2, 0]),
   useCase("describe-content", "Describe a node's content", [2, 1]),
   useCase("attach-border-node", "Attach a border node", [2, 2]),
   useCase("shape-node", "Shape a node", [2, 3]),
   useCase("divide", "Divide a node into regions", [2, 4]),
   useCase("style-edge", "Style an edge", [2, 5]),
-  useCase("shape-node-uml", "Shape a node as UML does", [1, 3]),
-  useCase("style-edge-uml", "Style an edge as UML does", [1, 5]),
   {
     node: {
       id: "delete-condition",

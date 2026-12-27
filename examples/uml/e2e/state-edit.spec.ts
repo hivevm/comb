@@ -858,9 +858,8 @@ test("edits on the activity, the use case, and the notation diagram are kept as 
       ids: expect.arrayContaining([`${kind}-1`]),
     });
   }
-  for (const diagram of ["activity", "notation", "use-case", "activity", "class"] as const) {
+  for (const diagram of ["activity", "notation", "use-case", "activity"] as const) {
     await choose(page, diagram);
-    if (diagram === "class") continue;
     expect({ diagram, ...(await state(page)) }).toEqual({ diagram, ...kept[diagram] });
   }
 });
