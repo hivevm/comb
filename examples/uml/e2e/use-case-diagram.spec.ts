@@ -48,7 +48,7 @@ const ELEMENTS: Record<string, Element> = {
   resize: useCase("Resize a node"),
   divide: useCase("Divide a node into regions"),
   "attach-border-node": useCase("Attach a border node"),
-  "shape-node-uml": useCase("Shape a node as a notation"),
+  "shape-node-notation": useCase("Shape a node as a notation"),
   "label-and-end-edge": useCase("Label and end an edge"),
   "delete-condition": {
     shape: "note",
@@ -77,7 +77,7 @@ const RELATIONSHIPS: [string, string, string][] = [
   ["pan-zoom", "draw-in-view", "include"],
   ["delete", "select", "extend"],
   ["drop-in-container", "drag-node", "use-case-generalization"],
-  ["shape-node-uml", "shape-node", "use-case-generalization"],
+  ["shape-node-notation", "shape-node", "use-case-generalization"],
   ["developer", "user", "use-case-generalization"],
 ];
 
@@ -240,7 +240,7 @@ test("associations carry a multiplicity at each end, include and extend are dash
   // Between use cases and between actors.
   expect(byKind("use-case-generalization")).toEqual([
     { id: "drop-in-container-drag-node", arrow: "hollow", dash: undefined, labels: undefined },
-    { id: "shape-node-uml-shape-node", arrow: "hollow", dash: undefined, labels: undefined },
+    { id: "shape-node-notation-shape-node", arrow: "hollow", dash: undefined, labels: undefined },
     { id: "developer-user", arrow: "hollow", dash: undefined, labels: undefined },
   ]);
   // The multiplicities stand near their ends, and the canvas draws both of each association.

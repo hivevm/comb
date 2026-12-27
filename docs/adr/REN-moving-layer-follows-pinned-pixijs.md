@@ -54,11 +54,11 @@ both upload a buffer as follows:
 So each mark of the edge mesh uploads when Comb makes it, and a mark does not overwrite an earlier
 one.
 
-The ADR this one replaces named PixiJS 8.23.0 in its Decision. The raise to 8.24.0 only added
-`write`, `copy`, and an index format to the files above, and the browser tests that read the mesh
-back passed under it. A Decision that names a version asks for a successor at each raise of PixiJS,
-though the model holds; one that names the pinned PixiJS asks for one only where the model changes,
-which those tests tell.
+The ADR this one replaces named PixiJS 8.23.0 in its Decision. The raise to 8.24.0 changed no line
+of that upload in the files *Sources* names: it only added to them, as *Sources* lists. The browser
+tests that read the mesh back passed under it. A Decision that names a version asks for a successor
+at each raise of PixiJS, though the model holds; one that names the pinned PixiJS asks for one only
+where the model changes, which those tests tell.
 
 `work()` of `comb/testing` counts every GPU number at the WebGL context, so that it holds whatever
 PixiJS does. The WebGL calls are public, a typed array the mesh hands PixiJS is Comb's own, and
@@ -67,12 +67,13 @@ mesh on WebGL2 alone, where `getBufferSubData` reads a GPU buffer back. A count 
 rests on PixiJS's internal methods or members broke each time PixiJS moved its uploads.
 
 ## Decision
- We will have the scene keep its query while a drag moves nodes. At the far level, it keeps it too
+
+We will have the scene keep its query while a drag moves nodes. At the far level, it keeps it too
 while edits add or remove a few slots. The moving layer draws what they move or add, and the scene
 hides in what the query drew what they move or remove. The edge mesh marks each change once, when it
-makes it, as the PixiJS `packages/comb/package.json` pins uploads it. The scene queries anew at the
-release, past those few slots, or as [REN-virtualized-nested-scene](REN-virtualized-nested-scene.md)
-says.
+makes it, as the PixiJS that `packages/comb/package.json` pins uploads it. The scene queries anew at
+the release, past those few slots, or as
+[REN-virtualized-nested-scene](REN-virtualized-nested-scene.md) says.
 
 1. **A drag's signal:** at its first move, interaction writes the slots it drags into the store's
    `dragged`, and clears them at the release.
@@ -265,7 +266,9 @@ The upload model and the testing entry:
 - The same files of PixiJS 8.22.0, compared by `diff`: 8.22.0 subscribes no listener to `update`
   and uploads at the bind alone.
 - The same files of PixiJS 8.24.0, compared with 8.23.0 by `diff` on 2026-12-27: 8.24.0 adds
-  `write`, `copy`, `_ensureStorage`, and an index format, and changes no line of the upload above.
+  `write`, `copy`, `_ensureStorage`, an index format, and `_indexLength`, and makes
+  `autoGarbageCollect` read false for a buffer without `data`. It changes no line of the upload
+  above, and the edge mesh's buffers hold their `data`.
 - The WebGL 2.0 specification (Khronos), `bufferData`, `bufferSubData`, `getBufferSubData`,
   `getBufferParameter`, and the binding targets `COPY_READ_BUFFER` and `COPY_WRITE_BUFFER`, as
   `work()` and `gpuEdgeIndices` use them.

@@ -164,7 +164,7 @@ const SEEDS: {
   useCase("run-uml", "Run the UML example", [0, 7]),
   useCase("drop-in-container", "Drop a node in a container", [1, 0]),
   useCase("delete", "Delete the selection", [1, 2]),
-  useCase("shape-node-uml", "Shape a node as a notation", [1, 3]),
+  useCase("shape-node-notation", "Shape a node as a notation", [1, 3]),
   useCase("draw-in-view", "Draw what is in view", [1, 4]),
   useCase("add-node", "Add a node", [2, 0]),
   useCase("describe-content", "Describe a node's content", [2, 1]),
@@ -202,7 +202,7 @@ const RELATIONSHIPS: [string, string, RelationshipKind?][] = [
   ["pan-zoom", "draw-in-view", "include"],
   ["delete", "select", "extend"],
   ["drop-in-container", "drag-node", "use-case-generalization"],
-  ["shape-node-uml", "shape-node", "use-case-generalization"],
+  ["shape-node-notation", "shape-node", "use-case-generalization"],
   ["developer", "user", "use-case-generalization"],
 ];
 
