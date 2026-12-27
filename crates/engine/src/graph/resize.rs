@@ -474,10 +474,15 @@ mod tests {
     }
 
     #[test]
-    fn a_crossed_circle_and_a_cross_set_width_and_height_together_as_a_circle_does() {
+    fn a_ringed_circle_a_crossed_circle_and_a_cross_set_width_and_height_together_as_a_circle_does()
+    {
         // Verifies: REN-node-shapes-cover-uml
         let from = Rect::of_node(0.0, 0.0, 40.0, 40.0);
-        for shape in [NodeShape::CrossedCircle, NodeShape::Cross] {
+        for shape in [
+            NodeShape::RingedCircle,
+            NodeShape::CrossedCircle,
+            NodeShape::Cross,
+        ] {
             let to = resized(shape, Handle::BottomRight, &from, [10.0, 30.0], None, None);
             assert_eq!(to, Rect::new(0.0, 0.0, 70.0, 70.0), "{shape:?}");
             let to = resized(shape, Handle::Right, &from, [20.0, 99.0], None, None);

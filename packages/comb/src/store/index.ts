@@ -284,7 +284,7 @@ export interface KeptGraph {
 /** An edge as Comb keeps it once the bridge took it, the places of its labels filled in
  *  (API-edges-dock-nodes-or-edges). */
 export type KeptEdge = Omit<EdgeFields, "labels"> & {
-  readonly labels?: readonly KeptLabel[];
+  readonly labels?: readonly Readonly<KeptLabel>[];
 } & EdgeSource &
   EdgeTarget;
 

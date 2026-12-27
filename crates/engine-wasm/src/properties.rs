@@ -921,10 +921,10 @@ fn shape_ok(node: &Value) -> bool {
 /// `y`, as `f32` holds it, and its height by its node shape: of a content node shape, the height
 /// of its rows, each as high as its tallest text, and its padding of 10 above and below, at least
 /// 64, grown to its inner rectangle, or the height its data gives where that is more, and without
-/// rows the height given or as wide; of a circle, a crossed circle, and a cross its width; of a bar
-/// 8 or the height given; and of an actor and an hourglass their drawing, 2 and 1.5 times their
-/// width and at most 48, above their rows and padding, at least 64 together, or the height given
-/// where that is more.
+/// rows the height given or as wide; of a circle, a ringed circle, a crossed circle, and a cross
+/// its width; of a bar 8 or the height given; and of an actor and an hourglass their drawing, 2 and
+/// 1.5 times their width and at most 48, above their rows and padding, at least 64 together, or the
+/// height given where that is more.
 fn far_side_ok(node: &Value, lines: [f64; 3]) -> bool {
     let Some(fields) = fields_of(node) else {
         return true;

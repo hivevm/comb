@@ -6,12 +6,12 @@
 # mistake could have been caught, a commit that passes the checks only together with a later one.
 #
 # Each case builds a throwaway repository under a temporary directory: a main with one commit and
-# a branch on top, each commit carrying stand-ins for the four checks the script runs from the
-# commit's tree. Stand-ins for those checks and for bun, bunx, and cargo on the PATH log each call
-# with the commit it ran on, and fail where the commit's tree holds a file 'fail-<check>' or
-# 'fail-<tool>-<word>', the word being the script of 'bun run' and else the first argument. The
-# case runs the script and asserts its exit code, the commits and checks it names, and what it ran
-# on which commit.
+# a branch on top, each commit carrying a stand-in for the one check the script runs from the
+# commit's tree, the structure check. It and stand-ins for bun, bunx, cargo, and nuc on the PATH
+# log each call with the commit it ran on, and fail where the commit's tree holds a file
+# 'fail-<check>' or 'fail-<tool>-<word>', the word being the script of 'bun run' and else the
+# first argument. The case runs the script and asserts its exit code, the commits and checks it
+# names, and what it ran on which commit.
 #
 #   - Every commit passing passes, each check run once on each commit.
 #   - A middle commit that fails the structure check fails, named with the check and its output,

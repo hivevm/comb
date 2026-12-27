@@ -104,8 +104,8 @@ const TYPES = {
 };
 
 test("the example draws the metric tree on a canvas beside its sidebar", async ({ page }) => {
-  // Verifies: DEV-toolchain-declared-to-nuc — the golden path, built, served, and driven by the
-  // toolchain it decides.
+  // Verifies: DEV-toolchain-declared-to-nuc — the golden path, the engine built, the example
+  // served, and the page driven by the toolchain it decides.
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   // Verifies: Q-6 — every browser test runs under the policy the test server sends.

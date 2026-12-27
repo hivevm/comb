@@ -65,7 +65,9 @@ const GRAPH: Within<Graph, GraphName> & Within<GraphName, Graph> = graphFor(proc
 const STEPS = 120;
 const ACTION_BUDGET_MS = Number(process.env.BENCH_ACTION_MS ?? 30_000);
 const LOAD_TIMEOUT_MS = 300_000;
-// Q-1: a frame each refresh of a 60 Hz display, which the browser times at 16.7 and 16.8 ms.
+// Verifies: Q-1 — a frame each refresh of a 60 Hz display, which the browser times at 16.7 and
+// 16.8 ms, for each gesture at 50,000 nodes and edges (PERF-benchmark-judges-q1-q2), judged as
+// Q-2 is, by the report below.
 const TARGET_FRAME_MS = 16.8;
 // Verifies: Q-2 — 50,000 nodes and edges from the call of createComb to the first frame within 1 s
 // (PERF-benchmark-judges-q1-q2), judged by the report below on the reference machine or

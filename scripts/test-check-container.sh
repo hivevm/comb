@@ -10,9 +10,9 @@
 # install script that names the release and its SHA-256s, in a git repository whose nuc.toml has a
 # ShellCheck table name its one tracked script — runs the check against it, and asserts
 # the exit code and, for a failing case, the message that names the violation. The baseline passes;
-# every failing case breaks one thing DEV-container-lints-every-script or
-# SEC-no-container-engine decides, and the passing cases are near misses the check must not mistake
-# for one.
+# every failing case breaks one thing DEV-container-lints-every-script, SEC-no-container-engine,
+# or PERF-benchmark-stands-in-on-host decides, and the passing cases are near misses the check
+# must not mistake for one.
 #
 # Usage:
 #     scripts/test-check-container.sh

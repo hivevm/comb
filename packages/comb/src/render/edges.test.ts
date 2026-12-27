@@ -1,4 +1,4 @@
-// The edge mesh's marks for upload, each of which PixiJS 8.23 uploads when the mesh makes it
+// The edge mesh's marks for upload, each of which PixiJS 8.24 uploads when the mesh makes it
 // (REN-moving-layer-uploads-each-change).
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
