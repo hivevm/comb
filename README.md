@@ -66,6 +66,12 @@ its self-test, as do the self-tests of the engine and the bundle checks.
   reads, than `Cargo.toml`, or than `Cargo.lock` (`scripts/check-engine.sh`), naming the file and
   `bun run build:engine`; so does `bun run dev`, which serves the example to Playwright
 - **Lint:** `bun run lint` — rustfmt, clippy, ESLint, and Prettier
+- **Checks on each commit:** `bash scripts/check-commits.sh feat/<topic> <branch>` — runs the
+  checks that need no browser on every commit of the branch since `feat/<topic>`, each in a
+  temporary worktree of its own, and names every commit and check that fails. It runs on a human's
+  instruction, in step 2 of the integration branches in [`CONTRIBUTING.md`](CONTRIBUTING.md), and
+  no `[[check]]` of `nuc.toml` declares it; the gate runs its self-test
+  ([DEV-commit-checks-run-from-readme](docs/adr/DEV-commit-checks-run-from-readme.md))
 - **Corpus:** `bun run corpus` — writes the columns the shell writes of each case of
   `packages/comb/src/bridge/corpus.ts` into `crates/engine-wasm/src/graph_data/corpus.rs.in`, which
   the bridge crate's tests include; `bun test` fails while that file is stale

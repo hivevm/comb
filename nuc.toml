@@ -84,8 +84,8 @@ run = [
 
 # Comb's own checks, the self-tests of the scripts under scripts/ beside them, moved here from the
 # runner scripts/check-all.sh of v0.14.5. scripts/check-commits.sh and scripts/check-mutants.sh run
-# on instruction, so only their self-tests stand here (DEV-commit-checks-run-from-readme,
-# OPS-measuring-workflows-run-readme-commands). check-code.sh, the build, the lint, and the tests,
+# on instruction as commands of the README's Build, Test & Run section, so only their self-tests
+# stand here (DEV-commit-checks-run-from-readme, OPS-measuring-workflows-run-readme-commands). check-code.sh, the build, the lint, and the tests,
 # comes last (DEV-toolchain-declared-to-nuc).
 
 [[check]]
