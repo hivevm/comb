@@ -131,7 +131,7 @@ function grown(size: number): number {
 /** The arrays the GPU buffers upload from. They keep their capacity, so that a mesh that fits is
  *  copied in and its used part uploaded, and only a mesh that outgrows them reallocates. The
  *  indices past the used ones are 0, which draws empty triangles. Each `set` and each `hide`
- *  marks its own change once, which PixiJS 8.23 uploads at the mark once the GPU buffer exists,
+ *  marks its own change once, which PixiJS 8.24 uploads at the mark once the GPU buffer exists,
  *  whether or not the mesh draws (REN-moving-layer-uploads-each-change). Exported for its test. */
 export class MeshBuffers {
   vertices = 0;

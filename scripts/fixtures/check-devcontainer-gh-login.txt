@@ -12,7 +12,7 @@
 # The base tree is .devcontainer/devcontainer.json with a full-line comment, an image, the lines
 #
 #   "mounts": [ "source=${localEnv:HOME}${localEnv:USERPROFILE}/.claude,target=/home/vscode/.claude,type=bind", "source=${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh,target=/home/vscode/.config/gh,type=bind" ],
-#   "initializeCommand": "(mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.config\" || cd .) && (mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh\" || cd .) && exit 0",
+#   "initializeCommand": "(mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.claude\" || cd .) && (mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.config\" || cd .) && (mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh\" || cd .) && exit 0",
 #   "postStartCommand": <post>,
 #
 # a features block, and a customizations block. <post> is the object

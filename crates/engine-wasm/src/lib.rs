@@ -3041,7 +3041,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_move_into_a_divided_container_is_refused_and_one_into_its_region_taken() {
-        // Verifies: ARCH-regions-are-container-slots, API-shell-mistake-refused-as-shells
+        // Verifies: ARCH-regions-are-container-slots, ARCH-engine-edits-nested-graph
         // Nodes a and b on the canvas, and container c over a, in slot 2.
         let mut engine = Engine::new();
         engine.graph = graph_of(&batch(&[("a", 0.0, 0.0), ("b", 900.0, 0.0)], &[])).unwrap();

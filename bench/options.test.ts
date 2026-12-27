@@ -108,7 +108,8 @@ test("the default graph is compared with a graph in bench/options.ts alone", () 
 });
 
 test("the header of bench/run.ts lists each variable in one column, its ADR on a line beneath", () => {
-  // Verifies: PERF-benchmark-judges-q1-q2
+  // Decides no ADR clause and no criterion: the layout of the header's list of variables, which
+  // no ADR fixes.
   const header = readFileSync(join(import.meta.dir, "run.ts"), "utf8").split("\n");
   const list = header.slice(
     header.findIndex((line) => line.startsWith("//   bun run bench")),

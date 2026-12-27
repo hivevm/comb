@@ -19,9 +19,10 @@ type Same<A, B> =
 // whether it is resizable, the division of each node and the columns of the regions, the columns of
 // border nodes and of companions (ARCH-border-nodes-and-companions), the outlines
 // (REN-node-shapes-cover-uml), and the content columns of `text`, `action`, `badge`, `progress`,
-// and `metric` and the separators of rows among them and no title column. A refused field crosses
-// as the code of its `NodeField` or `EdgeField`, a plain number, a shape of content with its row
-// and column, and a field of an edge label with the label's place (API-edges-dock-nodes-or-edges).
+// `metric`, and `icon` and the separators of rows among them and no title column. A refused field
+// crosses as the code of its `NodeField` or `EdgeField`, a plain number, a shape of content with
+// its row and column, and a field of an edge label with the label's place
+// (API-edges-dock-nodes-or-edges).
 const columns: Same<
   Parameters<Engine["loadGraph"]>,
   [

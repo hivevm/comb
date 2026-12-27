@@ -6,13 +6,13 @@ import type { GraphView } from ".";
 
 function writes(state: GraphView): void {
   // @ts-expect-error the node list is read-only
-  state.nodes.push({ id: "x", title: "x", width: 1, height: 1 });
+  state.nodes.push(undefined);
   // @ts-expect-error a node is read-only
-  state.nodes[0]!.title = "x";
+  state.nodes[0]!.shape = "circle";
   // @ts-expect-error the edge list is read-only
   state.edges.length = 0;
   // @ts-expect-error an edge label is read-only
-  state.edges[0]!.label!.t = 0.5;
+  state.edges[0]!.labels![0]!.t = 0.5;
   // @ts-expect-error the viewport is read-only
   state.viewport.scale = 2;
   // @ts-expect-error the state itself is read-only

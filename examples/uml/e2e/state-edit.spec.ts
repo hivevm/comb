@@ -3,8 +3,9 @@
 // the sidebar's name, behaviours, state machine, and lines of a node, and trigger, guard, and
 // effect of a transition; a connection that adds a transition docked on the outline
 // (API-edges-dock-nodes-or-edges) where the table of refusals allows it and says why where it
-// refuses it, a drag back onto a state that adds a loop, Delete, and the edits each of the three
-// diagrams keeps; and of all three, that a drop is the example's only once Comb took its node.
+// refuses it, a drag back onto a state that adds a loop, Delete, and the edits the class, the
+// package, and the state diagram each keep; and of those three, that a drop is the example's only
+// once Comb took its node.
 import { expect, test, type Page } from "@playwright/test";
 import type { NodeData } from "comb";
 import { clickNode, clickWorld, drawnNode, open, pagePoint, setViewport } from "./shared";
@@ -801,7 +802,9 @@ test("a node dragged out of the frame and into a region lies there in the exampl
   expect(data.y).toBeCloseTo(at.y - region.y, 3);
 });
 
-test("edits on all three diagrams are kept as the user switches between them", async ({ page }) => {
+test("edits on the class, the package, and the state diagram are kept as the user switches among them", async ({
+  page,
+}) => {
   // Verifies: G-12
   await page.goto("/");
   await open(page);

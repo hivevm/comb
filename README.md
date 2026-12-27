@@ -138,15 +138,17 @@ check with its self-test, as do the self-tests of the engine and the bundle chec
   is refused, naming the parts; every part's ratio to the baseline is in the log. The runs and their
   median are uploaded as the artefact `bench-results`
   (`bun bench/compare.ts bench/baselines <run>...` compares locally; a run in the Dev Container is
-  refused, since its CPU model has no baseline, unless a baseline recorded on the same CPU model is
-  passed). The maintainer records a kind's baseline: take `median.json`, or `median.shaped.json` for
-  the shaped graph, from the artefact of a workflow run on `main` on that kind, save it under the
-  file name the refusal prints, and open a pull request that says why. Against a baseline without a
-  reference, the comparison says that the runner gate is not checked and judges the numbers alone. A
-  runner's numbers are compared only with a runner's of its kind: runs on a kind without a baseline
-  of their graph or naming no CPU model, runs of another graph, size, mode, or GPU than the
-  baseline's, runs of different graphs together, runs that name no GPU, and runs without a reference
-  against a baseline with one are refused.
+  compared with the baseline of its CPU model where one is saved, and refused where none is, or
+  where the run differs from it in mode, in attaching to a browser, or in the factor its CPU is
+  slowed by, as a plain run differs from the maintainer's taken on the host). The maintainer records
+  a kind's baseline: take `median.json`, or `median.shaped.json` for the shaped graph, from the
+  artefact of a workflow run on `main` on that kind, save it under the file name the refusal prints,
+  and open a pull request that says why. Against a baseline without a reference, the comparison says
+  that the runner gate is not checked and judges the numbers alone. A runner's numbers are compared
+  only with a runner's of its kind: runs on a kind without a baseline of their graph or naming no
+  CPU model, runs of another graph, size, mode, or GPU than the baseline's, runs of different graphs
+  together, runs that name no GPU, and runs without a reference against a baseline with one are
+  refused.
 - **Mutation testing:** `cargo mutants -p comb-engine --no-shuffle --timeout 30` mutates
   `crates/engine` and runs its tests against each mutant, in about half an hour, writing
   `mutants.out/`; it needs cargo-mutants 27.1.0

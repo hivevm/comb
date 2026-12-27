@@ -35,7 +35,7 @@ function partitionsIn(data: DiagramData): { region: RegionData; depth: number }[
 }
 
 /** G-12's elements of the activity diagram, in its order, each with how a diagram shows it. */
-const G20: readonly [string, (data: DiagramData) => boolean][] = [
+const ACTIVITY_ELEMENTS: readonly [string, (data: DiagramData) => boolean][] = [
   ["action", node("action")],
   ["call behavior action", node("call-behavior-action")],
   ["send signal action", node("send-signal-action")],
@@ -84,7 +84,7 @@ const G20: readonly [string, (data: DiagramData) => boolean][] = [
 
 const DIAGRAMS = { load: activityDiagram(heightOf), notation: notationDiagram(heightOf) };
 
-for (const [element, shows] of G20)
+for (const [element, shows] of ACTIVITY_ELEMENTS)
   test(`the activity diagram of a load or the notation diagram shows a ${element}`, () => {
     const showing = Object.entries(DIAGRAMS)
       .filter(([, data]) => shows(data))
@@ -93,7 +93,9 @@ for (const [element, shows] of G20)
   });
 
 test("the notation diagram holds the elements of G-12 the load does not", () => {
-  const missing = G20.filter(([, shows]) => !shows(DIAGRAMS.load)).map(([element]) => element);
+  const missing = ACTIVITY_ELEMENTS.filter(([, shows]) => !shows(DIAGRAMS.load)).map(
+    ([element]) => element,
+  );
   expect(missing).toEqual([
     "structured activity node",
     "conditional node",
@@ -107,7 +109,7 @@ test("the notation diagram holds the elements of G-12 the load does not", () => 
     "merge node",
     "nested activity partition",
   ]);
-  for (const [element, shows] of G20.filter(([name]) => missing.includes(name)))
+  for (const [element, shows] of ACTIVITY_ELEMENTS.filter(([name]) => missing.includes(name)))
     expect({ element, shown: shows(DIAGRAMS.notation) }).toEqual({ element, shown: true });
 });
 
