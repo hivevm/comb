@@ -56,9 +56,9 @@ and test, the engine check before the tests, and then the bundle budget of Q-3 (
 at most 300 kB gzipped without PixiJS). The checks that need no toolchain, the structural check of
 [ARCH-one-workspace-per-example](docs/adr/ARCH-one-workspace-per-example.md), the dependency check,
 the container check, the overview check of
-[NUC-documents-are-fixed](docs/adr/NUC-documents-are-fixed.md), and the check that no comment of a
-Rust or TypeScript source runs past 100 columns, run beside it in `nuc gate`, each with
-its self-test, as do the self-tests of the engine and the bundle checks.
+[NUC-documents-are-fixed](docs/adr/NUC-documents-are-fixed.md), and the rules of `nuc`, among them
+`comments/width`, which holds each comment line to 100 columns, run beside it in `nuc gate`, each
+check with its self-test, as do the self-tests of the engine and the bundle checks.
 
 - **Build:** `bun run build` — the engine with wasm-pack, the type check, and both examples
 - **Test:** `bun run test` — `cargo test`, `bun test`, and the Playwright browser tests; it

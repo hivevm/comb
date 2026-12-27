@@ -12,9 +12,9 @@
 # removed, so that none reaches the next commit's checks; the install, the built engine, and what
 # else git ignores stay:
 #
-#   rules, comment width, structure     'nuc check', the rules nuc.toml turns on, the documentation
-#                                       and the traceability rules among them;
-#                                       scripts/check-comment-width.sh, scripts/check-structure.sh
+#   rules, structure                    'nuc check', the rules nuc.toml turns on, the documentation,
+#                                       the traceability, and the comment width rules among them;
+#                                       scripts/check-structure.sh
 #   rustfmt, clippy, Cargo tests        the Rust parts of 'bun run lint' and 'bun run test'
 #   install, engine build, type check   'bun install --frozen-lockfile', 'bun run build:engine',
 #                                       'bun run typecheck'
@@ -162,7 +162,6 @@ for c in "${commits[@]}"; do
   fi
 
   step "rules" nuc check
-  step "comment width" bash scripts/check-comment-width.sh
   step "structure" bash scripts/check-structure.sh
   step "rustfmt" cargo fmt --all --check
   step "clippy" cargo clippy --workspace --all-targets --all-features -- -D warnings
