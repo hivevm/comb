@@ -76,7 +76,6 @@ scripts/check-*.sh    # Comb's own checks: each fails on what breaks a rule; a [
                       # nuc.toml runs each, but check-commits.sh and check-mutants.sh, which run
                       # on instruction
 scripts/test-*.sh     # self-tests of Comb's checks, each a [[check]] of nuc.toml
-scripts/lib/          # what Comb's scripts share beside .agents/lib/: git (git.sh)
 scripts/fixtures/     # the cases of a check as a table, which its self-test reads
 .agents/lib/          # the template's library of the skill scripts and of .github/scripts/: the
                       # bash floor (bash.sh), the root a script reads (root.sh), the self-tests

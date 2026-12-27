@@ -49,10 +49,20 @@ set -uo pipefail
 
 # shellcheck source-path=SCRIPTDIR source=../.agents/lib/bash.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/bash.sh"
-# shellcheck source-path=SCRIPTDIR source=lib/git.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/git.sh"
 # shellcheck source-path=SCRIPTDIR source=../.agents/lib/root.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/root.sh"
+
+# main_merge_base <head> — the merge base of head with origin/main, else with main, in the
+# repository of the current directory; prints nothing and returns 1 when neither exists. The
+# remote's main comes first: it is what a pull request merges into, and a local main may lag.
+main_merge_base() {
+  local candidate base
+  for candidate in origin/main main; do
+    git rev-parse -q --verify "$candidate^{commit}" >/dev/null || continue
+    base="$(git merge-base "$candidate" "$1" 2>/dev/null)" && { echo "$base"; return 0; }
+  done
+  return 1
+}
 
 usage="scripts/check-commits.sh [--root <dir>] [<base> [<head>]]"
 enter_root "${BASH_SOURCE[0]}" "$usage" "$@"

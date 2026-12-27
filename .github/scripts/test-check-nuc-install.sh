@@ -11,7 +11,6 @@
 # (NUC-hooks-run-nuc §4).
 #
 # Verifies: NUC-hooks-run-nuc
-# Inputs: .github/scripts/check-nuc-install.sh .agents/lib/ .github/scripts/fixtures/check-nuc-install.txt .github/nuc/
 #
 # Usage:
 #     .github/scripts/test-check-nuc-install.sh

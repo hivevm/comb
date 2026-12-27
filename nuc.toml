@@ -184,7 +184,6 @@ run = [
   ".github/scripts/check-nuc-install.sh",
   ".github/scripts/check-plan-modes.sh", ".github/scripts/test-check-nuc-install.sh",
   ".github/scripts/test-check-plan-modes.sh",
-  "scripts/lib/git.sh",
   "scripts/check-bundle.sh", "scripts/check-code.sh", "scripts/check-commits.sh",
   "scripts/check-container.sh", "scripts/check-dependencies.sh",
   "scripts/check-devcontainer-gh-login.sh", "scripts/check-engine.sh", "scripts/check-mutants.sh",

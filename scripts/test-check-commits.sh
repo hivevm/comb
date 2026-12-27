@@ -34,8 +34,6 @@
 #     package.json's lint and test is a command the script runs, but for the browser tests and
 #     the engine's freshness check, for which the script's own engine build stands.
 #
-# Inputs: scripts/check-commits.sh .agents/lib/ scripts/lib/ package.json scripts/check-code.sh
-#
 # Usage:
 #     scripts/test-check-commits.sh
 # Exit code 0 when every case passes, 1 otherwise.
