@@ -173,6 +173,9 @@ run = ["bash", ".github/scripts/test-check-plan-modes.sh"]
 label = "Plan modes (adapter)"
 run = ["bash", ".github/scripts/check-plan-modes.sh"]
 
+# The table also keeps scripts/check-mutants.sh, which only mutation.yml runs, clear of
+# [github/check-lists:unrun]: under not_gates, that rule wants each script a workflow runs to be one
+# a [[check]] names, and this table is the one that names it.
 [[check]]
 label = "ShellCheck (Comb)"
 run = [
