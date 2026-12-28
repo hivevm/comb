@@ -38,9 +38,10 @@ Before any non-trivial work, the agent must read the decisions that bind it. Of 
 read only what the work needs.
 
 1. **The ADRs.** The agent must run
-   `nuc sense binding-adrs` `--sections`, with a
+   `nuc sense binding-adrs` `--compact`, with a
    `--path` for each path the work will touch while nothing has changed yet. It must read what
-   the sensor prints and match the prose it lists against the work by hand.
+   the sensor prints, match the prose ADRs it lists against the work, and print each that binds by
+   `--adr <ID>`.
    - Accepted ADRs are binding
      ([NUC-decisions-are-proposed-then-accepted §5](docs/adr/NUC-decisions-are-proposed-then-accepted.md)).
      A `proposed` ADR binds the work that implements it. Rejected and superseded ADRs explain
@@ -163,7 +164,8 @@ The rules of the record stand in `NUC-` ADRs. The mechanics of the record are in
 - **Run `nuc gate` before pushing.** It runs the repository's
   checks and the build, test, and lint commands of the README's **Build, Test & Run** section.
   CI runs the same on every pull request. Where `nuc` is installed, the git hooks run the checks
-  before a commit, a merge, and a push ([NUC-checks-are-bash §6](docs/adr/NUC-checks-are-bash.md)).
+  before a commit, a merge, and a push
+  ([NUC-checks-run-by-nuc §3](docs/adr/NUC-checks-run-by-nuc.md)).
 - **New behaviour must ship with tests.** A bug fix must ship with a regression test that fails
   before the fix and passes after. For behaviour that is genuinely untestable, the agent must say
   so and why.
@@ -177,7 +179,8 @@ The rules of the record stand in `NUC-` ADRs. The mechanics of the record are in
   [NUC-decisions-cite-tests §6](docs/adr/NUC-decisions-cite-tests.md).
 - **Never weaken the suite to make it pass.** A flaky test is a defect, not noise. Nobody may
   retry it or re-run it until green.
-- **Review in a fresh context before handing off.** Skill: `review`.
+- **Review in a fresh context before handing off,** as the lane of the change says
+  ([NUC-changes-take-three-lanes §1](docs/adr/NUC-changes-take-three-lanes.md)). Skill: `review`.
   - The session that wrote a change must not review it.
   - The reviewer must get the diff, the task, the doubts, and the standards. It must not get the
     reasoning.
@@ -193,7 +196,7 @@ The rules of the record stand in `NUC-` ADRs. The mechanics of the record are in
     `nuc sense review-binding` lists each commit the
     review did not see.
   - A sensor reports and fails nothing until a decision makes it a check
-    ([NUC-checks-are-bash §4](docs/adr/NUC-checks-are-bash.md)).
+    ([NUC-checks-run-by-nuc §4](docs/adr/NUC-checks-run-by-nuc.md)).
 - **A feature spec closes only after a design revision:**
   [NUC-design-is-revised §1](docs/adr/NUC-design-is-revised.md) to
   [NUC-design-is-revised §7](docs/adr/NUC-design-is-revised.md). Skill: `design-revision`.

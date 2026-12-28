@@ -1,5 +1,5 @@
-// Node content (REN-node-content-and-outline-hits): rows of TALL columns of texts, laid out by the
-// engine, drawn as `BitmapText` where the engine placed them, cut with an ellipsis within their
+// Node content (REN-node-content-and-outline-hits): rows of weighted columns of texts, laid out by
+// the engine, drawn as `BitmapText` where the engine placed them, cut with an ellipsis within their
 // column, each node as high as its rows; read through `comb/testing` rather than pixels.
 import { expect, test, type Page } from "@playwright/test";
 import type { ContentElement, NodeContent, NodeData } from "comb";
@@ -13,7 +13,7 @@ const text = (role: "title" | "body" | "caption", value: string, weight?: number
   ...(weight === undefined ? {} : { weight }),
 });
 
-/** A node of four rows: a title, a body beside a caption TALL 1 and 3, and two bodies; 10 +
+/** A node of four rows: a title, a body beside a caption weighted 1 and 3, and two bodies; 10 +
  *  18 + 16 + 16 + 16 + 10 = 86 high, past the least height of 64. */
 const TALL: NodeContent = [
   [text("title", "Bet")],

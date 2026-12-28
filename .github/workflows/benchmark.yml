@@ -99,7 +99,12 @@ jobs:
           if [ "$status" -eq 3 ]; then
             echo "::notice::The shaped graph has no baseline on this kind: not gated; its median" \
               "is median.shaped.json in the artefact, its baseline's file named above."
-            { echo "### The shaped graph's median, not compared"; echo '```json'; cat bench-results/median.shaped.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            {
+              echo "### The shaped graph's median, not compared"
+              echo '```json'
+              cat bench-results/median.shaped.json
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           exit "$status"

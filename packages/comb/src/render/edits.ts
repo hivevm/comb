@@ -1,4 +1,5 @@
-// The edits since a query the scene keeps at the far level (REN-moving-layer-uploads-each-change):
+// The edits since a query the scene keeps at the far level
+// (REN-moving-layer-follows-pinned-pixijs):
 // the slots in which the store's nodes and edges differ from the arrays the query drew, compared
 // slot by slot, so that several edits within a frame count as the slots they changed.
 import type { GraphView } from "../store";

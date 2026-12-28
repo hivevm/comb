@@ -1,30 +1,27 @@
 name: Checks
 
 # Enforces the repository's rules as CI, in one job that runs the checks by 'nuc gate --ci', as the
-# git hooks run them locally by 'nuc gate' (NUC-host-is-an-adapter §4, NUC-checks-are-bash §5).
+# git hooks run them locally by 'nuc gate' (NUC-host-is-an-adapter §4, NUC-checks-run-by-nuc §3).
 # nuc gate runs the list nuc carries for the template release, the rules nuc.toml turns on, and the
 # checks its [[check]] tables declare. The rule github/check-lists holds that each job of a
 # workflow runs the gate and runs no check itself, but for the workflows nuc.toml names under
-# not_gates (OPS-measuring-workflows-named-not-gates), and that the required checks named in
-# CONTRIBUTING.md name this job; the rule checks/declared holds that this one step stands for every
-# declared check. On main, every self-test runs; on a pull request, a self-test may run by its
-# inputs (NUC-checks-are-bash §6). With --verbose, nuc gate shows all each check and sensor
-# printed, for the reviewer. Each check's header or rule says what it checks and which ADR it
-# holds.
+# not_gates (OPS-measuring-workflows-run-readme-commands), and that the required checks named in
+# CONTRIBUTING.md name this job; the rule checks/declared holds that this job runs each declared
+# check. nuc gate runs every declared check, the self-tests among them, on every run
+# (NUC-checks-run-by-nuc §2). With --verbose, nuc gate shows all each check and sensor printed,
+# for the reviewer. Each rule's 'nuc explain' text, or each script's header, says what it checks.
 #
 # Before the gate, the job installs what its checks need. ShellCheck comes from
 # .devcontainer/install-shellcheck.sh, the one release the Dev Container runs too
 # (DEV-container-lints-every-script), ahead of the runner image's own on PATH. nuc, which
-# runs the gate and which the git hooks hand their work to, comes from .github/nuc/install.sh: the
-# installer of a nuc-tools release, fetched by its commit and verified against its SHA-256, which
-# installs the binary only where it matches the release's SHA256SUMS committed beside it
-# (NUC-hooks-run-nuc §4). No action installs it, since a tool that moves a SHA pin of the Action
-# moves it to a source commit that installs nothing (SEC-actions-sha-held-by-nuc).
-# Dependabot does not move this pin: a bump changes the version, the commit, and the checksums in
-# .github/nuc/ together. Bun, Rust with the WebAssembly target, and Chromium serve
-# scripts/check-code.sh (DEV-toolchain-declared-to-nuc), a [[check]] the gate runs. Every action
-# of every workflow is referenced by its full commit SHA, with its version in a trailing comment
-# (SEC-actions-sha-held-by-nuc).
+# runs the gate and which the git hooks hand their work to, comes from the Action of
+# hivevm/nuc-tools, which verifies it against the checksums of its release and puts it on the PATH
+# (NUC-hooks-and-index-run-nuc §4). From nuc 0.16.1 on, the tag of a release names the commit that
+# carries its checksums, so the Action is pinned by that commit's SHA like every other action, and
+# Dependabot moves the pin (SEC-actions-sha-held-by-nuc). Bun, Rust with the WebAssembly target,
+# and Chromium serve scripts/check-code.sh (DEV-toolchain-declared-to-nuc), a [[check]] the gate
+# runs. Every action of every workflow is referenced by its full commit SHA, with its version in a
+# trailing comment (SEC-actions-sha-held-by-nuc).
 #
 # On a pull request nuc gate gets its range with --ci: the branch it goes into, its base, and its
 # head. The tests-kept, binding ADRs, plain rules, and review binding sensors read it, and the
@@ -32,7 +29,7 @@ name: Checks
 # sensor reads the hand-off commit at the head (AGENTS.md, section 5) and reports for the reviewer.
 # A push to main, the weekly run, and a run started by hand name no pull request, and nuc gate
 # reads as it does locally. The scripts that run on a human's instruction run here only as their
-# self-tests (NUC-checks-are-bash §7, DEV-commit-checks-stay-undeclared).
+# self-tests (NUC-checks-run-by-nuc §5, DEV-commit-checks-run-from-readme).
 #
 # The job is bounded by a timeout — a hung step would otherwise occupy a runner until the
 # platform's own six-hour limit — and the checkout runs with 'persist-credentials: false': the
@@ -61,7 +58,9 @@ permissions:
 # commit there keeps a result of its own, and the event name keeps a scheduled run out of the group
 # of the pushes.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  group: >-
+    ${{ github.workflow }}-${{ github.event_name }}-${{
+    github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -83,18 +82,22 @@ jobs:
           fetch-depth: 0
       # The ShellCheck release the Dev Container runs, ahead of the runner's own on PATH
       # (DEV-container-lints-every-script §3).
-      - name: Install the pinned ShellCheck and the pinned nuc
+      - name: Install the pinned ShellCheck
         run: |
           bash .devcontainer/install-shellcheck.sh "$RUNNER_TEMP/bin"
-          bash .github/nuc/install.sh "$RUNNER_TEMP/bin"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Install nuc, which runs the checks and which the git hooks hand their work to
+        uses: hivevm/nuc-tools@e3c12747b5b2f7e9775787af8679eb63033794ee # v0.16.2
+        with:
+          args: --version
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.3
       # The runner image ships rustup; the toolchain is the one the Dev Container installs.
       - name: Set up Rust stable with the WebAssembly target
         run: |
-          rustup toolchain install stable --profile minimal -c clippy,rustfmt -t wasm32-unknown-unknown
+          rustup toolchain install stable --profile minimal -c clippy,rustfmt \
+            -t wasm32-unknown-unknown
           rustup default stable
       - name: Install dependencies and Chromium
         run: |

@@ -12,12 +12,12 @@
 # The base tree is .devcontainer/devcontainer.json with a full-line comment, an image, the lines
 #
 #   "mounts": [ "source=${localEnv:HOME}${localEnv:USERPROFILE}/.claude,target=/home/vscode/.claude,type=bind", "source=${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh,target=/home/vscode/.config/gh,type=bind" ],
-#   "initializeCommand": "(mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.config\" || cd .) && (mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh\" || cd .) && exit 0",
+#   "initializeCommand": "(mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.claude\" || cd .) && (mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.config\" || cd .) && (mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh\" || cd .) && exit 0",
 #   "postStartCommand": <post>,
 #
 # a features block, and a customizations block. <post> is the object
 #
-#   { "hooks": "git config core.hooksPath .githooks", "merge": "git config merge.ff false && git config pull.ff only", "index": "git config merge.adr-index.driver '.githooks/merge-adr-index %O %A %B %S %X %Y'", "credentials": "gh auth setup-git --hostname github.com --force" }
+#   { "hooks": "git config core.hooksPath .githooks", "merge": "git config merge.ff false && git config pull.ff only", "index": "git config merge.adr-index.driver 'nuc hook merge-adr-index %O %A %B %S %X %Y'", "credentials": "gh auth setup-git --hostname github.com --force" }
 #
 # The base tree passes. Each step writes devcontainer.json again and keeps the changes of the
 # steps before it:
@@ -45,6 +45,6 @@ fail | devcontainer/gh-login:init | an initializeCommand that names the source b
 fail | devcontainer/gh-login:init | an initializeCommand that creates only the parent of the source | init "(mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.config\" || cd .) && exit 0"
 fail | devcontainer/gh-login:init | an initializeCommand that creates a longer path than the source | init "(mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.config\" || cd .) && (mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh-old\" || cd .) && exit 0"
 fail | devcontainer/gh-login:init | the source created by another command than initializeCommand | init "echo initialized"; extra "postCreateCommand": "mkdir ${localEnv:HOME}${localEnv:USERPROFILE}/.config/gh",
-fail | devcontainer/gh-login:credentials | a postStartCommand without 'gh auth setup-git' | post { "hooks": "git config core.hooksPath .githooks", "merge": "git config merge.ff false && git config pull.ff only", "index": "git config merge.adr-index.driver '.githooks/merge-adr-index %O %A %B %S %X %Y'" }
-fail | devcontainer/gh-login:credentials | 'gh auth setup-git' without '--force', which fails while nobody is logged in | post { "hooks": "git config core.hooksPath .githooks", "merge": "git config merge.ff false && git config pull.ff only", "index": "git config merge.adr-index.driver '.githooks/merge-adr-index %O %A %B %S %X %Y'", "credentials": "gh auth setup-git --hostname github.com" }
-fail | devcontainer/gh-login:credentials | 'gh auth setup-git' in another command than postStartCommand | post { "hooks": "git config core.hooksPath .githooks", "merge": "git config merge.ff false && git config pull.ff only", "index": "git config merge.adr-index.driver '.githooks/merge-adr-index %O %A %B %S %X %Y'" }; extra "postCreateCommand": "gh auth setup-git --hostname github.com --force",
+fail | devcontainer/gh-login:credentials | a postStartCommand without 'gh auth setup-git' | post { "hooks": "git config core.hooksPath .githooks", "merge": "git config merge.ff false && git config pull.ff only", "index": "git config merge.adr-index.driver 'nuc hook merge-adr-index %O %A %B %S %X %Y'" }
+fail | devcontainer/gh-login:credentials | 'gh auth setup-git' without '--force', which fails while nobody is logged in | post { "hooks": "git config core.hooksPath .githooks", "merge": "git config merge.ff false && git config pull.ff only", "index": "git config merge.adr-index.driver 'nuc hook merge-adr-index %O %A %B %S %X %Y'", "credentials": "gh auth setup-git --hostname github.com" }
+fail | devcontainer/gh-login:credentials | 'gh auth setup-git' in another command than postStartCommand | post { "hooks": "git config core.hooksPath .githooks", "merge": "git config merge.ff false && git config pull.ff only", "index": "git config merge.adr-index.driver 'nuc hook merge-adr-index %O %A %B %S %X %Y'" }; extra "postCreateCommand": "gh auth setup-git --hostname github.com --force",

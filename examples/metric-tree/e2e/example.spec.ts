@@ -104,8 +104,8 @@ const TYPES = {
 };
 
 test("the example draws the metric tree on a canvas beside its sidebar", async ({ page }) => {
-  // Verifies: DEV-toolchain-declared-to-nuc — the golden path, built, served, and driven by the
-  // toolchain it decides.
+  // Verifies: DEV-toolchain-declared-to-nuc — the golden path, the engine built, the example
+  // served, and the page driven by the toolchain it decides.
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   // Verifies: Q-6 — every browser test runs under the policy the test server sends.
@@ -180,7 +180,7 @@ test("picking the largest copies option shows at least 50,000 nodes and edges", 
     texts: 0,
   });
   // Verifies: REN-virtualized-nested-scene,
-  // Verifies: REN-moving-layer-uploads-each-change
+  // Verifies: REN-moving-layer-follows-pinned-pixijs
   // The world, the edges layer and its mesh, the particle container, the moving layer's edges and
   // their mesh and its particle container, the empty layers of node views, labels, and
   // connectors, and the containers layer with its empty particle container, the moving layer's

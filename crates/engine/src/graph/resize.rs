@@ -1,10 +1,11 @@
 //! The resize of a node by its resize handles (API-edits-report-companion-moves, *Resizing*): the
 //! eight handles, the box a drag of one leaves, never smaller than 8 world units a side, than the
 //! node's content, an actor's and an hourglass's drawing among it, or than the boxes of the nodes
-//! that lie directly in it, a circle, a crossed circle, and a cross kept as high as wide, and the
-//! node given that box while what it holds keeps its world position, and its regions laid out below
-//! the top its new width gives. Also what a node's data says of its size: the height it gives,
-//! whether the user may resize it, and its content, from which the engine computes its height.
+//! that lie directly in it, a circle, a ringed circle, a crossed circle, and a cross kept as high
+//! as wide, and the node given that box while what it holds keeps its world position, and its
+//! regions laid out below the top its new width gives. Also what a node's data says of its size:
+//! the height it gives, whether the user may resize it, and its content, from which the engine
+//! computes its height.
 
 use super::{CANVAS, DivideError, Graph, MoveError, PositionError, SlotError};
 use crate::geometry::{Rect, WORLD_LIMIT};
@@ -473,10 +474,15 @@ mod tests {
     }
 
     #[test]
-    fn a_crossed_circle_and_a_cross_set_width_and_height_together_as_a_circle_does() {
+    fn a_ringed_circle_a_crossed_circle_and_a_cross_set_width_and_height_together_as_a_circle_does()
+    {
         // Verifies: REN-node-shapes-cover-uml
         let from = Rect::of_node(0.0, 0.0, 40.0, 40.0);
-        for shape in [NodeShape::CrossedCircle, NodeShape::Cross] {
+        for shape in [
+            NodeShape::RingedCircle,
+            NodeShape::CrossedCircle,
+            NodeShape::Cross,
+        ] {
             let to = resized(shape, Handle::BottomRight, &from, [10.0, 30.0], None, None);
             assert_eq!(to, Rect::new(0.0, 0.0, 70.0, 70.0), "{shape:?}");
             let to = resized(shape, Handle::Right, &from, [20.0, 99.0], None, None);
