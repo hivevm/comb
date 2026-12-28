@@ -258,8 +258,10 @@ rule of the list `nuc` carries for the template release, which `nuc gate` runs i
 `.agents/` and `.github/scripts/` and their self-tests, and Comb's own checks. The Dev Container
 installs `nuc` by its Feature, and CI by the Action of `hivevm/nuc-tools`. CI pins actions by
 commit SHA ([SEC-actions-sha-held-by-nuc](docs/adr/SEC-actions-sha-held-by-nuc.md)), so it pins
-that Action at the release the `minimum` of `nuc.toml` names, or later, as the ADR's latitude says,
-and Dependabot moves the pin. Outside the Dev Container, install it from the
+that Action by the SHA of a release of `nuc` 0.16.1 or later and no older than the `minimum` of
+`nuc.toml`, as the Latitude of
+[NUC-hooks-and-index-run-nuc](docs/adr/NUC-hooks-and-index-run-nuc.md) says, and Dependabot moves
+the pin. Outside the Dev Container, install it from the
 [releases](https://github.com/hivevm/nuc-tools/releases).
 With one too old, every hook that asks it refuses in a key, such as `[config/toml:old]`. Without
 `nuc`, the hooks guard `main`, as in `[shim/pre-commit:absent-main]`. They pass the rest with a
