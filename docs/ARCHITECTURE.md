@@ -1151,14 +1151,12 @@ mutation run, and the build of the Dev Container, are named under `not_gates` in
 the adapter, `.github/` with its scripts under `.github/scripts/`; every other script needs no host
 (NUC-host-is-an-adapter). The git hooks under `.githooks/` are the shims of `nuc`, pinned by
 `.githooks/nuc.blobs`, which the rule `hooks/pin` compares them with; each hands its work to
-`nuc hook <name>`, with the rules `nuc.toml` names (NUC-hooks-run-nuc). The Dev Container
-installs `nuc` by its Feature, and the job of the workflow by `.github/nuc/install.sh`, which
-fetches the installer of the release by its commit and checks it and the binary against their
-SHA-256. `.github/scripts/check-nuc-install.sh` fails where that file names no version, commit,
-or SHA-256 of the installer of the right form, fetches by anything but the commit, runs the
-installer before `sha256sum --check` of its SHA-256 or without `SHA256SUMS`, or where `SHA256SUMS`
-is missing or holds a line that is no checksum (NUC-hooks-run-nuc §4). It reads the pins only. That
-the job installs `nuc` before the gate stays with review.
+`nuc hook <name>`, with the rules `nuc.toml` names (NUC-hooks-and-index-run-nuc). The ADR index
+merges by the driver `nuc hook merge-adr-index`, which the Dev Container configures on every start.
+The Dev Container installs `nuc` by its Feature, and the job of the workflow by the Action of
+`hivevm/nuc-tools`, pinned by the commit SHA of its release like every other action
+(SEC-actions-sha-held-by-nuc); each verifies the binary against the checksums of its release
+(NUC-hooks-and-index-run-nuc §4). That the job installs `nuc` before the gate stays with review.
 The `pre-commit` hook runs the documentation check, and all of
 `nuc gate --changed` where it concludes a conflicted merge; the `pre-merge-commit` hook
 runs the documentation check on the merged tree; the `pre-push` hook runs `nuc gate --changed`.
@@ -1220,7 +1218,8 @@ Docker socket mounted, a Feature not referenced by its major tag alone, a lock t
 the Features, a workspace path other than the default, a container-management extension not pinned
 to the host side in `.vscode/settings.json`, or a `postStartCommand` that does not set the git
 hooks and their merge settings (NUC-container-hides-host-daemon), and on a definition without the
-nuc Feature or with a lock that pins it below the `minimum` of `nuc.toml` (NUC-hooks-run-nuc).
+nuc Feature or with a lock that pins it below the `minimum` of `nuc.toml`
+(NUC-hooks-and-index-run-nuc).
 `scripts/check-devcontainer-gh-login.sh` fails on a container that no
 longer mounts the host's `~/.config/gh` writable, no longer creates that source in
 `initializeCommand`, or no longer runs `gh auth setup-git --force` on start
