@@ -3,14 +3,18 @@
 // the sidebar's name, behaviours, state machine, and lines of a node, and trigger, guard, and
 // effect of a transition; a connection that adds a transition docked on the outline
 // (API-edges-dock-nodes-or-edges) where the table of refusals allows it and says why where it
-// refuses it, a drag back onto a state that adds a loop, Delete, and the edits each of the three
-// diagrams keeps; and of all three, that a drop is the example's only once Comb took its node.
+// refuses it, a drag back onto a state that adds a loop, Delete, and the edits each of the six
+// diagrams keeps; and of the class, the package, and the state diagram, that a drop is the
+// example's only once Comb took its node.
 import { expect, test, type Page } from "@playwright/test";
 import type { NodeData } from "comb";
 import { clickNode, clickWorld, drawnNode, open, pagePoint, setViewport } from "./shared";
 
 /** Chooses `diagram` in the sidebar and waits until its load has drawn. */
-async function choose(page: Page, diagram: "class" | "package" | "state"): Promise<void> {
+async function choose(
+  page: Page,
+  diagram: "class" | "package" | "state" | "activity" | "use-case" | "notation",
+): Promise<void> {
   await page.locator("#diagram").selectOption(diagram);
   await page.evaluate(() => window.uml.loadReport);
 }
@@ -55,11 +59,12 @@ async function connect(page: Page, from: [number, number], to: [number, number])
   await page.mouse.up();
 }
 
-/** Drops the palette's `kind` on the canvas at (400, 500), the view at the origin at scale 1. */
+/** Drops the palette's `kind` on the canvas at (400, 500), the view at the origin at scale 1: the
+ *  entry the chosen diagram shows, where several diagrams' palettes offer the kind. */
 async function dropAt(page: Page, kind: string): Promise<void> {
   await setViewport(page, { x: 0, y: 0, scale: 1 });
   await page
-    .locator(`#palette [data-kind="${kind}"]`)
+    .locator(`#palette [data-kind="${kind}"]:visible`)
     .dragTo(page.locator("#canvas canvas"), { targetPosition: { x: 400, y: 500 } });
 }
 
@@ -801,7 +806,9 @@ test("a node dragged out of the frame and into a region lies there in the exampl
   expect(data.y).toBeCloseTo(at.y - region.y, 3);
 });
 
-test("edits on all three diagrams are kept as the user switches between them", async ({ page }) => {
+test("edits on the class, the package, and the state diagram are kept as the user switches among them", async ({
+  page,
+}) => {
   // Verifies: G-12
   await page.goto("/");
   await open(page);
@@ -827,6 +834,34 @@ test("edits on all three diagrams are kept as the user switches between them", a
   // The state dropped is still a state the sidebar renames.
   await clickNode(page, "state-1");
   await expect(page.locator("#name")).toHaveValue("NewState");
+});
+
+test("edits on the activity, the use case, and the notation diagram are kept as the user switches among them", async ({
+  page,
+}) => {
+  // Verifies: G-12
+  await page.goto("/");
+  await open(page);
+  // Each diagram gets a node of a kind of its own, so that each identifier is the first of it.
+  const drops = [
+    ["activity", "action"],
+    ["use-case", "actor"],
+    ["notation", "call-behavior-action"],
+  ] as const;
+  const kept: Record<string, Awaited<ReturnType<typeof state>>> = {};
+  for (const [diagram, kind] of drops) {
+    await choose(page, diagram);
+    await dropAt(page, kind);
+    kept[diagram] = await state(page);
+    expect({ diagram, ids: kept[diagram].graph.nodes.map(({ id }) => id) }).toEqual({
+      diagram,
+      ids: expect.arrayContaining([`${kind}-1`]),
+    });
+  }
+  for (const diagram of ["activity", "notation", "use-case", "activity"] as const) {
+    await choose(page, diagram);
+    expect({ diagram, ...(await state(page)) }).toEqual({ diagram, ...kept[diagram] });
+  }
 });
 
 test("a drop is the example's own only once Comb took its node, and not at all where Comb refuses it", async ({

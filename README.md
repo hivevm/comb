@@ -26,10 +26,10 @@ statement and goals live in [`docs/SPECIFICATION.md`](docs/SPECIFICATION.md), th
   [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
   extension, or any DevContainer-compatible IDE
 - Docker / Podman (rootless) available on the host
-- Outside the Dev Container: bash 4.4 or later for the checks
-  ([NUC-checks-are-bash §1](docs/adr/NUC-checks-are-bash.md)), which macOS does not ship, and
+- Outside the Dev Container: bash 4.4 or later for the template's scripts and their self-tests
+  ([NUC-checks-run-by-nuc §6](docs/adr/NUC-checks-run-by-nuc.md)), which macOS does not ship, and
   [`nuc`](https://github.com/hivevm/nuc-tools/releases) for the git hooks
-  ([NUC-hooks-run-nuc](docs/adr/NUC-hooks-run-nuc.md))
+  ([NUC-hooks-and-index-run-nuc](docs/adr/NUC-hooks-and-index-run-nuc.md))
 
 ## Getting Started
 
@@ -56,9 +56,9 @@ and test, the engine check before the tests, and then the bundle budget of Q-3 (
 at most 300 kB gzipped without PixiJS). The checks that need no toolchain, the structural check of
 [ARCH-one-workspace-per-example](docs/adr/ARCH-one-workspace-per-example.md), the dependency check,
 the container check, the overview check of
-[NUC-documents-are-fixed](docs/adr/NUC-documents-are-fixed.md), and the check that no comment of a
-Rust or TypeScript source runs past 100 columns, run beside it in `nuc gate`, each with
-its self-test, as do the self-tests of the engine and the bundle checks.
+[NUC-documents-are-fixed](docs/adr/NUC-documents-are-fixed.md), and the rules of `nuc`, among them
+`comments/width`, which holds each comment line to 100 columns, run beside it in `nuc gate`, each
+check with its self-test, as do the self-tests of the engine and the bundle checks.
 
 - **Build:** `bun run build` — the engine with wasm-pack, the type check, and both examples
 - **Test:** `bun run test` — `cargo test`, `bun test`, and the Playwright browser tests; it
@@ -66,6 +66,12 @@ its self-test, as do the self-tests of the engine and the bundle checks.
   reads, than `Cargo.toml`, or than `Cargo.lock` (`scripts/check-engine.sh`), naming the file and
   `bun run build:engine`; so does `bun run dev`, which serves the example to Playwright
 - **Lint:** `bun run lint` — rustfmt, clippy, ESLint, and Prettier
+- **Checks on each commit:** `bash scripts/check-commits.sh feat/<topic> <branch>` — runs the
+  checks that need no browser on every commit of the branch since `feat/<topic>`, each in a
+  temporary worktree of its own, and names every commit and check that fails. It runs on a human's
+  instruction, in step 2 of the integration branches in [`CONTRIBUTING.md`](CONTRIBUTING.md), and
+  no `[[check]]` of `nuc.toml` declares it; the gate runs its self-test
+  ([DEV-commit-checks-run-from-readme](docs/adr/DEV-commit-checks-run-from-readme.md))
 - **Corpus:** `bun run corpus` — writes the columns the shell writes of each case of
   `packages/comb/src/bridge/corpus.ts` into `crates/engine-wasm/src/graph_data/corpus.rs.in`, which
   the bridge crate's tests include; `bun test` fails while that file is stale
@@ -132,18 +138,23 @@ its self-test, as do the self-tests of the engine and the bundle checks.
   is refused, naming the parts; every part's ratio to the baseline is in the log. The runs and their
   median are uploaded as the artefact `bench-results`
   (`bun bench/compare.ts bench/baselines <run>...` compares locally; a run in the Dev Container is
-  refused, since its CPU model has no baseline, unless a baseline recorded on the same CPU model is
-  passed). The maintainer records a kind's baseline: take `median.json`, or `median.shaped.json` for
-  the shaped graph, from the artefact of a workflow run on `main` on that kind, save it under the
-  file name the refusal prints, and open a pull request that says why. Against a baseline without a
-  reference, the comparison says that the runner gate is not checked and judges the numbers alone. A
-  runner's numbers are compared only with a runner's of its kind: runs on a kind without a baseline
-  of their graph or naming no CPU model, runs of another graph, size, mode, or GPU than the
-  baseline's, runs of different graphs together, runs that name no GPU, and runs without a reference
-  against a baseline with one are refused.
-- **Mutation testing:** `cargo mutants -p comb-engine --no-shuffle --timeout 30` mutates
-  `crates/engine` and runs its tests against each mutant, in about half an hour, writing
-  `mutants.out/`; it needs cargo-mutants 27.1.0
+  compared with the baseline of its CPU model where one is saved, and refused where none is, or
+  where the run differs from it in mode, in attaching to a browser, or in the factor its CPU is
+  slowed by, as a plain run differs from the maintainer's taken on the host). The maintainer records
+  a kind's baseline: take `median.json`, or `median.shaped.json` for the shaped graph, from the
+  artefact of a workflow run on `main` on that kind, save it under the file name the refusal prints,
+  and open a pull request that says why. Against a baseline without a reference, the comparison says
+  that the runner gate is not checked and judges the numbers alone. A runner's numbers are compared
+  only with a runner's of its kind: runs on a kind without a baseline of their graph or naming no
+  CPU model, runs of another graph, size, mode, or GPU than the baseline's, runs of different graphs
+  together, runs that name no GPU, and runs without a reference against a baseline with one are
+  refused.
+- **Mutation testing:** `cargo mutants -p comb-engine --no-shuffle --timeout 120` mutates
+  `crates/engine` and runs its tests against each mutant, writing `mutants.out/`. It tests them one
+  after another: 3,379 mutants on 2026-12-21, about 23 s each in the Dev Container and 28 s on a
+  runner, a day or so. `--shard k/32 --sharding round-robin` tests every 32nd of them, from the
+  `k`-th, in under an hour. The timeout of 120 s, about four times the run of the tests, also
+  bounds the unmutated baseline that each run tests first. It needs cargo-mutants 27.1.0
   (`cargo install cargo-mutants --version 27.1.0 --locked`).
   `bash scripts/check-mutants.sh mutants.out crates/engine/mutants-missed.txt` then compares the
   survivors with the recorded list by file, function, and replacement, not by line, and fails
@@ -152,8 +163,13 @@ its self-test, as do the self-tests of the engine and the bundle checks.
   caught: a timeout neither fails the run nor shrinks the list. The key does not tell mutants of
   one function apart, so a listed survivor now caught and a new one under the same key in that
   function pass unnoticed.
-  The **Mutation testing** workflow does both on a GitHub runner, weekly and on demand
-  (*Actions* → *Mutation testing* → *Run workflow*), and uploads `mutants.out` as an artefact.
+  The **Mutation testing** workflow does both on GitHub runners, weekly and on demand
+  (*Actions* → *Mutation testing* → *Run workflow*): it runs the 32 shards, 16 at a time, and
+  uploads each shard's `mutants.out` with its logs. It joins their `missed.txt`, `caught.txt`, and
+  `timeout.txt` into one `mutants.out`, compares it, and uploads it as an artefact. By hand, with
+  each shard's output in a directory of its own under `shards/`, `mkdir -p mutants.out` and
+  `for o in missed caught timeout; do cat shards/*/$o.txt > mutants.out/$o.txt; done` join them
+  for the comparison.
   The list shrinks with each change that kills a mutant: delete its line, or lower its count. It
   grows only in a pull request that says why each new survivor stays; a survivor no test can
   tell from the code, an equivalent mutant, carries its reason in the list after ` # `.
@@ -447,7 +463,7 @@ allowed, and a drop within the node's own container asks nothing.
 
 ## Template
 
-- **Template release:** v0.15.0 — the release of [NUC](https://github.com/hivevm/nuc) this
+- **Template release:** v0.18.0 — the release of [NUC](https://github.com/hivevm/nuc) this
   repository carries; a project moves the line when it takes up a later one
   ([NUC-releases-are-semver-tags §5](docs/adr/NUC-releases-are-semver-tags.md)).
 

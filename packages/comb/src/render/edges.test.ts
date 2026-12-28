@@ -1,5 +1,5 @@
-// The edge mesh's marks for upload, each of which PixiJS 8.23 uploads when the mesh makes it
-// (REN-moving-layer-uploads-each-change).
+// The edge mesh's marks for upload, each of which PixiJS 8.24 uploads when the mesh makes it
+// (REN-moving-layer-follows-pinned-pixijs).
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import type { Buffer } from "pixi.js";
@@ -42,7 +42,7 @@ function watched() {
 }
 
 test("a hide after a set marks the span it hides alone, not what the set marked", () => {
-  // Verifies: REN-moving-layer-uploads-each-change
+  // Verifies: REN-moving-layer-follows-pinned-pixijs
   const { buffers, indices, positions, hide } = watched();
   buffers.set(mesh);
   expect(indices).toEqual([[0, 12]]);
@@ -58,7 +58,7 @@ test("a hide after a set marks the span it hides alone, not what the set marked"
 });
 
 test("a set marks its indices and the last set's past them, once each", () => {
-  // Verifies: REN-moving-layer-uploads-each-change
+  // Verifies: REN-moving-layer-follows-pinned-pixijs
   const { buffers, indices } = watched();
   buffers.set(mesh);
   // A mesh of none, then a mesh of one edge: the first zeroes the two edges' indices and marks
@@ -75,7 +75,7 @@ test("a set marks its indices and the last set's past them, once each", () => {
 });
 
 test("a set of nothing after nothing marks nothing, since a mark of no size uploads the whole array", () => {
-  // Verifies: REN-moving-layer-uploads-each-change
+  // Verifies: REN-moving-layer-follows-pinned-pixijs
   const { buffers, indices, positions } = watched();
   const none = { ...mesh, positions: new Float32Array(0), distances: new Float32Array(0) };
   buffers.set({ ...none, indices: new Uint32Array(0) });
@@ -91,7 +91,7 @@ test("a set of nothing after nothing marks nothing, since a mark of no size uplo
 });
 
 test("the edge mesh and the testing entry read no member of PixiJS's that is internal to it", () => {
-  // Verifies: REN-moving-layer-uploads-each-change
+  // Verifies: REN-moving-layer-follows-pinned-pixijs
   // A member whose name starts with `_` is PixiJS's own; reading one broke the testing entry
   // twice when PixiJS moved its uploads.
   for (const file of ["./edges.ts", "../testing.ts"]) {
@@ -104,7 +104,7 @@ test("the edge mesh and the testing entry read no member of PixiJS's that is int
 });
 
 test("a mesh's ascending edge slots hold a slot by halving, at either end and in between", () => {
-  // Verifies: REN-moving-layer-uploads-each-change
+  // Verifies: REN-moving-layer-follows-pinned-pixijs
   const slots = Uint32Array.from([2, 5, 9, 40]);
   expect([0, 2, 3, 5, 9, 39, 40, 41].map((slot) => holds(slots, slot))).toEqual([
     false,

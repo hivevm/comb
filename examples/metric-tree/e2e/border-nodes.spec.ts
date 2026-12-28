@@ -389,7 +389,7 @@ test("a pin dragged straight out of its side stays where it was and is not told"
 test("the pin and the edge docked on it follow the dragged action in each frame", async ({
   page,
 }) => {
-  // Verifies: ARCH-border-nodes-and-companions, REN-moving-layer-uploads-each-change, G-17
+  // Verifies: ARCH-border-nodes-and-companions, REN-moving-layer-follows-pinned-pixijs, G-17
   await open(page);
   const graph: GraphData = {
     nodes: [...ACTION.nodes, node("other", 600, 300)],

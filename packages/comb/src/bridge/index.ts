@@ -242,7 +242,7 @@ export interface Visible {
 
 /** What `meshAt` meshed for the moving layer: the slots of the edges at the nodes a drag moves
  *  and of those an edit at the far level added, each once, in ascending order, their mesh
- *  relative to the last query's origin, and its detail (REN-moving-layer-uploads-each-change).
+ *  relative to the last query's origin, and its detail (REN-moving-layer-follows-pinned-pixijs).
  *  Fresh views; do not keep them across calls. */
 export interface Moving {
   edges: Uint32Array;
@@ -463,14 +463,15 @@ export interface Bridge {
    *  not, each once, and their mesh, stroked as `query` strokes the edges it finds in `rect` at
    *  `level` where a screen pixel is `pixel` world units, relative to the last query's origin:
    *  what a drag redraws of the nodes it moves and an edit at the far level of what it added,
-   *  each frame (REN-moving-layer-uploads-each-change). Fresh views; do not keep them across calls.
+   *  each frame (REN-moving-layer-follows-pinned-pixijs). Fresh views; do not keep them across
+   *  calls.
    *  Throws a `SlotError` where a slot of `slots` holds no node or of `also` no edge, and a
    *  `NumberError`
    *  `invalidPixel` as `query` does. */
   meshAt(slots: Uint32Array, also: Uint32Array, rect: Rect, level: Level, pixel: number): Moving;
   /** The edges the last query found and those the last `meshAt` meshed, each once, with their
    *  ends as they lie now, which after a move and before the next query are already moved: for
-   *  inspection, not for drawing (REN-moving-layer-uploads-each-change). Fresh views; do not keep
+   *  inspection, not for drawing (REN-moving-layer-follows-pinned-pixijs). Fresh views; do not keep
    *  them across calls. */
   drawnEdges(): DrawnEdges;
   /** Resizes the node in `slot`, whose box was `from` at the press, by a
@@ -861,7 +862,7 @@ function viewsOn(memory: WebAssembly.Memory) {
 
 /** The buffers of the edge mesh `of` of `engine` through `views`: the last query's, or the
  *  moving layer's of a drag and of edits, which `meshAt` wrote
- *  (REN-moving-layer-uploads-each-change).
+ *  (REN-moving-layer-follows-pinned-pixijs).
  */
 function meshOf(engine: Engine, views: ReturnType<typeof viewsOn>, of: MeshOf): EdgeMesh {
   const { u32, f32 } = views;
@@ -992,7 +993,7 @@ function engineBridge(memory: WebAssembly.Memory): Bridge {
 
 /** The edges at the node slots `slots` and of the edge slots `also`, and their mesh, as `meshAt`
  *  of `engine` writes them, read through fresh views on `memory`
- *  (REN-moving-layer-uploads-each-change). */
+ *  (REN-moving-layer-follows-pinned-pixijs). */
 function moving(
   engine: Engine,
   memory: WebAssembly.Memory,

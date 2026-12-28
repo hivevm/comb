@@ -40,7 +40,8 @@ identifier (`duplicateLabel`) and more than 8 labels on one edge (`tooManyLabels
 placements, each label's refusal naming the edge and the label, a colour that is not an integer from
 `0` to `0xFFFFFF`, a text of node content, an action's identifier (`id`), an icon's name (`name`),
 or a label text that is not a string or longer than 1,000 UTF-16 code units, node content that is no
-list of rows, a row that is no list or an element that is no object (`invalidContentShape`, naming
+list of rows, a row that is neither a list nor the string `"separator"`, or an element that is no
+object (`invalidContentShape`, naming
 the node, row, and column), more than 8 rows or a row of more than 6 columns, an element of a kind
 other than `text`, `action`, `badge`, `progress`, `metric`, and `icon`, a weight that is not a
 positive finite number, a role of a text other than `title`, `body`, and `caption`, a trend's
@@ -97,10 +98,11 @@ identifiers, counted while the snapshot is read and read no further once they ex
 then the code units of the texts of content, counted and stopped at their budget alike
 (`checkContentBudget`, naming the node whose text passed it), then the snapshot, and the store keeps
 the snapshot's edges, whose sides `api` fills in where the host leaves them out, `right` to `left`,
-and `top` for both of a loop, and of each node its identifier, width, and node shape, which `api`
+and `top` for both of a loop, and of each node its identifier and node shape, which `api`
 fills in as `rectangle` where the host leaves it out, its outline, its container, its mark as a
-container, its height, whether it is resizable, its division, the node it rides (`attachedTo`),
-the leader a companion rides (`rides`), and, for a region, its view (`RegionView`); a node's
+container, a mark that it was given a height (`heightGiven`), whether it is resizable, its division,
+the node it rides (`attachedTo`), the leader a companion rides (`rides`), and, for a region, its
+view (`RegionView`); a node's
 content is the engine's alone, which the snapshot of a load writes straight into its columns, and
 which the engine's `content` builds
 when inspection or a change Comb tells asks for it. One walk reads a node's content, `walkContent`,
@@ -194,8 +196,9 @@ each example.
   lays its regions out below its top (`top`), and the resize of a node from the box it had at the
   press by a drag of a handle, never smaller than 8 a side, than the height the node shape needs at
   the new width for the content the engine holds, an actor's and an hourglass's drawing among it,
-  or than the boxes of the nodes that lie directly in it, a circle, a crossed circle, and a cross
-  as high as wide, the nodes it holds kept at their world positions and their positions relative
+  or than the boxes of the nodes that lie directly in it, a circle, a ringed circle, a crossed
+  circle, and a cross as high as wide, the nodes it holds kept at their world positions and their
+  positions relative
   to it kept anew, and its regions laid out below the top its new width gives: the node keeps the
   box the drag left, the first region gives way where that top moves down, and the node grows by
   only what the first region lacks of its least
@@ -287,7 +290,8 @@ each example.
   nearest a point and its distance along the normal there; `mesh_at` meshes every edge at given node
   slots and of given edge slots, found by a query or not, as the query meshes the edges it found,
   what a drag redraws of the nodes it moves and an edit of what it added
-  ([REN-moving-layer-uploads-each-change](adr/REN-moving-layer-uploads-each-change.md)). `stroke`
+  ([REN-moving-layer-follows-pinned-pixijs](adr/REN-moving-layer-follows-pinned-pixijs.md)).
+  `stroke`
   flattens the found edges within a tolerance and strokes them into the triangles of one mesh, with
   each edge's colour, dash pattern, and arrowhead, a filled triangle, two open strokes the edge's
   stroke runs on between to the tip, or a white triangle inside its outline, a lightning bolt's
@@ -318,8 +322,9 @@ each example.
   character the shell hands no advance for by the font's fallback, and cut before an ellipsis where
   it passes its column, and the node as high as the padding of 10 above and below and its rows, at
   least 64; `drawn_at` is the one rule of which elements a level draws, every element near, the
-  texts of role title middle, none far, by which the bridge's query places a found node's elements
-  and `element_at` finds the element whose rectangle holds a point of the node, which the bridge's
+  texts of role title and the separators middle, none far, by which the bridge's query places a
+  found node's elements and `element_at` finds the element whose rectangle holds a point of the
+  node, which the bridge's
   `hit` names beside the node it hits; `graph`'s `set_content` gives a node the height its content
   and its data give and re-places its edges and its place in the index. It depends on no crate that
   reaches the browser. `graph` keeps each edge's path and its bounds as of its last move, so that a
@@ -406,7 +411,8 @@ each example.
   edges at given node slots and the given edge slots, each once, in the rectangle, at the level, and
   at the pixel of the query the scene keeps, relative to its origin, into a mesh of their own, their
   slots in `movingEdges…`, refuses a slot that holds no node or no edge and a pixel as `query` does,
-  and returns the mesh's detail (REN-moving-layer-uploads-each-change); `meshPtr` and `meshLen` read
+  and returns the mesh's detail (REN-moving-layer-follows-pinned-pixijs); `meshPtr` and `meshLen`
+  read
   a buffer of either mesh, named by a `MeshOf`, the query's or the moving layer's, by a
   `MeshBuffer`, so that the shell reads both through one function; `drawnEdges` computes the ends of
   the found edges and of the moving mesh's when inspection asks, as they lie then, and `hit` names
@@ -487,9 +493,10 @@ each example.
   layout and hit test read it, `node_content`, the content as the host application's type
   describes it, and `input`, the content of a single node read through serde-wasm-bindgen;
   `snapshot`, built for the tests alone, writes the columns the shell writes, `corpus` holds it to
-  the columns the shell wrote of a corpus of graph data and loads those columns, and `tests` holds
-  the builders the tests share. Its module `kept` holds what the bridge keeps of node content
-  between calls: the content of the nodes by slot (`ContentStore`) and the buffers of what a query
+  the columns the shell wrote of a corpus of graph data and loads those columns, `properties` is
+  the property test of the validation (Q-7), and `tests` holds the builders the tests share. Its
+  module `kept` holds what the bridge keeps of node content between calls: the content of the nodes
+  by slot (`ContentStore`) and the buffers of what a query
   places of it (`Drawn`). `kept` reads the types of `graph_data`, and `graph_data` names no `kept`.
   `packages/comb/src/bridge` is the one module that imports the WebAssembly package and reads those
   buffers through fresh typed-array views per read
@@ -609,7 +616,8 @@ each example.
   `MovingLayer` (`moving.ts`), whose second edges layer stands directly above the edges, whose
   second `NodeParticles` directly above the particles, and whose `NodeParticles` of containers
   directly above the particles of containers
-  ([REN-moving-layer-uploads-each-change](adr/REN-moving-layer-uploads-each-change.md)), which holds
+  ([REN-moving-layer-follows-pinned-pixijs](adr/REN-moving-layer-follows-pinned-pixijs.md)), which
+  holds
   the state of that drawing, reads the edits through `edits.ts` from the store's arrays against the
   kept query's, tells the scene whether its query survives them, hides in the query's layers what
   moved or was removed, and answers inspection for what it drew, with the connectors of the node
@@ -644,7 +652,7 @@ each example.
   `EdgeLayer`, which the scene and the moving layer draw and hide edges in alike. Each sync and
   each hide marks its own change of the mesh's buffers once, which PixiJS uploads at the mark once
   the GPU buffer exists, a hidden mesh's too; the mesh keeps no mark for a draw
-  ([REN-moving-layer-uploads-each-change](adr/REN-moving-layer-uploads-each-change.md)). A node
+  ([REN-moving-layer-follows-pinned-pixijs](adr/REN-moving-layer-follows-pinned-pixijs.md)). A node
   view draws its node shape (`drawShape`, in
   the pooled `Graphics` that drew a node's box) from the parts `shapeOf` hands over, which the
   scene asks for each view bound, drawn, or resized anew once the views no longer read the
@@ -748,7 +756,7 @@ each example.
   margin, the label reach, the rescale); `work` counts what the canvas did: GPU buffers created and
   allocated, bytes uploaded, and texture uploads, counted at the WebGL context from its first
   call; the bytes the edge mesh uploaded, counted there too, from the calls whose source data is
-  an array of the mesh (REN-moving-layer-uploads-each-change); resizes of the edge mesh's buffers,
+  an array of the mesh (REN-moving-layer-follows-pinned-pixijs); resizes of the edge mesh's buffers,
   and views the pools made, and refuses with an `UncountedRendererError` where the canvas draws
   without WebGL; `edgeVertices` gives the screen point of every vertex of the edge mesh as its
   shader computes it in `f32`, `gpuEdgeIndices` the indices its GPU buffer holds, read back from
@@ -841,7 +849,7 @@ each example.
   partitions, the nested ones among them; as the activity diagram's, its veto of a move refuses a
   move out of the frame onto the canvas. Chosen, the use case diagram
   (`src/use-case-diagram.ts`) shows the developer, the user, and the host application as actors
-  outside the subject Comb, a container that holds the use cases of G-1 to G-17 as ellipses, a use
+  outside the subject Comb, a container that holds the use cases of G-1 to G-19 as ellipses, a use
   case's extension points below a separator; its associations carry a multiplicity at each end, its
   include and extend are dashed with an open arrowhead and their keyword, the extend's condition a
   comment anchored at its middle, and its generalizations, between actors and between use cases, end
@@ -975,12 +983,12 @@ each example.
   reports its median (`bench/compare.ts` exits 3 for a kind without a baseline of the runs' graph, 2
   for the other refusals).
 - **Mutation testing** (`.github/workflows/mutation.yml`) — cargo-mutants mutates `crates/engine`
-  on a GitHub runner, weekly and on demand; `scripts/check-mutants.sh` compares the surviving
-  mutants with `crates/engine/mutants-missed.txt` by file, function, and replacement, and fails
-  on a survivor the list does not name, and on a run that caught none
-  (DEV-toolchain-declared-to-nuc); like
-  the Benchmark and the Dev Container workflows it measures and is no gate
-  (OPS-measuring-workflows-named-not-gates).
+  on GitHub runners in 32 shards, 16 at a time, weekly and on demand; a last job
+  joins the shards, and `scripts/check-mutants.sh` compares the surviving mutants with
+  `crates/engine/mutants-missed.txt` by file, function, and replacement, and fails on a survivor the
+  list does not name, and on a run that caught none (DEV-toolchain-declared-to-nuc); like the
+  Benchmark and the Dev Container workflows it measures and is no gate
+  (OPS-measuring-workflows-run-readme-commands).
 
 **Test pattern:** Rust unit tests beside the code they test (`#[cfg(test)]`); a property test of the
 bridge crate's validation (`crates/engine-wasm/src/properties.rs`, proptest) that feeds it 10,000
@@ -1046,7 +1054,7 @@ store's `dragged` the slots `removalOf` names and bumps `movesVersion` (`dragSta
 and a drag of a line between regions do, each later one bumps it too (`dragMoved`), and the release
 clears `dragged` and bumps `positionsVersion` (`dragEnded`). The store notifies the scene, which
 renders once per animation frame and keeps the query it drew at the press
-(REN-moving-layer-uploads-each-change): the first frame leaves the dragged node's edges out of the
+(REN-moving-layer-follows-pinned-pixijs): the first frame leaves the dragged node's edges out of the
 query's mesh, uploading its indices alone, and at the far level its particle; every frame asks the
 engine for the mesh of the edges at the dragged nodes and of the edges that end on them (`meshAt`),
 uploads it whole into the moving layer above the edges, and moves the dragged views, a container's
@@ -1054,7 +1062,8 @@ among them, or draws their particles in the moving layer, a container's in a mov
 above the containers' particles, and their edges' labels where they are now, so edges and labels
 follow the nodes in the same frame. The release hands a drop over another container to the move into
 it, or takes the drag back by `place`, and queries once. At the far level an edit of up to 256 slots
-keeps the query too (REN-moving-layer-uploads-each-change): the scene reads from the store's arrays
+keeps the query too (REN-moving-layer-follows-pinned-pixijs): the scene reads from the store's
+arrays
 which slots were added or removed, draws the added nodes' particles and edges in the moving layer,
 hides the removed ones in the query's mesh by the span of their indices, and queries anew past the
 bound, for a slot filled in both by another object, or for a removal that ends a drag.
@@ -1123,32 +1132,31 @@ waiters, and input handlers do nothing, so no trap escapes as a page error.
 
 **Holding the shape.** `nuc gate` and the **Checks** workflow (`.github/workflows/checks.yml`)
 run the list `nuc` carries for the template release: the documentation, budget, boundary, fixups,
-GitHub adapter, traceability, and Dev Container rules, the pin check of the git hooks, the
-sensors, the plain rules among them as a failing check, and the self-tests of the scripts the
-template keeps under `.agents/` and `.github/scripts/`. Beside the list, `nuc gate` runs each check
-a `[[check]]` table of `nuc.toml` declares, Comb's own among them: the plan modes, the action
-references pinned by SHA (SEC-actions-sha-held-by-nuc), the nuc installer, the citations,
-the structural, the dependency, the container, the overview, the GitHub login, and the comment
-width checks below, ShellCheck on Comb's scripts, the self-tests of each, of the engine, the
-bundle, the commit, and the mutants checks, and `scripts/check-code.sh`, which runs the build, the
-lint, the tests, and then the bundle check. With `--changed`, `nuc gate` skips a self-test whose
-inputs did not change, and it holds a lock of its own in the git directory. The workflow has one
-job, `checks`, which sets up the toolchain and runs `nuc gate --ci` with the range of the pull
-request, on every pull request, on a push to `main`, on demand, and weekly; on `main` it runs every
-self-test. The three workflows that measure what the gate cannot, the benchmark, the mutation run,
-and the build of the Dev Container, are named under `not_gates` in `nuc.toml`
-(OPS-measuring-workflows-named-not-gates). What GitHub reads and the scripts that read it are the
-adapter, `.github/` with its scripts under `.github/scripts/`; every other script needs no host
+GitHub adapter, traceability, comment width, shell mode, declared checks, and Dev Container rules,
+the pin and the rules of the git hooks, the sensors, and the plain rules among them as a failing
+check. Beside the list, `nuc gate` runs each check a `[[check]]` table of `nuc.toml` declares: the
+self-tests of the scripts the template keeps under `.agents/` and `.github/scripts/`, ShellCheck on
+those scripts, and Comb's own checks. Comb's are the plan modes, the action references pinned by
+SHA (SEC-actions-sha-held-by-nuc), the structural, the dependency, the container, the overview,
+and the GitHub login checks below, ShellCheck on Comb's scripts, the self-tests of each, of the
+engine, the bundle, the commit, and the mutants checks, and `scripts/check-code.sh`, which runs
+the build, the lint, the tests, and then the bundle check.
+`nuc gate` runs every declared check on every run, with `--changed` too (NUC-checks-run-by-nuc §2),
+and it holds a lock of its own in the git
+directory. The workflow has one job, `checks`, which sets up the toolchain and runs
+`nuc gate --ci` with the range of the pull request, on every pull request, on a push to `main`, on
+demand, and weekly. The three workflows that measure what the gate cannot, the benchmark, the
+mutation run, and the build of the Dev Container, are named under `not_gates` in `nuc.toml`
+(OPS-measuring-workflows-run-readme-commands). What GitHub reads and the scripts that read it are
+the adapter, `.github/` with its scripts under `.github/scripts/`; every other script needs no host
 (NUC-host-is-an-adapter). The git hooks under `.githooks/` are the shims of `nuc`, pinned by
 `.githooks/nuc.blobs`, which the rule `hooks/pin` compares them with; each hands its work to
-`nuc hook <name>`, with the rules `nuc.toml` names (NUC-hooks-run-nuc). The Dev Container
-installs `nuc` by its Feature, and the job of the workflow by `.github/nuc/install.sh`, which
-fetches the installer of the release by its commit and checks it and the binary against their
-SHA-256. `.github/scripts/check-nuc-install.sh` fails where that file names no version, commit,
-or SHA-256 of the installer of the right form, fetches by anything but the commit, runs the
-installer before `sha256sum --check` of its SHA-256 or without `SHA256SUMS`, or where `SHA256SUMS`
-is missing or holds a line that is no checksum (NUC-hooks-run-nuc §4). It reads the pins only. That
-the job installs `nuc` before the gate stays with review.
+`nuc hook <name>`, with the rules `nuc.toml` names (NUC-hooks-and-index-run-nuc). The ADR index
+merges by the driver `nuc hook merge-adr-index`, which the Dev Container configures on every start.
+The Dev Container installs `nuc` by its Feature, and the job of the workflow by the Action of
+`hivevm/nuc-tools`, pinned by the commit SHA of its release like every other action
+(SEC-actions-sha-held-by-nuc); each verifies the binary against the checksums of its release
+(NUC-hooks-and-index-run-nuc §4). That the job installs `nuc` before the gate stays with review.
 The `pre-commit` hook runs the documentation check, and all of
 `nuc gate --changed` where it concludes a conflicted merge; the `pre-merge-commit` hook
 runs the documentation check on the merged tree; the `pre-push` hook runs `nuc gate --changed`.
@@ -1156,7 +1164,7 @@ Without `nuc` the hooks guard `main` alone and run no check, as the Git hooks of
 say.
 `scripts/check-commits.sh`, on a human's instruction before a branch integrates, runs the checks
 but the browser tests and the examples' builds on each commit of the branch, each in a worktree of
-its own (DEV-commit-checks-stay-undeclared).
+its own (DEV-commit-checks-run-from-readme).
 `scripts/check-engine.sh`, which `bun run test`, `bun run dev`, `bun run dev:uml`, and the bundle
 check run first,
 fails when `engine_bg.wasm` of `packages/comb/wasm/` or of `packages/comb/wasm/test-mode/` is
@@ -1183,20 +1191,14 @@ match none fails, naming the row; a finding ends in `[structure/boundary:imports
 `scripts/check-overview.sh` fails, naming each, where this overview holds no code span of its own
 for a method or property of the `Comb` interface, an option of
 `CombOptions`, or a function or constant `comb/testing` exports (NUC-documents-are-fixed), and where
-it reads no names from one of those sources. `scripts/check-comment-width.sh` fails, naming the file
-and the line, on a comment line wider than 100 columns, the width Prettier holds the code to, unless
-it cannot break, as a URL on a line of its own or the `# Inputs:` line of a self-test, which
-`nuc gate` reads as one line. It reads the `//` and `/*` comments of the
-Rust and TypeScript sources and of `devcontainer.json`, and the `#` comments of the shell scripts,
-the files under `.githooks/` but the hooks its blob list pins, the YAML files, the TOML files, the
-Dockerfile, and `CODEOWNERS`, of every such file git lists, the template's files included; a shebang
-and a `#` after code are no comment line. It fails too where git lists no Rust or no TypeScript
-file. No ADR decides it; the check holds it as its own rule and this overview describes it.
-`scripts/check-citations.sh` fails a
-`Verifies:` marker that names one identifier twice, read as the traceability check reads a marker,
-a list wrapped over comment lines included, and a tree in which it reads no marker. No ADR decides
-it either; the check holds it as its own rule until the template's traceability check refuses the
-case. `scripts/check-bundle.sh` builds the
+it reads no names from one of those sources. The rule `comments/width` of `nuc`, which `nuc.toml`
+turns on, fails, naming the file and the line, on a comment line wider than 100 columns, the width
+Prettier holds the code to, unless it cannot break, as a link on a line of its own or the
+`# Inputs:` line of a self-test. It reads the comments of the Rust, TypeScript, and JavaScript
+sources, of `devcontainer.json`, the shell scripts, the YAML and TOML files, the Dockerfile,
+`CODEOWNERS`, and the files under `.githooks/`, but a file `.gitattributes` marks generated and the
+hooks the blob list pins. The rule `traceability/citations` fails a `Verifies:` marker that names
+one identifier twice, and one split over two lines. `scripts/check-bundle.sh` builds the
 library and fails when its gzipped JavaScript and the engine file reach the 300 kB of Q-3, when no
 engine file is measured, when the JavaScript inlines the engine (API-host-hands-comb-engine), and
 when the bundle carries either seam of the bridge's test mode, each by a mark of its own the
@@ -1211,10 +1213,14 @@ example fail where `testMode()` says the build runs the bridge in test mode.
 crate (API-bridge-counts-index-builds), in whatever form the entry takes, and on a listed state
 library other than zustand in the library's dependency lists
 (ARCH-store-helpers-serve-both-writers).
-The rules `devcontainer/*` of `nuc` fail on a host Docker socket mounted, a Feature not
-referenced by its major tag alone, or a lock that does not name the Features
-(NUC-container-hides-host-daemon), and on a definition without the nuc Feature
-(NUC-hooks-run-nuc). `scripts/check-devcontainer-gh-login.sh` fails on a container that no
+The rules `devcontainer/*` of `nuc` fail on a definition that is no JSON with comments, a host
+Docker socket mounted, a Feature not referenced by its major tag alone, a lock that does not name
+the Features, a workspace path other than the default, a container-management extension not pinned
+to the host side in `.vscode/settings.json`, or a `postStartCommand` that does not set the git
+hooks and their merge settings (NUC-container-hides-host-daemon), and on a definition without the
+nuc Feature or with a lock that pins it below the `minimum` of `nuc.toml`
+(NUC-hooks-and-index-run-nuc).
+`scripts/check-devcontainer-gh-login.sh` fails on a container that no
 longer mounts the host's `~/.config/gh` writable, no longer creates that source in
 `initializeCommand`, or no longer runs `gh auth setup-git --force` on start
 (DEV-gh-login-kept-on-host). `scripts/check-container.sh`

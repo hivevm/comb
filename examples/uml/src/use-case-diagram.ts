@@ -1,5 +1,5 @@
 // The use case diagram of the example (G-12): Comb's actors, the developer, the user, and the host
-// application, outside the subject Comb, which holds the use cases of G-1 to G-17, in the notation
+// application, outside the subject Comb, which holds the use cases of G-1 to G-19, in the notation
 // of UML 2.5.1. An actor is an `actor`, its name below its drawing; a use case an ellipse of its
 // name and, below a separator, its extension points; the subject a rectangular container titled
 // Comb. An association joins an actor and a use case, a multiplicity at each end; an include and an
@@ -153,7 +153,7 @@ const SEEDS: {
   },
   { node: { id: "user", kind: "actor", name: "User" }, place: { x: 100, y: 580 } },
   { node: { id: "developer", kind: "actor", name: "Developer" }, place: { x: 100, y: 1250 } },
-  { node: { id: "host", kind: "actor", name: "Host application" }, place: { x: 1800, y: 580 } },
+  { node: { id: "host", kind: "actor", name: "Host application" }, place: { x: 1800, y: 660 } },
   useCase("drag-node", "Drag a node", [0, 0]),
   useCase("connect", "Connect two nodes", [0, 1]),
   useCase("select", "Select a node or an edge", [0, 2], ["Delete pressed"]),
@@ -164,6 +164,7 @@ const SEEDS: {
   useCase("run-uml", "Run the UML example", [0, 7]),
   useCase("drop-in-container", "Drop a node in a container", [1, 0]),
   useCase("delete", "Delete the selection", [1, 2]),
+  useCase("shape-node-notation", "Shape a node as a notation", [1, 3]),
   useCase("draw-in-view", "Draw what is in view", [1, 4]),
   useCase("add-node", "Add a node", [2, 0]),
   useCase("describe-content", "Describe a node's content", [2, 1]),
@@ -171,6 +172,7 @@ const SEEDS: {
   useCase("shape-node", "Shape a node", [2, 3]),
   useCase("divide", "Divide a node into regions", [2, 4]),
   useCase("attach-border-node", "Attach a border node", [2, 5]),
+  useCase("label-and-end-edge", "Label and end an edge", [2, 6]),
   {
     node: {
       id: "delete-condition",
@@ -188,13 +190,19 @@ const RELATIONSHIPS: [string, string, RelationshipKind?][] = [
   ),
   ["developer", "run-metric-tree"],
   ["developer", "run-uml"],
-  ...["add-node", "style-edge", "shape-node", "divide", "attach-border-node"].map(
-    (target) => ["host", target] as [string, string],
-  ),
+  ...[
+    "add-node",
+    "style-edge",
+    "shape-node",
+    "divide",
+    "attach-border-node",
+    "label-and-end-edge",
+  ].map((target) => ["host", target] as [string, string]),
   ["add-node", "describe-content", "include"],
   ["pan-zoom", "draw-in-view", "include"],
   ["delete", "select", "extend"],
   ["drop-in-container", "drag-node", "use-case-generalization"],
+  ["shape-node-notation", "shape-node", "use-case-generalization"],
   ["developer", "user", "use-case-generalization"],
 ];
 

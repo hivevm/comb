@@ -31,7 +31,7 @@ forwards its port and can open the forwarded address in the host's browser. The 
 for ESLint and Prettier run on the Node.js that VS Code itself ships, not on one in the container.
 
 The shell lint has to give the same verdict in the container and in CI, or the local gate of
-[NUC-checks-are-bash §6](NUC-checks-are-bash.md) promises less than CI holds. Left to their
+[NUC-checks-run-by-nuc §3](NUC-checks-run-by-nuc.md) promises less than CI holds. Left to their
 packages, the two differ: the base image's Debian archive carries ShellCheck 0.10.0, and the runner
 behind `ubuntu-latest`, Ubuntu 26.04 since November 2026, carries 0.11.0. On 2026-11-08 the
 self-test of `scripts/check-commits.sh` passed the shell lint in the container and failed it in CI,

@@ -1,5 +1,5 @@
 // An edge mesh hidden while it holds no edge still uploads what it marks
-// (REN-moving-layer-uploads-each-change): the GPU holds the indices the mesh's arrays hold, so
+// (REN-moving-layer-follows-pinned-pixijs): the GPU holds the indices the mesh's arrays hold, so
 // that no edge of an earlier query draws again.
 import { expect, test } from "@playwright/test";
 import { canvasSize, open, setViewport } from "./shared";
@@ -7,7 +7,7 @@ import { canvasSize, open, setViewport } from "./shared";
 test("a query of none between one of many edges and one of fewer leaves no index of the first on the GPU", async ({
   page,
 }) => {
-  // Verifies: REN-moving-layer-uploads-each-change
+  // Verifies: REN-moving-layer-follows-pinned-pixijs
   await open(page);
   // The wrap of the WebGL context begins before the load, so that it sees the mesh's first upload.
   await page.evaluate(() => window.work());
