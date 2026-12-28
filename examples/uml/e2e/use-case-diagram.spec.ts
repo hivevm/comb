@@ -1,5 +1,5 @@
 // Browser tests of the UML example's use case diagram (G-12): the developer, the user, and the host
-// application as actors outside the subject Comb, which holds the use cases of G-1 to G-17
+// application as actors outside the subject Comb, which holds the use cases of G-1 to G-19
 // (API-edits-report-companion-moves); a use case's extension points below a separator
 // (REN-node-shapes-cover-uml); associations with a multiplicity at each end, include and extend
 // dashed with an open arrowhead and their keyword, an extend's condition a comment anchored on it
@@ -48,6 +48,8 @@ const ELEMENTS: Record<string, Element> = {
   resize: useCase("Resize a node"),
   divide: useCase("Divide a node into regions"),
   "attach-border-node": useCase("Attach a border node"),
+  "shape-node-notation": useCase("Shape a node as a notation"),
+  "label-and-end-edge": useCase("Label and end an edge"),
   "delete-condition": {
     shape: "note",
     in: "comb",
@@ -63,13 +65,19 @@ const RELATIONSHIPS: [string, string, string][] = [
   ),
   ["developer", "run-metric-tree", "association"],
   ["developer", "run-uml", "association"],
-  ...["add-node", "style-edge", "shape-node", "divide", "attach-border-node"].map(
-    (target) => ["host", target, "association"] as [string, string, string],
-  ),
+  ...[
+    "add-node",
+    "style-edge",
+    "shape-node",
+    "divide",
+    "attach-border-node",
+    "label-and-end-edge",
+  ].map((target) => ["host", target, "association"] as [string, string, string]),
   ["add-node", "describe-content", "include"],
   ["pan-zoom", "draw-in-view", "include"],
   ["delete", "select", "extend"],
   ["drop-in-container", "drag-node", "use-case-generalization"],
+  ["shape-node-notation", "shape-node", "use-case-generalization"],
   ["developer", "user", "use-case-generalization"],
 ];
 
@@ -169,14 +177,14 @@ function expectShown(id: string, element: Element, node: Drawn, data: NodeData |
   expect({ id, container: data?.container }).toEqual({ id, container: element.in });
 }
 
-test("the use case diagram shows its actors outside the subject, and the use cases of G-1 to G-17 in it, with their extension points", async ({
+test("the use case diagram shows its actors outside the subject, and the use cases of G-1 to G-19 in it, with their extension points", async ({
   page,
 }) => {
   // Verifies: G-12, REN-node-shapes-cover-uml
   await page.goto("/");
   await open(page);
   await chooseUseCase(page);
-  await expect(page.locator("#count")).toHaveText("22 elements, 19 edges");
+  await expect(page.locator("#count")).toHaveText("24 elements, 21 edges");
   await expect(page.locator("#legend")).toBeHidden();
   const { nodes } = await drawnNear(page);
   const data = new Map((await state(page)).graph.nodes.map((node) => [node.id, node]));
@@ -232,6 +240,7 @@ test("associations carry a multiplicity at each end, include and extend are dash
   // Between use cases and between actors.
   expect(byKind("use-case-generalization")).toEqual([
     { id: "drop-in-container-drag-node", arrow: "hollow", dash: undefined, labels: undefined },
+    { id: "shape-node-notation-shape-node", arrow: "hollow", dash: undefined, labels: undefined },
     { id: "developer-user", arrow: "hollow", dash: undefined, labels: undefined },
   ]);
   // The multiplicities stand near their ends, and the canvas draws both of each association.
@@ -241,7 +250,7 @@ test("associations carry a multiplicity at each end, include and extend are dash
       ["target-multiplicity", 0.9],
     ]);
   const { labels } = await drawnNear(page);
-  expect(labels.filter(({ text }) => text === "1" || text === "0..*")).toHaveLength(26);
+  expect(labels.filter(({ text }) => text === "1" || text === "0..*")).toHaveLength(28);
   // The condition of the extend is a comment anchored at the middle of the extend.
   expect(graph.edges.find(({ id }) => id === "delete-condition-anchor")).toMatchObject({
     targetEdge: "delete-select",

@@ -299,9 +299,7 @@ test("transitions have an open arrowhead, and a comment's anchor is dashed witho
   expect(labelsOf("refusal-refused")).toBeUndefined();
 });
 
-test("the class and the package diagram are kept while the state diagram is shown", async ({
-  page,
-}) => {
+test("the class diagram is kept while the state diagram is shown", async ({ page }) => {
   // Verifies: G-12
   await page.goto("/");
   await open(page);

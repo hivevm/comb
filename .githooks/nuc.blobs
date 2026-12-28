@@ -1,13 +1,12 @@
-# The pin of the git hooks (NUC-hooks-run-nuc §2), read by scripts/check-hooks.sh: the release of
-# hivevm/nuc-tools the hooks come from, the blob of each hook as that release's shims/ holds it,
-# and each hook/ rule of that release, which nuc.toml turns on. A newer release replaces the hooks
-# and this list in one change.
-release v0.11.0
-1b176c1de6f1339b876085bcb1b632d06506cf04 merge-adr-index
-4f9beae1db2e40151879e8778f04ea4ad2509622 pre-commit
-01b4e8cf79f54e30d708cf2556f17e8b3bfacc3b pre-merge-commit
-dbb36e676cf78bccb12eb5e94ecb67aa6d516c09 pre-push
-4555ddccb7b113b3ad6afbf5f33fb4db463c00d7 reference-transaction
+# The pin of the git hooks (NUC-hooks-and-index-run-nuc §2), read by the rules hooks/pin and
+# hooks/toml of nuc: the release of hivevm/nuc-tools the hooks come from, the blob of each hook as
+# that release's shims/ holds it, and each hook/ rule of that release, which nuc.toml turns on. A
+# newer release replaces the hooks and this list in one change.
+release v0.16.2
+855cb761f543ef561a759be723f19d895a32f216 pre-commit
+b91bcd0a6c42d145dcdfa856f923a52308a4976a pre-merge-commit
+7ae3a3fdfba82c00dc59b134f22f11d479c9e28e pre-push
+785079dd1941182d57ce1a1c3a693b7fa8921ba5 reference-transaction
 rule hook/commit-docs
 rule hook/commit-on-main
 rule hook/concluded-merge-on-feat

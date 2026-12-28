@@ -11,8 +11,6 @@
 # and each failing case breaks one clause of DEV-gh-login-kept-on-host. Two cases stay here: the
 # base tree, and a tree without a Dev Container, which no step of the table writes.
 #
-# Inputs: scripts/check-devcontainer-gh-login.sh .agents/lib/ scripts/fixtures/check-devcontainer-gh-login.txt
-#
 # Usage:
 #     scripts/test-check-devcontainer-gh-login.sh
 # Exit code 0 when every case passes, 1 otherwise.
@@ -32,8 +30,8 @@ GH_TARGET='/home/vscode/.config/gh'
 # shellcheck disable=SC2016  # the variables are devcontainer.json's, not the shell's
 MOUNTS='[ "source=${localEnv:HOME}${localEnv:USERPROFILE}/.claude,target=/home/vscode/.claude,type=bind", "source='"$GH_SOURCE"',target='"$GH_TARGET"',type=bind" ]'
 # shellcheck disable=SC2016  # the variables are devcontainer.json's, not the shell's
-INIT='"(mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.config\" || cd .) && (mkdir \"'"$GH_SOURCE"'\" || cd .) && exit 0"'
-DRIVER="merge.adr-index.driver '.githooks/merge-adr-index %O %A %B %S %X %Y'"
+INIT='"(mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.claude\" || cd .) && (mkdir \"${localEnv:HOME}${localEnv:USERPROFILE}/.config\" || cd .) && (mkdir \"'"$GH_SOURCE"'\" || cd .) && exit 0"'
+DRIVER="merge.adr-index.driver 'nuc hook merge-adr-index %O %A %B %S %X %Y'"
 POST='{ "hooks": "git config core.hooksPath .githooks", "merge": "git config merge.ff false && git config pull.ff only", "index": "git config '"$DRIVER"'", "credentials": "gh auth setup-git --hostname github.com --force" }'
 
 # config <dir> [extra json lines...] — write devcontainer.json with the mounts, initializeCommand,

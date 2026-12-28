@@ -1,6 +1,7 @@
 // Browser tests of editing the UML example's package diagram (G-12): the palette's package, the
 // sidebar's name of a package and «import» or «use» of a dependency, a connection that adds a
-// dependency «use», none of a package with itself, and the edits each diagram keeps.
+// dependency «use», and none of a package with itself. That each diagram keeps its edits is
+// state-edit.spec.ts's, which switches among the class, the package, and the state diagram.
 import { expect, test, type Page } from "@playwright/test";
 import { NODE_WIDTH } from "../src/shared";
 import { clickNode, clickWorld, drawnNode, DRAWN, open, pagePoint, setViewport } from "./shared";
@@ -136,22 +137,4 @@ test("no dependency joins a package with itself: a connection dragged back to it
     [node.x, node.y + node.height / 2],
   );
   expect(await state(page)).toEqual(before);
-});
-
-test("edits on both diagrams are kept as the user switches from one to the other and back", async ({
-  page,
-}) => {
-  // Verifies: G-12
-  await page.goto("/");
-  await open(page);
-  await dropAt(page, "class");
-  const classDiagram = await state(page);
-  await choose(page, "package");
-  await dropAt(page, "package");
-  const packageDiagram = await state(page);
-  expect(packageDiagram.graph.nodes.map(({ id }) => id)).toContain("package-1");
-  await choose(page, "class");
-  expect(await state(page)).toEqual(classDiagram);
-  await choose(page, "package");
-  expect(await state(page)).toEqual(packageDiagram);
 });

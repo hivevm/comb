@@ -111,7 +111,7 @@ async function drawnFrame(page: Page, id: string) {
 test("a node dragged across frames stays under the pointer, its edges' ends at its connectors in the same frame", async ({
   page,
 }) => {
-  // Verifies: G-2, REN-moving-layer-uploads-each-change — the dragged edges, in the moving layer,
+  // Verifies: G-2, REN-moving-layer-follows-pinned-pixijs — the dragged edges, in the moving layer,
   // follow in the same frame.
   await open(page);
   const northStar = "0:3.0";
@@ -246,7 +246,7 @@ test("a drag whose engine is lost before the release tells no change, and throws
 test("a query during a drag uploads the new mesh once and then the span it hides, no more", async ({
   page,
 }) => {
-  // Verifies: REN-moving-layer-uploads-each-change — PixiJS uploads each mark when the mesh makes
+  // Verifies: REN-moving-layer-follows-pinned-pixijs — PixiJS uploads each mark when the mesh makes
   // it, so the set uploads the new mesh, the hide its span alone, and the GPU holds both.
   await open(page);
   const from = await screenCentre(page, "0:3.0");

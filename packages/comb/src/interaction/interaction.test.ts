@@ -87,7 +87,7 @@ function fakeBridge(
 
 describe("interaction", () => {
   test("a drag across many frames moves the node through the engine and keeps the graph", () => {
-    // Verifies: ARCH-store-helpers-serve-both-writers, REN-moving-layer-uploads-each-change
+    // Verifies: ARCH-store-helpers-serve-both-writers, REN-moving-layer-follows-pinned-pixijs
     const store = createGraphStore();
     load(store, {
       nodes: [{ id: "a", x: 0, y: 0, width: 100, content: titled("A") }],
@@ -107,7 +107,7 @@ describe("interaction", () => {
       emit("globalpointermove", 10 + frame * 5, 10);
       const state = store.getState();
       // A move a kept query survives, the node's slot named as dragged
-      // (REN-moving-layer-uploads-each-change).
+      // (REN-moving-layer-follows-pinned-pixijs).
       expect(state.movesVersion).toBe(movesVersion + frame);
       expect(state.positionsVersion).toBe(positionsVersion);
       expect(state.dragged).toEqual([0]);
@@ -875,7 +875,8 @@ const modules = readdirSync(new URL(".", import.meta.url))
 
 describe("the drag signal of the moving layer is one module's", () => {
   test("only the drag module calls the store's dragStarted, dragMoved, and dragEnded", () => {
-    // The project's own rule, which no ADR decides: REN-moving-layer-uploads-each-change says that
+    // The project's own rule, which no ADR decides: REN-moving-layer-follows-pinned-pixijs says
+    // that
     // interaction writes a drag's slots into the store's `dragged`, not which module does.
     const signalling = modules
       .filter(({ source }) => /\.(dragStarted|dragMoved|dragEnded)\(/.test(source))

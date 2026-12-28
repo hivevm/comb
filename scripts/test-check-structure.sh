@@ -4,7 +4,6 @@
 # Verifies: REN-virtualized-nested-scene, REN-webgl2-or-canvas-fallback
 # Verifies: ARCH-one-workspace-per-example
 # Verifies: G-12
-# Inputs: scripts/check-structure.sh .agents/lib/ scripts/lib/ scripts/fixtures/check-structure.txt
 #
 # Each case builds a fixture tree under a temporary directory — a core crate with its lock, a
 # library with a bridge, a store, a render layer, and gestures, an example, and the modules of the

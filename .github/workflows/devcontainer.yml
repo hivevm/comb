@@ -37,7 +37,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  group: >-
+    ${{ github.workflow }}-${{ github.event_name }}-${{
+    github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -54,13 +56,15 @@ jobs:
       # Cargo with the WebAssembly target, the pinned ShellCheck, and no Node.js.
       - name: Assert the toolchain inside the container
         run: |
-          bun_tag="$(grep -oE '^COPY --from=oven/bun:[0-9]+\.[0-9]+\.[0-9]+' .devcontainer/Dockerfile | head -n 1)"
+          bun_tag="$(grep -oE '^COPY --from=oven/bun:[0-9]+\.[0-9]+\.[0-9]+' \
+            .devcontainer/Dockerfile | head -n 1)"
           bun_tag="${bun_tag#COPY --from=oven/bun:}"
           if [[ -z "$bun_tag" ]]; then
             echo "No pinned oven/bun tag in .devcontainer/Dockerfile" >&2
             exit 1
           fi
-          shellcheck_version="$(grep -oE '^SHELLCHECK_VERSION="[0-9]+\.[0-9]+\.[0-9]+"' .devcontainer/install-shellcheck.sh | head -n 1)"
+          shellcheck_version="$(grep -oE '^SHELLCHECK_VERSION="[0-9]+\.[0-9]+\.[0-9]+"' \
+            .devcontainer/install-shellcheck.sh | head -n 1)"
           shellcheck_version="${shellcheck_version#SHELLCHECK_VERSION=\"}"
           shellcheck_version="${shellcheck_version%\"}"
           if [[ -z "$shellcheck_version" ]]; then

@@ -1506,7 +1506,7 @@ describe("bridge columns of labels that do not fit", () => {
   });
 });
 
-describe("bridge fields the engine does not keep", () => {
+describe("bridge fields of the wrong kind", () => {
   test("a title, label text, or label background of the wrong kind comes back as a typed error", () => {
     // Verifies: ARCH-one-workspace-per-example, API-bridge-counts-index-builds
     const labels = (fields: object) => [{ id: "m", text: "x", t: 0.5, offset: 0, ...fields }];
@@ -1528,7 +1528,7 @@ describe("bridge fields the engine does not keep", () => {
     ]);
   });
 
-  test("a patch of a node comes back as a typed error unless it holds only content", () => {
+  test("a patch of a node that holds an id or content of the wrong kind comes back as a typed error", () => {
     // Verifies: ARCH-one-workspace-per-example, API-bridge-counts-index-builds
     bridge.loadGraph(graph([node("a", 0, 0)]));
     expect(bridge.updateNode(0, "a", plain({ content: titled("A") }), NONE_KEPT)).toEqual(
