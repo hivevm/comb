@@ -1,12 +1,15 @@
-# The nuc the git hooks hand their work to (NUC-hooks-run-nuc §3): the minimum release, at least
-# the one the shims under .githooks/ come from, and the rules it runs: every hook/ rule of it, none
-# of which a project removes, and each rule of the list nuc carries for the template release.
-minimum = "0.15.0"
+# The nuc the git hooks hand their work to (NUC-hooks-and-index-run-nuc §3): the minimum release,
+# at least the one the shims under .githooks/ come from, and the rules it runs: every hook/ rule of
+# it, none of which a project removes, and each rule of the list nuc carries for the template
+# release.
+minimum = "0.16.2"
 rules = [
   "boundary/core",
   "budget/list",
   "budget/size",
   "checks/declared",
+  "comments/proto",
+  "comments/python",
   "comments/width",
   "devcontainer/definition",
   "devcontainer/git-settings",
@@ -22,7 +25,6 @@ rules = [
   "docs/adr-refs",
   "docs/adr-supersessions",
   "docs/base-blobs",
-  "docs/check-lists",
   "docs/check-tables",
   "docs/links",
   "docs/opens-no-issue",
@@ -48,11 +50,14 @@ rules = [
   "hook/push-to-main",
   "hooks/pin",
   "hooks/toml",
+  "shell/grep-q-pipefail",
   "shell/mode",
+  "shell/sed-in-place",
   "traceability/citations",
   "traceability/coverage",
   "traceability/criteria",
   "traceability/sensor-tests",
+  "workflows/width",
 ]
 
 # The workflows that measure what the gate cannot and are no gate, whose jobs github/check-lists
@@ -63,12 +68,15 @@ not_gates = [
   ".github/workflows/mutation.yml",
 ]
 
+# The lanes of a change by its paths (NUC-changes-take-three-lanes §1): a change of routine paths
+# alone gets no review, and one that touches a risky path gets a review of its design note first.
+# Comb names no risky path yet, as the template names none; a change of its own adds them.
+[lanes]
+routine = [".devcontainer/devcontainer-lock.json"]
+risky = []
+
 # The checks the list does not carry, which nuc gate runs beside it: the self-tests of the scripts
 # under .agents/ and .github/scripts/, and ShellCheck on those scripts.
-
-[[check]]
-label = "Normalize map self-test (skill)"
-run = ["bash", ".agents/skills/normalize/test-remap.sh"]
 
 [[check]]
 label = "Repository settings sensor self-test (adapter)"
@@ -78,8 +86,7 @@ run = ["bash", ".github/scripts/test-sensor-repo-settings.sh"]
 label = "ShellCheck"
 run = [
   "shellcheck", "-x",
-  ".agents/lib/bash.sh", ".agents/lib/pin.sh", ".agents/lib/root.sh", ".agents/lib/selftest.sh",
-  ".agents/skills/normalize/remap.sh", ".agents/skills/normalize/test-remap.sh",
+  ".agents/lib/bash.sh", ".agents/lib/root.sh", ".agents/lib/selftest.sh",
   ".github/scripts/sensor-repo-settings.sh", ".github/scripts/test-sensor-repo-settings.sh",
 ]
 
@@ -158,14 +165,6 @@ label = "Action references (adapter)"
 run = ["nuc", "sense", "action-refs", "--require", "sha"]
 
 [[check]]
-label = "Nuc installer pins self-test (adapter)"
-run = ["bash", ".github/scripts/test-check-nuc-install.sh"]
-
-[[check]]
-label = "Nuc installer pins (adapter)"
-run = ["bash", ".github/scripts/check-nuc-install.sh"]
-
-[[check]]
 label = "Plan modes self-test (adapter)"
 run = ["bash", ".github/scripts/test-check-plan-modes.sh"]
 
@@ -180,10 +179,8 @@ run = ["bash", ".github/scripts/check-plan-modes.sh"]
 label = "ShellCheck (Comb)"
 run = [
   "shellcheck", "-x",
-  ".devcontainer/install-shellcheck.sh", ".github/nuc/install.sh",
-  ".github/scripts/check-nuc-install.sh",
-  ".github/scripts/check-plan-modes.sh", ".github/scripts/test-check-nuc-install.sh",
-  ".github/scripts/test-check-plan-modes.sh",
+  ".devcontainer/install-shellcheck.sh",
+  ".github/scripts/check-plan-modes.sh", ".github/scripts/test-check-plan-modes.sh",
   "scripts/check-bundle.sh", "scripts/check-code.sh", "scripts/check-commits.sh",
   "scripts/check-container.sh", "scripts/check-dependencies.sh",
   "scripts/check-devcontainer-gh-login.sh", "scripts/check-engine.sh", "scripts/check-mutants.sh",
