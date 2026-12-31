@@ -1,6 +1,6 @@
 # OPS-tags-release-library-and-engine: An annotated tag vX.Y.Z on main releases the library bundle and the engine as assets of a GitHub release
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-12-31
 - **Deciders:** Markus Brigl
 - **Applies to:** `.github/workflows/release.yml`, the `version` of `packages/comb/package.json`, the key `not_gates` of `nuc.toml`, and every tag of the repository

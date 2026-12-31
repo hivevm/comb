@@ -5,7 +5,7 @@ name: Checks
 # nuc gate runs the list nuc carries for the template release, the rules nuc.toml turns on, and the
 # checks its [[check]] tables declare. The rule github/check-lists holds that each job of a
 # workflow runs the gate and runs no check itself, but for the workflows nuc.toml names under
-# not_gates (OPS-measuring-workflows-run-readme-commands), and that the required checks named in
+# not_gates (OPS-no-gates-measure-or-publish), and that the required checks named in
 # CONTRIBUTING.md name this job; the rule checks/declared holds that this job runs each declared
 # check. nuc gate runs every declared check, the self-tests among them, on every run
 # (NUC-checks-run-by-nuc §2). With --verbose, nuc gate shows all each check and sensor printed,

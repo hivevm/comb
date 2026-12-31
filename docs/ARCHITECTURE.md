@@ -988,7 +988,7 @@ each example.
   `crates/engine/mutants-missed.txt` by file, function, and replacement, and fails on a survivor the
   list does not name, and on a run that caught none (DEV-toolchain-declared-to-nuc); like the
   Benchmark and the Dev Container workflows it measures and is no gate
-  (OPS-measuring-workflows-run-readme-commands).
+  (OPS-no-gates-measure-or-publish).
 
 **Test pattern:** Rust unit tests beside the code they test (`#[cfg(test)]`); a property test of the
 bridge crate's validation (`crates/engine-wasm/src/properties.rs`, proptest) that feeds it 10,000
@@ -1147,7 +1147,7 @@ directory. The workflow has one job, `checks`, which sets up the toolchain and r
 `nuc gate --ci` with the range of the pull request, on every pull request, on a push to `main`, on
 demand, and weekly. The three workflows that measure what the gate cannot, the benchmark, the
 mutation run, and the build of the Dev Container, are named under `not_gates` in `nuc.toml`
-(OPS-measuring-workflows-run-readme-commands). So is the **Release** workflow
+(OPS-no-gates-measure-or-publish). So is the **Release** workflow
 (`.github/workflows/release.yml`): an annotated tag `vX.Y.Z` on `main`, the version of
 `packages/comb/package.json`, makes its read-only job build the engine and the library bundle and
 check the bundle with `scripts/check-bundle.sh`, and its release job, the only one with write

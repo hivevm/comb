@@ -1,6 +1,6 @@
 # OPS-no-gates-measure-or-publish: A workflow that measures what the local gate cannot, or that publishes, is no gate, nuc.toml names it, and a script only it runs is a command of the README
 
-- **Status:** 🟡 proposed
+- **Status:** 🟢 accepted
 - **Date:** 2026-12-31
 - **Deciders:** Markus Brigl
 - **Applies to:** the key `not_gates` of `nuc.toml`, the scripts no `[[check]]` of `nuc.toml` declares, the Build, Test & Run section of `README.md`, the rule `github/check-lists`, `.github/workflows/benchmark.yml`, `.github/workflows/mutation.yml`, `.github/workflows/devcontainer.yml`, `.github/workflows/release.yml`
