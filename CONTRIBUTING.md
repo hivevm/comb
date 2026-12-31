@@ -89,8 +89,8 @@ nuc.toml              # the minimum nuc the hooks need, the rules it runs: the h
                       # the list of the template release; the checks the list does not carry;
                       # and the workflows that are no gate (not_gates)
 .github/workflows/    # checks.yml: one job that runs the checks by nuc gate --ci; and the
-                      # benchmark, the mutation run, and the build of the Dev Container, which
-                      # are no gate (not_gates)
+                      # benchmark, the mutation run, the build of the Dev Container, and the
+                      # release from a tag, which are no gate (not_gates)
 .github/scripts/      # the GitHub adapter's scripts: check-plan-modes.sh reads the files of
                       # .github/; the sensor of the repository settings runs by hand
 .github/              # Dependabot, issue & pull request templates, and code owners

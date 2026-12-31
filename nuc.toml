@@ -61,11 +61,14 @@ rules = [
 ]
 
 # The workflows that measure what the gate cannot and are no gate, whose jobs github/check-lists
-# leaves alone (OPS-measuring-workflows-run-readme-commands).
+# leaves alone (OPS-measuring-workflows-run-readme-commands), and the release, which publishes and
+# decides nothing about a change (OPS-no-gates-measure-or-publish,
+# OPS-tags-release-library-and-engine).
 not_gates = [
   ".github/workflows/benchmark.yml",
   ".github/workflows/devcontainer.yml",
   ".github/workflows/mutation.yml",
+  ".github/workflows/release.yml",
 ]
 
 # The lanes of a change by its paths (NUC-changes-take-three-lanes §1): a change of routine paths

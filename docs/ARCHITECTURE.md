@@ -1147,9 +1147,16 @@ directory. The workflow has one job, `checks`, which sets up the toolchain and r
 `nuc gate --ci` with the range of the pull request, on every pull request, on a push to `main`, on
 demand, and weekly. The three workflows that measure what the gate cannot, the benchmark, the
 mutation run, and the build of the Dev Container, are named under `not_gates` in `nuc.toml`
-(OPS-measuring-workflows-run-readme-commands). What GitHub reads and the scripts that read it are
-the adapter, `.github/` with its scripts under `.github/scripts/`; every other script needs no host
-(NUC-host-is-an-adapter). The git hooks under `.githooks/` are the shims of `nuc`, pinned by
+(OPS-measuring-workflows-run-readme-commands). So is the **Release** workflow
+(`.github/workflows/release.yml`): an annotated tag `vX.Y.Z` on `main`, the version of
+`packages/comb/package.json`, makes its read-only job build the engine and the library bundle and
+check the bundle with `scripts/check-bundle.sh`, and its release job, the only one with write
+permission, attach `comb.js`, `engine_bg.wasm`, and `SHA256SUMS` to a
+GitHub release whose notes are the tag's annotation (OPS-tags-release-library-and-engine,
+OPS-no-gates-measure-or-publish). What
+GitHub reads and the scripts that read it are the adapter, `.github/` with its scripts under
+`.github/scripts/`; every other script needs no host (NUC-host-is-an-adapter). The git hooks under
+`.githooks/` are the shims of `nuc`, pinned by
 `.githooks/nuc.blobs`, which the rule `hooks/pin` compares them with; each hands its work to
 `nuc hook <name>`, with the rules `nuc.toml` names (NUC-hooks-and-index-run-nuc). The ADR index
 merges by the driver `nuc hook merge-adr-index`, which the Dev Container configures on every start.
