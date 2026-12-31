@@ -75,7 +75,8 @@ their checksums as assets.
 **Out of scope:**
 
 - a package on a registry such as npm;
-- the deployment of a site that uses the assets, such as GitHub Pages with Hugo;
+- the deployment of a site that uses the assets, such as GitHub Pages with Hugo, which the site
+  does, not Comb;
 - the build of the examples as assets;
 - which releases receive fixes;
 - a changelog file.
@@ -133,10 +134,11 @@ None.
   pull request moves it before each release. The workflow refuses a tag that differs.
 - Negative / trade-offs: the release workflow holds the one write permission of the repository's
   workflows, on its release job alone. The assets cross from the build job as an artifact.
-- Follow-ups: the deployment of a site that copies the assets of a release into its own files and
-  shows Comb, such as GitHub Pages built with Hugo.
-- Follow-ups: how a page without a bundler resolves the bare imports of `comb.js`, `pixi.js` and
-  its two side modules, such as by an import map.
+- Negative / trade-offs: Comb's part ends at the release. Each site that shows Comb copies the
+  assets into its own files when it deploys, such as a GitHub Pages site built with Hugo. Each
+  page without a bundler also resolves the bare imports of `comb.js` itself, `pixi.js` and its two
+  side modules, such as by an import map.
+- Follow-ups: none.
 
 ## Enforcement
 
