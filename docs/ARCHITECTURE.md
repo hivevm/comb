@@ -1134,13 +1134,13 @@ waiters, and input handlers do nothing, so no trap escapes as a page error.
 run the list `nuc` carries for the template release: the documentation, budget, boundary, fixups,
 GitHub adapter, traceability, comment width, shell mode, declared checks, and Dev Container rules,
 the pin and the rules of the git hooks, the sensors, and the plain rules among them as a failing
-check. Beside the list, `nuc gate` runs each check a `[[check]]` table of `nuc.toml` declares: the
-self-tests of the scripts the template keeps under `.agents/` and `.github/scripts/`, ShellCheck on
-those scripts, and Comb's own checks. Comb's are the plan modes, the action references pinned by
-SHA (SEC-actions-sha-held-by-nuc), the structural, the dependency, the container, the overview,
-and the GitHub login checks below, ShellCheck on Comb's scripts, the self-tests of each, of the
-engine, the bundle, the commit, and the mutants checks, and `scripts/check-code.sh`, which runs
-the build, the lint, the tests, and then the bundle check.
+check. Beside the list, `nuc gate` runs each check a `[[check]]` table of `nuc.toml` declares, all
+of them Comb's own, since the template declares none. They are the plan modes, the action
+references pinned by SHA (SEC-actions-sha-held-by-nuc), the structural, the dependency, the
+container, the overview, and the GitHub login checks below, ShellCheck on Comb's scripts and on the
+library under `.agents/lib/` they source, the self-tests of each, of the engine, the bundle, the
+commit, and the mutants checks, and `scripts/check-code.sh`, which runs the build, the lint, the
+tests, and then the bundle check.
 `nuc gate` runs every declared check on every run, with `--changed` too (NUC-checks-run-by-nuc §2),
 and it holds a lock of its own in the git
 directory. The workflow has one job, `checks`, which sets up the toolchain and runs
