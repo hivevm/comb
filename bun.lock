@@ -35,7 +35,7 @@
     },
     "packages/comb": {
       "name": "comb",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "pixi.js": "8.24.0",
         "zustand": "5.1.1",

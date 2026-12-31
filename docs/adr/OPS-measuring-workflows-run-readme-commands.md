@@ -1,7 +1,7 @@
 # OPS-measuring-workflows-run-readme-commands: A workflow that measures what the local gate cannot is no gate, nuc.toml names it, and a script only it runs is a command of the README
 
-- **Status:** 🟢 accepted
-- **Date:** 2026-12-27
+- **Status:** ⚪ superseded by OPS-no-gates-measure-or-publish
+- **Date:** 2026-12-31
 - **Deciders:** Markus Brigl
 - **Applies to:** the key `not_gates` of `nuc.toml`, the scripts no `[[check]]` of `nuc.toml` declares, the Build, Test & Run section of `README.md`, the rule `github/check-lists`, `.github/workflows/benchmark.yml`, `.github/workflows/mutation.yml`, `.github/workflows/devcontainer.yml`
 - **Supersedes:** [OPS-measuring-workflows-named-not-gates](OPS-measuring-workflows-named-not-gates.md)

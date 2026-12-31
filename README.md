@@ -224,6 +224,15 @@ comb.addNode({
 });
 ```
 
+A host application outside this repository takes Comb from a
+[release](https://github.com/hivevm/comb/releases): `comb.js`, the library bundle as an ES
+module without PixiJS, which imports `pixi.js`, `pixi.js/browser`, and `pixi.js/unsafe-eval` of the
+version `packages/comb/package.json` pins, `engine_bg.wasm`, the engine to fetch and hand to
+`createComb`, and `SHA256SUMS` to check both
+([OPS-tags-release-library-and-engine](docs/adr/OPS-tags-release-library-and-engine.md)). A site
+serves both files from its own origin, since a browser fetches no release asset across origins and
+streaming instantiation wants the media type `application/wasm`.
+
 A node's `content` is rows of weighted columns, each a `text` of role `title`, `body`, or
 `caption` (its `weight`, 1 where left out, shares out the row's width); Comb lays the rows out
 inside the node's `width`, cuts a text too long for its column with an ellipsis, and makes the node
