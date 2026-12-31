@@ -7,18 +7,20 @@ that OPS-tags-release-library-and-engine §6 does not allow. Today that clause h
 alone: its *Enforcement* says "Review holds that ... only the release job holds the write
 permission of clause 6". The check fails, naming the file, the job, and the permission, where:
 
-- the `permissions` of a workflow, at its top, grant any scope `write`, or `write-all`, or a
-  workflow has no top-level `permissions` at all, which leaves the repository's default;
-- a job other than the `release` job of `.github/workflows/release.yml` grants any scope `write`;
-- the `release` job grants a scope other than `contents: write`;
-- the `release` job checks out the repository, or runs a step other than the download of the
-  build job's artifact and `gh release create`, which clause 6 forbids as "no build and no script
-  of the repository".
+- a workflow grants `contents: write`, or `write-all`, at its top;
+- a job other than the `release` job of `.github/workflows/release.yml` grants `contents: write`,
+  or `write-all`;
+- the `release` job checks out the repository, or runs `bun`, `cargo`, or a file of the
+  repository, which clause 6 forbids as "no build and no script of the repository".
 
-Evidence: the first review of #192 found `contents: write` granted to the whole workflow, so the
-install scripts of the dependencies could read a token that creates releases. It was a must-fix,
-fixed by the split into a read-only build job and the release job. No check would have caught
-it, and none catches its return.
+The check holds clause 6 and nothing beyond it. A wider rule, such as a write scope other than
+`contents` or a top-level `permissions` required in every workflow, is a decision no ADR records;
+it is proposed through `propose-adr` first, and is not part of this ticket.
+
+Evidence: the first review of #192 found `contents: write` job-wide, in the workflow's one job,
+so the install scripts of the dependencies could read a token that creates releases. It was a
+must-fix, fixed by the split into a read-only build job and the release job. No check would have
+caught it, and none catches its return.
 
 The check is a project script with its self-test and a table of cases, declared by a `[[check]]`
 of `nuc.toml` and named by the ShellCheck table, in the shape of the checks under `scripts/`. It
@@ -36,12 +38,10 @@ names in the hand-off why none is due. It does not change the accepted ADR.
 - [ ] Given the workflows as they stand, when the check runs, then it passes.
 - [ ] Given `release.yml` with `contents: write` at its top, when the check runs, then it fails
       and names the file and the permission.
-- [ ] Given the `build` job of `release.yml` with `contents: write`, or any job of another
-      workflow with a scope set to `write`, when the check runs, then it fails and names the job.
-- [ ] Given the `release` job with a checkout, a `bun` or `cargo` step, or `pull-requests: write`,
-      when the check runs, then it fails and names the step or the scope.
-- [ ] Given a workflow without top-level `permissions`, or with `permissions: write-all`, when the
-      check runs, then it fails.
+- [ ] Given the `build` job of `release.yml`, or any job of another workflow, with
+      `contents: write` or `write-all`, when the check runs, then it fails and names the job.
+- [ ] Given the `release` job with a checkout, a `bun` or `cargo` step, or a step that runs a file
+      of the repository, when the check runs, then it fails and names the step.
 - [ ] Given a `permissions` entry in a form the check does not read, such as a flow mapping it
       does not parse, when the check runs, then it fails and names the line.
 - [ ] Given each case above, when the self-test runs, then it plays the case from its table and

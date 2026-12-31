@@ -12,10 +12,14 @@ The ruleset of `main` requires a branch to be up to date with `main` before it m
 asks. So after each merge, every other open update must merge `main` in and run the checks again,
 and the updates merge one after another:
 
-- #170, #172, #173, and #174 opened at 01:10 on 2026-12-26. Each carries a merge of `main`, and
-  #170 an `@dependabot rebase` too. They merged one at a time between 06:36 and 07:19.
-- #178, #179, and #180 were open 62 to 63 hours (`nuc sense work-measures`). Each carries one or two
-  merges of `main`.
+- #170, #172, #173, and #174 opened at 01:10 on 2026-12-26. From 06:10, when the first was
+  taken up, to 07:19, each in turn took a merge of `main` or a rebase by Dependabot and a new
+  run of the checks before it merged: about 70 minutes for four updates. #170 took an
+  `@dependabot rebase` too.
+- #178, #179, and #180, taken up at 22:53 on 2026-12-28, each took one or two merges of `main`
+  and merged by 00:18: about 85 minutes for three updates. The 62 to 63 hours they were open
+  (`nuc sense work-measures`) is the wait before they were taken up, which grouping does not
+  shorten.
 - #165 gathered six updates (#158, #159, #161 to #164) by hand into one branch, one commit each.
 
 Evidence: the cost above, read from the pull requests and from `nuc sense work-measures` by the
