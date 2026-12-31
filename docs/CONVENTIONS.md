@@ -179,6 +179,12 @@ none. Few entries that hold beat many that are skimmed; which go is
 - **A self-test decides by what it sees, never by the clock** — a case asserts an output, a file,
   or a process, since a case timed in seconds breaks on a loaded runner, as one of the template's
   did (hivevm/nuc#78). A time bound only fails a run that hangs.
+- **A workflow the gate does not run is run before it merges.** The gate never runs a workflow
+  that `not_gates` of `nuc.toml` names, so a change to one runs it on its branch, on the human's
+  instruction: by `gh workflow run <file> --ref <branch>` where `main` already holds the workflow
+  with `workflow_dispatch`, or by the pull request where the workflow runs on it. The hand-off
+  names that run and its result, or else each step it tried by hand and each it could not try;
+  the sharded mutation run merged unrun, and its first run failed in 19 of 32 shards.
 - **A boundary between modules is a row of one reader.** Which module must not import which is a
   row of rule 6 of `scripts/check-structure.sh`: a set of files, the modules they must not import,
   and the names they may import of them. A test does not read imports for a boundary with a
