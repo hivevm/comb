@@ -157,9 +157,14 @@ fails the workflow's jobs unless `not_gates` names it, which holds clause 7.
 
 `.github/scripts/check-workflow-permissions.sh`, a check of the gate, holds clause 6. It fails a
 workflow that grants `contents: write` or `write-all` at its top. It fails a job other than the
-release job that grants either. It fails a release job that checks out the repository, or that
-runs a build or a file of it. Its self-test, `.github/scripts/test-check-workflow-permissions.sh`,
-cites this ADR with a `Verifies:` marker.
+release job that grants either. It fails a release job that uses `actions/checkout`, or an
+action or a workflow of the repository. It fails a release job whose `run` names a command of the
+list its header gives. That list names bun, cargo, the package managers, node, deno, python, and
+make. It names a shell or `source` on a file, and a clone or checkout of a repository. It names a
+path of the repository too. The check fails a workflow it cannot read in the layout it reads.
+Review holds a command outside that list. Its self-test,
+`.github/scripts/test-check-workflow-permissions.sh`, cites this ADR with a `Verifies:` marker
+once this ADR is accepted.
 
 **Not mechanically decidable:** only a pushed tag runs the release workflow, and no gate can push
 one. Review holds that the workflow attaches exactly the assets of clause 3. That only a human
