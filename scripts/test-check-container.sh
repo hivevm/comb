@@ -22,8 +22,8 @@ set -uo pipefail
 
 # The fixtures are git repositories; the bash floor unsets what binds git to this one, as a hook or
 # a linked worktree sets it.
-# shellcheck source-path=SCRIPTDIR source=../.agents/lib/bash.sh
-source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/bash.sh"
+# shellcheck source-path=SCRIPTDIR source=lib/bash.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/bash.sh"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CHECK="$ROOT/scripts/check-container.sh"

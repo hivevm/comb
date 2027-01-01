@@ -47,10 +47,10 @@
 
 set -uo pipefail
 
-# shellcheck source-path=SCRIPTDIR source=../.agents/lib/bash.sh
-source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/bash.sh"
-# shellcheck source-path=SCRIPTDIR source=../.agents/lib/root.sh
-source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/root.sh"
+# shellcheck source-path=SCRIPTDIR source=lib/bash.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/bash.sh"
+# shellcheck source-path=SCRIPTDIR source=lib/root.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/root.sh"
 
 # main_merge_base <head> — the merge base of head with origin/main, else with main, in the
 # repository of the current directory; prints nothing and returns 1 when neither exists. The

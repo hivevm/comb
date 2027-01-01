@@ -5,7 +5,7 @@
 #
 #   <pass or fail> | <expected> | <name> | <tree>
 #
-# <expected> is a field as .agents/lib/selftest.sh reads it (table_holds): '-' for anything, or a
+# <expected> is a field as scripts/lib/selftest.sh reads it (table_holds): '-' for anything, or a
 # key such as 'devcontainer/gh-login:mount' that a line of the output ends in. A failing case
 # must name a key. <tree> is '-' for the base tree, or its steps separated by '; '.
 #
