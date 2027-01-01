@@ -163,6 +163,15 @@ run = ["bash", ".github/scripts/test-check-plan-modes.sh"]
 label = "Plan modes (adapter)"
 run = ["bash", ".github/scripts/check-plan-modes.sh"]
 
+# Clause 6 of OPS-tags-release-library-and-engine: only the release job holds contents: write.
+[[check]]
+label = "Workflow permissions self-test (adapter)"
+run = ["bash", ".github/scripts/test-check-workflow-permissions.sh"]
+
+[[check]]
+label = "Workflow permissions (adapter)"
+run = ["bash", ".github/scripts/check-workflow-permissions.sh"]
+
 # The table also keeps scripts/check-mutants.sh, which only mutation.yml runs, clear of
 # [github/check-lists:unrun]: under not_gates, that rule wants each script a workflow runs to be one
 # a [[check]] names, and this table is the one that names it.
@@ -173,6 +182,8 @@ run = [
   ".agents/lib/bash.sh", ".agents/lib/root.sh", ".agents/lib/selftest.sh",
   ".devcontainer/install-shellcheck.sh",
   ".github/scripts/check-plan-modes.sh", ".github/scripts/test-check-plan-modes.sh",
+  ".github/scripts/check-workflow-permissions.sh",
+  ".github/scripts/test-check-workflow-permissions.sh",
   "scripts/check-bundle.sh", "scripts/check-code.sh", "scripts/check-commits.sh",
   "scripts/check-container.sh", "scripts/check-dependencies.sh",
   "scripts/check-devcontainer-gh-login.sh", "scripts/check-engine.sh", "scripts/check-mutants.sh",

@@ -91,8 +91,9 @@ nuc.toml              # the minimum nuc the hooks need, the rules it runs: the h
 .github/workflows/    # checks.yml: one job that runs the checks by nuc gate --ci; and the
                       # benchmark, the mutation run, the build of the Dev Container, and the
                       # release from a tag, which are no gate (not_gates)
-.github/scripts/      # the GitHub adapter's script check-plan-modes.sh, which reads the files of
-                      # .github/, and its self-test
+.github/scripts/      # the GitHub adapter's checks, which read the files of .github/:
+                      # check-plan-modes.sh and check-workflow-permissions.sh, with their
+                      # self-tests and, under fixtures/, the table of the latter's cases
 .github/              # Dependabot, issue & pull request templates, and code owners
 .devcontainer/        # Dev Container definition (Dockerfile + Features)
 .vscode/              # shared editor settings
