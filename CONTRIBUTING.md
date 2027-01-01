@@ -80,9 +80,8 @@ scripts/check-*.sh    # Comb's own checks: each fails on what breaks a rule; a [
                       # check-mutants.sh, which run on instruction
 scripts/test-*.sh     # self-tests of Comb's checks, each a [[check]] of nuc.toml
 scripts/fixtures/     # the cases of a check as a table, which its self-test reads
-.agents/lib/          # the library Comb's scripts source, the template's former one kept: the
-                      # bash floor (bash.sh), the root a script reads (root.sh), the self-tests
-                      # (selftest.sh)
+scripts/lib/          # the library Comb's scripts source, once the template's: the bash floor
+                      # (bash.sh), the root a script reads (root.sh), the self-tests (selftest.sh)
 .githooks/            # git hooks, the pinned shims of nuc: nothing lands on main locally; checks
                       # before a commit, a merge, and a push; their blob list nuc.blobs
 nuc.toml              # the minimum nuc the hooks need, the rules it runs: the hook/ rules and
@@ -91,8 +90,9 @@ nuc.toml              # the minimum nuc the hooks need, the rules it runs: the h
 .github/workflows/    # checks.yml: one job that runs the checks by nuc gate --ci; and the
                       # benchmark, the mutation run, the build of the Dev Container, and the
                       # release from a tag, which are no gate (not_gates)
-.github/scripts/      # the GitHub adapter's script check-plan-modes.sh, which reads the files of
-                      # .github/, and its self-test
+.github/scripts/      # the GitHub adapter's checks, which read the files of .github/:
+                      # check-plan-modes.sh and check-workflow-permissions.sh, with their
+                      # self-tests and, under fixtures/, the table of the latter's cases
 .github/              # Dependabot, issue & pull request templates, and code owners
 .devcontainer/        # Dev Container definition (Dockerfile + Features)
 .vscode/              # shared editor settings
@@ -122,10 +122,10 @@ The template ships no script of a skill, `.agents/skills/<name>/*.sh`, or of the
 (`OPS-template-bash-moves-into-nuc §4` of hivevm/nuc-tools). A project's own script there, such as
 Comb's `.github/scripts/check-plan-modes.sh`, does what
 [NUC-checks-run-by-nuc §6](docs/adr/NUC-checks-run-by-nuc.md) asks. Comb keeps the template's
-former library under `.agents/lib/` as its own for the floor. A script sources the bash floor
-`.agents/lib/bash.sh` first, a self-test through `.agents/lib/selftest.sh`. It reads its own
+former library as its own for the floor, under `scripts/lib/`. A script sources the bash floor
+`scripts/lib/bash.sh` first, a self-test through `scripts/lib/selftest.sh`. It reads its own
 repository, or another one only as `--root <dir>`, and a script other than a self-test refuses an
-argument it does not read; `enter_root` and `rest_args` of `.agents/lib/root.sh` do both for a
+argument it does not read; `enter_root` and `rest_args` of `scripts/lib/root.sh` do both for a
 script that takes `--root`. The declared ShellCheck lints each, and the review holds the rest. The
 rule `shell/mode` fails on a tracked script `scripts/*.sh`, `.agents/skills/<name>/*.sh`, or
 `.github/scripts/*.sh` whose mode in the index is not 100755. Comb's own scripts under `scripts/`

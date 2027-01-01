@@ -3,7 +3,7 @@
 # it, none of which a project removes, each rule of the list nuc carries for the template release,
 # and the rules shell/grep-q-pipefail and shell/sed-in-place, which that list leaves off until
 # nuc.toml names them.
-minimum = "0.16.12"
+minimum = "0.16.13"
 rules = [
   "boundary/core",
   "budget/list",
@@ -63,7 +63,7 @@ rules = [
 
 # The workflows that are no gate, whose jobs github/check-lists leaves alone
 # (OPS-no-gates-measure-or-publish): those that measure what the gate cannot, and the release,
-# which publishes and decides nothing about a change (OPS-tags-release-library-and-engine).
+# which publishes and decides nothing about a change (OPS-tags-publish-bundle-and-engine).
 not_gates = [
   ".github/workflows/benchmark.yml",
   ".github/workflows/devcontainer.yml",
@@ -163,6 +163,15 @@ run = ["bash", ".github/scripts/test-check-plan-modes.sh"]
 label = "Plan modes (adapter)"
 run = ["bash", ".github/scripts/check-plan-modes.sh"]
 
+# Clause 6 of OPS-tags-publish-bundle-and-engine: only the release job holds contents: write.
+[[check]]
+label = "Workflow permissions self-test (adapter)"
+run = ["bash", ".github/scripts/test-check-workflow-permissions.sh"]
+
+[[check]]
+label = "Workflow permissions (adapter)"
+run = ["bash", ".github/scripts/check-workflow-permissions.sh"]
+
 # The table also keeps scripts/check-mutants.sh, which only mutation.yml runs, clear of
 # [github/check-lists:unrun]: under not_gates, that rule wants each script a workflow runs to be one
 # a [[check]] names, and this table is the one that names it.
@@ -170,9 +179,11 @@ run = ["bash", ".github/scripts/check-plan-modes.sh"]
 label = "ShellCheck (Comb)"
 run = [
   "shellcheck", "-x",
-  ".agents/lib/bash.sh", ".agents/lib/root.sh", ".agents/lib/selftest.sh",
+  "scripts/lib/bash.sh", "scripts/lib/root.sh", "scripts/lib/selftest.sh",
   ".devcontainer/install-shellcheck.sh",
   ".github/scripts/check-plan-modes.sh", ".github/scripts/test-check-plan-modes.sh",
+  ".github/scripts/check-workflow-permissions.sh",
+  ".github/scripts/test-check-workflow-permissions.sh",
   "scripts/check-bundle.sh", "scripts/check-code.sh", "scripts/check-commits.sh",
   "scripts/check-container.sh", "scripts/check-dependencies.sh",
   "scripts/check-devcontainer-gh-login.sh", "scripts/check-engine.sh", "scripts/check-mutants.sh",

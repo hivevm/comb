@@ -35,10 +35,9 @@ statement and goals live in [`docs/SPECIFICATION.md`](docs/SPECIFICATION.md), th
 
 1. Open the repository in VS Code and choose **Reopen in Container**. The Dev Container and the
    preconfigured agent extensions build automatically, and the container enables the repository's
-   git hooks with the merge settings they rely on ([Git hooks](CONTRIBUTING.md#git-hooks)):
-   nothing lands on `main` locally, the documentation checks run before a commit that stages a
-   Markdown file and before a merge, and the checks before a push. Working outside the container?
-   Run the commands listed there yourself, once per clone.
+   git hooks with the merge settings they rely on. [Git hooks](CONTRIBUTING.md#git-hooks) says
+   what each hook refuses. Working outside the container? Run the commands listed there yourself,
+   once per clone.
 2. Authenticate your coding agent inside the container (for Claude Code: `claude login`), and
    the GitHub CLI with `gh auth login`. Both logins lie on the host, in `~/.claude` and
    `~/.config/gh`, which the container mounts, so they outlive a rebuild; the container sets `gh`
@@ -229,7 +228,7 @@ A host application outside this repository takes Comb from a
 module without PixiJS, which imports `pixi.js`, `pixi.js/browser`, and `pixi.js/unsafe-eval` of the
 version `packages/comb/package.json` pins, `engine_bg.wasm`, the engine to fetch and hand to
 `createComb`, and `SHA256SUMS` to check both
-([OPS-tags-release-library-and-engine](docs/adr/OPS-tags-release-library-and-engine.md)). A site
+([OPS-tags-publish-bundle-and-engine](docs/adr/OPS-tags-publish-bundle-and-engine.md)). A site
 serves both files from its own origin, since a browser fetches no release asset across origins and
 streaming instantiation wants the media type `application/wasm`.
 
