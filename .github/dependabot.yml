@@ -9,16 +9,30 @@
 # (NUC-container-hides-host-daemon §3), so a new release reaches the container only when the lock
 # moves. Dependabot raises a pull request that moves the lock, the nuc Feature's included, which
 # the git hooks hand their work to (NUC-hooks-and-index-run-nuc §4).
+# The minor and patch updates of an ecosystem come grouped, one pull request per ecosystem and
+# month: the ruleset of main requires a branch to be up to date before it merges, so each update
+# merged alone made every other open one merge main in and run the checks again. A major update
+# and a security update still come as a pull request of their own.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      github-actions:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
   - package-ecosystem: bun
     directory: /
     schedule:
       interval: monthly
+    groups:
+      bun:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     # TypeScript 7, the native port, drops the classic API of ts.createProgram that
     # bench/options.test.ts calls; its new one lives under typescript/sync and typescript/async.
     # typescript-eslint 8 accepts TypeScript below 6.1 only. Drop this when typescript-eslint
@@ -30,11 +44,26 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    groups:
+      cargo:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
   - package-ecosystem: docker
     directory: /.devcontainer
     schedule:
       interval: monthly
+    groups:
+      docker:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
   - package-ecosystem: devcontainers
     directory: /
     schedule:
       interval: monthly
+    groups:
+      devcontainers:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
