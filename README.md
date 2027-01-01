@@ -228,7 +228,7 @@ A host application outside this repository takes Comb from a
 module without PixiJS, which imports `pixi.js`, `pixi.js/browser`, and `pixi.js/unsafe-eval` of the
 version `packages/comb/package.json` pins, `engine_bg.wasm`, the engine to fetch and hand to
 `createComb`, and `SHA256SUMS` to check both
-([OPS-tags-release-library-and-engine](docs/adr/OPS-tags-release-library-and-engine.md)). A site
+([OPS-tags-publish-bundle-and-engine](docs/adr/OPS-tags-publish-bundle-and-engine.md)). A site
 serves both files from its own origin, since a browser fetches no release asset across origins and
 streaming instantiation wants the media type `application/wasm`.
 

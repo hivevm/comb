@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 #
 # Self-test of .github/scripts/check-workflow-permissions.sh.
-# Verifies: OPS-tags-release-library-and-engine
+# Verifies: OPS-tags-publish-bundle-and-engine
 #
 # Each case builds a fixture under a temporary directory: workflows under .github/workflows/ in
 # the shape of the repository's own, a release.yml with a read-only build job and a release job
 # that alone holds contents: write, and a checks.yml. It applies the steps of the case, runs the
 # check against the fixture, and asserts the exit code and the key with its subjects. The cases
 # stand in .github/scripts/fixtures/check-workflow-permissions.txt, which says its format: the
-# base tree passes, and each failing case breaks clause 6 of OPS-tags-release-library-and-engine
+# base tree passes, and each failing case breaks clause 6 of OPS-tags-publish-bundle-and-engine
 # or writes permissions in a form the check does not read. Three cases stay here: the base tree,
 # the repository's own workflows, and a tree without workflows, which no step of the table writes.
 #

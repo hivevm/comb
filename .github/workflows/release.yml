@@ -1,6 +1,6 @@
 name: Release
 
-# Releases Comb when a human pushes an annotated tag vX.Y.Z (OPS-tags-release-library-and-engine).
+# Releases Comb when a human pushes an annotated tag vX.Y.Z (OPS-tags-publish-bundle-and-engine).
 # It is no gate, since it publishes and decides nothing about a change, so nuc.toml names it under
 # not_gates (OPS-no-gates-measure-or-publish). It needs no secret
 # (SEC-no-secrets-in-repository). The build job, which runs the dependencies' install scripts and

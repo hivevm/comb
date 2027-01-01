@@ -63,7 +63,7 @@ rules = [
 
 # The workflows that are no gate, whose jobs github/check-lists leaves alone
 # (OPS-no-gates-measure-or-publish): those that measure what the gate cannot, and the release,
-# which publishes and decides nothing about a change (OPS-tags-release-library-and-engine).
+# which publishes and decides nothing about a change (OPS-tags-publish-bundle-and-engine).
 not_gates = [
   ".github/workflows/benchmark.yml",
   ".github/workflows/devcontainer.yml",
@@ -163,7 +163,7 @@ run = ["bash", ".github/scripts/test-check-plan-modes.sh"]
 label = "Plan modes (adapter)"
 run = ["bash", ".github/scripts/check-plan-modes.sh"]
 
-# Clause 6 of OPS-tags-release-library-and-engine: only the release job holds contents: write.
+# Clause 6 of OPS-tags-publish-bundle-and-engine: only the release job holds contents: write.
 [[check]]
 label = "Workflow permissions self-test (adapter)"
 run = ["bash", ".github/scripts/test-check-workflow-permissions.sh"]

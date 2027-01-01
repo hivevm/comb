@@ -1136,7 +1136,7 @@ GitHub adapter, traceability, comment width, shell mode, declared checks, and De
 the pin and the rules of the git hooks, the sensors, and the plain rules among them as a failing
 check. Beside the list, `nuc gate` runs each check a `[[check]]` table of `nuc.toml` declares, all
 of them Comb's own, since the template declares none. They are the plan modes, the workflow
-permissions (OPS-tags-release-library-and-engine clause 6), the action references pinned by SHA
+permissions (OPS-tags-publish-bundle-and-engine clause 6), the action references pinned by SHA
 (SEC-actions-sha-held-by-nuc), the structural, the dependency, the
 container, the overview, and the GitHub login checks below, ShellCheck on Comb's scripts and on the
 library under `scripts/lib/` they source, the self-tests of each, of the engine, the bundle, the
@@ -1154,7 +1154,7 @@ mutation run, and the build of the Dev Container, are named under `not_gates` in
 check the bundle with `scripts/check-bundle.sh`, and its release job, the only one with write
 permission, which `.github/scripts/check-workflow-permissions.sh` holds, attach `comb.js`,
 `engine_bg.wasm`, and `SHA256SUMS` to a
-GitHub release whose notes are the tag's annotation (OPS-tags-release-library-and-engine,
+GitHub release whose notes are the tag's annotation (OPS-tags-publish-bundle-and-engine,
 OPS-no-gates-measure-or-publish). What
 GitHub reads and the scripts that read it are the adapter, `.github/` with its scripts under
 `.github/scripts/`; every other script needs no host (NUC-host-is-an-adapter). The git hooks under
