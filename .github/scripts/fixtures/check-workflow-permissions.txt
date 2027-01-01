@@ -1,0 +1,52 @@
+# The cases of .github/scripts/check-workflow-permissions.sh (OPS-tags-release-library-and-engine
+# clause 6), read by .github/scripts/test-check-workflow-permissions.sh.
+#
+# One row is one case, its four fields separated by ' | ':
+#
+#   <pass or fail> | <expected> | <name> | <tree>
+#
+# <expected> is a field as .agents/lib/selftest.sh reads it (table_holds): '-' for anything, or a
+# key such as 'workflows/permissions:write' that a line of the output ends in, with the subjects
+# that line names. A failing case must name a key. <tree> is '-' for the base tree, or its steps
+# separated by '; '.
+#
+# The base tree is two workflows under .github/workflows/:
+#   - release.yml: 'permissions: contents: read' at its top; a job build that checks out and runs
+#     'bun install'; a job release with 'permissions: contents: write' that downloads an artifact
+#     and runs 'gh release create' in a block;
+#   - checks.yml: 'permissions: contents: read' at its top; a job checks that checks out and runs
+#     'nuc gate --ci'.
+# The base tree passes. In a step, '\n' is a line break, and each line of the text stands as it is
+# written, its indent included:
+#
+#   top <file> <text>           the text as the top-level permissions of the file, in place of
+#                               the base's; '-' for none
+#   perm <file> <job> <text>    the text as the permissions of the job, in place of the base's;
+#                               '-' for none
+#   step <file> <job> <text>    the text added as the last step of the job
+#   file <file> <job>           a new workflow with no top-level permissions and the job, which
+#                               runs 'echo hi'
+
+pass | workflows/permissions:passed | a workflow without permissions, left to the repository's default | top checks.yml -
+pass | workflows/permissions:passed | a job beside the release job with a write scope other than contents | perm checks.yml checks     permissions:\n      pull-requests: write
+pass | workflows/permissions:passed | the release job with write-all, which clause 6 does not forbid | perm release.yml release     permissions: write-all
+pass | workflows/permissions:passed | the release job uploads to a release with gh | step release.yml release       - run: gh release upload "$TAG" release/assets/comb.js
+pass | workflows/permissions:passed | read-all and {} at the tops of the workflows | top release.yml permissions: read-all; top checks.yml permissions: {}
+pass | workflows/permissions:passed | a comment and a trailing comment in a block of permissions | top checks.yml permissions:\n  # contents: write would be a finding\n  contents: read # only read
+fail | workflows/permissions:write @ release.yml | release.yml grants contents: write at its top | top release.yml permissions:\n  contents: write
+fail | workflows/permissions:write @ checks.yml | another workflow grants write-all at its top | top checks.yml permissions: write-all
+fail | workflows/permissions:write @ release.yml @ build | the build job of release.yml grants contents: write | perm release.yml build     permissions:\n      contents: write
+fail | workflows/permissions:write @ checks.yml @ checks | a job of another workflow grants write-all | perm checks.yml checks     permissions: write-all
+fail | workflows/permissions:write @ checks.yml @ checks | a job of another workflow grants contents: write beside a read scope | perm checks.yml checks     permissions:\n      actions: read\n      contents: write
+fail | workflows/permissions:write @ publish.yml @ release | a job named release in another workflow grants contents: write | file publish.yml release; perm publish.yml release     permissions:\n      contents: write
+fail | workflows/permissions:write @ extra.yaml @ work | a workflow under the .yaml extension is read too | file extra.yaml work; perm extra.yaml work     permissions: write-all
+fail | workflows/permissions:step @ release.yml @ actions/checkout | the release job checks out the repository | step release.yml release       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+fail | workflows/permissions:step @ release.yml @ ./.github/actions/notes | the release job uses a local action | step release.yml release       - uses: ./.github/actions/notes
+fail | workflows/permissions:step @ release.yml @ bun | the release job runs bun | step release.yml release       - run: bun run build
+fail | workflows/permissions:step @ release.yml @ cargo | the release job runs cargo in a block | step release.yml release       - name: Build\n        run: |\n          echo building\n          cargo build --release
+fail | workflows/permissions:step @ release.yml @ scripts/check-bundle.sh | the release job runs a script of the repository by bash | step release.yml release       - run: bash scripts/check-bundle.sh
+fail | workflows/permissions:step @ release.yml @ ./tools/notes.sh | the release job runs a file of the repository by its path | step release.yml release       - run: ./tools/notes.sh
+fail | workflows/permissions:unread @ release.yml | a flow mapping at the top | top release.yml permissions: { contents: read }
+fail | workflows/permissions:unread @ release.yml @ build | a flow mapping in a job | perm release.yml build     permissions: { contents: write }
+fail | workflows/permissions:unread @ checks.yml @ checks | an expression as the level of a scope | perm checks.yml checks     permissions:\n      contents: ${{ inputs.level }}
+fail | workflows/permissions:unread @ checks.yml | an alias in place of the permissions | top checks.yml permissions: *readonly

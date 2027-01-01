@@ -1135,8 +1135,9 @@ run the list `nuc` carries for the template release: the documentation, budget, 
 GitHub adapter, traceability, comment width, shell mode, declared checks, and Dev Container rules,
 the pin and the rules of the git hooks, the sensors, and the plain rules among them as a failing
 check. Beside the list, `nuc gate` runs each check a `[[check]]` table of `nuc.toml` declares, all
-of them Comb's own, since the template declares none. They are the plan modes, the action
-references pinned by SHA (SEC-actions-sha-held-by-nuc), the structural, the dependency, the
+of them Comb's own, since the template declares none. They are the plan modes, the workflow
+permissions (OPS-tags-release-library-and-engine clause 6), the action references pinned by SHA
+(SEC-actions-sha-held-by-nuc), the structural, the dependency, the
 container, the overview, and the GitHub login checks below, ShellCheck on Comb's scripts and on the
 library under `.agents/lib/` they source, the self-tests of each, of the engine, the bundle, the
 commit, and the mutants checks, and `scripts/check-code.sh`, which runs the build, the lint, the
@@ -1151,7 +1152,8 @@ mutation run, and the build of the Dev Container, are named under `not_gates` in
 (`.github/workflows/release.yml`): an annotated tag `vX.Y.Z` on `main`, the version of
 `packages/comb/package.json`, makes its read-only job build the engine and the library bundle and
 check the bundle with `scripts/check-bundle.sh`, and its release job, the only one with write
-permission, attach `comb.js`, `engine_bg.wasm`, and `SHA256SUMS` to a
+permission, which `.github/scripts/check-workflow-permissions.sh` holds, attach `comb.js`,
+`engine_bg.wasm`, and `SHA256SUMS` to a
 GitHub release whose notes are the tag's annotation (OPS-tags-release-library-and-engine,
 OPS-no-gates-measure-or-publish). What
 GitHub reads and the scripts that read it are the adapter, `.github/` with its scripts under
