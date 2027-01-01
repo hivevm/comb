@@ -70,3 +70,8 @@ fail | workflows/permissions:unread @ release.yml @ release | a step of the rele
 fail | workflows/permissions:unread @ release.yml | a step written as a flow mapping | step release.yml release       - { uses: actions/checkout@abc }
 fail | workflows/permissions:unread @ release.yml | a uses given by an alias | step release.yml release       - uses: *checkout
 fail | workflows/permissions:write @ checks.yml @ checks | a job under a top-level key in quotes grants write-all | raw checks.yml "name": checks\n"on": push\n"jobs":\n  checks:\n    runs-on: ubuntu-latest\n    permissions: write-all\n    steps:\n      - run: nuc gate --ci
+fail | workflows/permissions:write @ checks.yml @ checks | a job grants write-all under a key in quotes | perm checks.yml checks     "permissions": write-all
+fail | workflows/permissions:write @ release.yml @ build | a job grants contents: write under a key in single quotes | perm release.yml build     'permissions':\n      contents: write
+fail | workflows/permissions:step @ release.yml @ ./.github/workflows/build.yml | the release job calls a workflow of the repository under a key in quotes | jobline release.yml release     "uses": ./.github/workflows/build.yml
+fail | workflows/permissions:step @ release.yml @ actions/checkout | the release job checks out under a step key in quotes | step release.yml release       - name: Check out\n        "uses": actions/checkout@abc
+fail | workflows/permissions:step @ release.yml @ bun | the release job runs bun under a step key in quotes, its value in quotes | step release.yml release       - name: Build\n        "run": 'bun run build' # quoted

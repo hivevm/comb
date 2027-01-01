@@ -130,7 +130,7 @@ read_workflow() {
     job == "" || indent == 1 || indent == 3 || indent == 5 || indent == 7 { layout($0); next }
     indent == 4 {
       if ($0 ~ /^    -/) { layout($0); next }
-      jobkey = trim($0); sub(/:.*/, "", jobkey)
+      jobkey = trim($0); sub(/:.*/, "", jobkey); jobkey = unquote(jobkey)
       v = $0; sub(/^ *[^:]*:/, "", v); v = unquote(nocomment(v))
       if (jobkey == "permissions") { permindent = 4; inline(v) }
       if (jobkey == "steps" && v != "") layout($0)
@@ -146,10 +146,14 @@ read_workflow() {
     }
     {
       line = (indent == 6 ? line : $0)
+      if (line ~ /^        ["'\''][A-Za-z_-]+["'\'']:/) {
+        k = line; sub(/^ */, "", k); sub(/:.*/, "", k)
+        sub(/^ *[^:]*:/, "        " unquote(k) ":", line)
+      }
       if (line ~ /^        (uses|run):/) {
         key = trim(line); sub(/:.*/, "", key)
         v = line; sub(/^ *(uses|run):/, "", v); v = trim(v)
-        if (key == "uses") v = unquote(nocomment(v))
+        if (key == "uses" || v !~ /^[|>]/) v = unquote(nocomment(v))
         if (v ~ /^[&*]/) { layout(line); next }
         if (key == "run" && v ~ /^[|>]([1-9][-+]?|[-+][1-9]?)?$/) { inrun = 1; runindent = 8; next }
         step(key, v)
