@@ -24,8 +24,10 @@
 #   perm <file> <job> <text>    the text as the permissions of the job, in place of the base's;
 #                               '-' for none
 #   step <file> <job> <text>    the text added as the last step of the job
+#   jobline <file> <job> <text> the text added as a line of the job after its runs-on
 #   file <file> <job>           a new workflow with no top-level permissions and the job, which
 #                               runs 'echo hi'
+#   raw <file> <text>           the file written as the text alone, in place of any other step's
 
 pass | workflows/permissions:passed | a workflow without permissions, left to the repository's default | top checks.yml -
 pass | workflows/permissions:passed | a job beside the release job with a write scope other than contents | perm checks.yml checks     permissions:\n      pull-requests: write
@@ -50,3 +52,14 @@ fail | workflows/permissions:unread @ release.yml | a flow mapping at the top | 
 fail | workflows/permissions:unread @ release.yml @ build | a flow mapping in a job | perm release.yml build     permissions: { contents: write }
 fail | workflows/permissions:unread @ checks.yml @ checks | an expression as the level of a scope | perm checks.yml checks     permissions:\n      contents: ${{ inputs.level }}
 fail | workflows/permissions:unread @ checks.yml | an alias in place of the permissions | top checks.yml permissions: *readonly
+pass | workflows/permissions:passed | the release job checks a file by an absolute path of the runner | step release.yml release       - run: /usr/bin/sha256sum --check release/assets/SHA256SUMS
+pass | workflows/permissions:passed | the release job runs gh through bash -c | step release.yml release       - run: bash -c 'gh release view "$TAG"'
+pass | workflows/permissions:passed | a job key with a trailing comment, read as a job | raw checks.yml name: checks\non: push\npermissions:\n  contents: read\njobs:\n  checks: # the gate\n    runs-on: ubuntu-latest\n    steps:\n      - run: nuc gate --ci
+fail | workflows/permissions:write @ checks.yml @ checks | a job key with a trailing comment grants write-all | raw checks.yml name: checks\non: push\njobs:\n  checks: # the gate\n    runs-on: ubuntu-latest\n    permissions: write-all\n    steps:\n      - run: nuc gate --ci
+fail | workflows/permissions:write @ release.yml @ notify | a job after the release job, its key with a trailing comment, grants contents: write | raw release.yml name: release\non: push\npermissions:\n  contents: read\njobs:\n  release:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n    steps:\n      - run: gh release create "$TAG"\n  notify: # tell chat\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n    steps:\n      - run: echo done
+fail | workflows/permissions:step @ release.yml @ ./.github/workflows/build.yml | the release job calls a workflow of the repository | jobline release.yml release     uses: ./.github/workflows/build.yml
+fail | workflows/permissions:step @ release.yml @ bun | the release job runs bun in a block with an indentation indicator | step release.yml release       - run: |2\n          bun run build
+fail | workflows/permissions:step @ release.yml @ python | the release job clones the repository and runs a file of it | step release.yml release       - run: gh repo clone "$GITHUB_REPOSITORY" comb && python comb/build.py
+fail | workflows/permissions:unread @ release.yml @ actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 | the steps of the release job as a compact list at four spaces | raw release.yml name: release\non: push\njobs:\n  release:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n    steps:\n    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n    - run: bun run build
+fail | workflows/permissions:unread @ checks.yml @ checks | a workflow indented by four spaces | raw checks.yml name: checks\non: push\njobs:\n    checks:\n        runs-on: ubuntu-latest\n        permissions: write-all
+fail | workflows/permissions:unread @ checks.yml | a job written as a flow mapping | raw checks.yml name: checks\non: push\njobs:\n  checks: { runs-on: ubuntu-latest, permissions: write-all }

@@ -10,14 +10,18 @@
 #     [workflows/permissions:write];
 #   - a job other than the job `release` of .github/workflows/release.yml grants `contents: write`,
 #     or `write-all` [workflows/permissions:write];
-#   - the job `release` of release.yml checks out the repository, uses a local action, or runs
-#     bun, cargo, a package manager, a shell on a file, or a path of the repository
-#     [workflows/permissions:step].
+#   - the job `release` of release.yml checks out the repository, calls a workflow or uses an
+#     action of the repository, or runs a command of the list below [workflows/permissions:step].
+# The list names what builds or runs a file: bun, cargo, a package manager, node, deno, python,
+# make, a shell or `source` on a file, a clone or checkout of a repository, and a relative path or
+# a top-level directory of the repository. A command outside it passes; review holds the rest.
 # It holds clause 6 and nothing beyond it: another write scope, or a workflow without
 # `permissions`, is no finding here.
 #
 # It reads the workflows as their files are written: block YAML, top-level keys at column 0, jobs
-# at two spaces, a job's keys at four, its steps at six and eight. A `permissions` value is
+# at two spaces, a job's keys at four, its steps as items '- ' at six and their keys at eight. A
+# line under `jobs:` outside that layout fails and names the line, as a compact list or four-space
+# indents would [workflows/permissions:unread]. A `permissions` value is
 # `read-all`, `write-all`, `{}`, or a block of lines `<scope>: read|write|none`. Any other form,
 # such as a flow mapping, an anchor, or an expression, fails and names the line, since the check
 # could not tell what it grants [workflows/permissions:unread].
@@ -80,13 +84,21 @@ read_workflow() {
       if (v !~ /^[a-z-]+:[ \t]*(read|write|none)$/) { unread(v); return }
       if (v ~ /^contents:[ \t]*write$/) grants("contents: write")
     }
+    # A line under jobs: that the layout of the header does not place.
+    function layout(text) {
+      find("cannot read '\''" trim(text) "'\'' under jobs: in the layout the check reads, jobs at two spaces, their keys at four, steps as items '\''- '\'' at six", "unread")
+    }
     # A step of the release job, by what it uses or runs.
     function step(key, v) {
       if (!(release && job == "release")) return
       if (key == "uses" && (v ~ /^actions\/checkout@/ || v ~ /^\.\.?\//)) {
         find("step " stepno " of job '\''release'\'' uses " v "; the job that creates the release runs nothing of the repository", "step")
       }
-      if (key == "run" && v ~ /(^|[^A-Za-z0-9_.\/-])(bun|bunx|cargo|npm|npx|node|make|bash|sh|source)([^A-Za-z0-9_-]|$)|(^|[ \t;&|(])\.?\.?\/|(^|[ \t;&|(])(scripts|packages|crates|examples|\.github)\//) {
+      if (key == "run" && (v ~ /(^|[^A-Za-z0-9_.\/-])(bun|bunx|cargo|npm|npx|pnpm|yarn|node|deno|make|python|python3)([^A-Za-z0-9_-]|$)/ \
+          || v ~ /(^|[^A-Za-z0-9_.\/-])(bash|sh|source)[ \t]+[^- \t]/ \
+          || v ~ /(^|[^A-Za-z0-9_.\/-])(git[ \t]+(clone|checkout|fetch|worktree|archive)|gh[ \t]+repo[ \t]+clone)([^A-Za-z0-9_-]|$)/ \
+          || v ~ /(^|[ \t;&|(=])\.\.?\// \
+          || v ~ /(^|[ \t;&|(=])(scripts|packages|crates|examples|bench|\.github)\//)) {
         find("step " stepno " of job '\''release'\'' runs '\''" v "'\''; the job that creates the release runs no build and no script of the repository", "step")
       }
     }
@@ -103,27 +115,38 @@ read_workflow() {
       if (top == "permissions") { permindent = 0; v = $0; sub(/^permissions:/, "", v); inline(nocomment(v)) }
       next
     }
-    top == "jobs" && indent == 2 && /^  [A-Za-z0-9_-]+:[ \t]*$/ {
-      job = trim($0); sub(/:.*/, "", job); jobkey = ""; stepno = 0; next
+    top != "jobs" { next }
+    indent == 2 {
+      v = nocomment($0)
+      if (v !~ /^[A-Za-z0-9_-]+:$/) { job = ""; jobkey = ""; layout($0); next }
+      job = v; sub(/:$/, "", job); jobkey = ""; stepno = 0; next
     }
-    top == "jobs" && job != "" && indent == 4 {
+    job == "" || indent == 1 || indent == 3 || indent == 5 || indent == 7 { layout($0); next }
+    indent == 4 {
+      if ($0 ~ /^    -/) { layout($0); next }
       jobkey = trim($0); sub(/:.*/, "", jobkey)
-      if (jobkey == "permissions") { permindent = 4; v = $0; sub(/^ *permissions:/, "", v); inline(nocomment(v)) }
+      v = $0; sub(/^ *[^:]*:/, "", v); v = nocomment(v)
+      if (jobkey == "permissions") { permindent = 4; inline(v) }
+      if (jobkey == "steps" && v != "") layout($0)
+      if (jobkey == "uses" && release && job == "release" && v ~ /^\.\.?\//) {
+        find("job '\''release'\'' calls the workflow " v " of the repository, which runs with its write permission; the job that creates the release runs nothing of the repository", "step")
+      }
       next
     }
-    top == "jobs" && jobkey == "steps" && indent == 6 && /^      - / {
+    jobkey != "steps" { next }
+    indent == 6 {
+      if ($0 !~ /^      - /) { layout($0); next }
       stepno++; line = $0; sub(/^      - /, "        ", line)
     }
-    top == "jobs" && jobkey == "steps" && indent >= 6 {
+    {
       line = (indent == 6 ? line : $0)
       if (line ~ /^        (uses|run):/) {
         key = trim(line); sub(/:.*/, "", key)
         v = line; sub(/^ *(uses|run):/, "", v); v = trim(v)
         if (key == "uses") v = nocomment(v)
-        if (key == "run" && v ~ /^[|>][-+]?$/) { inrun = 1; runindent = 8; next }
+        if (key == "run" && v ~ /^[|>]([1-9][-+]?|[-+][1-9]?)?$/) { inrun = 1; runindent = 8; next }
         step(key, v)
       }
-      next
     }
   ' "$1"
 }

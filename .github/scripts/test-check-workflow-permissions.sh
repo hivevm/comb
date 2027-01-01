@@ -25,9 +25,10 @@ TABLE="$ROOT/.github/scripts/fixtures/check-workflow-permissions.txt"
 
 # The model of a tree: each workflow's jobs, its top-level permissions, and each job's permissions
 # and steps, as the lines they are written in.
-declare -A JOBS=() TOP=() PERM=() STEPS=()
+declare -A JOBS=() TOP=() PERM=() STEPS=() LINES=() RAW=()
 
 base() {
+  LINES=() RAW=()
   JOBS=([release.yml]="build release" [checks.yml]="checks")
   TOP=([release.yml]=$'permissions:\n  contents: read' [checks.yml]=$'permissions:\n  contents: read')
   PERM=([release.yml/build]="" [release.yml/release]=$'    permissions:\n      contents: write'
@@ -43,7 +44,9 @@ base() {
 write() {
   local dir="$1" file job
   mkdir -p "$dir/.github/workflows"
+  for file in "${!RAW[@]}"; do printf '%s\n' "${RAW[$file]}" > "$dir/.github/workflows/$file"; done
   for file in "${!JOBS[@]}"; do
+    [[ -z "${RAW[$file]:-}" ]] || continue
     {
       echo "name: ${file%.*}"
       echo "# A comment at the top."
@@ -55,6 +58,7 @@ write() {
       for job in ${JOBS[$file]}; do
         echo "  $job:"
         echo "    runs-on: ubuntu-latest"
+        [[ -z "${LINES[$file/$job]:-}" ]] || printf '%s\n' "${LINES[$file/$job]}"
         [[ -z "${PERM[$file/$job]:-}" ]] || printf '%s\n' "${PERM[$file/$job]}"
         echo "    steps:"
         printf '%s\n' "${STEPS[$file/$job]}"
@@ -89,6 +93,12 @@ while IFS= read -r line; do
         read -r job _ <<< "$rest"
         text="${s#* "$file" "$job" }"
         STEPS[$file/$job]+=$'\n'"$(printf '%b' "$text")" ;;
+      jobline)
+        read -r job _ <<< "$rest"
+        text="${s#* "$file" "$job" }"
+        LINES[$file/$job]+="${LINES[$file/$job]:+$'\n'}$(printf '%b' "$text")" ;;
+      raw)
+        RAW[$file]="$(printf '%b' "$rest")" ;;
       file)
         JOBS[$file]="$rest" TOP[$file]=""
         PERM[$file/$rest]="" STEPS[$file/$rest]="      - run: echo hi" ;;
