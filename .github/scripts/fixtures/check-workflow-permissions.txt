@@ -75,3 +75,5 @@ fail | workflows/permissions:write @ release.yml @ build | a job grants contents
 fail | workflows/permissions:step @ release.yml @ ./.github/workflows/build.yml | the release job calls a workflow of the repository under a key in quotes | jobline release.yml release     "uses": ./.github/workflows/build.yml
 fail | workflows/permissions:step @ release.yml @ actions/checkout | the release job checks out under a step key in quotes | step release.yml release       - name: Check out\n        "uses": actions/checkout@abc
 fail | workflows/permissions:step @ release.yml @ bun | the release job runs bun under a step key in quotes, its value in quotes | step release.yml release       - name: Build\n        "run": 'bun run build' # quoted
+fail | workflows/permissions:step @ release.yml @ bun | the release job hides bun after a ' #' inside a quoted run | step release.yml release       - run: "printf ' #%s\\n' x && bun run build"
+fail | workflows/permissions:step @ release.yml @ ./tools/notes.sh | the release job hides a path after a ' #' inside a quoted run | step release.yml release       - name: x\n        run: "echo ' #' && ./tools/notes.sh"

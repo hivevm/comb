@@ -153,7 +153,7 @@ read_workflow() {
       if (line ~ /^        (uses|run):/) {
         key = trim(line); sub(/:.*/, "", key)
         v = line; sub(/^ *(uses|run):/, "", v); v = trim(v)
-        if (key == "uses" || v !~ /^[|>]/) v = unquote(nocomment(v))
+        if (key == "uses") v = unquote(nocomment(v))
         if (v ~ /^[&*]/) { layout(line); next }
         if (key == "run" && v ~ /^[|>]([1-9][-+]?|[-+][1-9]?)?$/) { inrun = 1; runindent = 8; next }
         step(key, v)
