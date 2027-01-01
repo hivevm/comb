@@ -35,10 +35,9 @@ statement and goals live in [`docs/SPECIFICATION.md`](docs/SPECIFICATION.md), th
 
 1. Open the repository in VS Code and choose **Reopen in Container**. The Dev Container and the
    preconfigured agent extensions build automatically, and the container enables the repository's
-   git hooks with the merge settings they rely on ([Git hooks](CONTRIBUTING.md#git-hooks)):
-   nothing lands on `main` locally, the documentation checks run before a commit that stages a
-   Markdown file and before a merge, and the checks before a push. Working outside the container?
-   Run the commands listed there yourself, once per clone.
+   git hooks with the merge settings they rely on. [Git hooks](CONTRIBUTING.md#git-hooks) says
+   what each hook refuses. Working outside the container? Run the commands listed there yourself,
+   once per clone.
 2. Authenticate your coding agent inside the container (for Claude Code: `claude login`), and
    the GitHub CLI with `gh auth login`. Both logins lie on the host, in `~/.claude` and
    `~/.config/gh`, which the container mounts, so they outlive a rebuild; the container sets `gh`
