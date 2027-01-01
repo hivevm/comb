@@ -40,8 +40,8 @@
 
 set -uo pipefail
 
-# shellcheck source-path=SCRIPTDIR source=../.agents/lib/selftest.sh
-source "$(dirname "${BASH_SOURCE[0]}")/../.agents/lib/selftest.sh"
+# shellcheck source-path=SCRIPTDIR source=lib/selftest.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/selftest.sh"
 SCRIPT="$ROOT/scripts/check-commits.sh"
 
 # The stand-ins for the toolchain, logging to $STUB_LOG. Where the tree holds 'make-stray', rustfmt

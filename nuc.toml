@@ -179,7 +179,7 @@ run = ["bash", ".github/scripts/check-workflow-permissions.sh"]
 label = "ShellCheck (Comb)"
 run = [
   "shellcheck", "-x",
-  ".agents/lib/bash.sh", ".agents/lib/root.sh", ".agents/lib/selftest.sh",
+  "scripts/lib/bash.sh", "scripts/lib/root.sh", "scripts/lib/selftest.sh",
   ".devcontainer/install-shellcheck.sh",
   ".github/scripts/check-plan-modes.sh", ".github/scripts/test-check-plan-modes.sh",
   ".github/scripts/check-workflow-permissions.sh",

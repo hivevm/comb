@@ -1139,7 +1139,7 @@ of them Comb's own, since the template declares none. They are the plan modes, t
 permissions (OPS-tags-release-library-and-engine clause 6), the action references pinned by SHA
 (SEC-actions-sha-held-by-nuc), the structural, the dependency, the
 container, the overview, and the GitHub login checks below, ShellCheck on Comb's scripts and on the
-library under `.agents/lib/` they source, the self-tests of each, of the engine, the bundle, the
+library under `scripts/lib/` they source, the self-tests of each, of the engine, the bundle, the
 commit, and the mutants checks, and `scripts/check-code.sh`, which runs the build, the lint, the
 tests, and then the bundle check.
 `nuc gate` runs every declared check on every run, with `--changed` too (NUC-checks-run-by-nuc §2),
