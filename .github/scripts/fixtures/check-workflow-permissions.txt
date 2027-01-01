@@ -1,4 +1,4 @@
-# The cases of .github/scripts/check-workflow-permissions.sh (OPS-tags-release-library-and-engine
+# The cases of .github/scripts/check-workflow-permissions.sh (OPS-tags-publish-bundle-and-engine
 # clause 6), read by .github/scripts/test-check-workflow-permissions.sh.
 #
 # One row is one case, its four fields separated by ' | ':

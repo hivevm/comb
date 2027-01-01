@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Workflow permissions check: only the release job holds the write permission of the release
-# (OPS-tags-release-library-and-engine clause 6).
+# (OPS-tags-publish-bundle-and-engine clause 6).
 #
 # Clause 6 says that only the job that creates the release may hold `contents: write`, and that
 # this job runs no build and no script of the repository. The check reads every workflow under
@@ -65,7 +65,7 @@ read_workflow() {
     }
     function where() { return (job == "" ? "the workflow" : "job '\''" job "'\''") }
     function find(msg, key) {
-      printf "%s:%d: %s (OPS-tags-release-library-and-engine clause 6) [workflows/permissions:%s]\n", \
+      printf "%s:%d: %s (OPS-tags-publish-bundle-and-engine clause 6) [workflows/permissions:%s]\n", \
         file, NR, msg, key
     }
     function unread(text) {
