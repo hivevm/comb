@@ -1,8 +1,8 @@
 # shellcheck shell=bash
-# Shared by the self-tests of Comb's scripts, scripts/test-*.sh and .github/scripts/test-*.sh,
-# sourced as their first act: the repository root, a temporary directory for the
-# fixtures, the counters, the guard on a fixture's path, the reader of the fixture tables, one
-# counted assertion, and the summary.
+# Shared by the self-tests of Comb's scripts that source it, under scripts/ and .github/scripts/,
+# as their first act: the repository root, a temporary directory for the fixtures, the counters,
+# the guard on a fixture's path, the reader of the fixture tables, one counted assertion, and the
+# summary.
 #
 # The checks a self-test exercises build fixture repositories under $work. Git hands a hook, a
 # linked worktree, and 'git -c' variables that bind every git command to one repository;
