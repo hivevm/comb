@@ -87,7 +87,7 @@ jobs:
           bash .devcontainer/install-shellcheck.sh "$RUNNER_TEMP/bin"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Install nuc, which runs the checks and which the git hooks hand their work to
-        uses: hivevm/nuc-tools@d38cf509ba44d7663d5254f62e9c867022a15cc0 # v0.16.12
+        uses: hivevm/nuc-tools@61f4f7768dfec9349aad8e6284335cdbf92c04ec # v0.16.13
         with:
           args: --version
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
