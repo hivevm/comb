@@ -20,8 +20,9 @@
 #
 # It reads the workflows as their files are written: block YAML, top-level keys at column 0, jobs
 # at two spaces, a job's keys at four, its steps as items '- ' at six and their keys at eight. A
-# line under `jobs:` outside that layout fails and names the line, as a compact list or four-space
-# indents would [workflows/permissions:unread]. A `permissions` value is
+# line under `jobs:` outside that layout fails and names the line, as a compact list, four-space
+# indents, or a step given by an anchor or an alias would [workflows/permissions:unread]. A
+# scalar may stand in quotes. A `permissions` value is
 # `read-all`, `write-all`, `{}`, or a block of lines `<scope>: read|write|none`. Any other form,
 # such as a flow mapping, an anchor, or an expression, fails and names the line, since the check
 # could not tell what it grants [workflows/permissions:unread].
@@ -57,6 +58,11 @@ read_workflow() {
   awk -v file="$1" -v release="$2" '
     function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
     function nocomment(s) { sub(/[ \t]+#.*$/, "", s); return trim(s) }
+    # A scalar without one pair of matching quotes around it.
+    function unquote(s) {
+      if (s ~ /^".*"$/ || s ~ /^'\''.*'\''$/) s = substr(s, 2, length(s) - 2)
+      return s
+    }
     function where() { return (job == "" ? "the workflow" : "job '\''" job "'\''") }
     function find(msg, key) {
       printf "%s:%d: %s (OPS-tags-release-library-and-engine clause 6) [workflows/permissions:%s]\n", \
@@ -86,7 +92,7 @@ read_workflow() {
     }
     # A line under jobs: that the layout of the header does not place.
     function layout(text) {
-      find("cannot read '\''" trim(text) "'\'' under jobs: in the layout the check reads, jobs at two spaces, their keys at four, steps as items '\''- '\'' at six", "unread")
+      find("cannot read '\''" trim(text) "'\'' of " where() " under jobs: in the layout the check reads, jobs at two spaces, their keys at four, steps as items '\''- '\'' at six", "unread")
     }
     # A step of the release job, by what it uses or runs.
     function step(key, v) {
@@ -111,7 +117,7 @@ read_workflow() {
       inperm = 0
     }
     indent == 0 {
-      top = $0; sub(/:.*/, "", top); job = ""; jobkey = ""
+      top = $0; sub(/:.*/, "", top); top = unquote(top); job = ""; jobkey = ""
       if (top == "permissions") { permindent = 0; v = $0; sub(/^permissions:/, "", v); inline(nocomment(v)) }
       next
     }
@@ -125,7 +131,7 @@ read_workflow() {
     indent == 4 {
       if ($0 ~ /^    -/) { layout($0); next }
       jobkey = trim($0); sub(/:.*/, "", jobkey)
-      v = $0; sub(/^ *[^:]*:/, "", v); v = nocomment(v)
+      v = $0; sub(/^ *[^:]*:/, "", v); v = unquote(nocomment(v))
       if (jobkey == "permissions") { permindent = 4; inline(v) }
       if (jobkey == "steps" && v != "") layout($0)
       if (jobkey == "uses" && release && job == "release" && v ~ /^\.\.?\//) {
@@ -135,7 +141,7 @@ read_workflow() {
     }
     jobkey != "steps" { next }
     indent == 6 {
-      if ($0 !~ /^      - /) { layout($0); next }
+      if ($0 !~ /^      - [A-Za-z_-]+:/) { layout($0); next }
       stepno++; line = $0; sub(/^      - /, "        ", line)
     }
     {
@@ -143,7 +149,8 @@ read_workflow() {
       if (line ~ /^        (uses|run):/) {
         key = trim(line); sub(/:.*/, "", key)
         v = line; sub(/^ *(uses|run):/, "", v); v = trim(v)
-        if (key == "uses") v = nocomment(v)
+        if (key == "uses") v = unquote(nocomment(v))
+        if (v ~ /^[&*]/) { layout(line); next }
         if (key == "run" && v ~ /^[|>]([1-9][-+]?|[-+][1-9]?)?$/) { inrun = 1; runindent = 8; next }
         step(key, v)
       }
